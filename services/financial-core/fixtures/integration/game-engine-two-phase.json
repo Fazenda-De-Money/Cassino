@@ -1,0 +1,54 @@
+{
+  "description": "Synthetic Game Engine two-phase bet hold, partial capture and release flow",
+  "flow": [
+    {
+      "step": "reserve_bet_stake",
+      "method": "POST",
+      "path": "/v1/reservations",
+      "headers": {
+        "X-API-Key": "<client_api_key>",
+        "Idempotency-Key": "fixture-bet-reserve-9001"
+      },
+      "body": {
+        "source_wallet_id": "<player_wallet_id>",
+        "destination_wallet_id": "<house_wallet_id>",
+        "amount": 500,
+        "currency": "FUN",
+        "reference_id": "round-9001-bet-01",
+        "ttl_seconds": 300,
+        "metadata": {
+          "game": "crash-lab",
+          "round": 9001
+        }
+      },
+      "expected_status": 201
+    },
+    {
+      "step": "partial_capture_settlement",
+      "method": "POST",
+      "path": "/v1/reservations/<reservation_id>/capture",
+      "headers": {
+        "X-API-Key": "<client_api_key>",
+        "Idempotency-Key": "fixture-bet-capture-9001"
+      },
+      "body": {
+        "amount": 350,
+        "description": "Liquidacao parcial rodada 9001 (150 devolvido ao saldo disponivel)"
+      },
+      "expected_status": 200
+    },
+    {
+      "step": "cancel_unused_reservation_alternative",
+      "method": "POST",
+      "path": "/v1/reservations/<other_reservation_id>/release",
+      "headers": {
+        "X-API-Key": "<client_api_key>",
+        "Idempotency-Key": "fixture-bet-release-9002"
+      },
+      "body": {
+        "reason": "Rodada 9002 cancelada antes do inicio"
+      },
+      "expected_status": 200
+    }
+  ]
+}
