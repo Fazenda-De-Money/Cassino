@@ -656,20 +656,15 @@ func (s *Service) CaptureReservation(ctx context.Context, req CaptureReservation
 			return ReservationDTO{}, uuid.Nil, err
 		}
 
-		updatedSrc, err := q.UpdateWalletBalances(ctx, db.UpdateWalletBalancesParams{
-			ID:               src.ID,
-			AvailableBalance: srcNewAvail,
-			ReservedBalance:  srcNewRes,
-		})
-		if err != nil {
-			return ReservationDTO{}, uuid.Nil, err
-		}
-		updatedDst, err := q.UpdateWalletBalances(ctx, db.UpdateWalletBalancesParams{
-			ID:               dst.ID,
-			AvailableBalance: dstNewAvail,
-			ReservedBalance:  dst.ReservedBalance,
-		})
-		if err != nil {
+		src.AvailableBalance = srcNewAvail
+		src.ReservedBalance = srcNewRes
+		src.PostedBalance = srcNewAvail + srcNewRes
+		dst.AvailableBalance = dstNewAvail
+		dst.PostedBalance = dstNewAvail + dst.ReservedBalance
+		wallets[src.ID] = src
+		wallets[dst.ID] = dst
+
+		if err := updateWalletsBatch(ctx, q, []uuid.UUID{src.ID, dst.ID}, wallets); err != nil {
 			return ReservationDTO{}, uuid.Nil, err
 		}
 
@@ -691,26 +686,12 @@ func (s *Service) CaptureReservation(ctx context.Context, req CaptureReservation
 			return ReservationDTO{}, uuid.Nil, err
 		}
 
-		postBalByWallet := map[uuid.UUID]int64{
-			src.ID: updatedSrc.PostedBalance,
-			dst.ID: updatedDst.PostedBalance,
-		}
-		insertedEntries := make([]db.LedgerEntry, 0, len(entries))
-		for _, es := range entries {
-			entryRow, err := q.InsertLedgerEntry(ctx, db.InsertLedgerEntryParams{
-				EntryUid:      uuid.New(),
-				TransactionID: txID,
-				AccountID:     es.AccountID,
-				WalletID:      es.WalletID,
-				Direction:     string(es.Direction),
-				Amount:        es.Amount,
-				Currency:      es.Currency,
-				BalanceAfter:  postBalByWallet[es.WalletID],
-			})
-			if err != nil {
-				return ReservationDTO{}, uuid.Nil, err
-			}
-			insertedEntries = append(insertedEntries, entryRow)
+		insertedEntries, err := insertEntriesBatch(ctx, q, txID, entries, []int64{
+			wallets[src.ID].PostedBalance,
+			wallets[dst.ID].PostedBalance,
+		})
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
 		}
 
 		captured, err := q.MarkReservationCaptured(ctx, db.MarkReservationCapturedParams{
@@ -1290,19 +1271,8 @@ func postDoubleEntry(ctx context.Context, q *db.Queries, in doubleEntryInput) (T
 		balanceAfterEntry[i] = w.PostedBalance
 	}
 
-	for _, id := range sortedUniqueUUIDs(walletIDs) {
-		w := wallets[id]
-		updated, err := q.UpdateWalletBalances(ctx, db.UpdateWalletBalancesParams{
-			ID:               w.ID,
-			AvailableBalance: w.AvailableBalance,
-			ReservedBalance:  w.ReservedBalance,
-		})
-		if err != nil {
-			return TransactionDTO{}, err
-		}
-		w.Version = updated.Version
-		w.PostedBalance = updated.PostedBalance
-		wallets[w.ID] = w
+	if err := updateWalletsBatch(ctx, q, walletIDs, wallets); err != nil {
+		return TransactionDTO{}, err
 	}
 
 	txMetaBytes, err := marshalJSONStrict(in.Metadata)
@@ -1322,22 +1292,9 @@ func postDoubleEntry(ctx context.Context, q *db.Queries, in doubleEntryInput) (T
 		return TransactionDTO{}, err
 	}
 
-	insertedEntries := make([]db.LedgerEntry, 0, len(entriesSpec))
-	for i, es := range entriesSpec {
-		entryRow, err := q.InsertLedgerEntry(ctx, db.InsertLedgerEntryParams{
-			EntryUid:      uuid.New(),
-			TransactionID: txRow.ID,
-			AccountID:     es.AccountID,
-			WalletID:      es.WalletID,
-			Direction:     string(es.Direction),
-			Amount:        es.Amount,
-			Currency:      es.Currency,
-			BalanceAfter:  balanceAfterEntry[i],
-		})
-		if err != nil {
-			return TransactionDTO{}, err
-		}
-		insertedEntries = append(insertedEntries, entryRow)
+	insertedEntries, err := insertEntriesBatch(ctx, q, txRow.ID, entriesSpec, balanceAfterEntry)
+	if err != nil {
+		return TransactionDTO{}, err
 	}
 
 	dto := transactionToDTO(txRow, insertedEntries)
@@ -1455,7 +1412,7 @@ func insertOutboxEvent(ctx context.Context, q *db.Queries, aggregateType string,
 		}
 	}
 
-	_, err := q.InsertOutboxEvent(ctx, db.InsertOutboxEventParams{
+	return q.InsertOutboxEventExec(ctx, db.InsertOutboxEventExecParams{
 		EventUid:      uuid.New(),
 		AggregateType: aggregateType,
 		AggregateID:   aggregateID,
@@ -1463,7 +1420,66 @@ func insertOutboxEvent(ctx context.Context, q *db.Queries, aggregateType string,
 		Payload:       payloadBytes,
 		Headers:       headersBytes,
 	})
-	return err
+}
+
+func updateWalletsBatch(ctx context.Context, q *db.Queries, ids []uuid.UUID, wallets map[uuid.UUID]db.LockWalletsByIDsRow) error {
+	ordered := sortedUniqueUUIDs(ids)
+	params := make([]db.UpdateWalletBalancesBatchParams, 0, len(ordered))
+	for _, id := range ordered {
+		w := wallets[id]
+		params = append(params, db.UpdateWalletBalancesBatchParams{
+			ID:               w.ID,
+			AvailableBalance: w.AvailableBalance,
+			ReservedBalance:  w.ReservedBalance,
+		})
+	}
+	var batchErr error
+	br := q.UpdateWalletBalancesBatch(ctx, params)
+	br.QueryRow(func(_ int, row db.UpdateWalletBalancesBatchRow, err error) {
+		if err != nil && batchErr == nil {
+			batchErr = err
+			return
+		}
+		if err == nil {
+			w := wallets[row.ID]
+			w.Version = row.Version
+			w.PostedBalance = row.PostedBalance
+			wallets[row.ID] = w
+		}
+	})
+	return batchErr
+}
+
+func insertEntriesBatch(ctx context.Context, q *db.Queries, txID uuid.UUID, specs []domain.EntrySpec, balanceAfter []int64) ([]db.LedgerEntry, error) {
+	params := make([]db.InsertLedgerEntryBatchParams, 0, len(specs))
+	for i, es := range specs {
+		params = append(params, db.InsertLedgerEntryBatchParams{
+			EntryUid:      uuid.New(),
+			TransactionID: txID,
+			AccountID:     es.AccountID,
+			WalletID:      es.WalletID,
+			Direction:     string(es.Direction),
+			Amount:        es.Amount,
+			Currency:      es.Currency,
+			BalanceAfter:  balanceAfter[i],
+		})
+	}
+	inserted := make([]db.LedgerEntry, 0, len(specs))
+	var batchErr error
+	br := q.InsertLedgerEntryBatch(ctx, params)
+	br.QueryRow(func(_ int, row db.LedgerEntry, err error) {
+		if err != nil && batchErr == nil {
+			batchErr = err
+			return
+		}
+		if err == nil {
+			inserted = append(inserted, row)
+		}
+	})
+	if batchErr != nil {
+		return nil, batchErr
+	}
+	return inserted, nil
 }
 
 func insertOutboxAndAudit(ctx context.Context, q *db.Queries, in outboxAuditInput) error {
@@ -1506,7 +1522,7 @@ func insertOutboxAndAudit(ctx context.Context, q *db.Queries, in outboxAuditInpu
 		traceID = sc.TraceID().String()
 	}
 
-	_, err := q.InsertAuditEvent(ctx, db.InsertAuditEventParams{
+	return q.InsertAuditEventExec(ctx, db.InsertAuditEventExecParams{
 		EventUid:       uuid.New(),
 		ActorType:      in.Actor.Type,
 		ActorID:        in.Actor.ID,
@@ -1519,7 +1535,6 @@ func insertOutboxAndAudit(ctx context.Context, q *db.Queries, in outboxAuditInpu
 		AfterState:     afterBytes,
 		Metadata:       metaBytes,
 	})
-	return err
 }
 
 func normalizeCurrency(c string) string {
