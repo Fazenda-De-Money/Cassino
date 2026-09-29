@@ -1,0 +1,187 @@
+package ledger
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"strings"
+	"time"
+
+	"github.com/core-zero/financial-core/internal/db"
+	"github.com/core-zero/financial-core/internal/domain"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+const (
+	maxTxRetries     = 4
+	retryBaseBackoff = 5 * time.Millisecond
+	retryMaxBackoff  = 100 * time.Millisecond
+)
+
+// withTx executa fn em READ COMMITTED com retry por full jitter apenas para 40001 e 40P01.
+func (s *Service) withTx(ctx context.Context, opts pgx.TxOptions, fn func(ctx context.Context, q *db.Queries) error) error {
+	var lastErr error
+	for attempt := 0; attempt <= maxTxRetries; attempt++ {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+
+		tx, err := s.pool.BeginTx(ctx, opts)
+		if err != nil {
+			return err
+		}
+
+		qtx := s.queries.WithTx(tx)
+		err = fn(ctx, qtx)
+		if err == nil {
+			if commitErr := tx.Commit(ctx); commitErr != nil {
+				err = commitErr
+			} else {
+				return nil
+			}
+		} else {
+			_ = tx.Rollback(ctx)
+		}
+
+		lastErr = err
+		if !isRetryablePgError(err) || attempt == maxTxRetries {
+			return mapPgError(err)
+		}
+
+		// Full jitter respeitando deadline do contexto.
+		exp := retryBaseBackoff << attempt
+		if exp > retryMaxBackoff {
+			exp = retryMaxBackoff
+		}
+		sleepDur := time.Duration(rand.Int64N(int64(exp) + 1))
+		timer := time.NewTimer(sleepDur)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return ctx.Err()
+		case <-timer.C:
+		}
+	}
+	return mapPgError(lastErr)
+}
+
+func isRetryablePgError(err error) bool {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return false
+	}
+	return pgErr.Code == "40001" || pgErr.Code == "40P01"
+}
+
+func mapPgError(err error) error {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return err
+	}
+	switch pgErr.Code {
+	case "23505":
+		switch pgErr.ConstraintName {
+		case "wallets_owner_currency_uniq":
+			return domain.ErrWalletAlreadyExists
+		case "idx_ledger_transactions_reversed_uniq":
+			return domain.ErrAlreadyReversed
+		}
+	case "23514":
+		if pgErr.ConstraintName == "wallets_player_available_non_negative" || pgErr.ConstraintName == "wallets_reserved_non_negative" {
+			return domain.ErrInsufficientFunds
+		}
+	}
+	return err
+}
+
+// executeIdempotent garante execução exatamente-uma-vez por (operation, idempotencyKey) dentro da mesma transação ACID.
+func executeIdempotent[T any](
+	ctx context.Context,
+	s *Service,
+	operation string,
+	idempotencyKey string,
+	canonicalReq any,
+	statusCode int,
+	fn func(ctx context.Context, q *db.Queries) (T, uuid.UUID, error),
+) (IdempotentResult[T], error) {
+	var zero IdempotentResult[T]
+	key := strings.TrimSpace(idempotencyKey)
+	if key == "" {
+		return zero, domain.ErrIdempotencyKeyRequired
+	}
+
+	reqHash, err := domain.CanonicalRequestHash(canonicalReq)
+	if err != nil {
+		return zero, err
+	}
+
+	var out IdempotentResult[T]
+	err = s.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+		_, err := q.TryInsertIdempotencyKey(ctx, db.TryInsertIdempotencyKeyParams{
+			Operation:   operation,
+			Key:         key,
+			RequestHash: reqHash,
+		})
+		if err != nil {
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			// Já existia: bloqueia a linha até a transação concorrente concluir.
+			existing, getErr := q.GetIdempotencyKeyForUpdate(ctx, db.GetIdempotencyKeyForUpdateParams{
+				Operation: operation,
+				Key:       key,
+			})
+			if getErr != nil {
+				return getErr
+			}
+			if existing.RequestHash != reqHash {
+				return domain.ErrIdempotencyConflict
+			}
+			if existing.Status == "COMPLETED" {
+				var cached T
+				if uErr := json.Unmarshal(existing.ResponseBody, &cached); uErr != nil {
+					return fmt.Errorf("unmarshal idempotent response: %w", uErr)
+				}
+				out = IdempotentResult[T]{Value: cached, Replayed: true}
+				return nil
+			}
+		}
+
+		res, resourceID, opErr := fn(ctx, q)
+		if opErr != nil {
+			return opErr
+		}
+
+		if hook := s.getPreCommitHook(); hook != nil {
+			if hErr := hook(ctx, operation); hErr != nil {
+				return hErr
+			}
+		}
+
+		bodyBytes, mErr := json.Marshal(res)
+		if mErr != nil {
+			return fmt.Errorf("marshal idempotent response: %w", mErr)
+		}
+
+		if _, cErr := q.CompleteIdempotencyKey(ctx, db.CompleteIdempotencyKeyParams{
+			Operation:      operation,
+			Key:            key,
+			ResponseStatus: int32(statusCode),
+			ResponseBody:   bodyBytes,
+			ResourceID:     &resourceID,
+		}); cErr != nil {
+			return cErr
+		}
+
+		out = IdempotentResult[T]{Value: res, Replayed: false}
+		return nil
+	})
+	if err != nil {
+		return zero, err
+	}
+	return out, nil
+}

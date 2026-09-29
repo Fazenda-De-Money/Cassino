@@ -1,0 +1,581 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/core-zero/financial-core/api"
+	"github.com/core-zero/financial-core/internal/cache"
+	"github.com/core-zero/financial-core/internal/domain"
+	"github.com/core-zero/financial-core/internal/ledger"
+	"github.com/core-zero/financial-core/internal/telemetry"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const maxRequestBodyBytes = 1 << 20 // 1 MiB
+
+type Server struct {
+	svc    *ledger.Service
+	pool   *pgxpool.Pool
+	cache  *cache.Client
+	tel    *telemetry.Telemetry
+	logger *slog.Logger
+	mux    *http.ServeMux
+}
+
+func NewServer(svc *ledger.Service, pool *pgxpool.Pool, cacheClient *cache.Client, tel *telemetry.Telemetry, logger *slog.Logger) *Server {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	s := &Server{
+		svc:    svc,
+		pool:   pool,
+		cache:  cacheClient,
+		tel:    tel,
+		logger: logger,
+		mux:    http.NewServeMux(),
+	}
+	s.registerRoutes()
+	return s
+}
+
+func (s *Server) Handler() http.Handler {
+	return s.withObservability(s.mux)
+}
+
+func (s *Server) registerRoutes() {
+	s.mux.HandleFunc("GET /healthz", s.handleHealthz)
+	s.mux.HandleFunc("GET /readyz", s.handleReadyz)
+	s.mux.HandleFunc("GET /openapi.yaml", s.handleOpenAPI)
+	if s.tel != nil && s.tel.MetricsHandler != nil {
+		s.mux.Handle("GET /metrics", s.tel.MetricsHandler)
+	}
+
+	s.mux.HandleFunc("POST /v1/wallets", s.handleCreateWallet)
+	s.mux.HandleFunc("GET /v1/wallets/by-owner/{owner_id}", s.handleGetWalletByOwner)
+	s.mux.HandleFunc("GET /v1/wallets/{wallet_id}", s.handleGetWallet)
+	s.mux.HandleFunc("GET /v1/wallets/{wallet_id}/entries", s.handleListWalletEntries)
+
+	s.mux.HandleFunc("POST /v1/grants", s.handleGrantCredits)
+	s.mux.HandleFunc("POST /v1/transfers", s.handleTransfer)
+
+	s.mux.HandleFunc("POST /v1/reservations", s.handleReserve)
+	s.mux.HandleFunc("POST /v1/reservations/expire", s.handleExpireReservations)
+	s.mux.HandleFunc("GET /v1/reservations/{reservation_id}", s.handleGetReservation)
+	s.mux.HandleFunc("POST /v1/reservations/{reservation_id}/capture", s.handleCaptureReservation)
+	s.mux.HandleFunc("POST /v1/reservations/{reservation_id}/release", s.handleReleaseReservation)
+
+	s.mux.HandleFunc("GET /v1/transactions/{transaction_id}", s.handleGetTransaction)
+	s.mux.HandleFunc("POST /v1/transactions/{transaction_id}/reverse", s.handleReverseTransaction)
+
+	s.mux.HandleFunc("POST /v1/reconciliations", s.handleRunReconciliation)
+	s.mux.HandleFunc("GET /v1/reconciliations", s.handleListReconciliations)
+	s.mux.HandleFunc("GET /v1/reconciliations/{run_id}", s.handleGetReconciliation)
+
+	s.mux.HandleFunc("GET /v1/audit-events", s.handleListAuditEvents)
+	s.mux.HandleFunc("GET /v1/outbox-events", s.handleListOutboxEvents)
+}
+
+func (s *Server) withObservability(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		ctx := r.Context()
+		if s.tel != nil && s.tel.Tracer != nil {
+			var spanEnd func()
+			var spanCtx context.Context
+			spanCtx, span := s.tel.Tracer.Start(ctx, r.Method+" "+r.URL.Path)
+			ctx = spanCtx
+			spanEnd = func() { span.End() }
+			defer spanEnd()
+		}
+
+		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(sw, r.WithContext(ctx))
+
+		s.logger.InfoContext(ctx, "http_request",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"status", sw.status,
+			"duration_ms", time.Since(start).Milliseconds(),
+		)
+	})
+}
+
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *statusWriter) WriteHeader(code int) {
+	w.status = code
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 500*time.Millisecond)
+	defer cancel()
+
+	if err := s.pool.Ping(ctx); err != nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{
+			"status":   "unavailable",
+			"postgres": "down",
+		})
+		return
+	}
+
+	redisState := "disabled"
+	if s.cache != nil {
+		if err := s.cache.Ping(ctx); err != nil {
+			redisState = "degraded"
+		} else {
+			redisState = "up"
+		}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{
+		"status":   "ready",
+		"postgres": "up",
+		"redis":    redisState,
+	})
+}
+
+func (s *Server) handleOpenAPI(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(api.OpenAPISpec)
+}
+
+func (s *Server) handleCreateWallet(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		OwnerID  string         `json:"owner_id"`
+		Currency string         `json:"currency"`
+		Metadata map[string]any `json:"metadata"`
+	}
+	if err := decodeStrictJSON(w, r, &body, false); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", err.Error())
+		return
+	}
+	res, err := s.svc.CreateWallet(r.Context(), ledger.CreateWalletRequest{
+		OwnerID:        body.OwnerID,
+		Currency:       body.Currency,
+		Metadata:       body.Metadata,
+		IdempotencyKey: r.Header.Get("Idempotency-Key"),
+		Actor:          actorFromRequest(r),
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeIdempotentJSON(w, http.StatusCreated, res)
+}
+
+func (s *Server) handleGetWallet(w http.ResponseWriter, r *http.Request) {
+	id, err := parseUUIDParam(r, "wallet_id")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_wallet_id", err.Error())
+		return
+	}
+	wallet, err := s.svc.GetWallet(r.Context(), id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, wallet)
+}
+
+func (s *Server) handleGetWalletByOwner(w http.ResponseWriter, r *http.Request) {
+	ownerID := r.PathValue("owner_id")
+	currency := r.URL.Query().Get("currency")
+	wallet, err := s.svc.GetWalletByOwner(r.Context(), ownerID, currency)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, wallet)
+}
+
+func (s *Server) handleListWalletEntries(w http.ResponseWriter, r *http.Request) {
+	id, err := parseUUIDParam(r, "wallet_id")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_wallet_id", err.Error())
+		return
+	}
+	var cursor *int64
+	if raw := r.URL.Query().Get("cursor"); raw != "" {
+		v, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || v <= 0 {
+			writeError(w, http.StatusBadRequest, "invalid_cursor", "cursor must be a positive integer")
+			return
+		}
+		cursor = &v
+	}
+	limit := parseLimit(r, 50)
+	page, err := s.svc.ListWalletEntries(r.Context(), id, cursor, limit)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, page)
+}
+
+func (s *Server) handleGrantCredits(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		WalletID    uuid.UUID      `json:"wallet_id"`
+		Amount      int64          `json:"amount"`
+		ReferenceID string         `json:"reference_id"`
+		Description string         `json:"description"`
+		Metadata    map[string]any `json:"metadata"`
+	}
+	if err := decodeStrictJSON(w, r, &body, false); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", err.Error())
+		return
+	}
+	res, err := s.svc.GrantCredits(r.Context(), ledger.GrantCreditsRequest{
+		WalletID:       body.WalletID,
+		Amount:         body.Amount,
+		ReferenceID:    body.ReferenceID,
+		Description:    body.Description,
+		Metadata:       body.Metadata,
+		IdempotencyKey: r.Header.Get("Idempotency-Key"),
+		Actor:          actorFromRequest(r),
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeIdempotentJSON(w, http.StatusCreated, res)
+}
+
+func (s *Server) handleTransfer(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		FromWalletID uuid.UUID      `json:"from_wallet_id"`
+		ToWalletID   uuid.UUID      `json:"to_wallet_id"`
+		Amount       int64          `json:"amount"`
+		Currency     string         `json:"currency"`
+		ReferenceID  string         `json:"reference_id"`
+		Description  string         `json:"description"`
+		Metadata     map[string]any `json:"metadata"`
+	}
+	if err := decodeStrictJSON(w, r, &body, false); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", err.Error())
+		return
+	}
+	res, err := s.svc.Transfer(r.Context(), ledger.TransferRequest{
+		FromWalletID:   body.FromWalletID,
+		ToWalletID:     body.ToWalletID,
+		Amount:         body.Amount,
+		Currency:       body.Currency,
+		ReferenceID:    body.ReferenceID,
+		Description:    body.Description,
+		Metadata:       body.Metadata,
+		IdempotencyKey: r.Header.Get("Idempotency-Key"),
+		Actor:          actorFromRequest(r),
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeIdempotentJSON(w, http.StatusCreated, res)
+}
+
+func (s *Server) handleReserve(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		SourceWalletID      uuid.UUID      `json:"source_wallet_id"`
+		DestinationWalletID uuid.UUID      `json:"destination_wallet_id"`
+		Amount              int64          `json:"amount"`
+		Currency            string         `json:"currency"`
+		ReferenceID         string         `json:"reference_id"`
+		TTLSeconds          int64          `json:"ttl_seconds"`
+		Metadata            map[string]any `json:"metadata"`
+	}
+	if err := decodeStrictJSON(w, r, &body, false); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", err.Error())
+		return
+	}
+	res, err := s.svc.Reserve(r.Context(), ledger.ReserveRequest{
+		SourceWalletID:      body.SourceWalletID,
+		DestinationWalletID: body.DestinationWalletID,
+		Amount:              body.Amount,
+		Currency:            body.Currency,
+		ReferenceID:         body.ReferenceID,
+		TTLSeconds:          body.TTLSeconds,
+		Metadata:            body.Metadata,
+		IdempotencyKey:      r.Header.Get("Idempotency-Key"),
+		Actor:               actorFromRequest(r),
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeIdempotentJSON(w, http.StatusCreated, res)
+}
+
+func (s *Server) handleGetReservation(w http.ResponseWriter, r *http.Request) {
+	id, err := parseUUIDParam(r, "reservation_id")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_reservation_id", err.Error())
+		return
+	}
+	res, err := s.svc.GetReservation(r.Context(), id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) handleCaptureReservation(w http.ResponseWriter, r *http.Request) {
+	id, err := parseUUIDParam(r, "reservation_id")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_reservation_id", err.Error())
+		return
+	}
+	var body struct {
+		Amount      *int64         `json:"amount"`
+		Description string         `json:"description"`
+		Metadata    map[string]any `json:"metadata"`
+	}
+	if err := decodeStrictJSON(w, r, &body, true); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", err.Error())
+		return
+	}
+	res, err := s.svc.CaptureReservation(r.Context(), ledger.CaptureReservationRequest{
+		ReservationID:  id,
+		Amount:         body.Amount,
+		Description:    body.Description,
+		Metadata:       body.Metadata,
+		IdempotencyKey: r.Header.Get("Idempotency-Key"),
+		Actor:          actorFromRequest(r),
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeIdempotentJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) handleReleaseReservation(w http.ResponseWriter, r *http.Request) {
+	id, err := parseUUIDParam(r, "reservation_id")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_reservation_id", err.Error())
+		return
+	}
+	var body struct {
+		Reason   string         `json:"reason"`
+		Metadata map[string]any `json:"metadata"`
+	}
+	if err := decodeStrictJSON(w, r, &body, true); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", err.Error())
+		return
+	}
+	res, err := s.svc.ReleaseReservation(r.Context(), ledger.ReleaseReservationRequest{
+		ReservationID:  id,
+		Reason:         body.Reason,
+		Metadata:       body.Metadata,
+		IdempotencyKey: r.Header.Get("Idempotency-Key"),
+		Actor:          actorFromRequest(r),
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeIdempotentJSON(w, http.StatusOK, res)
+}
+
+func (s *Server) handleExpireReservations(w http.ResponseWriter, r *http.Request) {
+	n, err := s.svc.ExpireReservations(r.Context(), parseLimit(r, 100))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"expired_count": n})
+}
+
+func (s *Server) handleGetTransaction(w http.ResponseWriter, r *http.Request) {
+	id, err := parseUUIDParam(r, "transaction_id")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_transaction_id", err.Error())
+		return
+	}
+	tx, err := s.svc.GetTransaction(r.Context(), id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, tx)
+}
+
+func (s *Server) handleReverseTransaction(w http.ResponseWriter, r *http.Request) {
+	id, err := parseUUIDParam(r, "transaction_id")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_transaction_id", err.Error())
+		return
+	}
+	var body struct {
+		Reason   string         `json:"reason"`
+		Metadata map[string]any `json:"metadata"`
+	}
+	if err := decodeStrictJSON(w, r, &body, true); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", err.Error())
+		return
+	}
+	res, err := s.svc.ReverseTransaction(r.Context(), ledger.ReverseTransactionRequest{
+		TransactionID:  id,
+		Reason:         body.Reason,
+		Metadata:       body.Metadata,
+		IdempotencyKey: r.Header.Get("Idempotency-Key"),
+		Actor:          actorFromRequest(r),
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeIdempotentJSON(w, http.StatusCreated, res)
+}
+
+func (s *Server) handleRunReconciliation(w http.ResponseWriter, r *http.Request) {
+	rep, err := s.svc.RunReconciliation(r.Context(), actorFromRequest(r))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, rep)
+}
+
+func (s *Server) handleListReconciliations(w http.ResponseWriter, r *http.Request) {
+	runs, err := s.svc.ListReconciliationRuns(r.Context(), parseLimit(r, 20))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": runs})
+}
+
+func (s *Server) handleGetReconciliation(w http.ResponseWriter, r *http.Request) {
+	id, err := parseUUIDParam(r, "run_id")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_run_id", err.Error())
+		return
+	}
+	rep, err := s.svc.GetReconciliationRun(r.Context(), id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rep)
+}
+
+func (s *Server) handleListAuditEvents(w http.ResponseWriter, r *http.Request) {
+	items, err := s.svc.ListAuditEvents(r.Context(), r.URL.Query().Get("entity_id"), parseLimit(r, 50))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (s *Server) handleListOutboxEvents(w http.ResponseWriter, r *http.Request) {
+	items, err := s.svc.ListOutboxEvents(r.Context(), parseLimit(r, 50))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func decodeStrictJSON(w http.ResponseWriter, r *http.Request, dst any, allowEmpty bool) error {
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
+		if allowEmpty && errors.Is(err, io.EOF) {
+			return nil
+		}
+		return err
+	}
+	if dec.More() {
+		return errors.New("unexpected trailing JSON tokens")
+	}
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		return errors.New("unexpected trailing data after JSON body")
+	}
+	return nil
+}
+
+func parseUUIDParam(r *http.Request, name string) (uuid.UUID, error) {
+	return uuid.Parse(strings.TrimSpace(r.PathValue(name)))
+}
+
+func parseLimit(r *http.Request, def int32) int32 {
+	raw := r.URL.Query().Get("limit")
+	if raw == "" {
+		return def
+	}
+	v, err := strconv.ParseInt(raw, 10, 32)
+	if err != nil || v <= 0 {
+		return def
+	}
+	return int32(v)
+}
+
+func actorFromRequest(r *http.Request) ledger.Actor {
+	actorID := strings.TrimSpace(r.Header.Get("X-Actor-ID"))
+	if actorID == "" {
+		actorID = "http-client"
+	}
+	return ledger.Actor{Type: "api", ID: actorID}
+}
+
+func writeIdempotentJSON[T any](w http.ResponseWriter, status int, res ledger.IdempotentResult[T]) {
+	if res.Replayed {
+		w.Header().Set("Idempotent-Replay", "true")
+	}
+	writeJSON(w, status, res.Value)
+}
+
+func writeDomainError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, domain.ErrInvalidAmount), errors.Is(err, domain.ErrInvalidInput),
+		errors.Is(err, domain.ErrCurrencyMismatch), errors.Is(err, domain.ErrSameWallet),
+		errors.Is(err, domain.ErrIdempotencyKeyRequired), errors.Is(err, domain.ErrCaptureExceedsReserve):
+		writeError(w, http.StatusBadRequest, telemetry.ClassifyError(err), err.Error())
+	case errors.Is(err, domain.ErrWalletNotFound), errors.Is(err, domain.ErrTransactionNotFound),
+		errors.Is(err, domain.ErrReservationNotFound):
+		writeError(w, http.StatusNotFound, telemetry.ClassifyError(err), err.Error())
+	case errors.Is(err, domain.ErrIdempotencyConflict), errors.Is(err, domain.ErrWalletAlreadyExists),
+		errors.Is(err, domain.ErrAlreadyReversed), errors.Is(err, domain.ErrReservationNotPending),
+		errors.Is(err, domain.ErrReservationExpired), errors.Is(err, domain.ErrAccountFrozen):
+		writeError(w, http.StatusConflict, telemetry.ClassifyError(err), err.Error())
+	case errors.Is(err, domain.ErrInsufficientFunds), errors.Is(err, domain.ErrUnbalancedEntries),
+		errors.Is(err, domain.ErrOverflow):
+		writeError(w, http.StatusUnprocessableEntity, telemetry.ClassifyError(err), err.Error())
+	default:
+		writeError(w, http.StatusInternalServerError, "internal", "internal server error")
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, code, msg string) {
+	writeJSON(w, status, map[string]string{
+		"code":  code,
+		"error": msg,
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, payload any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(payload)
+}
