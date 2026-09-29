@@ -11,7 +11,7 @@
       },
       "body": {
         "owner_id": "player-fixture-001",
-        "currency": "FUN",
+        "currency": "FCRED",
         "metadata": {
           "origin": "pam-onboarding"
         }

@@ -50,7 +50,7 @@ function jsonHeaders(apiKey, idemKey) {
 function createWallet(ownerId, runId) {
   const res = http.post(
     `${BASE_URL}/v1/wallets`,
-    JSON.stringify({ owner_id: ownerId, currency: "FUN" }),
+    JSON.stringify({ owner_id: ownerId, currency: "FCRED" }),
     { headers: jsonHeaders(CLIENT_KEY, `k6-cw-${runId}-${ownerId}`) }
   );
   if (res.status !== 201 && res.status !== 200) {
@@ -99,7 +99,7 @@ export function multiWalletTransfer(data) {
       from_wallet_id: data.sources[idx],
       to_wallet_id: data.sinks[idx],
       amount: 10,
-      currency: "FUN",
+      currency: "FCRED",
       reference_id: idem,
       description: "k6 multi wallet",
     }),
@@ -118,7 +118,7 @@ export function hotWalletTransfer(data) {
       from_wallet_id: data.sources[idx],
       to_wallet_id: data.hotWalletId,
       amount: 5,
-      currency: "FUN",
+      currency: "FCRED",
       reference_id: idem,
       description: "k6 hot wallet",
     }),
@@ -137,7 +137,7 @@ export function twoPhaseReserveCapture(data) {
       source_wallet_id: data.sources[idx],
       destination_wallet_id: data.hotWalletId,
       amount: 20,
-      currency: "FUN",
+      currency: "FCRED",
       reference_id: base,
       ttl_seconds: 120,
     }),
