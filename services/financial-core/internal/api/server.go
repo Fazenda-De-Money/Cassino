@@ -719,6 +719,8 @@ func writeDomainError(w http.ResponseWriter, err error) {
 	case errors.Is(err, domain.ErrInsufficientFunds), errors.Is(err, domain.ErrUnbalancedEntries),
 		errors.Is(err, domain.ErrOverflow):
 		writeError(w, http.StatusUnprocessableEntity, telemetry.ClassifyError(err), err.Error())
+	case errors.Is(err, domain.ErrBackpressure):
+		writeError(w, http.StatusServiceUnavailable, "backpressure", err.Error())
 	default:
 		writeError(w, http.StatusInternalServerError, "internal", "internal server error")
 	}

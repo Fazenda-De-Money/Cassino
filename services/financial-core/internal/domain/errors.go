@@ -26,4 +26,5 @@ var (
 	ErrOverflow               = errors.New("integer balance overflow")
 	ErrSystemAccountMissing   = errors.New("system account missing")
 	ErrUnauthorizedOwnership  = errors.New("actor is not authorized to access this wallet")
+	ErrBackpressure           = errors.New("hot lane queue is full")
 )
