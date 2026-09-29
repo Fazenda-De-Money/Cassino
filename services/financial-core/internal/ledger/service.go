@@ -33,6 +33,9 @@ type Service struct {
 
 	hookMu        sync.RWMutex
 	preCommitHook PreCommitHook
+
+	batchMu    sync.RWMutex
+	hotBatcher *HotLaneBatcher
 }
 
 func NewService(pool *pgxpool.Pool, cacheClient *cache.Client, tel *telemetry.Telemetry) *Service {
@@ -57,6 +60,42 @@ func (s *Service) getPreCommitHook() PreCommitHook {
 	s.hookMu.RLock()
 	defer s.hookMu.RUnlock()
 	return s.preCommitHook
+}
+
+// SetHotBatchConfig ativa ou reconfigura o agrupamento opt-in por lane de carteiras quentes.
+func (s *Service) SetHotBatchConfig(cfg HotBatchConfig) {
+	s.batchMu.Lock()
+	prev := s.hotBatcher
+	if cfg.Enabled {
+		s.hotBatcher = NewHotLaneBatcher(cfg, s.executeTransferBatch, s.transferSingle, HotBatchHooks{})
+	} else {
+		s.hotBatcher = nil
+	}
+	s.batchMu.Unlock()
+
+	if prev != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = prev.Close(ctx)
+	}
+}
+
+func (s *Service) getHotBatcher() *HotLaneBatcher {
+	s.batchMu.RLock()
+	defer s.batchMu.RUnlock()
+	return s.hotBatcher
+}
+
+// Close drena filas pendentes do HotLaneBatcher antes do encerramento do processo.
+func (s *Service) Close(ctx context.Context) error {
+	s.batchMu.Lock()
+	batcher := s.hotBatcher
+	s.hotBatcher = nil
+	s.batchMu.Unlock()
+	if batcher != nil {
+		return batcher.Close(ctx)
+	}
+	return nil
 }
 
 func (s *Service) observe(ctx context.Context, op string) (context.Context, func(error)) {
@@ -361,6 +400,30 @@ func (s *Service) Transfer(ctx context.Context, req TransferRequest) (Idempotent
 			return IdempotentResult[TransactionDTO]{}, retErr
 		}
 	}
+	if batcher := s.getHotBatcher(); batcher != nil && batcher.Enabled() {
+		res, err := batcher.Submit(ctx, TransferRequest{
+			FromWalletID:   req.FromWalletID,
+			ToWalletID:     req.ToWalletID,
+			Amount:         req.Amount,
+			Currency:       currency,
+			ReferenceID:    strings.TrimSpace(req.ReferenceID),
+			IdempotencyKey: req.IdempotencyKey,
+			Description:    strings.TrimSpace(req.Description),
+			Metadata:       meta,
+			Actor:          actor,
+		})
+		retErr = err
+		return res, err
+	}
+	res, err := s.transferSingle(ctx, req)
+	retErr = err
+	return res, err
+}
+
+func (s *Service) transferSingle(ctx context.Context, req TransferRequest) (IdempotentResult[TransactionDTO], error) {
+	currency := normalizeCurrency(req.Currency)
+	meta := normalizeMetadata(req.Metadata)
+	actor := normalizeActor(req.Actor)
 	canonical := struct {
 		FromWalletID uuid.UUID      `json:"from_wallet_id"`
 		ToWalletID   uuid.UUID      `json:"to_wallet_id"`
@@ -373,12 +436,11 @@ func (s *Service) Transfer(ctx context.Context, req TransferRequest) (Idempotent
 
 	releaseLock, lockErr := s.locks.Acquire(ctx, req.FromWalletID, req.ToWalletID)
 	if lockErr != nil {
-		retErr = lockErr
 		return IdempotentResult[TransactionDTO]{}, lockErr
 	}
 	defer releaseLock()
 
-	res, err := executeIdempotent(ctx, s, "transfer", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
+	return executeIdempotent(ctx, s, "transfer", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
 		dto, err := postDoubleEntry(ctx, q, doubleEntryInput{
 			TransactionType:  "TRANSFER",
 			ExpectedCurrency: currency,
@@ -397,8 +459,6 @@ func (s *Service) Transfer(ctx context.Context, req TransferRequest) (Idempotent
 		}
 		return dto, dto.ID, nil
 	})
-	retErr = err
-	return res, err
 }
 
 func (s *Service) Reserve(ctx context.Context, req ReserveRequest) (IdempotentResult[ReservationDTO], error) {
