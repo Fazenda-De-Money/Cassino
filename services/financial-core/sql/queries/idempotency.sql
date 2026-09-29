@@ -23,3 +23,13 @@ SET
     updated_at = now()
 WHERE operation = $1 AND key = $2
 RETURNING operation, key, request_hash, status, response_status, response_body, resource_id, created_at, updated_at, expires_at;
+
+-- name: CompleteIdempotencyKeyExec :exec
+UPDATE idempotency_keys
+SET
+    status = 'COMPLETED',
+    response_status = $3,
+    response_body = $4,
+    resource_id = $5,
+    updated_at = now()
+WHERE operation = $1 AND key = $2;

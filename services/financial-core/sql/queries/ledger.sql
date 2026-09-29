@@ -14,6 +14,14 @@ INSERT INTO ledger_entries (
 )
 RETURNING id, entry_uid, transaction_id, account_id, wallet_id, direction, amount, currency, balance_after, created_at;
 
+-- name: InsertLedgerEntryBatch :batchone
+INSERT INTO ledger_entries (
+    entry_uid, transaction_id, account_id, wallet_id, direction, amount, currency, balance_after
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8
+)
+RETURNING id, entry_uid, transaction_id, account_id, wallet_id, direction, amount, currency, balance_after, created_at;
+
 -- name: GetLedgerTransactionByID :one
 SELECT id, transaction_type, reference_id, idempotency_key, reversed_transaction_id, description, metadata, created_xact_id, created_at
 FROM ledger_transactions

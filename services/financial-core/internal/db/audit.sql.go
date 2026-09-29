@@ -69,6 +69,47 @@ func (q *Queries) InsertAuditEvent(ctx context.Context, arg InsertAuditEventPara
 	return i, err
 }
 
+const insertAuditEventExec = `-- name: InsertAuditEventExec :exec
+INSERT INTO audit_events (
+    event_uid, actor_type, actor_id, action, entity_type, entity_id,
+    idempotency_key, trace_id, before_state, after_state, metadata
+) VALUES (
+    $1, $2, $3, $4, $5, $6,
+    $7, $8, $9, $10, $11
+)
+`
+
+type InsertAuditEventExecParams struct {
+	EventUid       uuid.UUID `json:"event_uid"`
+	ActorType      string    `json:"actor_type"`
+	ActorID        string    `json:"actor_id"`
+	Action         string    `json:"action"`
+	EntityType     string    `json:"entity_type"`
+	EntityID       string    `json:"entity_id"`
+	IdempotencyKey string    `json:"idempotency_key"`
+	TraceID        string    `json:"trace_id"`
+	BeforeState    []byte    `json:"before_state"`
+	AfterState     []byte    `json:"after_state"`
+	Metadata       []byte    `json:"metadata"`
+}
+
+func (q *Queries) InsertAuditEventExec(ctx context.Context, arg InsertAuditEventExecParams) error {
+	_, err := q.db.Exec(ctx, insertAuditEventExec,
+		arg.EventUid,
+		arg.ActorType,
+		arg.ActorID,
+		arg.Action,
+		arg.EntityType,
+		arg.EntityID,
+		arg.IdempotencyKey,
+		arg.TraceID,
+		arg.BeforeState,
+		arg.AfterState,
+		arg.Metadata,
+	)
+	return err
+}
+
 const listAuditEventsByEntity = `-- name: ListAuditEventsByEntity :many
 SELECT id, event_uid, actor_type, actor_id, action, entity_type, entity_id, idempotency_key, trace_id, before_state, after_state, metadata, created_at
 FROM audit_events

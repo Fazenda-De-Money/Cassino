@@ -101,6 +101,35 @@ func (q *Queries) InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventPa
 	return i, err
 }
 
+const insertOutboxEventExec = `-- name: InsertOutboxEventExec :exec
+INSERT INTO outbox_events (
+    event_uid, aggregate_type, aggregate_id, event_type, payload, headers
+) VALUES (
+    $1, $2, $3, $4, $5, $6
+)
+`
+
+type InsertOutboxEventExecParams struct {
+	EventUid      uuid.UUID `json:"event_uid"`
+	AggregateType string    `json:"aggregate_type"`
+	AggregateID   uuid.UUID `json:"aggregate_id"`
+	EventType     string    `json:"event_type"`
+	Payload       []byte    `json:"payload"`
+	Headers       []byte    `json:"headers"`
+}
+
+func (q *Queries) InsertOutboxEventExec(ctx context.Context, arg InsertOutboxEventExecParams) error {
+	_, err := q.db.Exec(ctx, insertOutboxEventExec,
+		arg.EventUid,
+		arg.AggregateType,
+		arg.AggregateID,
+		arg.EventType,
+		arg.Payload,
+		arg.Headers,
+	)
+	return err
+}
+
 const listOutboxEventsAfterID = `-- name: ListOutboxEventsAfterID :many
 SELECT id, event_uid, aggregate_type, aggregate_id, event_type, payload, headers, status, attempts, next_attempt_at, published_at, last_error, created_at
 FROM outbox_events
