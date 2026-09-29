@@ -10,6 +10,7 @@ coverage.html
 .pgdata/
 .redisdata/
 .runtime/
+.runtime-nextgen/
 *.log
 
 # Ambiente e IDE

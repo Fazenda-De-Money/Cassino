@@ -124,6 +124,8 @@ func mapPgError(err error) error {
 		if pgErr.ConstraintName == "wallets_player_available_non_negative" || pgErr.ConstraintName == "wallets_reserved_non_negative" {
 			return domain.ErrInsufficientFunds
 		}
+	case "22021", "22P05", "22P02":
+		return fmt.Errorf("%w: invalid encoded text or escape sequence", domain.ErrInvalidInput)
 	}
 	return err
 }
