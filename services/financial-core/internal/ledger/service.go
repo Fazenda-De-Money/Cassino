@@ -355,6 +355,12 @@ func (s *Service) Transfer(ctx context.Context, req TransferRequest) (Idempotent
 	currency := normalizeCurrency(req.Currency)
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
+	if actor.Type == "player" {
+		if _, err := s.GetWalletForActor(ctx, req.FromWalletID, actor); err != nil {
+			retErr = err
+			return IdempotentResult[TransactionDTO]{}, retErr
+		}
+	}
 	canonical := struct {
 		FromWalletID uuid.UUID      `json:"from_wallet_id"`
 		ToWalletID   uuid.UUID      `json:"to_wallet_id"`
@@ -424,6 +430,12 @@ func (s *Service) Reserve(ctx context.Context, req ReserveRequest) (IdempotentRe
 	currency := normalizeCurrency(req.Currency)
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
+	if actor.Type == "player" {
+		if _, err := s.GetWalletForActor(ctx, req.SourceWalletID, actor); err != nil {
+			retErr = err
+			return IdempotentResult[ReservationDTO]{}, retErr
+		}
+	}
 	canonical := struct {
 		SourceWalletID      uuid.UUID      `json:"source_wallet_id"`
 		DestinationWalletID uuid.UUID      `json:"destination_wallet_id"`
@@ -560,6 +572,10 @@ func (s *Service) CaptureReservation(ctx context.Context, req CaptureReservation
 
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
+	if err := s.authorizeReservationSource(ctx, req.ReservationID, actor); err != nil {
+		retErr = err
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
 	canonical := struct {
 		ReservationID uuid.UUID      `json:"reservation_id"`
 		Amount        *int64         `json:"amount,omitempty"`
@@ -757,6 +773,10 @@ func (s *Service) ReleaseReservation(ctx context.Context, req ReleaseReservation
 
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
+	if err := s.authorizeReservationSource(ctx, req.ReservationID, actor); err != nil {
+		retErr = err
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
 	canonical := struct {
 		ReservationID uuid.UUID      `json:"reservation_id"`
 		Reason        string         `json:"reason"`
@@ -1055,6 +1075,18 @@ func (s *Service) GetWalletByOwnerForActor(ctx context.Context, ownerID, currenc
 		return WalletDTO{}, err
 	}
 	return walletLockToDTO(db.LockWalletsByIDsRow(w)), nil
+}
+
+func (s *Service) authorizeReservationSource(ctx context.Context, reservationID uuid.UUID, actor Actor) error {
+	if actor.Type != "player" {
+		return nil
+	}
+	r, err := s.GetReservation(ctx, reservationID)
+	if err != nil {
+		return err
+	}
+	_, err = s.GetWalletForActor(ctx, r.SourceWalletID, actor)
+	return err
 }
 
 func (s *Service) GetTransaction(ctx context.Context, txID uuid.UUID) (TransactionDTO, error) {
