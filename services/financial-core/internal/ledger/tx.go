@@ -54,6 +54,17 @@ func validateIdempotencyKey(raw string) (string, error) {
 
 // withTx executa fn em READ COMMITTED com retry por full jitter apenas para 40001 e 40P01.
 func (s *Service) withTx(ctx context.Context, opts pgx.TxOptions, fn func(ctx context.Context, q *db.Queries) error) error {
+	return s.withRawTx(ctx, opts, nil, func(ctx context.Context, _ pgx.Tx, q *db.Queries) error {
+		return fn(ctx, q)
+	})
+}
+
+func (s *Service) withRawTx(
+	ctx context.Context,
+	opts pgx.TxOptions,
+	extraRetryable func(error) bool,
+	fn func(ctx context.Context, tx pgx.Tx, q *db.Queries) error,
+) error {
 	var lastErr error
 	for attempt := 0; attempt <= maxTxRetries; attempt++ {
 		if ctx.Err() != nil {
@@ -66,7 +77,7 @@ func (s *Service) withTx(ctx context.Context, opts pgx.TxOptions, fn func(ctx co
 		}
 
 		qtx := s.queries.WithTx(tx)
-		err = fn(ctx, qtx)
+		err = fn(ctx, tx, qtx)
 		if err == nil {
 			if commitErr := tx.Commit(ctx); commitErr != nil {
 				err = commitErr
@@ -78,7 +89,8 @@ func (s *Service) withTx(ctx context.Context, opts pgx.TxOptions, fn func(ctx co
 		}
 
 		lastErr = err
-		if !isRetryablePgError(err) || attempt == maxTxRetries {
+		retry := isRetryablePgError(err) || (extraRetryable != nil && extraRetryable(err))
+		if !retry || attempt == maxTxRetries {
 			return mapPgError(err)
 		}
 
