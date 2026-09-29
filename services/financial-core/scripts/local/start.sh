@@ -31,7 +31,7 @@ if ! pid_alive "${PGDATA}/postmaster.pid"; then
 fi
 
 for _ in $(seq 1 30); do
-  if mise exec -- pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" >/dev/null 2>&1; then
+  if mise exec -- pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d postgres >/dev/null 2>&1; then
     break
   fi
   sleep 0.2
@@ -49,7 +49,15 @@ if ! pid_alive "${PID_DIR}/redis.pid"; then
     --dir "$REDIS_DIR" --pidfile "${PID_DIR}/redis.pid" --logfile "${LOG_DIR}/redis.log"
 fi
 
-if ! mise exec -- redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" ping | grep -qx PONG; then
+redis_ready=false
+for _ in $(seq 1 25); do
+  if mise exec -- redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" ping 2>/dev/null | grep -qx PONG; then
+    redis_ready=true
+    break
+  fi
+  sleep 0.1
+done
+if [[ "$redis_ready" != "true" ]]; then
   echo "ERRO: Redis local não respondeu PONG em ${REDIS_ADDR}." >&2
   exit 1
 fi
