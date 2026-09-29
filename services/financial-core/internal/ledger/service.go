@@ -26,6 +26,10 @@ type Service struct {
 	queries *db.Queries
 	cache   *cache.Client
 	tel     *telemetry.Telemetry
+	locks   *walletLockCoordinator
+
+	mintMu         sync.RWMutex
+	mintByCurrency map[string]uuid.UUID
 
 	hookMu        sync.RWMutex
 	preCommitHook PreCommitHook
@@ -33,10 +37,12 @@ type Service struct {
 
 func NewService(pool *pgxpool.Pool, cacheClient *cache.Client, tel *telemetry.Telemetry) *Service {
 	return &Service{
-		pool:    pool,
-		queries: db.New(pool),
-		cache:   cacheClient,
-		tel:     tel,
+		pool:           pool,
+		queries:        db.New(pool),
+		cache:          cacheClient,
+		tel:            tel,
+		locks:          newWalletLockCoordinator(),
+		mintByCurrency: make(map[string]uuid.UUID),
 	}
 }
 
@@ -239,6 +245,13 @@ func (s *Service) GrantCredits(ctx context.Context, req GrantCreditsRequest) (Id
 		Metadata    map[string]any `json:"metadata"`
 	}{req.WalletID, req.Amount, strings.TrimSpace(req.ReferenceID), strings.TrimSpace(req.Description), meta}
 
+	releaseLock, lockErr := s.locks.Acquire(ctx, req.WalletID)
+	if lockErr != nil {
+		retErr = lockErr
+		return IdempotentResult[TransactionDTO]{}, lockErr
+	}
+	defer releaseLock()
+
 	res, err := executeIdempotent(ctx, s, "grant_credits", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
 		target, err := q.GetWalletWithAccountByID(ctx, req.WalletID)
 		if err != nil {
@@ -311,6 +324,13 @@ func (s *Service) Transfer(ctx context.Context, req TransferRequest) (Idempotent
 		Metadata     map[string]any `json:"metadata"`
 	}{req.FromWalletID, req.ToWalletID, req.Amount, currency, strings.TrimSpace(req.ReferenceID), strings.TrimSpace(req.Description), meta}
 
+	releaseLock, lockErr := s.locks.Acquire(ctx, req.FromWalletID, req.ToWalletID)
+	if lockErr != nil {
+		retErr = lockErr
+		return IdempotentResult[TransactionDTO]{}, lockErr
+	}
+	defer releaseLock()
+
 	res, err := executeIdempotent(ctx, s, "transfer", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
 		dto, err := postDoubleEntry(ctx, q, doubleEntryInput{
 			TransactionType:  "TRANSFER",
@@ -372,6 +392,13 @@ func (s *Service) Reserve(ctx context.Context, req ReserveRequest) (IdempotentRe
 		TTLSeconds          int64          `json:"ttl_seconds"`
 		Metadata            map[string]any `json:"metadata"`
 	}{req.SourceWalletID, req.DestinationWalletID, req.Amount, currency, strings.TrimSpace(req.ReferenceID), ttl, meta}
+
+	releaseLock, lockErr := s.locks.Acquire(ctx, req.SourceWalletID, req.DestinationWalletID)
+	if lockErr != nil {
+		retErr = lockErr
+		return IdempotentResult[ReservationDTO]{}, lockErr
+	}
+	defer releaseLock()
 
 	res, err := executeIdempotent(ctx, s, "reserve", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
 		wallets, err := lockWalletsMap(ctx, q, []uuid.UUID{req.SourceWalletID, req.DestinationWalletID})
