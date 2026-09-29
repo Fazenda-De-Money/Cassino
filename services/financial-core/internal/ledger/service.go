@@ -1385,12 +1385,21 @@ func postDoubleEntry(ctx context.Context, q *db.Queries, in doubleEntryInput) (T
 			if w.OwnerID == SystemMintOwnerID {
 				return TransactionDTO{}, domain.ErrSystemAccountForbidden
 			}
-			if l.Direction == domain.DirectionDebit && w.OwnerType == string(domain.OwnerSystem) && in.Actor.Type != "admin" {
-				return TransactionDTO{}, domain.ErrSystemAccountForbidden
-			}
-			if l.Direction == domain.DirectionDebit {
-				if err := authorizeOwner(in.Actor, w.OwnerID); err != nil {
-					return TransactionDTO{}, err
+			if in.Actor.Type == "payout_service" {
+				if l.Direction == domain.DirectionDebit && w.OwnerID != SystemHouseOwnerID {
+					return TransactionDTO{}, domain.ErrUnauthorizedOwnership
+				}
+				if l.Direction == domain.DirectionCredit && w.OwnerType != string(domain.OwnerPlayer) {
+					return TransactionDTO{}, domain.ErrUnauthorizedOwnership
+				}
+			} else {
+				if l.Direction == domain.DirectionDebit && w.OwnerType == string(domain.OwnerSystem) && in.Actor.Type != "admin" {
+					return TransactionDTO{}, domain.ErrSystemAccountForbidden
+				}
+				if l.Direction == domain.DirectionDebit {
+					if err := authorizeOwner(in.Actor, w.OwnerID); err != nil {
+						return TransactionDTO{}, err
+					}
 				}
 			}
 		}

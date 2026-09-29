@@ -267,11 +267,17 @@ func applyTransferInMemory(item *preparedTransferItem, wallets map[uuid.UUID]db.
 	if src.OwnerID == SystemMintOwnerID || dst.OwnerID == SystemMintOwnerID {
 		return domain.ErrSystemAccountForbidden
 	}
-	if src.OwnerType == string(domain.OwnerSystem) && item.actor.Type != "admin" {
-		return domain.ErrSystemAccountForbidden
-	}
-	if err := authorizeOwner(item.actor, src.OwnerID); err != nil {
-		return err
+	if item.actor.Type == "payout_service" {
+		if src.OwnerID != SystemHouseOwnerID || dst.OwnerType != string(domain.OwnerPlayer) {
+			return domain.ErrUnauthorizedOwnership
+		}
+	} else {
+		if src.OwnerType == string(domain.OwnerSystem) && item.actor.Type != "admin" {
+			return domain.ErrSystemAccountForbidden
+		}
+		if err := authorizeOwner(item.actor, src.OwnerID); err != nil {
+			return err
+		}
 	}
 
 	entries := []domain.EntrySpec{
