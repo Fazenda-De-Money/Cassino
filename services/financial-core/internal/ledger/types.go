@@ -2,8 +2,10 @@ package ledger
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
 
+	"github.com/core-zero/financial-core/internal/domain"
 	"github.com/google/uuid"
 )
 
@@ -26,6 +28,20 @@ func normalizeActor(a Actor) Actor {
 		a.ID = "system"
 	}
 	return a
+}
+
+func authorizeOwner(actor Actor, ownerID string) error {
+	switch actor.Type {
+	case "admin", "service", "api", "system":
+		return nil
+	case "player":
+		if strings.TrimSpace(actor.ID) == "" || strings.TrimSpace(actor.ID) != strings.TrimSpace(ownerID) {
+			return domain.ErrUnauthorizedOwnership
+		}
+		return nil
+	default:
+		return domain.ErrUnauthorizedOwnership
+	}
 }
 
 type IdempotentResult[T any] struct {

@@ -181,6 +181,10 @@ func (s *Service) CreateWallet(ctx context.Context, req CreateWalletRequest) (Id
 	currency := normalizeCurrency(req.Currency)
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
+	if err := authorizeOwner(actor, ownerID); err != nil {
+		retErr = err
+		return IdempotentResult[WalletDTO]{}, retErr
+	}
 
 	canonical := struct {
 		OwnerID  string         `json:"owner_id"`
@@ -457,6 +461,9 @@ func (s *Service) Reserve(ctx context.Context, req ReserveRequest) (IdempotentRe
 		if src.OwnerType == string(domain.OwnerSystem) && actor.Type != "admin" {
 			return ReservationDTO{}, uuid.Nil, domain.ErrSystemAccountForbidden
 		}
+		if err := authorizeOwner(actor, src.OwnerID); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
 		// Reservas só podem debitar contas credit-normal (LIABILITY, EQUITY, REVENUE) para manter consistência com posted_balance.
 		srcDelta, err := domain.SignedDelta(domain.AccountType(src.AccountType), domain.DirectionDebit, req.Amount)
 		if err != nil {
@@ -597,6 +604,9 @@ func (s *Service) CaptureReservation(ctx context.Context, req CaptureReservation
 			return ReservationDTO{}, uuid.Nil, err
 		}
 		if err := validateActiveWallet(dst, rRow.Currency); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		if err := authorizeOwner(actor, src.OwnerID); err != nil {
 			return ReservationDTO{}, uuid.Nil, err
 		}
 		if src.ReservedBalance < rRow.Amount {
@@ -770,6 +780,9 @@ func (s *Service) ReleaseReservation(ctx context.Context, req ReleaseReservation
 			return ReservationDTO{}, uuid.Nil, err
 		}
 		src := wallets[rRow.SourceWalletID]
+		if err := authorizeOwner(actor, src.OwnerID); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
 		if src.ReservedBalance < rRow.Amount {
 			return ReservationDTO{}, uuid.Nil, domain.ErrInsufficientFunds
 		}
@@ -985,6 +998,10 @@ func (s *Service) ReverseTransaction(ctx context.Context, req ReverseTransaction
 }
 
 func (s *Service) GetWallet(ctx context.Context, walletID uuid.UUID) (WalletDTO, error) {
+	return s.GetWalletForActor(ctx, walletID, Actor{Type: "admin", ID: "internal"})
+}
+
+func (s *Service) GetWalletForActor(ctx context.Context, walletID uuid.UUID, actor Actor) (WalletDTO, error) {
 	ctx, finish := s.observe(ctx, "get_wallet")
 	var retErr error
 	defer func() { finish(retErr) }()
@@ -1000,6 +1017,10 @@ func (s *Service) GetWallet(ctx context.Context, walletID uuid.UUID) (WalletDTO,
 		return WalletDTO{}, err
 	}
 	dto := walletLockToDTO(db.LockWalletsByIDsRow(w))
+	if err := authorizeOwner(normalizeActor(actor), dto.OwnerID); err != nil {
+		retErr = err
+		return WalletDTO{}, retErr
+	}
 	if s.cache != nil {
 		s.cache.SetWalletMetadata(ctx, cache.WalletMetadata{
 			ID:          dto.ID,
@@ -1015,8 +1036,16 @@ func (s *Service) GetWallet(ctx context.Context, walletID uuid.UUID) (WalletDTO,
 }
 
 func (s *Service) GetWalletByOwner(ctx context.Context, ownerID, currency string) (WalletDTO, error) {
+	return s.GetWalletByOwnerForActor(ctx, ownerID, currency, Actor{Type: "admin", ID: "internal"})
+}
+
+func (s *Service) GetWalletByOwnerForActor(ctx context.Context, ownerID, currency string, actor Actor) (WalletDTO, error) {
+	trimmedOwner := strings.TrimSpace(ownerID)
+	if err := authorizeOwner(normalizeActor(actor), trimmedOwner); err != nil {
+		return WalletDTO{}, err
+	}
 	w, err := s.queries.GetWalletWithAccountByOwner(ctx, db.GetWalletWithAccountByOwnerParams{
-		OwnerID:  strings.TrimSpace(ownerID),
+		OwnerID:  trimmedOwner,
 		Currency: normalizeCurrency(currency),
 	})
 	if err != nil {
@@ -1029,6 +1058,10 @@ func (s *Service) GetWalletByOwner(ctx context.Context, ownerID, currency string
 }
 
 func (s *Service) GetTransaction(ctx context.Context, txID uuid.UUID) (TransactionDTO, error) {
+	return s.GetTransactionForActor(ctx, txID, Actor{Type: "admin", ID: "internal"})
+}
+
+func (s *Service) GetTransactionForActor(ctx context.Context, txID uuid.UUID, actor Actor) (TransactionDTO, error) {
 	txRow, err := s.queries.GetLedgerTransactionByID(ctx, txID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1040,10 +1073,33 @@ func (s *Service) GetTransaction(ctx context.Context, txID uuid.UUID) (Transacti
 	if err != nil {
 		return TransactionDTO{}, err
 	}
-	return transactionToDTO(txRow, entries), nil
+	dto := transactionToDTO(txRow, entries)
+	normActor := normalizeActor(actor)
+	if normActor.Type == "player" {
+		seen := make(map[uuid.UUID]struct{}, len(dto.Entries))
+		authorized := false
+		for _, e := range dto.Entries {
+			if _, ok := seen[e.WalletID]; ok {
+				continue
+			}
+			seen[e.WalletID] = struct{}{}
+			if _, err := s.GetWalletForActor(ctx, e.WalletID, normActor); err == nil {
+				authorized = true
+				break
+			}
+		}
+		if !authorized {
+			return TransactionDTO{}, domain.ErrUnauthorizedOwnership
+		}
+	}
+	return dto, nil
 }
 
 func (s *Service) GetReservation(ctx context.Context, reservationID uuid.UUID) (ReservationDTO, error) {
+	return s.GetReservationForActor(ctx, reservationID, Actor{Type: "admin", ID: "internal"})
+}
+
+func (s *Service) GetReservationForActor(ctx context.Context, reservationID uuid.UUID, actor Actor) (ReservationDTO, error) {
 	row, err := s.queries.GetWalletReservationByID(ctx, reservationID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1051,11 +1107,24 @@ func (s *Service) GetReservation(ctx context.Context, reservationID uuid.UUID) (
 		}
 		return ReservationDTO{}, err
 	}
-	return reservationToDTO(row), nil
+	dto := reservationToDTO(row)
+	normActor := normalizeActor(actor)
+	if normActor.Type == "player" {
+		if _, err := s.GetWalletForActor(ctx, dto.SourceWalletID, normActor); err != nil {
+			if _, dstErr := s.GetWalletForActor(ctx, dto.DestinationWalletID, normActor); dstErr != nil {
+				return ReservationDTO{}, domain.ErrUnauthorizedOwnership
+			}
+		}
+	}
+	return dto, nil
 }
 
 func (s *Service) ListWalletEntries(ctx context.Context, walletID uuid.UUID, cursor *int64, limit int32) (EntryHistoryPage, error) {
-	if _, err := s.GetWallet(ctx, walletID); err != nil {
+	return s.ListWalletEntriesForActor(ctx, walletID, cursor, limit, Actor{Type: "admin", ID: "internal"})
+}
+
+func (s *Service) ListWalletEntriesForActor(ctx context.Context, walletID uuid.UUID, cursor *int64, limit int32, actor Actor) (EntryHistoryPage, error) {
+	if _, err := s.GetWalletForActor(ctx, walletID, actor); err != nil {
 		return EntryHistoryPage{}, err
 	}
 	if limit <= 0 || limit > 200 {
@@ -1226,6 +1295,11 @@ func postDoubleEntry(ctx context.Context, q *db.Queries, in doubleEntryInput) (T
 			}
 			if l.Direction == domain.DirectionDebit && w.OwnerType == string(domain.OwnerSystem) && in.Actor.Type != "admin" {
 				return TransactionDTO{}, domain.ErrSystemAccountForbidden
+			}
+			if l.Direction == domain.DirectionDebit {
+				if err := authorizeOwner(in.Actor, w.OwnerID); err != nil {
+					return TransactionDTO{}, err
+				}
 			}
 		}
 		entriesSpec = append(entriesSpec, domain.EntrySpec{

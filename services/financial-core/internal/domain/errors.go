@@ -25,4 +25,5 @@ var (
 	ErrUnbalancedEntries      = errors.New("ledger entries are not balanced")
 	ErrOverflow               = errors.New("integer balance overflow")
 	ErrSystemAccountMissing   = errors.New("system account missing")
+	ErrUnauthorizedOwnership  = errors.New("actor is not authorized to access this wallet")
 )
