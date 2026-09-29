@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/core-zero/financial-core/api"
+	"github.com/core-zero/financial-core/internal/auth"
 	"github.com/core-zero/financial-core/internal/cache"
 	"github.com/core-zero/financial-core/internal/domain"
 	"github.com/core-zero/financial-core/internal/ledger"
@@ -31,35 +32,40 @@ const (
 type AuthConfig struct {
 	ClientAPIKey     string
 	AdminAPIKey      string
+	TokenSecret      string
+	TokenIssuer      string
+	TokenAudience    string
 	AllowInsecureDev bool
 }
 
 type contextKey string
 
-const roleContextKey contextKey = "auth_role"
+const principalContextKey contextKey = "auth_principal"
 
 type Server struct {
-	svc    *ledger.Service
-	pool   *pgxpool.Pool
-	cache  *cache.Client
-	tel    *telemetry.Telemetry
-	logger *slog.Logger
-	auth   AuthConfig
-	mux    *http.ServeMux
+	svc      *ledger.Service
+	pool     *pgxpool.Pool
+	cache    *cache.Client
+	tel      *telemetry.Telemetry
+	logger   *slog.Logger
+	authCfg  AuthConfig
+	verifier *auth.Verifier
+	mux      *http.ServeMux
 }
 
-func NewServer(svc *ledger.Service, pool *pgxpool.Pool, cacheClient *cache.Client, tel *telemetry.Telemetry, logger *slog.Logger, auth AuthConfig) *Server {
+func NewServer(svc *ledger.Service, pool *pgxpool.Pool, cacheClient *cache.Client, tel *telemetry.Telemetry, logger *slog.Logger, authCfg AuthConfig) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	s := &Server{
-		svc:    svc,
-		pool:   pool,
-		cache:  cacheClient,
-		tel:    tel,
-		logger: logger,
-		auth:   auth,
-		mux:    http.NewServeMux(),
+		svc:      svc,
+		pool:     pool,
+		cache:    cacheClient,
+		tel:      tel,
+		logger:   logger,
+		authCfg:  authCfg,
+		verifier: auth.NewVerifier(authCfg.TokenSecret, authCfg.TokenIssuer, authCfg.TokenAudience),
+		mux:      http.NewServeMux(),
 	}
 	s.registerRoutes()
 	return s
@@ -104,43 +110,61 @@ func (s *Server) registerRoutes() {
 
 func (s *Server) requireRole(required string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if s.auth.AllowInsecureDev && s.auth.ClientAPIKey == "" && s.auth.AdminAPIKey == "" {
-			ctx := context.WithValue(r.Context(), roleContextKey, "admin")
+		if s.authCfg.AllowInsecureDev && s.authCfg.ClientAPIKey == "" && s.authCfg.AdminAPIKey == "" && !s.verifier.Enabled() {
+			ctx := context.WithValue(r.Context(), principalContextKey, auth.Principal{
+				Role:    auth.RoleAdmin,
+				Subject: "dev-admin",
+			})
 			next(w, r.WithContext(ctx))
 			return
 		}
 
-		provided := extractAPIKey(r)
-		if provided == "" {
-			writeError(w, http.StatusUnauthorized, "unauthorized", "valid API key required")
+		principal, ok := s.authenticateRequest(r)
+		if !ok {
+			writeError(w, http.StatusUnauthorized, "unauthorized", "valid API key or bearer token required")
 			return
 		}
-
-		isAdmin := s.auth.AdminAPIKey != "" && constantTimeEquals(provided, s.auth.AdminAPIKey)
-		isClient := s.auth.ClientAPIKey != "" && constantTimeEquals(provided, s.auth.ClientAPIKey)
-
-		if !isAdmin && !isClient {
-			writeError(w, http.StatusUnauthorized, "unauthorized", "invalid API key")
-			return
-		}
-		if required == "admin" && !isAdmin {
+		if required == auth.RoleAdmin && principal.Role != auth.RoleAdmin {
 			writeError(w, http.StatusForbidden, "forbidden", "admin privileges required")
 			return
 		}
 
-		role := "client"
-		if isAdmin {
-			role = "admin"
-		}
-		ctx := context.WithValue(r.Context(), roleContextKey, role)
+		ctx := context.WithValue(r.Context(), principalContextKey, principal)
 		next(w, r.WithContext(ctx))
 	}
 }
 
-func extractAPIKey(r *http.Request) string {
-	if k := strings.TrimSpace(r.Header.Get("X-API-Key")); k != "" {
-		return k
+func (s *Server) authenticateRequest(r *http.Request) (auth.Principal, bool) {
+	if apiKey := strings.TrimSpace(r.Header.Get("X-API-Key")); apiKey != "" {
+		return s.matchAPIKey(apiKey)
 	}
+	bearer := extractBearerToken(r)
+	if bearer == "" {
+		return auth.Principal{}, false
+	}
+	if p, ok := s.matchAPIKey(bearer); ok {
+		return p, true
+	}
+	if s.verifier.Enabled() {
+		p, err := s.verifier.Verify(bearer)
+		if err == nil {
+			return p, true
+		}
+	}
+	return auth.Principal{}, false
+}
+
+func (s *Server) matchAPIKey(candidate string) (auth.Principal, bool) {
+	if s.authCfg.AdminAPIKey != "" && constantTimeEquals(candidate, s.authCfg.AdminAPIKey) {
+		return auth.Principal{Role: auth.RoleAdmin, Subject: "admin-api-key"}, true
+	}
+	if s.authCfg.ClientAPIKey != "" && constantTimeEquals(candidate, s.authCfg.ClientAPIKey) {
+		return auth.Principal{Role: auth.RoleService, Subject: "client-api-key"}, true
+	}
+	return auth.Principal{}, false
+}
+
+func extractBearerToken(r *http.Request) string {
 	authz := strings.TrimSpace(r.Header.Get("Authorization"))
 	if len(authz) > 7 && strings.EqualFold(authz[:7], "Bearer ") {
 		return strings.TrimSpace(authz[7:])
@@ -260,7 +284,7 @@ func (s *Server) handleGetWallet(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_wallet_id", "invalid wallet_id UUID")
 		return
 	}
-	wallet, err := s.svc.GetWallet(r.Context(), id)
+	wallet, err := s.svc.GetWalletForActor(r.Context(), id, actorFromRequest(r))
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -271,7 +295,7 @@ func (s *Server) handleGetWallet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleGetWalletByOwner(w http.ResponseWriter, r *http.Request) {
 	ownerID := r.PathValue("owner_id")
 	currency := r.URL.Query().Get("currency")
-	wallet, err := s.svc.GetWalletByOwner(r.Context(), ownerID, currency)
+	wallet, err := s.svc.GetWalletByOwnerForActor(r.Context(), ownerID, currency, actorFromRequest(r))
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -295,7 +319,7 @@ func (s *Server) handleListWalletEntries(w http.ResponseWriter, r *http.Request)
 		cursor = &v
 	}
 	limit := parseLimit(r, 50, maxQueryLimit)
-	page, err := s.svc.ListWalletEntries(r.Context(), id, cursor, limit)
+	page, err := s.svc.ListWalletEntriesForActor(r.Context(), id, cursor, limit, actorFromRequest(r))
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -401,7 +425,7 @@ func (s *Server) handleGetReservation(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_reservation_id", "invalid reservation_id UUID")
 		return
 	}
-	res, err := s.svc.GetReservation(r.Context(), id)
+	res, err := s.svc.GetReservationForActor(r.Context(), id, actorFromRequest(r))
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -482,7 +506,7 @@ func (s *Server) handleGetTransaction(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_transaction_id", "invalid transaction_id UUID")
 		return
 	}
-	tx, err := s.svc.GetTransaction(r.Context(), id)
+	tx, err := s.svc.GetTransactionForActor(r.Context(), id, actorFromRequest(r))
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -608,12 +632,12 @@ func parseLimit(r *http.Request, def, maxVal int32) int32 {
 }
 
 func actorFromRequest(r *http.Request) ledger.Actor {
-	role, _ := r.Context().Value(roleContextKey).(string)
+	principal, _ := r.Context().Value(principalContextKey).(auth.Principal)
+	role := principal.Role
 	if role == "" {
-		role = "client"
+		role = auth.RoleService
 	}
-	rawID := strings.TrimSpace(r.Header.Get("X-Actor-ID"))
-	clean := sanitizeActorID(rawID)
+	clean := sanitizeActorID(strings.TrimSpace(principal.Subject))
 	if clean == "" {
 		clean = "authenticated"
 	}
@@ -647,7 +671,7 @@ func writeDomainError(w http.ResponseWriter, err error) {
 		errors.Is(err, domain.ErrCurrencyMismatch), errors.Is(err, domain.ErrSameWallet),
 		errors.Is(err, domain.ErrIdempotencyKeyRequired), errors.Is(err, domain.ErrCaptureExceedsReserve):
 		writeError(w, http.StatusBadRequest, telemetry.ClassifyError(err), err.Error())
-	case errors.Is(err, domain.ErrSystemAccountForbidden):
+	case errors.Is(err, domain.ErrSystemAccountForbidden), errors.Is(err, domain.ErrUnauthorizedOwnership):
 		writeError(w, http.StatusForbidden, "forbidden", err.Error())
 	case errors.Is(err, domain.ErrWalletNotFound), errors.Is(err, domain.ErrTransactionNotFound),
 		errors.Is(err, domain.ErrReservationNotFound):

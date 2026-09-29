@@ -52,8 +52,11 @@ services:
       REDIS_ADDR: "redis:6379"
       CORE_ZERO_CLIENT_API_KEY: "${CORE_ZERO_CLIENT_API_KEY:-lab-client-key}"
       CORE_ZERO_ADMIN_API_KEY: "${CORE_ZERO_ADMIN_API_KEY:-lab-admin-key}"
+      CORE_ZERO_TOKEN_SECRET: "${CORE_ZERO_TOKEN_SECRET:-}"
+      CORE_ZERO_TOKEN_ISSUER: "${CORE_ZERO_TOKEN_ISSUER:-core-zero-pam}"
+      CORE_ZERO_TOKEN_AUDIENCE: "${CORE_ZERO_TOKEN_AUDIENCE:-core-zero-financial-core}"
     ports:
-      - "${HTTP_PORT:-8080}:8080"
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/readyz"]
       interval: 5s
