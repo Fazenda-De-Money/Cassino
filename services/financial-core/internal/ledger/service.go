@@ -75,6 +75,35 @@ func (s *Service) observe(ctx context.Context, op string) (context.Context, func
 	}
 }
 
+var emptyJSONBytes = []byte("{}")
+
+func (s *Service) cacheMintWallet(currency string, walletID uuid.UUID) {
+	s.mintMu.Lock()
+	defer s.mintMu.Unlock()
+	s.mintByCurrency[currency] = walletID
+}
+
+func (s *Service) getMintWalletID(ctx context.Context, q *db.Queries, currency string) (uuid.UUID, error) {
+	s.mintMu.RLock()
+	id, ok := s.mintByCurrency[currency]
+	s.mintMu.RUnlock()
+	if ok {
+		return id, nil
+	}
+	mint, err := q.GetWalletWithAccountByOwner(ctx, db.GetWalletWithAccountByOwnerParams{
+		OwnerID:  SystemMintOwnerID,
+		Currency: currency,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return uuid.Nil, domain.ErrSystemAccountMissing
+		}
+		return uuid.Nil, err
+	}
+	s.cacheMintWallet(currency, mint.ID)
+	return mint.ID, nil
+}
+
 // SeedSystemAccounts garante idempotentemente as contas e carteiras de sistema obrigatórias.
 func (s *Service) SeedSystemAccounts(ctx context.Context) error {
 	specs := []struct {
@@ -93,6 +122,14 @@ func (s *Service) SeedSystemAccounts(ctx context.Context) error {
 		for _, sp := range specs {
 			_, err := q.GetAccountByCode(ctx, sp.code)
 			if err == nil {
+				if sp.ownerID == SystemMintOwnerID {
+					if w, wErr := q.GetWalletWithAccountByOwner(ctx, db.GetWalletWithAccountByOwnerParams{
+						OwnerID:  SystemMintOwnerID,
+						Currency: domain.DefaultCurrency,
+					}); wErr == nil {
+						s.cacheMintWallet(domain.DefaultCurrency, w.ID)
+					}
+				}
 				continue
 			}
 			if !errors.Is(err, pgx.ErrNoRows) {
@@ -112,15 +149,19 @@ func (s *Service) SeedSystemAccounts(ctx context.Context) error {
 			if err != nil {
 				return err
 			}
-			if _, err := q.CreateWallet(ctx, db.CreateWalletParams{
+			w, err := q.CreateWallet(ctx, db.CreateWalletParams{
 				ID:        uuid.New(),
 				AccountID: acc.ID,
 				OwnerID:   sp.ownerID,
 				OwnerType: string(domain.OwnerSystem),
 				Currency:  domain.DefaultCurrency,
 				Status:    "ACTIVE",
-			}); err != nil {
+			})
+			if err != nil {
 				return err
+			}
+			if sp.ownerID == SystemMintOwnerID {
+				s.cacheMintWallet(domain.DefaultCurrency, w.ID)
 			}
 		}
 		return nil
@@ -253,23 +294,19 @@ func (s *Service) GrantCredits(ctx context.Context, req GrantCreditsRequest) (Id
 	defer releaseLock()
 
 	res, err := executeIdempotent(ctx, s, "grant_credits", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
-		target, err := q.GetWalletWithAccountByID(ctx, req.WalletID)
+		mintID, err := s.getMintWalletID(ctx, q, domain.DefaultCurrency)
 		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return TransactionDTO{}, uuid.Nil, domain.ErrWalletNotFound
+			target, tErr := q.GetWalletWithAccountByID(ctx, req.WalletID)
+			if tErr != nil {
+				if errors.Is(tErr, pgx.ErrNoRows) {
+					return TransactionDTO{}, uuid.Nil, domain.ErrWalletNotFound
+				}
+				return TransactionDTO{}, uuid.Nil, tErr
 			}
-			return TransactionDTO{}, uuid.Nil, err
-		}
-
-		mint, err := q.GetWalletWithAccountByOwner(ctx, db.GetWalletWithAccountByOwnerParams{
-			OwnerID:  SystemMintOwnerID,
-			Currency: target.Currency,
-		})
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return TransactionDTO{}, uuid.Nil, domain.ErrSystemAccountMissing
+			mintID, err = s.getMintWalletID(ctx, q, target.Currency)
+			if err != nil {
+				return TransactionDTO{}, uuid.Nil, err
 			}
-			return TransactionDTO{}, uuid.Nil, err
 		}
 
 		dto, err := postDoubleEntry(ctx, q, doubleEntryInput{
@@ -280,8 +317,8 @@ func (s *Service) GrantCredits(ctx context.Context, req GrantCreditsRequest) (Id
 			Metadata:        meta,
 			Actor:           actor,
 			Legs: []legSpec{
-				{WalletID: mint.ID, Direction: domain.DirectionDebit, Amount: req.Amount},
-				{WalletID: target.ID, Direction: domain.DirectionCredit, Amount: req.Amount},
+				{WalletID: mintID, Direction: domain.DirectionDebit, Amount: req.Amount},
+				{WalletID: req.WalletID, Direction: domain.DirectionCredit, Amount: req.Amount},
 			},
 		})
 		if err != nil {
@@ -971,11 +1008,7 @@ func (s *Service) GetWallet(ctx context.Context, walletID uuid.UUID) (WalletDTO,
 	var retErr error
 	defer func() { finish(retErr) }()
 
-	// Redis guarda apenas metadados não financeiros; saldo é sempre lido do PostgreSQL.
-	if s.cache != nil {
-		_, _ = s.cache.GetWalletMetadata(ctx, walletID)
-	}
-
+	// Saldo é sempre lido autoritativamente do PostgreSQL (evita round-trip descartado no Redis).
 	w, err := s.queries.GetWalletWithAccountByID(ctx, walletID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1308,11 +1341,16 @@ func postDoubleEntry(ctx context.Context, q *db.Queries, in doubleEntryInput) (T
 	}
 
 	dto := transactionToDTO(txRow, insertedEntries)
+	dtoBytes, err := marshalJSONStrict(dto)
+	if err != nil {
+		return TransactionDTO{}, err
+	}
 	if err := insertOutboxAndAudit(ctx, q, outboxAuditInput{
 		AggregateType:  "ledger_transaction",
 		AggregateID:    dto.ID,
 		EventType:      "ledger.transaction.posted",
 		Payload:        dto,
+		PayloadJSON:    dtoBytes,
 		Actor:          in.Actor,
 		Action:         "ledger.transaction." + strings.ToLower(in.TransactionType),
 		EntityType:     "ledger_transaction",
@@ -1320,7 +1358,9 @@ func postDoubleEntry(ctx context.Context, q *db.Queries, in doubleEntryInput) (T
 		IdempotencyKey: in.IdempotencyKey,
 		BeforeState:    beforeSnapshots,
 		AfterState:     dto,
+		AfterStateJSON: dtoBytes,
 		Metadata:       in.Metadata,
+		MetadataJSON:   txMetaBytes,
 	}); err != nil {
 		return TransactionDTO{}, err
 	}
@@ -1380,6 +1420,7 @@ type outboxAuditInput struct {
 	AggregateID    uuid.UUID
 	EventType      string
 	Payload        any
+	PayloadJSON    []byte
 	Actor          Actor
 	Action         string
 	EntityType     string
@@ -1387,20 +1428,34 @@ type outboxAuditInput struct {
 	IdempotencyKey string
 	BeforeState    any
 	AfterState     any
+	AfterStateJSON []byte
 	Metadata       map[string]any
+	MetadataJSON   []byte
 }
 
-func insertOutboxEvent(ctx context.Context, q *db.Queries, aggregateType string, aggregateID uuid.UUID, eventType string, payload any) error {
+func insertOutboxEvent(ctx context.Context, q *db.Queries, aggregateType string, aggregateID uuid.UUID, eventType string, payload any, preEncodedPayload ...[]byte) error {
+	var payloadBytes []byte
+	if len(preEncodedPayload) > 0 && len(preEncodedPayload[0]) > 0 {
+		payloadBytes = preEncodedPayload[0]
+	} else {
+		var err error
+		payloadBytes, err = marshalJSONStrict(payload)
+		if err != nil {
+			return err
+		}
+	}
+
 	headers := telemetry.InjectHeaders(ctx)
-	payloadBytes, err := marshalJSONStrict(payload)
-	if err != nil {
-		return err
+	headersBytes := emptyJSONBytes
+	if len(headers) > 0 {
+		var err error
+		headersBytes, err = marshalJSONStrict(headers)
+		if err != nil {
+			return err
+		}
 	}
-	headersBytes, err := marshalJSONStrict(headers)
-	if err != nil {
-		return err
-	}
-	_, err = q.InsertOutboxEvent(ctx, db.InsertOutboxEventParams{
+
+	_, err := q.InsertOutboxEvent(ctx, db.InsertOutboxEventParams{
 		EventUid:      uuid.New(),
 		AggregateType: aggregateType,
 		AggregateID:   aggregateID,
@@ -1412,7 +1467,7 @@ func insertOutboxEvent(ctx context.Context, q *db.Queries, aggregateType string,
 }
 
 func insertOutboxAndAudit(ctx context.Context, q *db.Queries, in outboxAuditInput) error {
-	if err := insertOutboxEvent(ctx, q, in.AggregateType, in.AggregateID, in.EventType, in.Payload); err != nil {
+	if err := insertOutboxEvent(ctx, q, in.AggregateType, in.AggregateID, in.EventType, in.Payload, in.PayloadJSON); err != nil {
 		return err
 	}
 
@@ -1425,13 +1480,25 @@ func insertOutboxAndAudit(ctx context.Context, q *db.Queries, in outboxAuditInpu
 		}
 	}
 
-	afterBytes, err := marshalJSONStrict(in.AfterState)
-	if err != nil {
-		return err
+	afterBytes := in.AfterStateJSON
+	if len(afterBytes) == 0 {
+		var err error
+		afterBytes, err = marshalJSONStrict(in.AfterState)
+		if err != nil {
+			return err
+		}
 	}
-	metaBytes, err := marshalJSONStrict(in.Metadata)
-	if err != nil {
-		return err
+	metaBytes := in.MetadataJSON
+	if len(metaBytes) == 0 {
+		if len(in.Metadata) == 0 {
+			metaBytes = emptyJSONBytes
+		} else {
+			var err error
+			metaBytes, err = marshalJSONStrict(in.Metadata)
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	traceID := ""
@@ -1439,7 +1506,7 @@ func insertOutboxAndAudit(ctx context.Context, q *db.Queries, in outboxAuditInpu
 		traceID = sc.TraceID().String()
 	}
 
-	_, err = q.InsertAuditEvent(ctx, db.InsertAuditEventParams{
+	_, err := q.InsertAuditEvent(ctx, db.InsertAuditEventParams{
 		EventUid:       uuid.New(),
 		ActorType:      in.Actor.Type,
 		ActorID:        in.Actor.ID,
