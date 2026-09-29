@@ -69,7 +69,15 @@ func (s *Service) SetHotBatchConfig(cfg HotBatchConfig) {
 	s.batchMu.Lock()
 	prev := s.hotBatcher
 	if cfg.Enabled {
-		s.hotBatcher = NewHotLaneBatcher(cfg, s.executeTransferBatch, s.transferSingle, HotBatchHooks{})
+		hooks := HotBatchHooks{
+			OnBatchExecuted: func(batchSize int, queueWait time.Duration) {
+				s.tel.ObserveHotBatch(context.Background(), batchSize, queueWait)
+			},
+			OnRejected: func(reason string) {
+				s.tel.ObserveHotBatchRejected(context.Background(), reason)
+			},
+		}
+		s.hotBatcher = NewHotLaneBatcher(cfg, s.executeTransferBatch, s.transferSingle, hooks)
 	} else {
 		s.hotBatcher = nil
 	}
@@ -1066,7 +1074,11 @@ func (s *Service) PruneExpiredIdempotencyKeys(ctx context.Context, limit int32) 
 	if limit > 5000 {
 		limit = 5000
 	}
-	return s.queries.PruneExpiredIdempotencyKeys(ctx, limit)
+	n, err := s.queries.PruneExpiredIdempotencyKeys(ctx, limit)
+	if err == nil && n > 0 {
+		s.tel.ObserveIdempotencyPruned(ctx, n)
+	}
+	return n, err
 }
 
 func (s *Service) ReverseTransaction(ctx context.Context, req ReverseTransactionRequest) (IdempotentResult[TransactionDTO], error) {

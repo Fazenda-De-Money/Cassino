@@ -201,6 +201,9 @@ func (s *Service) RunReconciliation(ctx context.Context, actor Actor) (Reconcili
 		})
 	})
 
+	if retErr == nil {
+		s.tel.ObserveReconciliationDiscrepancies(ctx, int64(len(discrepancies)))
+	}
 	return report, retErr
 }
 
