@@ -1,4 +1,4 @@
-# Índice de Future Pull Requests — Terminal 1 (`CORE_ZERO` Missões 06A, 07C & 09A/09A.1)
+# Índice de Future Pull Requests — Terminal 1 (`CORE_ZERO` Missões 06A, 07C, 09A/09A.1 & Inv. 01C)
 
 Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/curto-circuito/Documentos/DEV/core-zero-financial-core` e worktree isolada `/home/curto-circuito/Documentos/DEV/core-zero-t01-nextgen`), sem `git push`, sem criação remota de PRs e sem reescrita ou squash de histórico.
 
@@ -29,6 +29,7 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
 | 23 | [PR-T01-023](./PR-T01-023.md) | `feat/t01-pr-023-contract-qa-schemathesis` | `feat/t01-pr-022-chaos-engineering-toxiproxy` | `LOCAL_READY` | `parseLimitStrict` (fix `ST201`), suite Schemathesis v4 (`1139/1139`) e `make contract-qa` |
 | 24 | [PR-T01-024](./PR-T01-024.md) | `feat/t01-pr-024-financial-observability` | `feat/t01-pr-023-contract-qa-schemathesis` | `LOCAL_READY` | Métricas OTel/Prometheus de baixa cardinalidade + contrato de scraping |
 | 25 | [PR-T01-025](./PR-T01-025.md) | `feat/t01-pr-025-benchmarks-audit-and-manifests` | `feat/t01-pr-024-financial-observability` | `LOCAL_READY` | Comparativo `09A`, carga live `:8180`, auditoria SAST/fuzz e manifestos `013..025` |
+| 26 | [PR-T01-026](./PR-T01-026.md) | `feat/t01-pr-026-7bet-game-architecture-research` | `feat/t01-pr-025-benchmarks-audit-and-manifests` (`fe5b05a`) | `LOCAL_READY` | Relatórios `01..07` da Investigação `01C` (`7bet.lt` + open source + gaps `CORE_ZERO`) |
 
 ## Recuperação e Backup Local
 
@@ -36,4 +37,5 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
   - `/home/curto-circuito/Documentos/DEV/core-zero-financial-core/.runtime/bundles/terminal-01-mission-06a.bundle`
   - `/home/curto-circuito/Documentos/DEV/core-zero-financial-core/.runtime/bundles/terminal-01-mission-07c.bundle`
   - `.runtime-nextgen/bundles/terminal-01-mission-09a1.bundle` (worktree NextGen)
+  - `.runtime-nextgen/bundles/terminal-01-investigation-01c.bundle` (worktree NextGen, incremental `fe5b05a..HEAD`)
 - Todos os commits individuais entre `c798462..HEAD` respeitam o limite máximo de 500 linhas alteradas (maior commit da Missão 09A+09A.1: `2078439` com `463` linhas).
