@@ -115,6 +115,27 @@ func (q *Queries) GetIdempotencyKeyForUpdate(ctx context.Context, arg GetIdempot
 	return i, err
 }
 
+const pruneExpiredIdempotencyKeys = `-- name: PruneExpiredIdempotencyKeys :execrows
+WITH target AS (
+    SELECT operation, key
+    FROM idempotency_keys
+    WHERE expires_at < now()
+    ORDER BY expires_at ASC
+    LIMIT $1
+)
+DELETE FROM idempotency_keys ik
+USING target t
+WHERE ik.operation = t.operation AND ik.key = t.key
+`
+
+func (q *Queries) PruneExpiredIdempotencyKeys(ctx context.Context, limit int32) (int64, error) {
+	result, err := q.db.Exec(ctx, pruneExpiredIdempotencyKeys, limit)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const tryInsertIdempotencyKey = `-- name: TryInsertIdempotencyKey :one
 INSERT INTO idempotency_keys (
     operation, key, request_hash, status

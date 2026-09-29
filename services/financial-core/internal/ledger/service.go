@@ -817,6 +817,9 @@ func (s *Service) CaptureReservation(ctx context.Context, req CaptureReservation
 
 		return dto, dto.ID, nil
 	})
+	if errors.Is(err, domain.ErrReservationExpired) {
+		_ = s.expireReservationByID(ctx, req.ReservationID, actor)
+	}
 	retErr = err
 	return res, err
 }
@@ -998,6 +1001,69 @@ func (s *Service) ExpireReservations(ctx context.Context, limit int32) (int, err
 		return nil
 	})
 	return count, retErr
+}
+
+func (s *Service) expireReservationByID(ctx context.Context, reservationID uuid.UUID, actor Actor) error {
+	return s.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+		rRow, err := q.LockWalletReservationByID(ctx, reservationID)
+		if err != nil {
+			return err
+		}
+		if rRow.Status != "PENDING" || time.Now().UTC().Before(rRow.ExpiresAt) {
+			return nil
+		}
+		wallets, err := lockWalletsMap(ctx, q, []uuid.UUID{rRow.SourceWalletID})
+		if err != nil {
+			return err
+		}
+		src := wallets[rRow.SourceWalletID]
+		if src.ReservedBalance < rRow.Amount {
+			return domain.ErrInsufficientFunds
+		}
+		newAvail, err := domain.SafeAdd(src.AvailableBalance, rRow.Amount)
+		if err != nil {
+			return err
+		}
+		newRes, err := domain.SafeSub(src.ReservedBalance, rRow.Amount)
+		if err != nil {
+			return err
+		}
+		src.AvailableBalance = newAvail
+		src.ReservedBalance = newRes
+		wallets[src.ID] = src
+		if err := updateWalletsBatch(ctx, q, []uuid.UUID{src.ID}, wallets); err != nil {
+			return err
+		}
+		expRow, err := q.MarkReservationExpired(ctx, rRow.ID)
+		if err != nil {
+			return err
+		}
+		dto := reservationToDTO(expRow)
+		return insertOutboxAndAudit(ctx, q, outboxAuditInput{
+			AggregateType: "wallet_reservation",
+			AggregateID:   dto.ID,
+			EventType:     "wallet.reservation.expired",
+			Payload:       dto,
+			Actor:         actor,
+			Action:        "wallet.reservation.expired",
+			EntityType:    "wallet_reservation",
+			EntityID:      dto.ID.String(),
+			BeforeState:   reservationToDTO(rRow),
+			AfterState:    dto,
+			Metadata:      map[string]any{"expired_on_late_capture": true},
+		})
+	})
+}
+
+// PruneExpiredIdempotencyKeys remove em lotes limitados apenas chaves de idempotência expiradas, sem tocar em tabelas imutáveis do ledger.
+func (s *Service) PruneExpiredIdempotencyKeys(ctx context.Context, limit int32) (int64, error) {
+	if limit <= 0 {
+		limit = 500
+	}
+	if limit > 5000 {
+		limit = 5000
+	}
+	return s.queries.PruneExpiredIdempotencyKeys(ctx, limit)
 }
 
 func (s *Service) ReverseTransaction(ctx context.Context, req ReverseTransactionRequest) (IdempotentResult[TransactionDTO], error) {

@@ -33,3 +33,15 @@ SET
     resource_id = $5,
     updated_at = now()
 WHERE operation = $1 AND key = $2;
+
+-- name: PruneExpiredIdempotencyKeys :execrows
+WITH target AS (
+    SELECT operation, key
+    FROM idempotency_keys
+    WHERE expires_at < now()
+    ORDER BY expires_at ASC
+    LIMIT $1
+)
+DELETE FROM idempotency_keys ik
+USING target t
+WHERE ik.operation = t.operation AND ik.key = t.key;
