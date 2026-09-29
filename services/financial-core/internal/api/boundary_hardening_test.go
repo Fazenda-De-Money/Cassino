@@ -108,6 +108,26 @@ func TestBoundaryHardening_UnicodeControlAndMetadata(t *testing.T) {
 			t.Fatalf("expected 400 for >256 idempotency key, got %d", resp.StatusCode)
 		}
 	})
+
+	// ST201: parâmetros query inválidos/repetidos (ex.: ?limit=null&limit=null) retornam 400.
+	t.Run("strict_limit_query_validation", func(t *testing.T) {
+		for _, path := range []string{
+			"/v1/audit-events?limit=null&limit=null",
+			"/v1/outbox-events?limit=-1",
+			"/v1/reconciliations?limit=9999",
+		} {
+			resp := doReqWithKey(t, http.MethodGet, ts.URL+path, "", "test-admin-key", nil)
+			_ = resp.Body.Close()
+			if resp.StatusCode != http.StatusBadRequest {
+				t.Fatalf("%s: expected 400 Bad Request, got %d", path, resp.StatusCode)
+			}
+		}
+		okResp := doReqWithKey(t, http.MethodGet, ts.URL+"/v1/audit-events?limit=10", "", "test-admin-key", nil)
+		_ = okResp.Body.Close()
+		if okResp.StatusCode != http.StatusOK {
+			t.Fatalf("expected 200 for valid ?limit=10, got %d", okResp.StatusCode)
+		}
+	})
 }
 
 func TestOpenAPI31_ContractHardening(t *testing.T) {
