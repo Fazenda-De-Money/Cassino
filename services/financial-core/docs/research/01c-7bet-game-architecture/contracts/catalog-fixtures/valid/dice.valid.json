@@ -14,8 +14,9 @@
       "category": "dice",
       "name": "Dado Experimental D6",
       "description": "Lançamento uniforme discreto de dado de 6 faces (1..6) com 4 modos de aposta e RTP 24/25.",
-      "math_version": "v1.0.0",
-      "spec_digest": "synthetic-spec-digest-dice-v1",
+      "math_version": "1.0.0",
+      "model_version_tag": "v1.0.0",
+      "spec_digest": "b891f4020cc8b057ae0a5de42c1d894b633733db8e4162c2a33a5f0b9c922626",
       "presentation_version": "1.0.0",
       "availability": {
         "catalog_status": "ACTIVE",
@@ -26,15 +27,15 @@
         "stake_limits_minor_units": { "min": 100, "max": 100000, "step": 100 }
       },
       "render_hints": {
-        "renderer_kind": "dice_d6",
+        "scene_profile": "dice_d6",
         "default_animation_key": "dice_tumble_d6",
         "reduced_motion_policy": "skip_motion_to_reveal",
         "max_duration_ms": 2400,
         "animation_hints": { "sides": 6 }
       },
       "graphics_metadata": {
-        "rendering_engine": "svg_dom",
-        "fallback_engine": "text_summary",
+        "renderer_kind": "svg_dom",
+        "fallback_renderer": "text_summary",
         "asset_bundle_id": "core-zero-dice-svg-v1",
         "max_fps_options": [30, 60],
         "dpr_cap": 2,

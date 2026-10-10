@@ -14,15 +14,16 @@
       "category": "coinflip",
       "name": "Cara ou Coroa Experimental",
       "description": "Sorteio uniforme binário entre CARA e COROA com multiplicador 1.96x.",
-      "math_version": "v1.0.0",
-      "spec_digest": "synthetic-spec-digest-coinflip-v1",
+      "math_version": "1.0.0",
+      "model_version_tag": "v1.0.0",
+      "spec_digest": "19d804a1d37372ac032146c6c1392833ea079db889cfb14173f00b9e78ae01e8",
       "presentation_version": "1.0.0",
       "availability": {
         "catalog_status": "ACTIVE", "educational_demo_enabled": true, "live_simulation_enabled": true, "visibility": "PUBLIC_LAB", "deprecated_reason": null,
         "stake_limits_minor_units": { "min": 100, "max": 100000, "step": 100 }
       },
-      "render_hints": { "renderer_kind": "coin_toss", "default_animation_key": "coin_flip_spin", "reduced_motion_policy": "skip_motion_to_reveal", "max_duration_ms": 2200, "animation_hints": { "faces": ["CARA", "COROA"] } },
-      "graphics_metadata": { "rendering_engine": "svg_dom", "fallback_engine": "text_summary", "asset_bundle_id": "core-zero-coin-svg-v1", "max_fps_options": [30, 60], "dpr_cap": 2, "aspect_ratio": "16:9", "visual_tokens": { "faces": ["CARA", "COROA"] } },
+      "render_hints": { "scene_profile": "coin_toss", "default_animation_key": "coin_flip_spin", "reduced_motion_policy": "skip_motion_to_reveal", "max_duration_ms": 2200, "animation_hints": { "faces": ["CARA", "COROA"] } },
+      "graphics_metadata": { "renderer_kind": "svg_dom", "fallback_renderer": "text_summary", "asset_bundle_id": "core-zero-coin-svg-v1", "max_fps_options": [30, 60], "dpr_cap": 2, "aspect_ratio": "16:9", "visual_tokens": { "faces": ["CARA", "COROA"] } },
       "param_schema": {
         "allow_unknown_keys": false,
         "fields": [
@@ -53,15 +54,16 @@
       "category": "dice",
       "name": "Dado Experimental D6",
       "description": "Lançamento uniforme discreto de dado de 6 faces (1..6) com 4 modos de aposta e RTP 24/25.",
-      "math_version": "v1.0.0",
-      "spec_digest": "synthetic-spec-digest-dice-v1",
+      "math_version": "1.0.0",
+      "model_version_tag": "v1.0.0",
+      "spec_digest": "b891f4020cc8b057ae0a5de42c1d894b633733db8e4162c2a33a5f0b9c922626",
       "presentation_version": "1.0.0",
       "availability": {
         "catalog_status": "ACTIVE", "educational_demo_enabled": true, "live_simulation_enabled": true, "visibility": "PUBLIC_LAB", "deprecated_reason": null,
         "stake_limits_minor_units": { "min": 100, "max": 100000, "step": 100 }
       },
-      "render_hints": { "renderer_kind": "dice_d6", "default_animation_key": "dice_tumble_d6", "reduced_motion_policy": "skip_motion_to_reveal", "max_duration_ms": 2400, "animation_hints": { "sides": 6 } },
-      "graphics_metadata": { "rendering_engine": "svg_dom", "fallback_engine": "text_summary", "asset_bundle_id": "core-zero-dice-svg-v1", "max_fps_options": [30, 60], "dpr_cap": 2, "aspect_ratio": "16:9", "visual_tokens": { "sides": 6 } },
+      "render_hints": { "scene_profile": "dice_d6", "default_animation_key": "dice_tumble_d6", "reduced_motion_policy": "skip_motion_to_reveal", "max_duration_ms": 2400, "animation_hints": { "sides": 6 } },
+      "graphics_metadata": { "renderer_kind": "svg_dom", "fallback_renderer": "text_summary", "asset_bundle_id": "core-zero-dice-svg-v1", "max_fps_options": [30, 60], "dpr_cap": 2, "aspect_ratio": "16:9", "visual_tokens": { "sides": 6 } },
       "param_schema": {
         "allow_unknown_keys": false,
         "fields": [
@@ -97,15 +99,16 @@
       "category": "roulette",
       "name": "Roleta Europeia Experimental",
       "description": "Roleta single-zero uniforme em 37 casas (0..36) com RTP exato 36/37 e 8 modos suportados.",
-      "math_version": "v1.0.0",
-      "spec_digest": "synthetic-spec-digest-roulette-v1",
+      "math_version": "1.0.0",
+      "model_version_tag": "v1.0.0",
+      "spec_digest": "6c78a05cff7d36a7104742beaf7c3e4b7d952c53c75ded1dc84ecc5dbd972779",
       "presentation_version": "1.0.0",
       "availability": {
         "catalog_status": "ACTIVE", "educational_demo_enabled": true, "live_simulation_enabled": true, "visibility": "PUBLIC_LAB", "deprecated_reason": null,
         "stake_limits_minor_units": { "min": 100, "max": 100000, "step": 100 }
       },
-      "render_hints": { "renderer_kind": "european_roulette", "default_animation_key": "roulette_wheel_spin", "reduced_motion_policy": "skip_motion_to_reveal", "max_duration_ms": 3800, "animation_hints": { "pockets": 37, "colors": ["GREEN", "RED", "BLACK"] } },
-      "graphics_metadata": { "rendering_engine": "pixi_webgl", "fallback_engine": "svg_dom", "asset_bundle_id": "core-zero-roulette-pixi-v1", "max_fps_options": [30, 60], "dpr_cap": 2, "aspect_ratio": "1:1", "visual_tokens": { "pockets": 37, "colors": ["GREEN", "RED", "BLACK"] } },
+      "render_hints": { "scene_profile": "european_roulette", "default_animation_key": "roulette_wheel_spin", "reduced_motion_policy": "skip_motion_to_reveal", "max_duration_ms": 3800, "animation_hints": { "pockets": 37, "colors": ["GREEN", "RED", "BLACK"] } },
+      "graphics_metadata": { "renderer_kind": "pixi_webgl", "fallback_renderer": "svg_dom", "asset_bundle_id": "core-zero-roulette-pixi-v1", "max_fps_options": [30, 60], "dpr_cap": 2, "aspect_ratio": "1:1", "visual_tokens": { "pockets": 37, "colors": ["GREEN", "RED", "BLACK"] } },
       "param_schema": {
         "allow_unknown_keys": false,
         "fields": [
@@ -144,15 +147,16 @@
       "category": "slots",
       "name": "Máquina de Símbolos 3x1 Experimental",
       "description": "3 rolos virtuais independentes com 32 paradas por rolo e paytable fixa sem near-miss artificial.",
-      "math_version": "v1.0.0",
-      "spec_digest": "synthetic-spec-digest-slots-v1",
+      "math_version": "1.0.0",
+      "model_version_tag": "v1.0.0",
+      "spec_digest": "7347f4ac808c659794791d41241f99b089208732b0a7d730caea3a273fb29062",
       "presentation_version": "1.0.0",
       "availability": {
         "catalog_status": "ACTIVE", "educational_demo_enabled": true, "live_simulation_enabled": true, "visibility": "PUBLIC_LAB", "deprecated_reason": null,
         "stake_limits_minor_units": { "min": 100, "max": 50000, "step": 100 }
       },
-      "render_hints": { "renderer_kind": "slots_3x1", "default_animation_key": "slots_3x1_reel_spin", "reduced_motion_policy": "skip_motion_to_reveal", "max_duration_ms": 2800, "animation_hints": { "reels": 3, "stops_per_reel": 32, "symbols": ["SEVEN", "DIAMOND", "BELL", "BAR", "LEMON", "CHERRY"] } },
-      "graphics_metadata": { "rendering_engine": "pixi_webgl", "fallback_engine": "svg_dom", "asset_bundle_id": "core-zero-slots3x1-pixi-v1", "max_fps_options": [30, 60], "dpr_cap": 2, "aspect_ratio": "16:9", "visual_tokens": { "reels": 3, "stops_per_reel": 32, "symbols": ["SEVEN", "DIAMOND", "BELL", "BAR", "LEMON", "CHERRY"] } },
+      "render_hints": { "scene_profile": "slots_3x1", "default_animation_key": "slots_3x1_reel_spin", "reduced_motion_policy": "skip_motion_to_reveal", "max_duration_ms": 2800, "animation_hints": { "reels": 3, "stops_per_reel": 32, "symbols": ["SEVEN", "DIAMOND", "BELL", "BAR", "LEMON", "CHERRY"] } },
+      "graphics_metadata": { "renderer_kind": "pixi_webgl", "fallback_renderer": "svg_dom", "asset_bundle_id": "core-zero-slots3x1-pixi-v1", "max_fps_options": [30, 60], "dpr_cap": 2, "aspect_ratio": "16:9", "visual_tokens": { "reels": 3, "stops_per_reel": 32, "symbols": ["SEVEN", "DIAMOND", "BELL", "BAR", "LEMON", "CHERRY"] } },
       "param_schema": {
         "allow_unknown_keys": false,
         "fields": [
