@@ -154,6 +154,26 @@
       "size_bytes": 25686,
       "sha256": "f3ea413a0bec1718fa36d0367ac5f1b077e99bbbc966c356811a5f6c6b3f93bc",
       "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "brand/esmeralda-bet-logo.webp",
+      "path": "/art/auth-18c/brand/esmeralda-bet-logo.webp",
+      "source_rel": "uploaded_media_0_1796663756603.png",
+      "dimensions": "800x242",
+      "size_bytes": 61310,
+      "sha256": "801abbc1540789188ab0bae81d050182e72845af93afd7437364b09e3e2ffc83",
+      "provenance": "Owner Official Brand Asset",
+      "license": "PROPRIETARY_OWNER_PROVIDED"
+    },
+    {
+      "id": "brand/esmeralda-bet-emblem.webp",
+      "path": "/art/auth-18c/brand/esmeralda-bet-emblem.webp",
+      "source_rel": "uploaded_media_0_1796663756603.png",
+      "dimensions": "256x256",
+      "size_bytes": 30412,
+      "sha256": "04a8e7bbbc592824019e39acb14b778bcecb044c23f48278e6ca21af7cd5f5aa",
+      "provenance": "Owner Official Brand Asset",
+      "license": "PROPRIETARY_OWNER_PROVIDED"
     }
   ]
 }

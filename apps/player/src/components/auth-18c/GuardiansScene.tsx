@@ -177,7 +177,7 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
             ) : null}
           </div>
 
-          <div className="relative z-10 space-y-1 border-t border-[#16b364]/20 pt-3">
+          <div className="relative z-10 space-y-1.5 border-t border-[#16b364]/20 pt-4">
             <h2 className="auth18-display-heading text-xl font-bold text-[#f7f8fa] sm:text-2xl">
               Sentinela da Tríade CORE_ZERO
             </h2>
