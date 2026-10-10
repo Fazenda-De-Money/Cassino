@@ -1,43 +1,35 @@
-# Compatibilidade e Divergências `T1 <-> T2` (`game-catalog-v1` vs `10-visual-event-contract`)
+# Compatibilidade e Divergências `T1 <-> T2` (`game-catalog-v1` Congelado vs `EventBook v1`)
 
-> **Escopo:** Compara o contrato de catálogo formalizado pelo Terminal 1 ([game-catalog-v1.schema.json](./game-catalog-v1.schema.json)) com o contrato visual produzido pelo Terminal 2 ([10-visual-event-contract.md](../../../game-mechanics/10-visual-event-contract.md)) e o código vivo de `core-zero-t02-game-engine/internal/{model,mathsdk,view}/`, **sem** modificar arquivos do T2 ou endpoints operacionais.
+> **Escopo:** Mapeia a convergência final do contrato de catálogo T1 ([game-catalog-v1.schema.json](./game-catalog-v1.schema.json)) frente aos artefatos efetivos entregues pelo T2 em `core-zero-t02-game-engine/contracts/` (`event-book-v1.schema.json`, `visual-op-v1.schema.json`, `8` `presentation-fixtures/*.fixture.json`, `frontend-handoff.md`), **sem** editar nenhum arquivo do Terminal 2.
 
 ---
 
-## 1. Mapeamento de Compatibilidade Campo-a-Campo
+## 1. Mapeamento Congelado Campo-a-Campo (`8 / 8` Fixtures T2 Validadas)
 
-| Dimensão | Campo em `game-catalog-v1.schema.json` (T1) | Campo Equivalente no Contrato/Código T2 | Regra de Compatibilidade |
+| Dimensão | Catálogo T1 (`game-catalog-v1.schema.json`) | Contrato Efetivo T2 (`event-book-v1.schema.json` + Fixtures) | Status |
 |---|---|---|---|
-| **Identificador** | `models[].model_id` | `EventBook.model.model_id` / `PublicModelView.model_id` | Enum fechado idêntico: `["coinflip", "dice", "roulette_eu", "slots_3x1"]` |
-| **Versão Matemática** | `models[].math_version` (`^vX.Y.Z`) | `EventBook.model.model_version` / `Registry.GetPinned` (`v1.0.0`) | Igualdade estrita com prefixo `"v"` obrigatório |
-| **Versão Visual** | `models[].presentation_version` (`X.Y.Z`) | `ops[stage_prepare].renderer_hints_version` (especificado em T2, ausente nos exemplos) | Vincula versão visual do catálogo ao `stage_prepare` sem afetar `spec_digest` |
-| **Digest Matemático** | `models[].spec_digest` | `computeSpecDigest` (`internal/model/model.go:146-163`) / `EventBook.model.spec_digest` | Hex SHA-256 (`^[0-9a-f]{64}$`) em `synthetic=false`; aceita `synthetic-spec-digest-*` quando `synthetic=true` |
-| **Arquétipo Visual** | `models[].render_hints.renderer_kind` | `EventBook.model.renderer_kind` / `RenderHints.RendererKind` (`contract.go:289-306`) | Enum idêntico: `["coin_toss", "dice_d6", "european_roulette", "slots_3x1"]` |
-| **Animação & A11y** | `render_hints.default_animation_key`, `reduced_motion_policy`, `max_duration_ms` | `motion_start.animation_key`, `playback.reduced_motion_policy` (`"skip_motion_to_reveal"`), `playback.max_duration_ms` | Mesmas chaves e limites; fallback gráfico isolado em `graphics_metadata.rendering_engine` |
-| **Moeda & Limites** | `currency: "FCRED"`, `stake_limits_minor_units` (`min>=100, step%100==0`) | `model.Currency` (`"FCRED"`), `ValidateStake` (`model.go:118-123`) | Unidades menores inteiras compatíveis (`100` minor units = `1,00 FCRED`) |
+| **Identificador & Família** | `models[].model_id`, `models[].category` | `model.model_id`, `model.category` | **100% Alinhado** |
+| **Versão Matemática** | `math_version` (`1.0.0`) + `model_version_tag` (`v1.0.0`) | `model.math_version` (`1.0.0`) + `model.model_version_tag` (`v1.0.0`) | **100% Alinhado** |
+| **Versão Visual** | `models[].presentation_version` (`1.0.0`) | `model.presentation_version` (`1.0.0`) | **100% Alinhado** |
+| **Digest Matemático** | `models[].spec_digest` (`^[0-9a-f]{64}$`) | `model.spec_digest` (`^[0-9a-f]{64}$`, igual a `go_python_test_vectors.json`) | **100% Alinhado** |
+| **Perfil de Cena & Animação** | `render_hints.scene_profile`, `default_animation_key`, `reduced_motion_policy`, `max_duration_ms` (`150..5000`) | `presentation.scene_profile`, `motion_start.animation_key`, `playback.reduced_motion_policy`, `playback.max_duration_ms` | **100% Alinhado** |
+| **Motor Gráfico & Fallback** | `graphics_metadata.renderer_kind` (`svg_dom\|pixi_webgl`), `fallback_renderer`, `asset_bundle_id`, `max_fps_options` | `presentation.renderer_kind`, `presentation.fallback_renderer`, `presentation.asset_bundle_id`, `presentation.max_fps_options` | **100% Alinhado** |
+| **Moeda & Limites** | `currency: "FCRED"`, `currency_decimals: 2`, `rounding_policy: "HALF_EVEN"`, `stake_limits_minor_units` | `currency`, `currency_decimals`, `rounding_policy`, `authoritative_summary.stake_minor` | **100% Alinhado** |
 
 ---
 
-## 2. Divergências Identificadas e Resolvidas (`D1`–`D8`)
+## 2. Revisão Consolidada das Divergências (`D1`–`D8` + Residuais `D9`–`D11`)
 
-| ID | Severidade | Divergência Observada (`DIRECTLY_OBSERVED`) | Origem T1 (`02A`) vs T2 | Resolução Aplicada no `Schema v1` e Ação T2 |
-|---|---|---|---|---|
-| **`D1`** | **Crítica** | Colisão semântica no nome `renderer_kind` | T1 `02A` usou `graphics_metadata.renderer_kind` (`svg_dom`/`pixi_webgl`); T2 (`10-visual-event-contract.md:16,61`) usa `renderer_kind` para domínio (`coin_toss`, `dice_d6`, `european_roulette`, `slots_3x1`) | **Resolvido no schema:** `render_hints.renderer_kind` segue T2; motor gráfico movido para `graphics_metadata.rendering_engine` + `fallback_engine` |
-| **`D2`** | **Alta** | Prefixo `"v"` em versão matemática | T1 `02A` usou `"1.0.0"`; T2 (`internal/model/*.go`, `versioning.go:56` `GetPinned`, `10-visual-event-contract.md:58`) exige `"v1.0.0"` | **Resolvido no schema:** regex `^v(0\|[1-9]\d*)\.(0\|[1-9]\d*)\.(0\|[1-9]\d*)$` em `math_version` |
-| **`D3`** | **Alta** | Rótulo de `rule_id` vs `Outcome.Label` em `dice` e `roulette_eu` | T2 `PaytableEntry.RuleID` usa `EXACT`/`EVEN_MONEY`/`DOZEN`; `EventBook.highlight_outcome.rule_id` e `Outcome.Label` usam `WIN_EXACT`/`WIN_RED` (`10-visual-event-contract.md:182,261`) | **Resolvido no schema:** adicionado array opcional `outcome_labels` em `possible_outcomes[]` ligando `EVEN_MONEY` -> `["WIN_RED","WIN_BLACK","WIN_EVEN","WIN_ODD"]` |
-| **`D4`** | **Média** | Padrão de `spec_digest` sintético vs real | T1 `02A` usou `sha256:synthetic-...`; T2 doc usou `synthetic-spec-digest-...`; `computeSpecDigest` (`model.go:161-162`) gera `64` hex chars sem prefixo | **Resolvido no schema:** regra condicional `if/then/else` em `synthetic` exige 64-hex quando `synthetic=false` e aceita `synthetic-spec-digest-*` quando `true` |
-| **`D5`** | **Média** | Vínculo `presentation_version` vs `renderer_hints_version` | T1 exige `presentation_version`; T2 cita `renderer_hints_version` na linha `27` de `10-visual-event-contract.md` mas omite nos `4` exemplos JSON | Schema mantém `presentation_version`; **recomendação T2:** popular `renderer_hints_version` em `stage_prepare` espelhando `presentation_version` |
-| **`D6`** | **Média** | Campos de segurança de envelope | T1 `02A` não exigia `experimental_only` nem `synthetic`; T2 (`10-visual-event-contract.md:11-14`) e T3 (`t02-contracts.ts:87-91`) exigem ambos | **Resolvido no schema:** raiz exige `contract_id`, `schema_version: "1.0.0"`, `experimental_only: true`, `real_money_enabled: false`, `synthetic`, `currency: "FCRED"` |
-| **`D7`** | **Média** | Cobertura completa de modos em `roulette_eu` | Exemplo `02A` listava apenas `3` dos `8` modos em `modes_stats` | **Resolvido nas fixtures e validador:** `roulette_eu.valid.json` cobre os `8` modos (`STRAIGHT`, `RED`, `BLACK`, `EVEN`, `ODD`, `DOZEN_1..3`) e validador bloqueia enum incompleto |
-| **`D8`** | **Média** | `float64` nus em `ModeMetrics` no T2 | T2 (`internal/mathsdk/contract.go:33-42`) serializa `theoretical_rtp`, `house_edge`, `variance`, `std_dev` sem sufixo de unidade | **Resolvido no schema:** `additionalProperties: false` rejeita floats sem unidade (`rtp`, `theoretical_rtp`, etc.); T2 precisa apenas projetar `*_rational` + `*_ppm`/`*_e6` ao expor catálogo v1 |
-
----
-
-## 3. Verificação Cruzada Automatizada (`T1 <-> T2`)
-
-Executada por [validate_catalog_schema.py](./catalog-fixtures/validate_catalog_schema.py) contra os `4` payloads JSON sintéticos embutidos em [10-visual-event-contract.md](../../../game-mechanics/10-visual-event-contract.md):
-
-- `CROSS_T1_T2_PASS coinflip (v1.0.0 / coin_toss)` — paridade exata de `currency`, `math_version`, `renderer_kind`, `animation_key`, `reduced_motion_policy`, `max_duration_ms` e `mode`.
-- `CROSS_T1_T2_PASS dice (v1.0.0 / dice_d6)` — paridade exata confirmada.
-- `CROSS_T1_T2_PASS roulette_eu (v1.0.0 / european_roulette)` — paridade exata confirmada.
-- `CROSS_T1_T2_PASS slots_3x1 (v1.0.0 / slots_3x1)` — paridade exata confirmada.
+| ID | Severidade | Situação no Congelamento `03A.1` | Ação / Encaminhamento |
+|---|---|---|---|
+| **`D1`** | **Resolvida** | T2 `03B` unificou `presentation.renderer_kind` (`svg_dom\|pixi_webgl`) e `presentation.scene_profile`; T1 convergiu em `graphics_metadata.renderer_kind` e `render_hints.scene_profile` | Convergência bidirecional concluída em `03A.1` |
+| **`D2`** | **Resolvida** | T2 adotou ambos `math_version` (`"1.0.0"`) e `model_version_tag` (`"v1.0.0"`); T1 exige ambos + regra semântica `model_version_tag == "v" + math_version` | Convergência bidirecional concluída em `03A.1` |
+| **`D3`** | **Residual (`T2`)** | `coinflip` e `slots_3x1` igualam `PaytableEntry.RuleID` == `highlight_outcome.rule_id`; `dice` (`WIN_EXACT`) e `roulette_eu` (`WIN_RED`) usam `Outcome.Label` no `EventBook` | Catálogo T1 aceita via `outcome_labels`; documentado para consistência futura do T2 |
+| **`D4`** | **Resolvida** | T1 removeu prefixos sintéticos e endureceu `spec_digest` para `^[0-9a-f]{64}$` usando os `4` digests reais do T2 (`19d804a1...`, `b891f402...`, `6c78a05c...`, `7347f4ac...`) | Convergência concluída em `03A.1` |
+| **`D5`** | **Resolvida** | T2 moveu `presentation_version: "1.0.0"` para `EventBook.model.presentation_version`, alinhando diretamente com `catalog.presentation_version` | Convergência concluída em `03A.1` |
+| **`D6`** | **Residual menor** | T1 usa `contract_id: "game-catalog-v1"` + `schema_version: "1.0.0"`; T2 usa `schema_version: "event-book-v1"` (com `experimental_only`, `real_money_enabled`, `synthetic` alinhados) | Compatível por envelope; manter na revisão v2 |
+| **`D7`** | **Resolvida** | `roulette_eu` cobre todos os `8` modos; `max_duration_ms` converge para `[150, 5000]`; `stake_limits` limitado a `100..100000000` | Convergência concluída em `03A.1` |
+| **`D8`** | **Residual (`T2`)** | `go_python_test_vectors.json` e `ModeMetrics` no T2 ainda serializam `float64` nus (ex.: `"house_edge": 0.020000000000000018`) | T1 bloqueia bare floats por `additionalProperties: false`; T2 deve projetar `*_rational`/`*_ppm`/`*_e6` em implementação futura |
+| **`D9`** | **Incompatibilidade (`T2`)** | `event-book-v1.schema.json:84,93` exige `aria_live_announcement` (singular, `boolean` permitindo `false`), enquanto catálogo T1 exige `aria_live_outcome_announcements: true` | **Encaminhada ao T2** (manter `aria-live` obrigatório `true`) |
+| **`D10`** | **Incompatibilidade (`T2`)** | `event-book-v1.schema.json:126-129` e `visual-op-v1.schema.json:118-119,133-134` não limitam inteiros a `Number.MAX_SAFE_INTEGER` (`9007199254740991`) nem limitam `stake_minor` a `model.MaxStake` (`100000000`) | **Encaminhada ao T2** (risco de truncamento silencioso em `JSON.parse` JS) |
+| **`D11`** | **Incompatibilidade (`T2`)** | `event-book-v1.schema.json:47-49,130` e `visual-op-v1.schema.json:135` permitem zeros à esquerda (`"01.00.0"`, `"00/100"`); `if` em `event-book-v1.schema.json:99-104` omite `"required": ["renderer_kind"]` | **Encaminhada ao T2** (endurecer regex e guarda do condicional) |
