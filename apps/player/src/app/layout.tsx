@@ -27,6 +27,18 @@ const emeraldMono = localFont({
   adjustFontFallback: false,
 });
 
+const emeraldDisplay = localFont({
+  src: [
+    { path: "./fonts/NotoSerifDisplay-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/NotoSerifDisplay-Bold.ttf", weight: "700", style: "normal" },
+  ],
+  variable: "--font-emerald-display",
+  display: "swap",
+  preload: false,
+  fallback: ["Georgia", "serif"],
+  adjustFontFallback: "Times New Roman",
+});
+
 export const metadata: Metadata = {
   title: "CORE_ZERO Player — Laboratório Experimental FCRED",
   description:
@@ -45,7 +57,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" data-theme="dark" className={`${emeraldSans.variable} ${emeraldMono.variable}`}>
+    <html lang="pt-BR" data-theme="dark" className={`${emeraldSans.variable} ${emeraldMono.variable} ${emeraldDisplay.variable}`}>
       <body>
         <QueryProvider>{children}</QueryProvider>
       </body>
