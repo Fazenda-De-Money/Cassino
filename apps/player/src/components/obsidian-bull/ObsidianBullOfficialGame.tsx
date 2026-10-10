@@ -72,14 +72,20 @@ export function ObsidianBullOfficialGame() {
   const balanceRef = useRef(bankroll.balanceMinor);
   const drawerRef = useRef(activeDrawer);
 
+  const { soundEnabled, getAudio } = prefs;
+
   useEffect(() => {
     phaseRef.current = phase;
     busyRef.current = busy;
     stakeRef.current = stakeMinor;
     balanceRef.current = bankroll.balanceMinor;
     drawerRef.current = activeDrawer;
-    stopAudioRef.current = () => prefs.getAudio()?.stopContinuous();
-  }, [activeDrawer, bankroll.balanceMinor, busy, phase, prefs, stakeMinor]);
+    stopAudioRef.current = () => {
+      const audio = getAudio();
+      audio?.stopContinuous();
+      audio?.stopBackgroundMusic();
+    };
+  }, [activeDrawer, bankroll.balanceMinor, busy, getAudio, phase, stakeMinor]);
 
   useEffect(() => {
     return () => {
@@ -88,6 +94,39 @@ export function ObsidianBullOfficialGame() {
       stopAudioRef.current?.();
     };
   }, []);
+
+  // Trilha sonora festiva contínua: inicia no primeiro gesto e respeita mudo / visibilidade da aba
+  useEffect(() => {
+    const audio = getAudio();
+    if (!audio || !soundEnabled) {
+      audio?.stopBackgroundMusic();
+      return;
+    }
+
+    const startBgm = () => {
+      if (!document.hidden) {
+        audio.startBackgroundMusic("obsidian_festival");
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        audio.stopBackgroundMusic();
+      } else {
+        audio.startBackgroundMusic("obsidian_festival");
+      }
+    };
+
+    window.addEventListener("pointerdown", startBgm, { passive: true });
+    window.addEventListener("keydown", startBgm, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.removeEventListener("pointerdown", startBgm);
+      window.removeEventListener("keydown", startBgm);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [getAudio, soundEnabled]);
 
   const stopAutoSpin = useCallback(() => {
     autoRemainingRef.current = 0;

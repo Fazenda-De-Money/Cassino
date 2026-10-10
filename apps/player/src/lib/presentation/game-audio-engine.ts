@@ -23,6 +23,8 @@ export interface GameAudioEngine {
   playWheelTick: (speedNorm: number) => void;
   startGoldenForgeMusic: (durationMs: number) => void;
   playWinFanfare: (multiplierRatio: number, style?: "slots" | "arcade" | "table") => void;
+  startBackgroundMusic: (theme?: "obsidian_festival") => void;
+  stopBackgroundMusic: () => void;
   stopContinuous: () => void;
   dispose: () => void;
 }
@@ -46,6 +48,12 @@ export function createGameAudioEngine(
   let scheduledMusicNodes: AudioScheduledSourceNode[] = [];
   let masterBus: AudioNode | null = null;
   let masterCtx: AudioContext | null = null;
+  let bgmActive = false;
+  let bgmTimer: number | null = null;
+  let bgmDuckTimer: number | null = null;
+  let bgmBus: GainNode | null = null;
+  let bgmScheduledNodes: AudioScheduledSourceNode[] = [];
+  let bgmBarIndex = 0;
 
   let slotLastTickStep = -1;
   let slotLockedReels = [false, false, false];
@@ -145,6 +153,40 @@ export function createGameAudioEngine(
     osc.stop(t0 + durSec + 0.01);
   };
 
+  const playNoiseOnNode = (
+    audio: AudioContext,
+    dest: AudioNode,
+    centerHz: number,
+    q: number,
+    durSec: number,
+    level: number,
+    delaySec = 0,
+    trackList?: AudioScheduledSourceNode[],
+  ) => {
+    const buf = ensureNoiseBuffer(audio);
+    if (!buf) return;
+    const t0 = audio.currentTime + delaySec;
+    const src = audio.createBufferSource();
+    src.buffer = buf;
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(Math.max(0.0005, level), t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec);
+    if (typeof audio.createBiquadFilter === "function") {
+      const filter = audio.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(centerHz, t0);
+      filter.Q.setValueAtTime(q, t0);
+      src.connect(filter);
+      filter.connect(gain);
+    } else {
+      src.connect(gain);
+    }
+    gain.connect(dest);
+    src.start(t0);
+    src.stop(t0 + durSec + 0.015);
+    if (trackList) trackList.push(src);
+  };
+
   const playFilteredClick = (
     audio: AudioContext,
     centerHz: number,
@@ -153,23 +195,189 @@ export function createGameAudioEngine(
     level: number,
     delaySec = 0,
   ) => {
-    const buf = ensureNoiseBuffer(audio);
-    if (!buf) return;
+    playNoiseOnNode(audio, ensureMasterBus(audio), centerHz, q, durSec, level, delaySec);
+  };
+
+  const playFilteredTone = (
+    audio: AudioContext,
+    freqStart: number,
+    freqEnd: number,
+    delaySec: number,
+    durSec: number,
+    type: OscillatorType,
+    level: number,
+    lowpassHz?: number,
+    dest: AudioNode = ensureMasterBus(audio),
+    trackList?: AudioScheduledSourceNode[],
+  ) => {
     const t0 = audio.currentTime + delaySec;
-    const src = audio.createBufferSource();
-    src.buffer = buf;
-    const filter = audio.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(centerHz, t0);
-    filter.Q.setValueAtTime(q, t0);
+    const osc = audio.createOscillator();
     const gain = audio.createGain();
-    gain.gain.setValueAtTime(Math.max(0.001, level), t0);
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(40, freqStart), t0);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t0 + durSec);
+    }
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, level), t0 + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec);
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(ensureMasterBus(audio));
-    src.start(t0);
-    src.stop(t0 + durSec + 0.01);
+    if (lowpassHz && typeof audio.createBiquadFilter === "function") {
+      const lp = audio.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(lowpassHz, t0);
+      osc.connect(lp);
+      lp.connect(gain);
+    } else {
+      osc.connect(gain);
+    }
+    gain.connect(dest);
+    osc.start(t0);
+    osc.stop(t0 + durSec + 0.02);
+    if (trackList) trackList.push(osc);
+  };
+
+  const duckBgm = (targetLevel: number, holdSec: number) => {
+    if (!bgmActive || !bgmBus || !ctx) return;
+    if (bgmDuckTimer !== null && typeof window !== "undefined") {
+      window.clearTimeout(bgmDuckTimer);
+      bgmDuckTimer = null;
+    }
+    try {
+      const now = ctx.currentTime;
+      bgmBus.gain.cancelScheduledValues(now);
+      bgmBus.gain.setTargetAtTime(Math.max(0.05, targetLevel), now, 0.04);
+      if (typeof window !== "undefined") {
+        bgmDuckTimer = window.setTimeout(() => {
+          bgmDuckTimer = null;
+          if (bgmActive && bgmBus && ctx && ctx.state === "running") {
+            try {
+              bgmBus.gain.setTargetAtTime(1, ctx.currentTime, 0.18);
+            } catch {
+              // Ignora caso nó tenha fechado
+            }
+          }
+        }, Math.round(holdSec * 1000));
+      }
+    } catch {
+      // Ignora caso nó já tenha fechado
+    }
+  };
+
+  const scheduleBgmBar = (audio: AudioContext) => {
+    if (!bgmActive || !bgmBus || !getEnabled()) return;
+    if (bgmScheduledNodes.length > 96) {
+      bgmScheduledNodes = bgmScheduledNodes.slice(-48);
+    }
+    const g = baseGain();
+    const barIsB = bgmBarIndex % 2 === 1;
+    bgmBarIndex += 1;
+
+    // 16 semicolcheias a ~128 BPM (compasso de 1.875s) em D maior pentatônica festiva
+    const stepSec = 0.1171875;
+    const scale = [587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51] as const;
+    const phraseA = [0, -1, 2, 3, 4, -1, 3, 2, 1, 2, 3, -1, 5, 4, 3, -1] as const;
+    const phraseB = [3, -1, 4, 5, 6, -1, 5, 4, 3, 2, 4, -1, 2, 1, 0, -1] as const;
+    const melody = barIsB ? phraseB : phraseA;
+    const bassSteps = barIsB
+      ? ([
+          [0, 146.83],
+          [4, 164.81],
+          [8, 123.47],
+          [12, 110.0],
+        ] as const)
+      : ([
+          [0, 146.83],
+          [4, 110.0],
+          [8, 123.47],
+          [12, 146.83],
+        ] as const);
+
+    for (let s = 0; s < 16; s += 1) {
+      const delay = s * stepSec;
+      const noteIdx: number = melody[s] ?? -1;
+      const hz = noteIdx >= 0 ? scale[noteIdx] : undefined;
+      if (hz !== undefined) {
+        playFilteredTone(audio, hz, hz * 1.003, delay, 0.17, "triangle", g * 0.22, 3200, bgmBus, bgmScheduledNodes);
+        if (s % 4 === 0) {
+          playFilteredTone(audio, hz * 2, hz * 2, delay, 0.08, "sine", g * 0.09, undefined, bgmBus, bgmScheduledNodes);
+        }
+      }
+      // Percussão alegre estilo festival oriental (taiko nos tempos + woodblock + shaker sutil)
+      if (s % 4 === 0) {
+        playFilteredTone(audio, 112, 46, delay, 0.11, "sine", g * 0.24, undefined, bgmBus, bgmScheduledNodes);
+      } else if (s % 4 === 2) {
+        playFilteredTone(audio, 740, 620, delay, 0.045, "triangle", g * 0.12, undefined, bgmBus, bgmScheduledNodes);
+      }
+      if (s % 2 === 1) {
+        playNoiseOnNode(audio, bgmBus, 5800, 3.6, 0.022, g * 0.08, delay, bgmScheduledNodes);
+      }
+    }
+
+    for (const [step, bassHz] of bassSteps) {
+      const delay = step * stepSec;
+      playFilteredTone(audio, bassHz, bassHz, delay, 0.28, "sine", g * 0.2, undefined, bgmBus, bgmScheduledNodes);
+      playFilteredTone(audio, bassHz * 2, bassHz * 2, delay, 0.14, "triangle", g * 0.08, 900, bgmBus, bgmScheduledNodes);
+    }
+  };
+
+  const stopBackgroundMusicInternal = () => {
+    bgmActive = false;
+    bgmBarIndex = 0;
+    if (typeof window !== "undefined") {
+      if (bgmTimer !== null) {
+        window.clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+      if (bgmDuckTimer !== null) {
+        window.clearTimeout(bgmDuckTimer);
+        bgmDuckTimer = null;
+      }
+    }
+    if (bgmBus && ctx) {
+      try {
+        const now = ctx.currentTime;
+        bgmBus.gain.cancelScheduledValues(now);
+        bgmBus.gain.setValueAtTime(Math.max(0.0001, bgmBus.gain.value || 0.05), now);
+        bgmBus.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+      } catch {
+        // Ignora
+      }
+    }
+    for (const node of bgmScheduledNodes) {
+      try {
+        node.stop((ctx?.currentTime ?? 0) + 0.06);
+      } catch {
+        // Ignora caso nó já tenha encerrado
+      }
+    }
+    bgmScheduledNodes = [];
+    bgmBus = null;
+  };
+
+  const playApplauseBurst = (
+    audio: AudioContext,
+    delaySec: number,
+    durSec: number,
+    clapCount: number,
+    intensity: number,
+    lcgSeed: number,
+  ) => {
+    let seed = lcgSeed >>> 0;
+    const nextRand = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 0xffffffff;
+    };
+    const bus = ensureMasterBus(audio);
+    for (let i = 0; i < clapCount; i += 1) {
+      const progress = i / Math.max(1, clapCount - 1);
+      // Envelope sobe rápido no início dos aplausos e dissolve no final
+      const env = progress < 0.2 ? 0.55 + progress * 2.25 : 1 - (progress - 0.2) * 0.72;
+      const tOffset = delaySec + progress * durSec + (nextRand() - 0.5) * 0.045;
+      const hz = 1050 + nextRand() * 1300;
+      const q = 1.4 + nextRand() * 1.2;
+      const clapDur = 0.028 + nextRand() * 0.02;
+      playNoiseOnNode(audio, bus, hz, q, clapDur, intensity * Math.max(0.18, env), Math.max(0, tOffset));
+    }
   };
 
   const stopContinuous = () => {
@@ -545,6 +753,7 @@ export function createGameAudioEngine(
       if (!audio) return;
       const g = baseGain();
       const durSec = Math.max(0.8, Math.min(5, durationMs / 1000));
+      duckBgm(0.18, durSec + 0.15);
       const now = audio.currentTime;
 
       const bus = audio.createGain();
@@ -634,50 +843,122 @@ export function createGameAudioEngine(
       const audio = ensureContext();
       if (!audio) return;
       const g = baseGain();
+      const isGoodWin = multiplierRatio >= 2;
+      const isMega = multiplierRatio >= 5;
+      duckBgm(0.15, isMega ? 3.5 : isGoodWin ? 2.8 : 2.1);
 
-      // Impacto imediato de vitória (sub-bass boom + estalo + acorde de metais)
-      playTone(audio, 138, 38, 0, 0.32, "sine", g * 1.12);
-      playTone(audio, 165, 52, 0, 0.26, "sawtooth", g * 0.72);
-      playFilteredClick(audio, 920, 1.1, 0.24, g * 1.05, 0);
-      const chordHits = [523.25, 659.25, 783.99] as const;
-      chordHits.forEach((hz) => {
-        playTone(audio, hz, hz * 1.004, 0.01, 0.24, "sawtooth", g * 0.34);
+      // 1. Abertura explosiva: sub-bass boom + cymbal shimmer + acorde de metais filtrado
+      playTone(audio, 138, 36, 0, 0.34, "sine", g * 1.12);
+      playFilteredClick(audio, 4800, 1.4, 0.36, g * 0.78, 0);
+      playFilteredClick(audio, 920, 1.1, 0.24, g * 1.0, 0);
+      const brassChord = [523.25, 659.25, 783.99] as const;
+      brassChord.forEach((hz) => {
+        playFilteredTone(audio, hz, hz * 1.004, 0.01, 0.28, "sawtooth", g * 0.34, 2200);
       });
 
-      const notes =
+      // 2. Música celebratória animada (duas frases crescentes em prêmio bom)
+      const phrase1 =
         style === "slots"
           ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0]
           : [587.33, 739.99, 880, 1174.66, 1479.98];
-      notes.forEach((hz, idx) => {
-        playTone(audio, hz, hz * 1.006, 0.04 + idx * 0.048, 0.26, "triangle", g * 0.92);
-        playTone(audio, hz * 1.5, hz * 1.51, 0.04 + idx * 0.048, 0.14, "sine", g * 0.32);
+      phrase1.forEach((hz, idx) => {
+        const dt = 0.04 + idx * 0.068;
+        playTone(audio, hz, hz * 1.005, dt, 0.24, "triangle", g * 0.85);
+        playTone(audio, hz * 1.5, hz * 1.505, dt, 0.13, "sine", g * 0.28);
+        if (idx % 2 === 0) {
+          playTone(audio, 130.81, 65, dt, 0.12, "sine", g * 0.48);
+        }
       });
 
-      // Chuva intensa de moedas metálicas douradas
-      const coinCount = multiplierRatio >= 5 ? 14 : 8;
-      for (let c = 0; c < coinCount; c += 1) {
-        const dt = 0.12 + c * 0.045;
-        playTone(audio, 2240 + (c % 5) * 260, 2580, dt, 0.085, "sine", g * 0.52);
-        playTone(audio, 3420 + (c % 3) * 310, 3180, dt + 0.01, 0.055, "sine", g * 0.28);
+      if (isGoodWin) {
+        const phrase2 = [783.99, 987.77, 1174.66, 1567.98, 1760.0, 2093.0] as const;
+        phrase2.forEach((hz, idx) => {
+          const dt = 0.62 + idx * 0.095;
+          playFilteredTone(audio, hz, hz * 1.006, dt, 0.28, "triangle", g * 0.82, 3800);
+          playTone(audio, hz * 2, hz * 2.004, dt, 0.12, "sine", g * 0.26);
+          if (idx % 2 === 0) {
+            playTone(audio, 146.83, 62, dt, 0.13, "sine", g * 0.5);
+          }
+        });
       }
 
-      // Sequência de fogos de artifício: assobio ascendente -> BOOM grave -> crepitação brilhante
-      const fireworkTimings =
-        multiplierRatio >= 2
-          ? [0.06, 0.36, 0.68, 1.02, 1.38, 1.72]
-          : [0.06, 0.38, 0.72, 1.08];
+      // Acorde final triunfal + sinos de jackpot no fechamento da contagem
+      const resolveAt = isGoodWin ? 1.32 : 0.72;
+      const jackpotBells = [1046.5, 1318.51, 1567.98, 2093.0, 2637.02, 3135.96] as const;
+      jackpotBells.forEach((hz, idx) => {
+        playTone(audio, hz, hz * 1.003, resolveAt + idx * 0.03, 0.42, "sine", g * 0.4);
+      });
+
+      // 3. Aplausos da plateia + clamor festivo em prêmios altos
+      const clapCount = isMega ? 72 : isGoodWin ? 54 : 28;
+      const applauseDur = isGoodWin ? 2.75 : 1.55;
+      playApplauseBurst(audio, 0.12, applauseDur, clapCount, g * (isGoodWin ? 0.42 : 0.3), 0x9e3779b9);
+      if (isGoodWin) {
+        playFilteredClick(audio, 880, 1.1, 0.36, g * 0.48, 0.22);
+        playFilteredClick(audio, 1120, 1.3, 0.38, g * 0.44, 0.72);
+        [440, 659.25, 880].forEach((hz) => {
+          playFilteredTone(audio, hz, hz * 1.01, 0.25, 1.4, "sine", g * 0.16, 1800);
+        });
+      }
+
+      // 4. Chuva acelerada e contagem de moedas metálicas douradas
+      const coinCount = isMega ? 20 : isGoodWin ? 16 : 12;
+      for (let c = 0; c < coinCount; c += 1) {
+        const dt = 0.1 + c * (isGoodWin ? 0.055 : 0.048);
+        playTone(audio, 2240 + (c % 5) * 260, 2600, dt, 0.08, "sine", g * 0.46);
+        playTone(audio, 3440 + (c % 3) * 310, 3200, dt + 0.01, 0.05, "sine", g * 0.24);
+      }
+
+      // 5. Fogos encorpados: assobio -> BOOM grave -> 3 micro-crepitações defasadas
+      const fireworkTimings = isGoodWin
+        ? [0.08, 0.36, 0.68, 1.02, 1.38, 1.72, 2.08, 2.42]
+        : [0.08, 0.38, 0.72, 1.08, 1.42];
       fireworkTimings.forEach((dt, idx) => {
         const whistleAt = Math.max(0, dt - 0.06);
-        playTone(audio, 880 + idx * 90, 2150 + idx * 110, whistleAt, 0.11, "sine", g * 0.28);
-        playTone(audio, 148 + idx * 8, 36, dt + 0.04, 0.24, "sine", g * 0.95);
-        playFilteredClick(audio, 1650 + idx * 240, 1.2, 0.26, g * 0.85, dt + 0.05);
-        playFilteredClick(audio, 4600 + idx * 320, 2.1, 0.2, g * 0.62, dt + 0.08);
-        playTone(audio, 2900 + idx * 220, 1820, dt + 0.09, 0.14, "sine", g * 0.36);
+        playTone(audio, 880 + idx * 80, 2150 + idx * 95, whistleAt, 0.11, "sine", g * 0.26);
+        playTone(audio, 148 + idx * 6, 36, dt + 0.04, 0.24, "sine", g * 0.9);
+        playFilteredClick(audio, 1650 + idx * 210, 1.2, 0.24, g * 0.8, dt + 0.05);
+        playFilteredClick(audio, 4400 + idx * 260, 2.0, 0.16, g * 0.52, dt + 0.09);
+        playFilteredClick(audio, 5100 + idx * 190, 2.4, 0.14, g * 0.42, dt + 0.16);
+        playTone(audio, 2850 + idx * 180, 1820, dt + 0.1, 0.13, "sine", g * 0.32);
       });
     },
 
+    startBackgroundMusic(_theme = "obsidian_festival") {
+      void _theme;
+      const audio = ensureContext();
+      if (!audio) return;
+      if (bgmActive && bgmBus) {
+        try {
+          bgmBus.gain.setTargetAtTime(1, audio.currentTime, 0.1);
+        } catch {
+          // Ignora
+        }
+        return;
+      }
+      bgmActive = true;
+      bgmBarIndex = 0;
+      const bus = audio.createGain();
+      bus.gain.setValueAtTime(0.0001, audio.currentTime);
+      bus.gain.exponentialRampToValueAtTime(1, audio.currentTime + 0.25);
+      bus.connect(ensureMasterBus(audio));
+      bgmBus = bus;
+
+      scheduleBgmBar(audio);
+      if (typeof window !== "undefined") {
+        bgmTimer = window.setInterval(() => {
+          if (bgmActive && ctx && getEnabled()) {
+            scheduleBgmBar(ctx);
+          }
+        }, 1875);
+      }
+    },
+
+    stopBackgroundMusic: stopBackgroundMusicInternal,
+
     dispose() {
       stopContinuous();
+      stopBackgroundMusicInternal();
       if (ctx && ctx.state !== "closed") {
         void ctx.close().catch(() => {});
       }

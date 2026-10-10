@@ -459,13 +459,15 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
             sweepLine.ellipse(0, splitY, 102, 4).fill({ color: 0xfef08a, alpha: 0.45 });
           }
 
-          const forgeActiveGlow = highPrizeGold && (isSpinning || phase === "won");
+          const forgeActiveGlow = (highPrizeGold && (isSpinning || phase === "won")) || (phase === "won" && won);
           forgeFrameGlow.alpha = forgeActiveGlow
-            ? 0.28 + goldMix * 0.5 + (reducedMotion ? 0 : Math.abs(Math.sin(elapsedSec * 9)) * 0.28)
+            ? highPrizeGold
+              ? 0.34 + goldMix * 0.5 + (reducedMotion ? 0 : Math.abs(Math.sin(elapsedSec * 9)) * 0.28)
+              : 0.22 + (reducedMotion ? 0 : Math.abs(Math.sin(elapsedSec * 7)) * 0.18)
             : 0;
 
           if (phase === "won" && won && !wasWon) {
-            winImpactSec = 0.52;
+            winImpactSec = 0.6;
           }
           wasWon = phase === "won" && won;
           if (winImpactSec > 0) {
@@ -476,10 +478,11 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
             winFlashOverlay.alpha = 0;
             app.stage.position.set(0, 0);
           } else {
-            winFlashOverlay.alpha = winImpactSec > 0 ? (winImpactSec / 0.52) * 0.42 : 0;
+            const winAmbientGlow = phase === "won" && won ? 0.08 + Math.abs(Math.sin(elapsedSec * 5.2)) * 0.08 : 0;
+            winFlashOverlay.alpha = winImpactSec > 0 ? Math.max(winAmbientGlow, (winImpactSec / 0.6) * 0.52) : winAmbientGlow;
             const shakeAmp =
               winImpactSec > 0
-                ? (winImpactSec / 0.52) * (highPrizeGold ? 6.5 : 4.2)
+                ? (winImpactSec / 0.6) * (highPrizeGold ? 7.2 : 4.8)
                 : isSpinning && highPrizeGold && goldMix > 0.72
                   ? (goldMix - 0.72) * 5.2
                   : 0;
@@ -493,10 +496,11 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
             }
           }
 
-          auraRays.rotation += reducedMotion ? 0 : dtSec * (0.28 + surgeMix * 1.1 + goldMix * 1.35);
-          auraRays.alpha = 0.22 + surgeMix * 0.3 + goldMix * 0.38;
-          auraGlow.tint = goldMix > 0.35 ? 0xf59e0b : 0x22c55e;
-          auraGlow.alpha = 0.22 + surgeMix * 0.22 + goldMix * 0.36;
+          const winRayBoost = phase === "won" && won ? 0.95 : 0;
+          auraRays.rotation += reducedMotion ? 0 : dtSec * (0.28 + surgeMix * 1.1 + goldMix * 1.35 + winRayBoost);
+          auraRays.alpha = 0.22 + surgeMix * 0.3 + goldMix * 0.38 + (phase === "won" && won ? 0.18 : 0);
+          auraGlow.tint = goldMix > 0.35 || (phase === "won" && won) ? 0xf59e0b : 0x22c55e;
+          auraGlow.alpha = 0.22 + surgeMix * 0.22 + goldMix * 0.36 + (phase === "won" && won ? 0.14 : 0);
           headerGem.scale.set(reducedMotion ? 1 : 1 + 0.06 * Math.sin(elapsedSec * 2.6));
 
           const winBoost = won && isRevealed ? 1.85 : 0;
