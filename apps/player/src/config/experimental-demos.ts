@@ -1,6 +1,13 @@
 import type { EmeraldCatalogCardItem } from "@/components/catalog/EmeraldModelCard";
 
-export type ExperimentalDemoSlug = "obsidian-bull" | "lunar-rabbit" | "mines" | "wheel" | "crash" | "jackpot";
+export type ExperimentalDemoSlug =
+  | "obsidian-bull"
+  | "lunar-rabbit"
+  | "imperial-tiger"
+  | "mines"
+  | "wheel"
+  | "crash"
+  | "jackpot";
 
 export interface ExperimentalDemoEntry {
   readonly slug: ExperimentalDemoSlug;
@@ -44,6 +51,19 @@ export const EXPERIMENTAL_VISUAL_DEMOS: readonly ExperimentalDemoEntry[] = [
       "/art/emerald/portfolio/opt/card-lunar-rabbit-480.webp 480w, /art/emerald/portfolio/opt/card-lunar-rabbit-768.webp 768w",
     imageAlt: "Coelho Lunar no pagode noturno sob a lua cheia",
     searchKeywords: "Coelho Lunar 3-4-3 Fortune Rabbit Lua Dourada slots pagode",
+  },
+  {
+    slug: "imperial-tiger",
+    title: "Tigre Imperial 3×3",
+    categoryLabel: "3×3 · Respin",
+    href: "/demos/imperial-tiger",
+    imageSrc: "/art/emerald/portfolio/card-imperial-tiger.jpg",
+    avifSrcSet:
+      "/art/emerald/portfolio/opt/card-imperial-tiger-480.avif 480w, /art/emerald/portfolio/opt/card-imperial-tiger-768.avif 768w",
+    webpSrcSet:
+      "/art/emerald/portfolio/opt/card-imperial-tiger-480.webp 480w, /art/emerald/portfolio/opt/card-imperial-tiger-768.webp 768w",
+    imageAlt: "Tigre Imperial dourado com gema de jade diante do santuário iluminado",
+    searchKeywords: "Tigre Imperial 3x3 Fortune Tiger Respin x10 slots cassino",
   },
   {
     slug: "mines",

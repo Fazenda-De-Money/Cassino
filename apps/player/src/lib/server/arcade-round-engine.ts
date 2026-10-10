@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash, randomInt, randomUUID } from "node:crypto";
+import { generateTigerSpinOutcome } from "@/lib/fortune-tiger/engine";
 import {
   evaluate343Grid,
   LUNAR_RABBIT_SYMBOL_BY_ID,
@@ -533,4 +534,57 @@ export function spinLunarRabbitRound(input: { stakeMinor: number }) {
     wildId: "rabbit_wild",
     stakeMinor: input.stakeMinor,
   });
+}
+
+export function spinImperialTigerRound(input: { stakeMinor: number }) {
+  const outcome = generateTigerSpinOutcome((min, max) => randomInt(min, max));
+  const mode = outcome.respinTriggered
+    ? "TIGRE_RESPIN"
+    : outcome.x10Multiplier
+      ? "MULTIPLICADOR_X10"
+      : "GRID_3X3";
+
+  const riskDecision = evaluateRiskBeforeRound({
+    modelId: "imperial_tiger",
+    mode,
+    stakeMinor: input.stakeMinor,
+  });
+  if (!riskDecision.allowed) {
+    throw new ArcadeValidationError(riskDecision.reason, riskDecision.status);
+  }
+
+  const won = outcome.totalMultiplierX100 > 0;
+  const payoutMinor = won ? Math.round((input.stakeMinor * outcome.totalMultiplierX100) / 100) : 0;
+  const roundId = `tiger-${randomUUID().slice(0, 10)}`;
+  const integrityHash = makeHash(
+    `${roundId}:${outcome.columns.map((c) => c.join(",")).join("|")}:${outcome.totalMultiplierX100}:${input.stakeMinor}`,
+  );
+  const multiplierLabel = `${(outcome.totalMultiplierX100 / 100).toFixed(2).replace(".", ",")}×`;
+
+  recordArcadeRound({
+    roundId,
+    modelId: "imperial_tiger",
+    mode,
+    stakeMinor: input.stakeMinor,
+    payoutMinor,
+    won,
+    multiplierLabel,
+    integrityHash,
+  });
+
+  return {
+    roundId,
+    columns: outcome.columns,
+    winningLines: outcome.winningLines,
+    highlightedKeys: outcome.highlightedKeys,
+    respinTriggered: outcome.respinTriggered,
+    respinTargetSymbol: outcome.respinTargetSymbol,
+    respinSteps: outcome.respinSteps,
+    x10Multiplier: outcome.x10Multiplier,
+    baseMultiplierX100: outcome.baseMultiplierX100,
+    multiplierX100: outcome.totalMultiplierX100,
+    payoutMinor,
+    won,
+    integrityHash,
+  };
 }

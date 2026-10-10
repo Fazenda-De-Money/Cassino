@@ -3,6 +3,7 @@ import { CrashVisualDemo } from "@/components/portfolio-10d1/demos/CrashVisualDe
 import { JackpotVisualDemo } from "@/components/portfolio-10d1/demos/JackpotVisualDemo";
 import { MinesVisualDemo } from "@/components/portfolio-10d1/demos/MinesVisualDemo";
 import { WheelVisualDemo } from "@/components/portfolio-10d1/demos/WheelVisualDemo";
+import { ImperialTigerOfficialGame } from "@/components/fortune-tiger/ImperialTigerOfficialGame";
 import {
   LunarRabbitOfficialGame,
   ObsidianBullOfficialGame,
@@ -20,6 +21,8 @@ export default async function IsolatedDemoPage({
       return <ObsidianBullOfficialGame />;
     case "lunar-rabbit":
       return <LunarRabbitOfficialGame />;
+    case "imperial-tiger":
+      return <ImperialTigerOfficialGame />;
     case "mines":
       return <MinesVisualDemo />;
     case "wheel":
