@@ -1,0 +1,33 @@
+{
+  "target_game": "Fortune Ox (PG Soft)",
+  "reconstructed_route": "http://127.0.0.1:3304/mobile-shell-preview/game-lab-13d2/obsidian-bull",
+  "sources": [
+    {
+      "type": "official_pdf",
+      "local_path": "/home/curto-circuito/Downloads/Fortune_OxGameinformation_EN.pdf",
+      "url": "https://www.pgsoft.com/uploads/Games/Pdf/Fortune_OxGameinformation_EN.pdf",
+      "http_status": 200,
+      "pages": 9,
+      "status": "VERIFIED"
+    },
+    {
+      "type": "official_video",
+      "url": "https://www.youtube.com/watch?v=eqAL24FaHV0",
+      "oembed_status": 200,
+      "author": "PG SOFT OFFICIAL",
+      "title": "Fortune Ox",
+      "status": "VERIFIED_METADATA"
+    },
+    {
+      "type": "catalog",
+      "url": "https://slotcatalog.com/en/slots/Fortune-Ox",
+      "http_status": 403,
+      "status": "UNAVAILABLE",
+      "note": "Proteção Cloudflare ativa; acesso não contornado."
+    }
+  ],
+  "licensing": {
+    "pg_soft_assets": "LICENSE_BLOCKED",
+    "policy": "Zero cópia de mascotes, marcas, áudios ou texturas proprietárias; 100% arte autoral original na identidade Obsidiana, Bronze Forjado e Esmeralda Imperial."
+  }
+}
