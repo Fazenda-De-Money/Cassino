@@ -173,3 +173,22 @@ export function evaluateObsidianBullGrid(columns: ObsidianBullColumns): Obsidian
     totalMultiplierX100,
   };
 }
+
+export const HIGH_PRIZE_MULTIPLIER_X100 = 200;
+
+export function isHighPrizeGoldOutcome(
+  won: boolean,
+  multiplierX100: number,
+  goldenForgeTriggered: boolean,
+): boolean {
+  return goldenForgeTriggered || (won && multiplierX100 >= HIGH_PRIZE_MULTIPLIER_X100);
+}
+
+export function resolveObsidianSpinDurationMs(highPrizeGold: boolean, quickSpin: boolean): number {
+  if (highPrizeGold) return quickSpin ? 1850 : 3200;
+  return quickSpin ? 780 : 1380;
+}
+
+export function computeSpinGoldTransformProgress(progress: number): number {
+  return Math.max(0, Math.min(1, (progress - 0.12) / 0.56));
+}

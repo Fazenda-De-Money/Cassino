@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { Graphics as PixiGraphics, Sprite as PixiSprite, Texture as PixiTexture } from "pixi.js";
 import {
+  computeSpinGoldTransformProgress,
   OBSIDIAN_SYMBOL_ORDER,
   OBSIDIAN_SYMBOLS,
   type Grid343Snapshot,
@@ -36,10 +37,9 @@ export interface ObsidianBullOfficialPixiCanvasProps {
   readonly grid: Grid343Snapshot;
   readonly won: boolean;
   readonly phase: BullGameVisualPhase;
-  readonly goldenForgeActive: boolean;
+  readonly highPrizeGold: boolean;
   readonly progress: number;
   readonly reducedMotion: boolean;
-  readonly quickSpin: boolean;
   readonly accessibleText: string;
   readonly onFallbackRequired: () => void;
 }
@@ -69,8 +69,10 @@ declare global {
   }
 }
 
-const STOP_PROGRESS = [0.64, 0.82, 0.98] as const;
-const REEL_CYCLES = [7, 10, 13] as const;
+const NORMAL_STOP_PROGRESS = [0.64, 0.82, 0.98] as const;
+const NORMAL_REEL_CYCLES = [7, 10, 13] as const;
+const HIGH_STOP_PROGRESS = [0.72, 0.98, 0.85] as const;
+const HIGH_REEL_CYCLES = [15, 26, 20] as const;
 const MESH_SEGS = 6;
 const BULL_HEIGHT_PX = 258;
 const BULL_ANCHOR_Y = 834;
@@ -333,7 +335,7 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
           dtHistory.push(ticker.deltaMS);
           if (dtHistory.length > 60) dtHistory.shift();
 
-          const { grid, won, phase, goldenForgeActive, progress, reducedMotion, quickSpin, accessibleText } =
+          const { grid, won, phase, highPrizeGold, progress, reducedMotion, accessibleText } =
             propsRef.current;
           const isSpinning = phase === "spinning";
           const isRevealed = phase === "won" || phase === "lost";
@@ -343,16 +345,15 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
             app.canvas.setAttribute("aria-label", `Touro Obsidiana 3-4-3 WebGL · ${accessibleText}`);
           }
 
-          // Atualiza os 3 cilindros 3-4-3
-          const speedMul = quickSpin ? 0.65 : 1;
+          // Atualiza os 3 cilindros 3-4-3 (prêmio alto segura rolo central até completar 100% Ouro)
           for (let c = 0; c < 3; c++) {
             const rows = REEL_ROWS[c]!;
             const topY = REEL_TOP_Y[c]!;
             const sprites = reelSprites[c]!;
-            const stopAt = STOP_PROGRESS[c]! * speedMul;
+            const stopAt = highPrizeGold ? HIGH_STOP_PROGRESS[c]! : NORMAL_STOP_PROGRESS[c]!;
             const localU = isSpinning && !reducedMotion ? Math.min(1, p / stopAt) : 1;
             const eased = isSpinning && !reducedMotion ? easeOutBackClamp(localU) : 1;
-            const totalSteps = REEL_CYCLES[c]! * rows;
+            const totalSteps = (highPrizeGold ? HIGH_REEL_CYCLES[c]! : NORMAL_REEL_CYCLES[c]!) * rows;
             const rawOffset = (1 - eased) * totalSteps;
             const baseIndex = Math.floor(rawOffset);
             const frac = rawOffset - baseIndex;
@@ -394,20 +395,19 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
             });
           }
 
-          // Integração do Rig 14D.2: idle -> gesture (no giro) -> golden forge (vitória / forja dourada) -> return
+          // Integração do Rig 14D.2: idle -> gesture (no giro) -> 100% Ouro em prêmio alto -> retorno suave
           const targetSurge = isSpinning || (phase === "won" && won) ? 1 : 0;
-          const targetGold =
-            phase === "won" && (goldenForgeActive || won)
-              ? goldenForgeActive
-                ? 1
-                : 0.72
-              : isSpinning && goldenForgeActive
-                ? 0.45
-                : 0;
-
           const lerpSpeed = reducedMotion ? 1 : Math.min(1, dtSec * 3.8);
           surgeMix += (targetSurge - surgeMix) * lerpSpeed;
-          goldMix += (targetGold - goldMix) * (reducedMotion ? 1 : Math.min(1, dtSec * 2.4));
+
+          if (isSpinning && highPrizeGold) {
+            goldMix = reducedMotion ? 1 : computeSpinGoldTransformProgress(p);
+          } else if (phase === "won" && highPrizeGold) {
+            goldMix = 1;
+          } else {
+            goldMix += (0 - goldMix) * (reducedMotion ? 1 : Math.min(1, dtSec * 3.2));
+            if (goldMix < 0.01) goldMix = 0;
+          }
 
           bgGold.alpha = goldMix;
 
