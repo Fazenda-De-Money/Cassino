@@ -81,7 +81,7 @@ export function ObsidianBullOfficialSvgFallback({
 
       {/* Touro Guardião integrado ao palco */}
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-[10.5%] flex justify-center ${
+        className={`pointer-events-none absolute inset-x-0 bottom-[11%] flex justify-center ${
           reducedMotion ? "" : "transition-transform duration-300"
         } ${isSpinning && !reducedMotion ? "-translate-y-2 scale-105" : ""}`}
       >

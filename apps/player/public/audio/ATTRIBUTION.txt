@@ -1,0 +1,12 @@
+Fontes de Áudio em Domínio Público (Wikimedia Commons / PDSounds)
+==================================================================
+
+1. crowd-cheer-applause.mp3
+   - SHA-256: d3fc33a450dfe0b70f18afe8c237d6a6b01ff0c6b5aa91e27aeb33db646d7787
+   - Origem A: https://commons.wikimedia.org/wiki/File:Clapping_hurray.ogg (Public domain)
+   - Origem B: https://commons.wikimedia.org/wiki/File:Applause_ii.ogg (Public domain, PDSounds)
+
+2. fireworks-real.mp3
+   - SHA-256: 0804c0ac087499091328af78c3e59b0c2ae3cfc96cb18db9de1e4462b771e746
+   - Origem A: https://commons.wikimedia.org/wiki/File:Explosion-LS100155.ogg (Public domain)
+   - Origem B: https://commons.wikimedia.org/wiki/File:Fireworks.ogg (Public domain, PDSounds)
