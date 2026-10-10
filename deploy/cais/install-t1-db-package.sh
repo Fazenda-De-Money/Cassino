@@ -41,8 +41,13 @@ cleanup() {
 trap cleanup EXIT
 
 resolve_sources() {
+  IS_15A3_PACKAGE=0
   if [[ -n "${PACKAGE_PATH}" ]]; then
     if [[ -f "${PACKAGE_PATH}" ]]; then
+      if [[ -f "${PACKAGE_PATH}.sha256" ]]; then
+        (cd "$(dirname "${PACKAGE_PATH}")" && sha256sum -c "$(basename "${PACKAGE_PATH}.sha256")" >/dev/null)
+        echo "OK: SHA-256 do tarball 15A.3 verificado ($(basename "${PACKAGE_PATH}"))"
+      fi
       tar -xzf "${PACKAGE_PATH}" -C "${PKG_DIR}"
       PKG_ROOT="$(find "${PKG_DIR}" -maxdepth 2 -type d -name migrations | head -n1 | xargs -r dirname)"
     elif [[ -d "${PACKAGE_PATH}" ]]; then
@@ -50,7 +55,10 @@ resolve_sources() {
     else
       echo "ERRO: pacote T1 nao encontrado: ${PACKAGE_PATH}" >&2; exit 1
     fi
-    if [[ -f "${PKG_ROOT}/SHA256SUMS" ]]; then
+    if [[ -f "${PKG_ROOT}/checksums.sha256" ]]; then
+      (cd "${PKG_ROOT}" && sha256sum -c checksums.sha256 >/dev/null)
+      echo "OK: checksums.sha256 do pacote T1 15A.3 verificados"
+    elif [[ -f "${PKG_ROOT}/SHA256SUMS" ]]; then
       (cd "${PKG_ROOT}" && sha256sum -c SHA256SUMS >/dev/null)
       echo "OK: checksums SHA256SUMS do pacote T1 verificados"
     fi
@@ -60,8 +68,14 @@ resolve_sources() {
     echo "INFO: usando migrations e scripts T1 15A.1 em modo somente leitura (${PKG_ROOT})"
   fi
   MIG_DIR="${PKG_ROOT}/migrations"
-  SEED_SQL="${PKG_ROOT}/scripts/db/seed-synthetic.sql"
-  AUDIT_SQL="${PKG_ROOT}/scripts/db/security-audit.sql"
+  if [[ -f "${PKG_ROOT}/bootstrap/01-roles-bootstrap.sql" && -x "${PKG_ROOT}/scripts/apply-migrations.sh" ]]; then
+    IS_15A3_PACKAGE=1
+    SEED_SQL="${PKG_ROOT}/fixtures/synthetic-fixtures.sql"
+    AUDIT_SQL="${PKG_ROOT}/security/security-audit.sql"
+  else
+    SEED_SQL="${PKG_ROOT}/scripts/db/seed-synthetic.sql"
+    AUDIT_SQL="${PKG_ROOT}/scripts/db/security-audit.sql"
+  fi
 }
 
 gen_certs() {
@@ -203,7 +217,13 @@ SQL
 }
 
 apply_migrations_with_t1() {
-  local mig_dsn="$1" ca="$2"
+  local mig_dsn="$1" ca="$2" port="$3" db="$4"
+  if (( IS_15A3_PACKAGE == 1 )); then
+    MIGRATOR_PASSWORD="${P_MIG}" pg_bin bash "${PKG_ROOT}/scripts/apply-migrations.sh" \
+      --host 127.0.0.1 --port "${port}" --db "${db}" --user cz_fc_migrator \
+      --sslmode verify-full --sslrootcert "${ca}" --migrations-dir "${MIG_DIR}"
+    return 0
+  fi
   export MIGRATION_DATABASE_URL="${mig_dsn}"
   export DB_SSL_ROOT_CERT="${ca}"
   export CORE_ZERO_REQUIRE_TLS="true"
@@ -309,17 +329,36 @@ DB_NAME="corezero_16b_test"
 echo "=== 1. Provisionando PostgreSQL 17.12 descartavel (${PORT1}) ==="
 init_cluster "${PG1_DATA}" "${PG1_SOCK}" "${PG1_CERTS}" "${PORT1}"
 psql_adm "${PG1_SOCK}" "${PORT1}" postgres -q -c "CREATE DATABASE \"${DB_NAME}\" ENCODING 'UTF8';"
-psql_adm "${PG1_SOCK}" "${PORT1}" "${DB_NAME}" -q -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"
-provision_roles "${PG1_SOCK}" "${PORT1}" "${DB_NAME}" ""
+if (( IS_15A3_PACKAGE == 1 )); then
+  psql_adm "${PG1_SOCK}" "${PORT1}" "${DB_NAME}" -X -q -o /dev/null -f "${PKG_ROOT}/bootstrap/00-database-hardening.sql"
+  psql_adm "${PG1_SOCK}" "${PORT1}" "${DB_NAME}" -X -q -o /dev/null \
+    -v cz_migrator_pass="${P_MIG}" -v cz_runtime_pass="${P_RUN}" \
+    -v cz_auditor_pass="${P_AUD}" -v cz_reconciler_pass="${P_REC}" \
+    -v cz_readonly_pass="${P_RO}" -v cz_backup_pass="${P_BAK}" \
+    -v cz_monitor_pass="${P_MON}" -f "${PKG_ROOT}/bootstrap/01-roles-bootstrap.sql"
+else
+  psql_adm "${PG1_SOCK}" "${PORT1}" "${DB_NAME}" -q -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"
+  provision_roles "${PG1_SOCK}" "${PORT1}" "${DB_NAME}" ""
+fi
 
 echo "=== 2. Aplicando 9 migrations T1 via cz_fc_migrator (TLS verify-full) ==="
 MIG_DSN="postgres://cz_fc_migrator:${P_MIG}@127.0.0.1:${PORT1}/${DB_NAME}?sslmode=verify-full"
-apply_migrations_with_t1 "${MIG_DSN}" "${PG1_CERTS}/ca.crt"
-provision_roles "${PG1_SOCK}" "${PORT1}" "${DB_NAME}" ""
+apply_migrations_with_t1 "${MIG_DSN}" "${PG1_CERTS}/ca.crt" "${PORT1}" "${DB_NAME}"
+if (( IS_15A3_PACKAGE == 0 )); then
+  provision_roles "${PG1_SOCK}" "${PORT1}" "${DB_NAME}" ""
+fi
 
 echo "=== 3. Seed sintetico (cz_fc_runtime) e auditoria V01..V10 + RLS A/B ==="
 PGPASSWORD="${P_RUN}" PGSSLMODE=verify-full PGSSLROOTCERT="${PG1_CERTS}/ca.crt" \
-  pg_bin psql -h 127.0.0.1 -p "${PORT1}" -U cz_fc_runtime -d "${DB_NAME}" -q -v ON_ERROR_STOP=1 -f "${SEED_SQL}" >/dev/null
+  pg_bin psql -h 127.0.0.1 -p "${PORT1}" -U cz_fc_runtime -d "${DB_NAME}" -X -q -o /dev/null -v ON_ERROR_STOP=1 -f "${SEED_SQL}"
+if (( IS_15A3_PACKAGE == 1 )) && [[ -f "${PKG_ROOT}/tests/rls-portable-matrix.sql" ]]; then
+  mat_out="$(PGPASSWORD="${P_RUN}" PGSSLMODE=verify-full PGSSLROOTCERT="${PG1_CERTS}/ca.crt" \
+    pg_bin psql -h 127.0.0.1 -p "${PORT1}" -U cz_fc_runtime -d "${DB_NAME}" -X -qAt -f "${PKG_ROOT}/tests/rls-portable-matrix.sql")"
+  if echo "${mat_out}" | grep -q '|FAIL|'; then
+    echo "ERRO rls-portable-matrix.sql:" >&2; echo "${mat_out}" | grep '|FAIL|' >&2; exit 1
+  fi
+  echo "OK: rls-portable-matrix.sql 15A.3 PASS ($(echo "${mat_out}" | grep -c '|PASS|') vetores)"
+fi
 verify_rls_roles_and_ab "${PORT1}" "${PG1_CERTS}" "${DB_NAME}"
 
 echo "=== 4. Persistencia apos restart ==="

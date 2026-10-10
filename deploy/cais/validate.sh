@@ -157,16 +157,24 @@ case "${ACTION}" in
   --db-check|--backup-test) "${CAIS_DIR}/install-t1-db-package.sh" --mode=local-disposable ;;
   --test) run_redis_and_smoke_tests ;;
   --security-audit) run_security_audit ;;
+  --cais-connect) python3 "${CAIS_DIR}/cais-client.py" connect ;;
+  --cais-discover) python3 "${CAIS_DIR}/cais-client.py" discover ;;
+  --cais-mcp-check) python3 "${CAIS_DIR}/cais-client.py" mcp-check ;;
+  --gates-review) python3 "${CAIS_DIR}/cais-client.py" gates-review ;;
+  --package-15a3)
+    pkg="${CORE_ZERO_15A3_PACKAGE:-${ROOT_DIR}/../core-zero-t01-nextgen/.runtime-nextgen/packages/core-zero-db-cais-ready.tar.gz}"
+    "${CAIS_DIR}/install-t1-db-package.sh" --mode=local-disposable --package="${pkg}"
+    ;;
   --readiness)
     run_preflight
     run_build
     "${CAIS_DIR}/install-t1-db-package.sh" --mode=local-disposable
     run_redis_and_smoke_tests
     run_security_audit
-    echo "LOCAL_STAGING_PARTIAL_PASS (REMOTE_DEPLOYMENT_READINESS=BLOCKED: docker CLI ausente + BLOCKED_HISTORICAL_SECRET + pacote T1 15A.3 pendente)"
+    echo "LOCAL_STAGING_PARTIAL_PASS (REMOTE_DEPLOYMENT_READINESS=BLOCKED: docker CLI ausente + BLOCKED_HISTORICAL_SECRET + SDK_020_HASH_DRIFT + PRIVATE_ACCESS)"
     ;;
   *)
-    echo "Uso: $0 <--preflight|--build|--db-check|--test|--security-audit|--backup-test|--readiness>" >&2
+    echo "Uso: $0 <--preflight|--build|--db-check|--test|--security-audit|--backup-test|--readiness|--cais-connect|--cais-discover|--cais-mcp-check|--package-15a3|--gates-review>" >&2
     exit 2
     ;;
 esac
