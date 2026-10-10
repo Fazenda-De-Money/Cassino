@@ -55,3 +55,12 @@ sbom/bom.cdx.json
 reports/*.json
 .local-recovery/
 .local-control-plane/
+
+# Biblioteca documental proprietária local (Missão 14D.1) - nunca no bundle/histórico
+research/game-documentation/**/*.pdf
+research/game-documentation/**/raw-pages/
+research/game-documentation/**/*.html
+research/game-documentation/**/extracted-text.txt
+research/game-documentation/**/pages/
+research/game-documentation/**/web-capture/
+research/game-documentation/**/extracted-text.json
