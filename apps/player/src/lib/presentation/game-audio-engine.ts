@@ -21,6 +21,7 @@ export interface GameAudioEngine {
   playCrashBoom: () => void;
   playCashout: (bigWin: boolean) => void;
   playWheelTick: (speedNorm: number) => void;
+  startGoldenForgeMusic: (durationMs: number) => void;
   playWinFanfare: (multiplierRatio: number, style?: "slots" | "arcade" | "table") => void;
   stopContinuous: () => void;
   dispose: () => void;
@@ -41,6 +42,8 @@ export function createGameAudioEngine(
   let limboOsc: OscillatorNode | null = null;
   let limboSubOsc: OscillatorNode | null = null;
   let limboGain: GainNode | null = null;
+  let masterMusicGain: GainNode | null = null;
+  let scheduledMusicNodes: AudioScheduledSourceNode[] = [];
 
   let slotLastTickStep = -1;
   let slotLockedReels = [false, false, false];
@@ -176,6 +179,26 @@ export function createGameAudioEngine(
       limboSubOsc = null;
     }
     limboGain = null;
+
+    if (masterMusicGain && ctx) {
+      try {
+        const now = ctx.currentTime;
+        masterMusicGain.gain.cancelScheduledValues(now);
+        masterMusicGain.gain.setValueAtTime(Math.max(0.0001, masterMusicGain.gain.value || 0.05), now);
+        masterMusicGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+      } catch {
+        // Ignora
+      }
+    }
+    for (const node of scheduledMusicNodes) {
+      try {
+        node.stop((ctx?.currentTime ?? 0) + 0.05);
+      } catch {
+        // Ignora caso nó já tenha parado
+      }
+    }
+    scheduledMusicNodes = [];
+    masterMusicGain = null;
   };
 
   return {
@@ -492,6 +515,84 @@ export function createGameAudioEngine(
       playFilteredClick(audio, 1950 + speedNorm * 700, 5.2, 0.022, amp);
     },
 
+    startGoldenForgeMusic(durationMs) {
+      stopContinuous();
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain();
+      const durSec = Math.max(0.8, Math.min(5, durationMs / 1000));
+      const now = audio.currentTime;
+
+      const bus = audio.createGain();
+      bus.gain.setValueAtTime(0.0001, now);
+      bus.gain.exponentialRampToValueAtTime(1, now + 0.06);
+      bus.gain.setValueAtTime(1, now + Math.max(0.1, durSec - 0.14));
+      bus.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+      bus.connect(audio.destination);
+      masterMusicGain = bus;
+
+      const scale = [587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98] as const;
+      const pattern = [0, 2, 3, 4, 5, 3, 4, 6, 5, 4, 5, 7] as const;
+      const stepSec = 0.15;
+      const stepCount = Math.floor(durSec / stepSec);
+
+      const scheduleMusicOsc = (
+        freqStart: number,
+        freqEnd: number,
+        delaySec: number,
+        noteDur: number,
+        type: OscillatorType,
+        level: number,
+      ) => {
+        const t0 = now + delaySec;
+        const osc = audio.createOscillator();
+        const ng = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, t0);
+        if (freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t0 + noteDur);
+        }
+        ng.gain.setValueAtTime(0.0001, t0);
+        ng.gain.exponentialRampToValueAtTime(Math.max(0.001, level), t0 + 0.01);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t0 + noteDur);
+        osc.connect(ng);
+        ng.connect(bus);
+        osc.start(t0);
+        osc.stop(t0 + noteDur + 0.02);
+        scheduledMusicNodes.push(osc);
+      };
+
+      // Melodia pentatônica ascendente + harmônico de sino
+      for (let i = 0; i < stepCount; i += 1) {
+        const progress = i / Math.max(1, stepCount - 1);
+        const noteIdx = pattern[i % pattern.length]!;
+        const hz = scale[noteIdx]! * (progress > 0.65 ? 1.5 : 1);
+        const delay = i * stepSec;
+        scheduleMusicOsc(hz, hz * 1.004, delay, 0.19, "triangle", g * (0.45 + progress * 0.35));
+        if (i % 2 === 0) {
+          scheduleMusicOsc(hz * 2, hz * 2, delay, 0.11, "sine", g * (0.2 + progress * 0.18));
+        }
+        // Taiko + sininho marcando o ritmo crescente até o giro travar
+        if (i % 2 === 0 || progress > 0.65) {
+          scheduleMusicOsc(118, 48, delay, 0.12, "sine", g * (0.35 + progress * 0.25));
+        }
+      }
+
+      // Acordes quentes evoluindo durante a forja dourada
+      const chords: readonly (readonly [number, number, number])[] = [
+        [293.66, 440, 739.99],
+        [329.63, 493.88, 830.61],
+        [440, 659.25, 880],
+      ];
+      const segDur = durSec / chords.length;
+      chords.forEach((triad, idx) => {
+        const delay = idx * segDur;
+        for (const hz of triad) {
+          scheduleMusicOsc(hz, hz, delay, segDur + 0.08, "sine", g * 0.18);
+        }
+      });
+    },
+
     playWinFanfare(multiplierRatio, style = "arcade") {
       stopContinuous();
       const audio = ensureContext();
@@ -499,15 +600,22 @@ export function createGameAudioEngine(
       const g = baseGain();
       const notes =
         style === "slots"
-          ? [523.25, 659.25, 783.99, 1046.5, 1318.51]
+          ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98]
           : [587.33, 739.99, 880, 1174.66];
       notes.forEach((hz, idx) => {
-        playTone(audio, hz, hz * 1.006, idx * 0.055, 0.22, "triangle", g * 0.82);
+        playTone(audio, hz, hz * 1.006, idx * 0.052, 0.24, "triangle", g * 0.85);
       });
-      const coinCount = multiplierRatio >= 5 ? 8 : 4;
+      const coinCount = multiplierRatio >= 5 ? 10 : 5;
       for (let c = 0; c < coinCount; c += 1) {
-        playTone(audio, 2180 + (c % 4) * 290, 2380, 0.16 + c * 0.052, 0.075, "sine", g * 0.4);
+        playTone(audio, 2180 + (c % 4) * 290, 2440, 0.14 + c * 0.05, 0.08, "sine", g * 0.44);
       }
+      // Estouros festivos de fogos de artifício sincronizados com o popup
+      const fireworkTimings = multiplierRatio >= 2 ? [0.08, 0.38, 0.72, 1.08, 1.44] : [0.08, 0.42, 0.78];
+      fireworkTimings.forEach((dt, idx) => {
+        playTone(audio, 132 + idx * 10, 42, dt, 0.16, "sine", g * 0.65);
+        playFilteredClick(audio, 3400 + idx * 450, 1.8, 0.19, g * 0.55, dt + 0.02);
+        playTone(audio, 2600 + idx * 240, 1850, dt + 0.04, 0.12, "sine", g * 0.28);
+      });
     },
 
     dispose() {

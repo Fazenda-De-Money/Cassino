@@ -257,7 +257,15 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
         }
         app.stage.addChild(particlesLayer);
 
-        // Camada 1: Moldura 3-4-3 + rolos + paylines
+        // Camada 1: Moldura 3-4-3 + brilho dourado pulsante da forja + rolos + paylines
+        const forgeFrameGlow = new PIXI.Graphics()
+          .roundRect(14, 134, 404, 334, 22)
+          .stroke({ width: 8, color: 0xfde047, alpha: 0.75 });
+        forgeFrameGlow.roundRect(152, 82, 128, 432, 20).stroke({ width: 8, color: 0xfde047, alpha: 0.75 });
+        forgeFrameGlow.blendMode = "add";
+        forgeFrameGlow.alpha = 0;
+        app.stage.addChild(forgeFrameGlow);
+
         const { paylineGems, headerGem } = buildArchitecturalFrame(PIXI, app.stage);
         const reelSprites: PixiSprite[][] = [];
         for (let c = 0; c < 3; c++) {
@@ -442,10 +450,15 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
             sweepLine.ellipse(0, splitY, 102, 4).fill({ color: 0xfef08a, alpha: 0.45 });
           }
 
-          auraRays.rotation += reducedMotion ? 0 : dtSec * (0.28 + surgeMix * 1.1 + goldMix * 0.9);
-          auraRays.alpha = 0.2 + surgeMix * 0.28 + goldMix * 0.25;
+          const forgeActiveGlow = highPrizeGold && (isSpinning || phase === "won");
+          forgeFrameGlow.alpha = forgeActiveGlow
+            ? 0.25 + goldMix * 0.45 + (reducedMotion ? 0 : Math.abs(Math.sin(elapsedSec * 8)) * 0.28)
+            : 0;
+
+          auraRays.rotation += reducedMotion ? 0 : dtSec * (0.28 + surgeMix * 1.1 + goldMix * 1.35);
+          auraRays.alpha = 0.2 + surgeMix * 0.28 + goldMix * 0.36;
           auraGlow.tint = goldMix > 0.35 ? 0xf59e0b : 0x22c55e;
-          auraGlow.alpha = 0.2 + surgeMix * 0.2 + goldMix * 0.25;
+          auraGlow.alpha = 0.2 + surgeMix * 0.2 + goldMix * 0.32;
           headerGem.scale.set(reducedMotion ? 1 : 1 + 0.06 * Math.sin(elapsedSec * 2.6));
 
           const pSpeed = reducedMotion ? 0 : 1 + surgeMix * 1.4 + goldMix * 1.1;

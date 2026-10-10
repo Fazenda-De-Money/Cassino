@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, Trophy } from "lucide-react";
+import { Flame, Sparkles, Trophy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatFcredMinor } from "@/lib/presentation/validate-event-book";
 
@@ -11,35 +11,96 @@ export interface WinCelebrationOverlayProps {
   reducedMotion: boolean;
 }
 
-interface Particle {
+interface FireworkSpark {
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  vx: number;
+  vy: number;
+  color: string;
+  size: number;
+}
+
+interface FireworkBurst {
+  cx: number;
+  cy: number;
+  startSec: number;
+  durSec: number;
+  color: string;
+  sparks: FireworkSpark[];
+}
+
+interface GoldCoin {
   x: number;
   y: number;
   vx: number;
   vy: number;
-  size: number;
-  rot: number;
-  vRot: number;
+  radius: number;
+  phase: number;
+  vPhase: number;
   color: string;
-  alpha: number;
 }
 
-function buildParticles(count: number): Particle[] {
-  const palette = ["#facc15", "#16b364", "#fde68a", "#34d399", "#f59e0b"];
-  const list: Particle[] = [];
+const FIREWORK_PALETTE = ["#fde047", "#f59e0b", "#34d399", "#fef9c3", "#fb923c", "#4ade80"] as const;
+const BURST_CENTERS = [
+  [0.18, 0.24],
+  [0.82, 0.26],
+  [0.2, 0.74],
+  [0.8, 0.72],
+  [0.5, 0.16],
+  [0.14, 0.5],
+  [0.86, 0.52],
+  [0.5, 0.84],
+] as const;
+
+function buildFireworks(burstCount: number): FireworkBurst[] {
+  const bursts: FireworkBurst[] = [];
+  for (let b = 0; b < burstCount; b += 1) {
+    const [cx, cy] = BURST_CENTERS[b % BURST_CENTERS.length]!;
+    const mainColor = FIREWORK_PALETTE[b % FIREWORK_PALETTE.length]!;
+    const sparks: FireworkSpark[] = [];
+    const sparkCount = 24;
+    for (let s = 0; s < sparkCount; s += 1) {
+      const ang = (s * Math.PI * 2) / sparkCount + (b % 3) * 0.11;
+      const spd = 2.4 + ((s * 5 + b * 3) % 9) * 0.42;
+      sparks.push({
+        x: cx,
+        y: cy,
+        prevX: cx,
+        prevY: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.55,
+        color: s % 3 === 0 ? "#fef9c3" : mainColor,
+        size: 1.8 + (s % 3) * 0.8,
+      });
+    }
+    bursts.push({
+      cx,
+      cy,
+      startSec: b * 0.34,
+      durSec: 1.15,
+      color: mainColor,
+      sparks,
+    });
+  }
+  return bursts;
+}
+
+function buildGoldCoins(count: number): GoldCoin[] {
+  const list: GoldCoin[] = [];
   for (let i = 0; i < count; i += 1) {
-    // Distribuição determinística em leque sem Math.random
-    const angle = -Math.PI / 2 + Math.sin(i * 1.73) * 1.15;
-    const speed = 2.6 + ((i * 7) % 11) * 0.48;
+    const ang = -Math.PI / 2 + Math.sin(i * 1.93) * 1.15;
+    const speed = 2.8 + ((i * 7) % 10) * 0.44;
     list.push({
-      x: 0.5 + Math.cos(i * 2.17) * 0.08,
-      y: 0.56 + Math.sin(i * 1.41) * 0.04,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 1.2,
-      size: 4 + (i % 5) * 1.5,
-      rot: i * 0.5,
-      vRot: ((i % 2 === 0 ? 1 : -1) * (0.06 + (i % 4) * 0.03)),
-      color: palette[i % palette.length]!,
-      alpha: 1,
+      x: 0.5 + Math.cos(i * 2.1) * 0.08,
+      y: 0.56 + Math.sin(i * 1.3) * 0.04,
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed - 1.5,
+      radius: 5.5 + (i % 4) * 1.4,
+      phase: i * 0.7,
+      vPhase: 0.14 + (i % 4) * 0.03,
+      color: i % 5 === 0 ? "#34d399" : "#facc15",
     });
   }
   return list;
@@ -54,27 +115,40 @@ export function WinCelebrationOverlay({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [visibleKey, setVisibleKey] = useState<string | number | null>(null);
   const [displayMinor, setDisplayMinor] = useState(0);
+  const [popScale, setPopScale] = useState(1);
 
   useEffect(() => {
     if (!triggerKey || payoutMinor <= 0) return;
     let rafId = 0;
-    const particles = reducedMotion ? [] : buildParticles(multiplierRatio >= 5 ? 68 : 38);
+    const isHigh = multiplierRatio >= 2;
+    const isMega = multiplierRatio >= 5;
+    const bursts = reducedMotion ? [] : buildFireworks(isMega ? 8 : isHigh ? 6 : 5);
+    const coins = reducedMotion ? [] : buildGoldCoins(isMega ? 42 : isHigh ? 30 : 22);
     const startTs = performance.now();
-    const durationMs = reducedMotion ? 1400 : 2250;
+    const durationMs = reducedMotion ? 1600 : isMega ? 3600 : isHigh ? 3100 : 2400;
 
     const showTimer = window.setTimeout(() => {
       setVisibleKey(triggerKey);
       setDisplayMinor(reducedMotion ? payoutMinor : 0);
+      setPopScale(1);
     }, 0);
 
     const frame = (now: number) => {
-      const elapsed = now - startTs;
-      const t = Math.min(1, elapsed / durationMs);
+      const elapsedSec = (now - startTs) / 1000;
+      const t = Math.min(1, (now - startTs) / durationMs);
 
-      // Contador de prêmio subindo até payoutMinor nos primeiros 720ms
-      const countP = reducedMotion ? 1 : Math.min(1, elapsed / 720);
+      const countP = Math.min(1, elapsedSec / 0.85);
       const easedCount = 1 - Math.pow(1 - countP, 3);
       setDisplayMinor(Math.round(payoutMinor * easedCount));
+
+      // Pop elástico inicial + pulsar suave
+      const enterScale =
+        elapsedSec < 0.22
+          ? 0.78 + (elapsedSec / 0.22) * 0.28
+          : elapsedSec < 0.36
+            ? 1.06 - ((elapsedSec - 0.22) / 0.14) * 0.06
+            : 1 + Math.sin(elapsedSec * 6.5) * 0.016;
+      setPopScale(enterScale);
 
       const canvas = canvasRef.current;
       if (canvas && !reducedMotion) {
@@ -83,21 +157,92 @@ export function WinCelebrationOverlay({
           const w = canvas.width;
           const h = canvas.height;
           ctx.clearRect(0, 0, w, h);
-          for (const pt of particles) {
-            const px = pt.x * w;
-            const py = pt.y * h;
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, 1 - Math.pow(t, 2.1));
-            ctx.translate(px, py);
-            ctx.rotate(pt.rot);
-            ctx.fillStyle = pt.color;
-            ctx.fillRect(-pt.size / 2, -pt.size / 2, pt.size, pt.size * 0.72);
-            ctx.restore();
-            pt.x += pt.vx / Math.max(240, w);
-            pt.y += pt.vy / Math.max(180, h);
-            pt.vy += 0.14;
-            pt.rot += pt.vRot;
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+
+          // 1. Raios luminosos volumétricos giratórios atrás do card
+          const rayCount = 14;
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          const fadeGlobal = t > 0.86 ? Math.max(0, 1 - (t - 0.86) / 0.14) : 1;
+          for (let r = 0; r < rayCount; r += 1) {
+            const a0 = (r * Math.PI * 2) / rayCount + elapsedSec * 0.55;
+            const a1 = a0 + 0.15;
+            const len = Math.max(w, h) * 0.72;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(a0) * len, cy + Math.sin(a0) * len);
+            ctx.lineTo(cx + Math.cos(a1) * len, cy + Math.sin(a1) * len);
+            ctx.closePath();
+            ctx.fillStyle =
+              r % 2 === 0
+                ? `rgba(253, 224, 71, ${(0.14 * fadeGlobal).toFixed(3)})`
+                : `rgba(52, 211, 153, ${(0.12 * fadeGlobal).toFixed(3)})`;
+            ctx.fill();
           }
+
+          // 2. Fogos de artifício em ondas com rastro luminoso + onda de choque
+          for (const burst of bursts) {
+            const localSec = elapsedSec - burst.startSec;
+            if (localSec < 0 || localSec > burst.durSec) continue;
+            const bt = localSec / burst.durSec;
+            const bx = burst.cx * w;
+            const by = burst.cy * h;
+
+            if (bt < 0.35) {
+              ctx.beginPath();
+              ctx.arc(bx, by, bt * 155, 0, Math.PI * 2);
+              ctx.strokeStyle = burst.color;
+              ctx.globalAlpha = (1 - bt / 0.35) * 0.55;
+              ctx.lineWidth = 2.5;
+              ctx.stroke();
+            }
+
+            const sparkAlpha = Math.max(0, (1 - Math.pow(bt, 1.65)) * fadeGlobal);
+            for (const sp of burst.sparks) {
+              sp.prevX = sp.x;
+              sp.prevY = sp.y;
+              sp.x += sp.vx / w;
+              sp.y += sp.vy / h;
+              sp.vx *= 0.975;
+              sp.vy = sp.vy * 0.975 + 0.075;
+
+              ctx.beginPath();
+              ctx.moveTo(sp.prevX * w, sp.prevY * h);
+              ctx.lineTo(sp.x * w, sp.y * h);
+              ctx.strokeStyle = sp.color;
+              ctx.globalAlpha = sparkAlpha;
+              ctx.lineWidth = sp.size;
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(sp.x * w, sp.y * h, sp.size * 0.72, 0, Math.PI * 2);
+              ctx.fillStyle = "#fef9c3";
+              ctx.globalAlpha = sparkAlpha * 0.9;
+              ctx.fill();
+            }
+          }
+
+          // 3. Moedas e brilhos girando em 3D
+          for (const c of coins) {
+            const px = c.x * w;
+            const py = c.y * h;
+            const rx = Math.max(1.2, Math.abs(Math.cos(c.phase)) * c.radius);
+            ctx.beginPath();
+            ctx.ellipse(px, py, rx, c.radius, 0.25, 0, Math.PI * 2);
+            ctx.fillStyle = c.color;
+            ctx.globalAlpha = Math.max(0, (1 - Math.pow(t, 2)) * fadeGlobal);
+            ctx.fill();
+            ctx.strokeStyle = "#fef9c3";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            c.x += c.vx / Math.max(260, w);
+            c.y += c.vy / Math.max(260, h);
+            c.vy += 0.14;
+            c.phase += c.vPhase;
+          }
+          ctx.restore();
         }
       }
 
@@ -129,36 +274,47 @@ export function WinCelebrationOverlay({
   }
 
   const tierTitle =
-    multiplierRatio >= 15 ? "SUPER JACKPOT" : multiplierRatio >= 5 ? "GRANDE PRÊMIO" : "VITÓRIA";
+    multiplierRatio >= 15
+      ? "SUPER JACKPOT"
+      : multiplierRatio >= 5
+        ? "MEGA PRÊMIO"
+        : multiplierRatio >= 2
+          ? "GRANDE VITÓRIA"
+          : "VITÓRIA";
   const multFormatted = `${multiplierRatio.toFixed(2).replace(".", ",")}×`;
 
   return (
     <div
       data-testid="win-celebration-overlay"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden rounded-2xl"
+      className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden rounded-2xl bg-black/45"
     >
       {!reducedMotion && (
         <canvas
           ref={canvasRef}
-          width={560}
-          height={360}
+          width={640}
+          height={640}
           className="absolute inset-0 h-full w-full"
         />
       )}
-      <div className="relative flex flex-col items-center gap-1 rounded-2xl border-2 border-[#facc15]/85 bg-[#091b12]/90 px-6 py-4 text-center shadow-[0_0_40px_rgba(22,179,100,0.55)] backdrop-blur-sm">
-        <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#fde047]">
+      <div
+        style={{ transform: `scale(${popScale.toFixed(3)})` }}
+        className="relative flex min-w-[238px] flex-col items-center gap-1.5 rounded-3xl border-2 border-[#fde047] bg-gradient-to-b from-[#173b27]/95 via-[#0b1f14]/95 to-[#06110b]/95 px-7 py-5 text-center shadow-[0_0_55px_rgba(250,204,21,0.58),0_0_28px_rgba(16,185,129,0.5)] ring-1 ring-[#fef08a]/40 backdrop-blur-md"
+      >
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#fde047]/45 bg-[#fde047]/15 px-3 py-0.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#fde047]">
           {multiplierRatio >= 5 ? (
             <Trophy className="h-4 w-4 text-[#facc15]" />
+          ) : multiplierRatio >= 2 ? (
+            <Flame className="h-4 w-4 text-[#fb923c]" />
           ) : (
             <Sparkles className="h-4 w-4 text-[#34d399]" />
           )}
           <span>{tierTitle}</span>
         </div>
-        <strong className="font-mono text-2xl font-black tracking-tight tabular-nums text-[#4ade80] sm:text-3xl">
+        <strong className="font-mono text-3xl font-black tracking-tight tabular-nums text-[#fef08a] drop-shadow-[0_2px_12px_rgba(250,204,21,0.55)] sm:text-4xl">
           +{formatFcredMinor(displayMinor)}
         </strong>
-        <span className="rounded-full bg-[#e5b54d]/20 px-2.5 py-0.5 font-mono text-xs font-black text-[#fde68a]">
+        <span className="rounded-full border border-[#34d399]/55 bg-[#123d28] px-3 py-0.5 font-mono text-xs font-black text-[#86efac]">
           {multFormatted}
         </span>
       </div>
