@@ -11,7 +11,6 @@ import { CheckboxField, Input, PasswordInput, Select } from "@/components/ui/For
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import {
   evaluatePasswordRules,
-  slugifyHandle,
   validateRegisterField,
   validateRegisterForm,
   type RegisterErrors,
@@ -23,8 +22,8 @@ import { useUiStore } from "@/stores/ui-store";
 type TouchedFields = Partial<Record<RegisterFieldName, boolean>>;
 
 const ALL_TOUCHED: TouchedFields = {
-  displayName: true,
-  syntheticHandle: true,
+  firstName: true,
+  lastName: true,
   email: true,
   password: true,
   confirmPassword: true,
@@ -37,9 +36,8 @@ export default function RegisterPage() {
   const queryClient = useQueryClient();
   const pushToast = useUiStore((s) => s.pushToast);
 
-  const [displayName, setDisplayName] = useState("");
-  const [syntheticHandle, setSyntheticHandle] = useState("");
-  const [handleTouched, setHandleTouched] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [declaredBirthYear, setDeclaredBirthYear] = useState("1995");
   const [regionCode, setRegionCode] = useState("BR-LAB");
@@ -62,8 +60,8 @@ export default function RegisterPage() {
   }, [resendCooldownSec]);
 
   const currentValues: RegisterFormValues = {
-    displayName,
-    syntheticHandle,
+    firstName,
+    lastName,
     email,
     password,
     confirmPassword,
@@ -113,19 +111,22 @@ export default function RegisterPage() {
     const errors = validateRegisterForm(currentValues);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      setServerError("Corrija os campos assinalados antes de criar a conta de teste.");
+      setServerError("Corrija os campos assinalados antes de criar a conta.");
       return;
     }
 
     setLoading(true);
     setServerError(null);
+    const cleanFirst = firstName.trim();
+    const cleanLast = lastName.trim();
     try {
       await playerFetch("/api/auth/register", {
         method: "POST",
         body: JSON.stringify({
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          displayName: `${cleanFirst} ${cleanLast}`,
           email: email.trim(),
-          syntheticHandle: syntheticHandle.trim(),
-          displayName: displayName.trim(),
           declaredBirthYear: Number.parseInt(declaredBirthYear, 10),
           regionCode,
           password,
@@ -142,17 +143,13 @@ export default function RegisterPage() {
         } else if (err.code === "UNDERAGE_RESTRICTED") {
           setFieldErrors((prev) => ({ ...prev, declaredBirthYear: err.message }));
         } else if (err.code === "ACCOUNT_CONFLICT") {
-          setFieldErrors((prev) => ({
-            ...prev,
-            email: err.message,
-            syntheticHandle: err.message,
-          }));
+          setFieldErrors((prev) => ({ ...prev, email: err.message }));
         } else if (err.code === "REGION_RESTRICTED") {
           setFieldErrors((prev) => ({ ...prev, regionCode: err.message }));
         }
         setServerError(err.message);
       } else {
-        setServerError("Não foi possível registrar a conta sintética no PAM.");
+        setServerError("Não foi possível registrar a conta no PAM.");
       }
     } finally {
       setLoading(false);
@@ -177,16 +174,16 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout
-      title={confirmedEmail ? "Conta de teste provisionada" : "Criar conta sintética"}
+      title={confirmedEmail ? "Conta provisionada" : "Criar conta sintética"}
       subtitle={
         confirmedEmail
           ? "Provisionamento local concluído no PAM com papel padrão player."
-          : "Use identificadores fictícios. Não informe documentos pessoais nem dados financeiros reais."
+          : "Use dados fictícios do laboratório. Não informe documentos pessoais nem dados financeiros reais."
       }
       badgeText="Cadastro Laboratorial · Papel Player"
       footerLinks={
         <p>
-          Já possui conta no PAM?{" "}
+          Já possui conta?{" "}
           <Link href="/login" className="font-semibold text-[var(--primary)] underline-offset-4 hover:underline">
             Voltar ao login
           </Link>
@@ -201,7 +198,7 @@ export default function RegisterPage() {
             detail={`Conta ${confirmedEmail} criada com papel player atribuído pelo servidor.`}
           />
           <ol className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--foreground)]">
-            <li className="flex items-center gap-2"><CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" /> 1. Validação dos campos sintéticos</li>
+            <li className="flex items-center gap-2"><CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" /> 1. Validação dos campos cadastrais</li>
             <li className="flex items-center gap-2"><CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" /> 2. Registro seguro com hash server-side</li>
             <li className="flex items-center gap-2"><CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" /> 3. Papel restrito a participante (player)</li>
             <li className="flex items-center gap-2"><CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" /> 4. Sessão própria pronta para uso</li>
@@ -229,77 +226,58 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           {serverError ? <AlertBanner kind="error" title="Revisar cadastro" detail={serverError} /> : null}
 
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Nome"
+              autoComplete="given-name"
+              required
+              maxLength={40}
+              value={firstName}
+              error={fieldErrors.firstName}
+              validMessage={getValidMessage("firstName", "Nome válido.")}
+              onBlur={() => handleFieldBlur("firstName")}
+              onChange={(e) => {
+                const nextFirst = e.target.value;
+                setFirstName(nextFirst);
+                syncFieldValidation("firstName", { ...currentValues, firstName: nextFirst });
+              }}
+              placeholder="Lucas"
+            />
+            <Input
+              label="Sobrenome"
+              autoComplete="family-name"
+              required
+              maxLength={40}
+              value={lastName}
+              error={fieldErrors.lastName}
+              validMessage={getValidMessage("lastName", "Sobrenome válido.")}
+              onBlur={() => handleFieldBlur("lastName")}
+              onChange={(e) => {
+                const nextLast = e.target.value;
+                setLastName(nextLast);
+                syncFieldValidation("lastName", { ...currentValues, lastName: nextLast });
+              }}
+              placeholder="Almeida"
+            />
+          </div>
+
           <Input
-            label="Nome de exibição"
-            autoComplete="name"
-            required
-            maxLength={80}
-            value={displayName}
-            error={fieldErrors.displayName}
-            validMessage={getValidMessage("displayName", "Nome de exibição válido.")}
-            onBlur={() => handleFieldBlur("displayName")}
-            onChange={(e) => {
-              const nextName = e.target.value;
-              const autoHandle = !handleTouched ? slugifyHandle(nextName) : syntheticHandle;
-              setDisplayName(nextName);
-              if (!handleTouched) {
-                setSyntheticHandle(autoHandle);
-              }
-              const nextValues: RegisterFormValues = {
-                ...currentValues,
-                displayName: nextName,
-                syntheticHandle: autoHandle,
-              };
-              syncFieldValidation("displayName", nextValues);
-              if (!handleTouched && nextName.trim().length > 0) {
-                syncFieldValidation("syntheticHandle", nextValues, true);
-              }
-            }}
-            placeholder="Participante Experimental 01"
-          />
-          <Input
-            label="Identificador sintético (handle)"
-            autoComplete="username"
-            required
-            maxLength={32}
-            hint="Letras, números, ponto, hífen ou underscore."
-            value={syntheticHandle}
-            error={fieldErrors.syntheticHandle}
-            validMessage={getValidMessage("syntheticHandle", "Identificador disponível para uso.")}
-            onBlur={() => {
-              setHandleTouched(true);
-              handleFieldBlur("syntheticHandle");
-            }}
-            onChange={(e) => {
-              const nextHandle = e.target.value;
-              setHandleTouched(true);
-              setSyntheticHandle(nextHandle);
-              syncFieldValidation("syntheticHandle", {
-                ...currentValues,
-                syntheticHandle: nextHandle,
-              });
-            }}
-            placeholder="lab_player_01"
-          />
-          <Input
-            label="E-mail sintético"
+            label="E-mail"
             type="email"
             autoComplete="email"
             required
             value={email}
             error={fieldErrors.email}
-            validMessage={getValidMessage("email", "E-mail sintético válido.")}
+            validMessage={getValidMessage("email", "E-mail válido.")}
             onBlur={() => handleFieldBlur("email")}
             onChange={(e) => {
               const nextEmail = e.target.value;
               setEmail(nextEmail);
-              syncFieldValidation("email", {
-                ...currentValues,
-                email: nextEmail,
-              });
+              syncFieldValidation("email", { ...currentValues, email: nextEmail });
             }}
-            placeholder="participante@exemplo.test"
+            placeholder="nome@exemplo.test"
           />
+
           <div className="space-y-2">
             <PasswordInput
               label="Senha (mínimo 6 caracteres)"
@@ -313,10 +291,7 @@ export default function RegisterPage() {
               onChange={(e) => {
                 const nextPassword = e.target.value;
                 setPassword(nextPassword);
-                const nextValues: RegisterFormValues = {
-                  ...currentValues,
-                  password: nextPassword,
-                };
+                const nextValues: RegisterFormValues = { ...currentValues, password: nextPassword };
                 syncFieldValidation("password", nextValues);
                 if (touched.confirmPassword || confirmPassword.length > 0) {
                   syncFieldValidation("confirmPassword", nextValues, true);
@@ -346,6 +321,7 @@ export default function RegisterPage() {
               ))}
             </ul>
           </div>
+
           <PasswordInput
             label="Confirmar senha"
             autoComplete="new-password"
@@ -357,12 +333,10 @@ export default function RegisterPage() {
             onChange={(e) => {
               const nextConfirm = e.target.value;
               setConfirmPassword(nextConfirm);
-              syncFieldValidation("confirmPassword", {
-                ...currentValues,
-                confirmPassword: nextConfirm,
-              });
+              syncFieldValidation("confirmPassword", { ...currentValues, confirmPassword: nextConfirm });
             }}
           />
+
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
               label="Ano declarado"
@@ -383,11 +357,7 @@ export default function RegisterPage() {
                 const nextYear = e.target.value;
                 setTouched((prev) => ({ ...prev, declaredBirthYear: true }));
                 setDeclaredBirthYear(nextYear);
-                syncFieldValidation(
-                  "declaredBirthYear",
-                  { ...currentValues, declaredBirthYear: nextYear },
-                  true,
-                );
+                syncFieldValidation("declaredBirthYear", { ...currentValues, declaredBirthYear: nextYear }, true);
               }}
             />
             <Select
@@ -395,20 +365,14 @@ export default function RegisterPage() {
               value={regionCode}
               error={fieldErrors.regionCode}
               validMessage={
-                touched.regionCode
-                  ? getValidMessage("regionCode", "Região elegível confirmada.")
-                  : undefined
+                touched.regionCode ? getValidMessage("regionCode", "Região elegível confirmada.") : undefined
               }
               onBlur={() => handleFieldBlur("regionCode")}
               onChange={(e) => {
                 const nextRegion = e.target.value;
                 setTouched((prev) => ({ ...prev, regionCode: true }));
                 setRegionCode(nextRegion);
-                syncFieldValidation(
-                  "regionCode",
-                  { ...currentValues, regionCode: nextRegion },
-                  true,
-                );
+                syncFieldValidation("regionCode", { ...currentValues, regionCode: nextRegion }, true);
               }}
             >
               <option value="BR-LAB">BR-LAB (Elegível)</option>
@@ -416,6 +380,7 @@ export default function RegisterPage() {
               <option value="RESTRICTED-01">RESTRICTED-01 (Restrita)</option>
             </Select>
           </div>
+
           <CheckboxField
             label="Aceito os termos do ambiente experimental local (créditos fictícios FCRED, sem valor real)."
             checked={termsAccepted}
@@ -424,13 +389,10 @@ export default function RegisterPage() {
               const nextAccepted = e.target.checked;
               setTouched((prev) => ({ ...prev, termsAccepted: true }));
               setTermsAccepted(nextAccepted);
-              syncFieldValidation(
-                "termsAccepted",
-                { ...currentValues, termsAccepted: nextAccepted },
-                true,
-              );
+              syncFieldValidation("termsAccepted", { ...currentValues, termsAccepted: nextAccepted }, true);
             }}
           />
+
           <Button type="submit" loading={loading} className="min-h-12 w-full">
             Criar conta sintética
           </Button>

@@ -3,31 +3,26 @@ import {
   evaluatePasswordRules,
   validateConfirmPassword,
   validateDeclaredBirthYear,
-  validateDisplayName,
   validateEmail,
+  validateFirstName,
+  validateLastName,
   validatePassword,
   validateRegionCode,
   validateRegisterForm,
-  validateSyntheticHandle,
   validateTermsAccepted,
 } from "@/lib/validation/register-validation";
 
 describe("Validação imediata de cadastro", () => {
-  it("valida nome de exibição rejeitando curto, tags HTML e CPF real", () => {
-    expect(validateDisplayName("A")).toBeDefined();
-    expect(validateDisplayName("<script>alert(1)</script>")).toBeDefined();
-    expect(validateDisplayName("Fulano 123.456.789-00")).toBeDefined();
-    expect(validateDisplayName("Salombras")).toBeUndefined();
+  it("valida nome e sobrenome rejeitando curto, números, tags HTML e CPF real", () => {
+    expect(validateFirstName("A")).toBeDefined();
+    expect(validateFirstName("Lucas123")).toBeDefined();
+    expect(validateFirstName("<script>alert(1)</script>")).toBeDefined();
+    expect(validateLastName("123.456.789-00")).toBeDefined();
+    expect(validateFirstName("Lucas")).toBeUndefined();
+    expect(validateLastName("Almeida")).toBeUndefined();
   });
 
-  it("valida identificador sintético rejeitando espaço e caracteres proibidos", () => {
-    expect(validateSyntheticHandle("ab")).toBeDefined();
-    expect(validateSyntheticHandle("nome com espaco")).toBeDefined();
-    expect(validateSyntheticHandle("user@invalido")).toBeDefined();
-    expect(validateSyntheticHandle("salombras_123.ok-1")).toBeUndefined();
-  });
-
-  it("valida e-mail sintético rejeitando espaços e formatos inválidos", () => {
+  it("valida e-mail rejeitando espaços e formatos inválidos", () => {
     expect(validateEmail("teste4@teste.com ")).toBeUndefined();
     expect(validateEmail("teste 4@teste.com")).toBeDefined();
     expect(validateEmail("sem-arroba")).toBeDefined();
@@ -53,8 +48,8 @@ describe("Validação imediata de cadastro", () => {
   });
 
   it("valida confirmação de senha, idade >= 18, região elegível e termos", () => {
-    expect(validateConfirmPassword("Salombras#2026", "Outra#2026")).toBeDefined();
-    expect(validateConfirmPassword("Salombras#2026", "Salombras#2026")).toBeUndefined();
+    expect(validateConfirmPassword("Salombras", "OutraSenha")).toBeDefined();
+    expect(validateConfirmPassword("Salombras", "Salombras")).toBeUndefined();
 
     expect(validateDeclaredBirthYear("2015", 2026)).toContain("maiores de 18");
     expect(validateDeclaredBirthYear("2002", 2026)).toBeUndefined();
@@ -66,11 +61,11 @@ describe("Validação imediata de cadastro", () => {
     expect(validateTermsAccepted(true)).toBeUndefined();
   });
 
-  it("valida formulário completo retornando vazio quando todos os campos são válidos", () => {
+  it("valida formulário completo apenas com nome, sobrenome, e-mail e senha", () => {
     const errors = validateRegisterForm(
       {
-        displayName: "Salombras",
-        syntheticHandle: "salombras123",
+        firstName: "Lucas",
+        lastName: "Almeida",
         email: "teste4@teste.com",
         password: "Salombras",
         confirmPassword: "Salombras",

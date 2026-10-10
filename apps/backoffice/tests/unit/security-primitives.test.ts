@@ -7,6 +7,7 @@ import { logAuditEvent, redactSensitive, verifyAuditChain } from "@/lib/security
 import { signAccessToken, verifyAccessToken } from "@/lib/security/jwt";
 import { validateEthicalRewardRule, validateSyntheticKycRef } from "@/lib/security/sanitize";
 import { generateTotpCode, generateTotpSecret, verifyTotpCode } from "@/lib/security/totp";
+import { registerPlayer } from "@/lib/services/auth-service";
 
 process.env.IGC_ARGON2_MEMORY = "4096";
 process.env.IGC_ARGON2_PASSES = "1";
@@ -90,5 +91,40 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
     expect(validateEthicalRewardRule("Campanha de recuperação de perdas semanais").ok).toBe(false);
     expect(validateEthicalRewardRule("Bônus para usuário vulnerável").ok).toBe(false);
     expect(validateEthicalRewardRule("Insígnia educativa de verificação sintética").ok).toBe(true);
+  });
+
+  it("gera syntheticHandle único automaticamente quando cadastro envia apenas nome e e-mail", () => {
+    const dbFile = path.join("/tmp", `igc-unit-autohandle-${Date.now()}.db`);
+    resetDbForTests(dbFile);
+    getDb();
+
+    const meta = { ipHash: "ip1", uaHash: "ua1", uaLabel: "vitest" };
+    const first = registerPlayer(
+      {
+        email: "joao.silva1@exemplo.test",
+        displayName: "João Silva",
+        password: "TesteA",
+        declaredBirthYear: 1998,
+        regionCode: "BR-LAB",
+      },
+      meta,
+    );
+    const second = registerPlayer(
+      {
+        email: "joao.silva2@exemplo.test",
+        displayName: "João Silva",
+        password: "TesteA",
+        declaredBirthYear: 1999,
+        regionCode: "BR-LAB",
+      },
+      meta,
+    );
+
+    expect(first.user.syntheticHandle).toBe("joao_silva");
+    expect(second.user.syntheticHandle).not.toBe(first.user.syntheticHandle);
+    expect(second.user.syntheticHandle.startsWith("joao_silva_")).toBe(true);
+
+    resetDbForTests();
+    fs.rmSync(dbFile, { force: true });
   });
 });
