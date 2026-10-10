@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Circle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
@@ -9,29 +9,29 @@ import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Button } from "@/components/ui/Button";
 import { CheckboxField, Input, PasswordInput, Select } from "@/components/ui/FormFields";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
+import {
+  evaluatePasswordRules,
+  slugifyHandle,
+  validateRegisterField,
+  validateRegisterForm,
+  type RegisterErrors,
+  type RegisterFieldName,
+  type RegisterFormValues,
+} from "@/lib/validation/register-validation";
 import { useUiStore } from "@/stores/ui-store";
 
-interface RegisterErrors {
-  displayName?: string;
-  syntheticHandle?: string;
-  email?: string;
-  password?: string;
-  confirmPassword?: string;
-  termsAccepted?: string;
-}
+type TouchedFields = Partial<Record<RegisterFieldName, boolean>>;
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const HANDLE_RE = /^[a-zA-Z0-9_.-]{3,32}$/;
-
-function slugifyHandle(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9_.-]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 32);
-}
+const ALL_TOUCHED: TouchedFields = {
+  displayName: true,
+  syntheticHandle: true,
+  email: true,
+  password: true,
+  confirmPassword: true,
+  declaredBirthYear: true,
+  regionCode: true,
+  termsAccepted: true,
+};
 
 export default function RegisterPage() {
   const queryClient = useQueryClient();
@@ -47,6 +47,7 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
 
+  const [touched, setTouched] = useState<TouchedFields>({});
   const [fieldErrors, setFieldErrors] = useState<RegisterErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -60,24 +61,56 @@ export default function RegisterPage() {
     return () => clearTimeout(t);
   }, [resendCooldownSec]);
 
-  function validateForm(): RegisterErrors {
-    const errors: RegisterErrors = {};
-    if (displayName.trim().length < 2) errors.displayName = "Informe ao menos 2 caracteres.";
-    if (!HANDLE_RE.test(syntheticHandle.trim())) {
-      errors.syntheticHandle = "Use de 3 a 32 caracteres (letras, números, ponto, hífen ou _).";
-    }
-    if (!EMAIL_RE.test(email.trim())) errors.email = "Informe um e-mail sintético válido.";
-    if (password.length < 10) errors.password = "A senha deve ter ao menos 10 caracteres.";
-    if (confirmPassword !== password) errors.confirmPassword = "As senhas informadas não conferem.";
-    if (!termsAccepted) errors.termsAccepted = "Aceite os termos do laboratório para continuar.";
-    return errors;
+  const currentValues: RegisterFormValues = {
+    displayName,
+    syntheticHandle,
+    email,
+    password,
+    confirmPassword,
+    declaredBirthYear,
+    regionCode,
+    termsAccepted,
+  };
+
+  function syncFieldValidation(
+    field: RegisterFieldName,
+    nextValues: RegisterFormValues,
+    forceShow = false,
+  ) {
+    const hasValue =
+      field === "termsAccepted"
+        ? nextValues.termsAccepted
+        : String(nextValues[field]).length > 0;
+    const shouldShow = forceShow || Boolean(touched[field]) || hasValue;
+    const err = shouldShow ? validateRegisterField(field, nextValues) : undefined;
+    setFieldErrors((prev) => {
+      if (prev[field] === err) return prev;
+      return { ...prev, [field]: err };
+    });
+  }
+
+  function handleFieldBlur(field: RegisterFieldName) {
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+    const err = validateRegisterField(field, currentValues);
+    setFieldErrors((prev) => ({ ...prev, [field]: err }));
+  }
+
+  function getValidMessage(
+    field: Exclude<RegisterFieldName, "termsAccepted">,
+    label: string,
+  ): string | undefined {
+    const raw = String(currentValues[field]);
+    const active = Boolean(touched[field]) || raw.length > 0;
+    if (!active || fieldErrors[field]) return undefined;
+    return validateRegisterField(field, currentValues) ? undefined : label;
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (loading) return;
 
-    const errors = validateForm();
+    setTouched(ALL_TOUCHED);
+    const errors = validateRegisterForm(currentValues);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setServerError("Corrija os campos assinalados antes de criar a conta de teste.");
@@ -103,11 +136,24 @@ export default function RegisterPage() {
       setConfirmedEmail(email.trim());
       setResendCooldownSec(60);
     } catch (err) {
-      setServerError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Não foi possível registrar a conta sintética no PAM.",
-      );
+      if (err instanceof ApiClientError) {
+        if (err.code === "WEAK_PASSWORD") {
+          setFieldErrors((prev) => ({ ...prev, password: err.message }));
+        } else if (err.code === "UNDERAGE_RESTRICTED") {
+          setFieldErrors((prev) => ({ ...prev, declaredBirthYear: err.message }));
+        } else if (err.code === "ACCOUNT_CONFLICT") {
+          setFieldErrors((prev) => ({
+            ...prev,
+            email: err.message,
+            syntheticHandle: err.message,
+          }));
+        } else if (err.code === "REGION_RESTRICTED") {
+          setFieldErrors((prev) => ({ ...prev, regionCode: err.message }));
+        }
+        setServerError(err.message);
+      } else {
+        setServerError("Não foi possível registrar a conta sintética no PAM.");
+      }
     } finally {
       setLoading(false);
     }
@@ -121,14 +167,13 @@ export default function RegisterPage() {
     );
   }
 
+  const passwordCheck = evaluatePasswordRules(password);
   const strengthLabel =
     password.length === 0
-      ? undefined
-      : password.length >= 14
-        ? "Comprimento adequado (passphrase recomendada)"
-        : password.length >= 10
-          ? "Mínimo atingido (10+ caracteres)"
-          : `Faltam ${10 - password.length} caracteres`;
+      ? "Exige ao menos 6 caracteres com 1 letra maiúscula e 1 minúscula."
+      : passwordCheck.allSatisfied
+        ? "Todos os critérios de senha atendidos."
+        : `${passwordCheck.satisfiedCount}/3 critérios atendidos`;
 
   return (
     <AuthLayout
@@ -191,17 +236,24 @@ export default function RegisterPage() {
             maxLength={80}
             value={displayName}
             error={fieldErrors.displayName}
+            validMessage={getValidMessage("displayName", "Nome de exibição válido.")}
+            onBlur={() => handleFieldBlur("displayName")}
             onChange={(e) => {
               const nextName = e.target.value;
+              const autoHandle = !handleTouched ? slugifyHandle(nextName) : syntheticHandle;
               setDisplayName(nextName);
               if (!handleTouched) {
-                setSyntheticHandle(slugifyHandle(nextName));
+                setSyntheticHandle(autoHandle);
               }
-              setFieldErrors((p) => ({
-                ...p,
-                displayName: undefined,
-                syntheticHandle: !handleTouched ? undefined : p.syntheticHandle,
-              }));
+              const nextValues: RegisterFormValues = {
+                ...currentValues,
+                displayName: nextName,
+                syntheticHandle: autoHandle,
+              };
+              syncFieldValidation("displayName", nextValues);
+              if (!handleTouched && nextName.trim().length > 0) {
+                syncFieldValidation("syntheticHandle", nextValues, true);
+              }
             }}
             placeholder="Participante Experimental 01"
           />
@@ -213,10 +265,19 @@ export default function RegisterPage() {
             hint="Letras, números, ponto, hífen ou underscore."
             value={syntheticHandle}
             error={fieldErrors.syntheticHandle}
-            onChange={(e) => {
+            validMessage={getValidMessage("syntheticHandle", "Identificador disponível para uso.")}
+            onBlur={() => {
               setHandleTouched(true);
-              setSyntheticHandle(e.target.value);
-              if (fieldErrors.syntheticHandle) setFieldErrors((p) => ({ ...p, syntheticHandle: undefined }));
+              handleFieldBlur("syntheticHandle");
+            }}
+            onChange={(e) => {
+              const nextHandle = e.target.value;
+              setHandleTouched(true);
+              setSyntheticHandle(nextHandle);
+              syncFieldValidation("syntheticHandle", {
+                ...currentValues,
+                syntheticHandle: nextHandle,
+              });
             }}
             placeholder="lab_player_01"
           />
@@ -227,33 +288,79 @@ export default function RegisterPage() {
             required
             value={email}
             error={fieldErrors.email}
+            validMessage={getValidMessage("email", "E-mail sintético válido.")}
+            onBlur={() => handleFieldBlur("email")}
             onChange={(e) => {
-              setEmail(e.target.value);
-              if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+              const nextEmail = e.target.value;
+              setEmail(nextEmail);
+              syncFieldValidation("email", {
+                ...currentValues,
+                email: nextEmail,
+              });
             }}
             placeholder="participante@exemplo.test"
           />
-          <PasswordInput
-            label="Senha (mínimo 10 caracteres)"
-            autoComplete="new-password"
-            required
-            hint={strengthLabel ?? "Aceita frases secretas e gerenciadores de senha."}
-            value={password}
-            error={fieldErrors.password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
-            }}
-          />
+          <div className="space-y-2">
+            <PasswordInput
+              label="Senha (mínimo 6 caracteres)"
+              autoComplete="new-password"
+              required
+              hint={strengthLabel}
+              value={password}
+              error={fieldErrors.password}
+              validMessage={getValidMessage("password", "Senha forte atendida.")}
+              onBlur={() => handleFieldBlur("password")}
+              onChange={(e) => {
+                const nextPassword = e.target.value;
+                setPassword(nextPassword);
+                const nextValues: RegisterFormValues = {
+                  ...currentValues,
+                  password: nextPassword,
+                };
+                syncFieldValidation("password", nextValues);
+                if (touched.confirmPassword || confirmPassword.length > 0) {
+                  syncFieldValidation("confirmPassword", nextValues, true);
+                }
+              }}
+            />
+            <ul
+              aria-label="Requisitos de segurança da senha"
+              className="grid gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5 text-xs"
+            >
+              {passwordCheck.rules.map((rule) => (
+                <li
+                  key={rule.id}
+                  className={
+                    rule.ok
+                      ? "flex items-center gap-1.5 font-medium text-[var(--success)]"
+                      : "flex items-center gap-1.5 text-[var(--muted-foreground)]"
+                  }
+                >
+                  {rule.ok ? (
+                    <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <Circle aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                  )}
+                  <span>{rule.label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
           <PasswordInput
             label="Confirmar senha"
             autoComplete="new-password"
             required
             value={confirmPassword}
             error={fieldErrors.confirmPassword}
+            validMessage={getValidMessage("confirmPassword", "As senhas conferem.")}
+            onBlur={() => handleFieldBlur("confirmPassword")}
             onChange={(e) => {
-              setConfirmPassword(e.target.value);
-              if (fieldErrors.confirmPassword) setFieldErrors((p) => ({ ...p, confirmPassword: undefined }));
+              const nextConfirm = e.target.value;
+              setConfirmPassword(nextConfirm);
+              syncFieldValidation("confirmPassword", {
+                ...currentValues,
+                confirmPassword: nextConfirm,
+              });
             }}
           />
           <div className="grid gap-3 sm:grid-cols-2">
@@ -265,9 +372,45 @@ export default function RegisterPage() {
               max={2025}
               required
               value={declaredBirthYear}
-              onChange={(e) => setDeclaredBirthYear(e.target.value)}
+              error={fieldErrors.declaredBirthYear}
+              validMessage={
+                touched.declaredBirthYear
+                  ? getValidMessage("declaredBirthYear", "Maior de 18 anos confirmado.")
+                  : undefined
+              }
+              onBlur={() => handleFieldBlur("declaredBirthYear")}
+              onChange={(e) => {
+                const nextYear = e.target.value;
+                setTouched((prev) => ({ ...prev, declaredBirthYear: true }));
+                setDeclaredBirthYear(nextYear);
+                syncFieldValidation(
+                  "declaredBirthYear",
+                  { ...currentValues, declaredBirthYear: nextYear },
+                  true,
+                );
+              }}
             />
-            <Select label="Região sintética" value={regionCode} onChange={(e) => setRegionCode(e.target.value)}>
+            <Select
+              label="Região sintética"
+              value={regionCode}
+              error={fieldErrors.regionCode}
+              validMessage={
+                touched.regionCode
+                  ? getValidMessage("regionCode", "Região elegível confirmada.")
+                  : undefined
+              }
+              onBlur={() => handleFieldBlur("regionCode")}
+              onChange={(e) => {
+                const nextRegion = e.target.value;
+                setTouched((prev) => ({ ...prev, regionCode: true }));
+                setRegionCode(nextRegion);
+                syncFieldValidation(
+                  "regionCode",
+                  { ...currentValues, regionCode: nextRegion },
+                  true,
+                );
+              }}
+            >
               <option value="BR-LAB">BR-LAB (Elegível)</option>
               <option value="EU-LAB">EU-LAB (Elegível)</option>
               <option value="RESTRICTED-01">RESTRICTED-01 (Restrita)</option>
@@ -278,8 +421,14 @@ export default function RegisterPage() {
             checked={termsAccepted}
             error={fieldErrors.termsAccepted}
             onChange={(e) => {
-              setTermsAccepted(e.target.checked);
-              if (fieldErrors.termsAccepted) setFieldErrors((p) => ({ ...p, termsAccepted: undefined }));
+              const nextAccepted = e.target.checked;
+              setTouched((prev) => ({ ...prev, termsAccepted: true }));
+              setTermsAccepted(nextAccepted);
+              syncFieldValidation(
+                "termsAccepted",
+                { ...currentValues, termsAccepted: nextAccepted },
+                true,
+              );
             }}
           />
           <Button type="submit" loading={loading} className="min-h-12 w-full">

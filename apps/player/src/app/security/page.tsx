@@ -15,6 +15,7 @@ import { Input, PasswordInput } from "@/components/ui/FormFields";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ApiClientError, playerFetch, readCsrfToken } from "@/lib/client/api";
+import { validatePassword } from "@/lib/validation/register-validation";
 import { formatDateTimePtBr } from "@/lib/format/fcred";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -65,8 +66,9 @@ export default function SecurityPage() {
 
   async function handleChangePassword(e: FormEvent) {
     e.preventDefault();
-    if (newPassword.length < 10) {
-      setSecError("A nova senha deve ter no mínimo 10 caracteres.");
+    const pwError = validatePassword(newPassword);
+    if (pwError) {
+      setSecError(pwError);
       return;
     }
     if (confirmNewPassword !== newPassword) {
@@ -214,8 +216,8 @@ export default function SecurityPage() {
                 <CardHeader title="Alterar Senha" subtitle="Outras sessões são revogadas automaticamente no servidor." />
                 <form onSubmit={handleChangePassword} className="space-y-4">
                   <PasswordInput label="Senha atual" autoComplete="current-password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
-                  <PasswordInput label="Nova senha (mínimo 10 caracteres)" autoComplete="new-password" minLength={10} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-                  <PasswordInput label="Confirmar nova senha" autoComplete="new-password" minLength={10} required value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} />
+                  <PasswordInput label="Nova senha (mínimo 6 caracteres)" autoComplete="new-password" minLength={6} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                  <PasswordInput label="Confirmar nova senha" autoComplete="new-password" minLength={6} required value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} />
                   <Button type="submit" loading={busy}>Atualizar senha</Button>
                 </form>
               </Card>

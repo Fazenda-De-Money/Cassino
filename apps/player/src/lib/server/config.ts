@@ -46,6 +46,21 @@ function clampInt(raw: string | undefined, fallback: number, min: number, max: n
   return Math.max(min, Math.min(max, parsed));
 }
 
+const INTERNAL_SERVICE_HOST_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
+
+export function getAllowedInternalHostnames(): Set<string> {
+  const allowed = new Set<string>();
+  const raw = (process.env.PLAYER_ALLOWED_INTERNAL_HOSTS ?? "").trim();
+  if (!raw) return allowed;
+  for (const item of raw.split(",")) {
+    const host = item.trim().toLowerCase();
+    if (INTERNAL_SERVICE_HOST_RE.test(host)) {
+      allowed.add(host);
+    }
+  }
+  return allowed;
+}
+
 export function validateLoopbackBaseUrl(rawUrl: string): { ok: true; url: string } | { ok: false; error: string } {
   const trimmed = rawUrl.trim().replace(/\/+$/, "");
   let parsed: URL;
@@ -60,7 +75,8 @@ export function validateLoopbackBaseUrl(rawUrl: string): { ok: true; url: string
   if (parsed.username || parsed.password) {
     return { ok: false, error: "URL de serviço local não pode embutir credenciais." };
   }
-  if (!LOOPBACK_HOSTS.has(parsed.hostname)) {
+  const hostname = parsed.hostname.toLowerCase();
+  if (!LOOPBACK_HOSTS.has(hostname) && !getAllowedInternalHostnames().has(hostname)) {
     return {
       ok: false,
       error: `Host '${parsed.hostname}' bloqueado por proteção anti-SSRF (somente loopback local permitido).`,

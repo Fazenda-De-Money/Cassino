@@ -14,7 +14,7 @@ const RegisterSchema = z
       .max(32)
       .regex(/^[a-zA-Z0-9_.-]+$/),
     displayName: z.string().min(2).max(80),
-    password: z.string().min(10).max(128),
+    password: z.string().min(6).max(128),
     declaredBirthYear: z.number().int().min(1920).max(2025),
     regionCode: z.string().min(2).max(16).default("BR-LAB"),
   })

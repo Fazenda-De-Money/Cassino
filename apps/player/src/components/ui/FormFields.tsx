@@ -1,13 +1,14 @@
 "use client";
 
 import { useId, useState, type InputHTMLAttributes, type SelectHTMLAttributes } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 interface FieldProps {
   label: string;
   hint?: string;
   error?: string;
+  validMessage?: string;
 }
 
 const CONTROL_BASE_CLASS =
@@ -17,6 +18,7 @@ export function Input({
   label,
   hint,
   error,
+  validMessage,
   id,
   className,
   ...rest
@@ -25,7 +27,8 @@ export function Input({
   const inputId = id ?? autoId;
   const hintId = hint ? `${inputId}-hint` : undefined;
   const errorId = error ? `${inputId}-error` : undefined;
-  const describedBy = [errorId, hintId].filter(Boolean).join(" ") || undefined;
+  const validId = !error && validMessage ? `${inputId}-valid` : undefined;
+  const describedBy = [errorId, validId, hintId].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className="space-y-1.5">
@@ -38,7 +41,11 @@ export function Input({
         aria-describedby={describedBy}
         className={cn(
           CONTROL_BASE_CLASS,
-          error ? "border-[var(--destructive)]" : "border-[var(--input)]",
+          error
+            ? "border-[var(--destructive)]"
+            : validMessage
+              ? "border-[var(--success)]/70"
+              : "border-[var(--input)]",
           className,
         )}
         {...rest}
@@ -52,6 +59,11 @@ export function Input({
         <p id={errorId} role="alert" className="text-xs font-semibold text-[var(--destructive-text)]">
           {error}
         </p>
+      ) : validMessage ? (
+        <p id={validId} className="flex items-center gap-1.5 text-xs font-medium text-[var(--success)]">
+          <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <span>{validMessage}</span>
+        </p>
       ) : null}
     </div>
   );
@@ -62,6 +74,7 @@ export function PasswordInput({
   label,
   hint,
   error,
+  validMessage,
   id,
   className,
   disabled,
@@ -72,7 +85,8 @@ export function PasswordInput({
   const inputId = id ?? autoId;
   const hintId = hint ? `${inputId}-hint` : undefined;
   const errorId = error ? `${inputId}-error` : undefined;
-  const describedBy = [errorId, hintId].filter(Boolean).join(" ") || undefined;
+  const validId = !error && validMessage ? `${inputId}-valid` : undefined;
+  const describedBy = [errorId, validId, hintId].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className="space-y-1.5">
@@ -89,7 +103,11 @@ export function PasswordInput({
           className={cn(
             CONTROL_BASE_CLASS,
             "pr-12",
-            error ? "border-[var(--destructive)]" : "border-[var(--input)]",
+            error
+              ? "border-[var(--destructive)]"
+              : validMessage
+                ? "border-[var(--success)]/70"
+                : "border-[var(--input)]",
             className,
           )}
           {...rest}
@@ -114,6 +132,11 @@ export function PasswordInput({
         <p id={errorId} role="alert" className="text-xs font-semibold text-[var(--destructive-text)]">
           {error}
         </p>
+      ) : validMessage ? (
+        <p id={validId} className="flex items-center gap-1.5 text-xs font-medium text-[var(--success)]">
+          <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <span>{validMessage}</span>
+        </p>
       ) : null}
     </div>
   );
@@ -123,6 +146,7 @@ export function Select({
   label,
   hint,
   error,
+  validMessage,
   id,
   className,
   children,
@@ -132,7 +156,8 @@ export function Select({
   const selectId = id ?? autoId;
   const hintId = hint ? `${selectId}-hint` : undefined;
   const errorId = error ? `${selectId}-error` : undefined;
-  const describedBy = [errorId, hintId].filter(Boolean).join(" ") || undefined;
+  const validId = !error && validMessage ? `${selectId}-valid` : undefined;
+  const describedBy = [errorId, validId, hintId].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className="space-y-1.5">
@@ -146,7 +171,11 @@ export function Select({
         className={cn(
           CONTROL_BASE_CLASS,
           "cursor-pointer",
-          error ? "border-[var(--destructive)]" : "border-[var(--input)]",
+          error
+            ? "border-[var(--destructive)]"
+            : validMessage
+              ? "border-[var(--success)]/70"
+              : "border-[var(--input)]",
           className,
         )}
         {...rest}
@@ -161,6 +190,11 @@ export function Select({
       {error ? (
         <p id={errorId} role="alert" className="text-xs font-semibold text-[var(--destructive-text)]">
           {error}
+        </p>
+      ) : validMessage ? (
+        <p id={validId} className="flex items-center gap-1.5 text-xs font-medium text-[var(--success)]">
+          <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <span>{validMessage}</span>
         </p>
       ) : null}
     </div>

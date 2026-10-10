@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Input, PasswordInput } from "@/components/ui/FormFields";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
+import { validatePassword } from "@/lib/validation/register-validation";
 
 export type RecoveryStep =
   | "request"
@@ -100,8 +101,9 @@ function RecoverContent() {
       setError("Informe o código de verificação recebido na caixa local.");
       return;
     }
-    if (newPassword.length < 10) {
-      setError("A nova senha deve conter ao menos 10 caracteres.");
+    const pwError = validatePassword(newPassword);
+    if (pwError) {
+      setError(pwError);
       return;
     }
     if (confirmPassword !== newPassword) {
@@ -263,7 +265,7 @@ function RecoverContent() {
               hint="Nunca exibe nem registra o valor em logs."
             />
             <PasswordInput
-              label="Nova senha (mínimo 10 caracteres)"
+              label="Nova senha (mínimo 6 caracteres)"
               autoComplete="new-password"
               required
               disabled={busy}
