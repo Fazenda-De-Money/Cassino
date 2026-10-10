@@ -1,16 +1,32 @@
 #!/usr/bin/env python3
-"""Validador de schema Draft 2020-12 e invariantes racionais para game-catalog-v1."""
+"""Validador Draft 2020-12, invariantes racionais e paridade T1 <-> T2 (Freeze 03A.1)."""
 
 from __future__ import annotations
 
 import json
 import math
-import re
 import sys
 from fractions import Fraction
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+
+JS_MAX_SAFE_INTEGER = 9_007_199_254_740_991
+
+
+def check_js_safe_integers(node: object, path: str = "<root>") -> None:
+    if isinstance(node, bool):
+        return
+    if isinstance(node, int):
+        if abs(node) > JS_MAX_SAFE_INTEGER:
+            raise ValueError(f"V3: inteiro {node} em {path} excede Number.MAX_SAFE_INTEGER ({JS_MAX_SAFE_INTEGER})")
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            check_js_safe_integers(item, f"{path}[{i}]")
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            check_js_safe_integers(v, f"{path}.{k}")
 
 
 def parse_irreducible_rational(raw: str, field: str) -> Fraction:
@@ -32,12 +48,16 @@ def round_half_even(frac: Fraction, scale: int) -> int:
 
 
 def validate_semantics(doc: dict) -> None:
+    check_js_safe_integers(doc)
     seen_identities: set[tuple[str, str]] = set()
     for mod in doc["models"]:
         ident = (mod["model_id"], mod["math_version"])
         if ident in seen_identities:
             raise ValueError(f"V1: identidade duplicada {ident}")
         seen_identities.add(ident)
+
+        if mod["model_version_tag"] != f"v{mod['math_version']}":
+            raise ValueError(f"V2: model_version_tag {mod['model_version_tag']!r} != v{mod['math_version']}")
 
         limits = mod["availability"]["stake_limits_minor_units"]
         if limits["min"] > limits["max"] or limits["min"] % limits["step"] != 0:
@@ -94,31 +114,66 @@ def validate_document(validator: Draft202012Validator, doc: dict) -> tuple[bool,
     try:
         validate_semantics(doc)
     except ValueError as exc:
-        return False, "SEMANTIC_V3", str(exc)
+        return False, "SEMANTIC", str(exc)
     return True, "PASS", "ok"
 
 
-def check_t2_cross_compatibility(catalog_doc: dict, t2_contract_path: Path) -> list[str]:
-    text = t2_contract_path.read_text(encoding="utf-8")
-    blocks = re.findall(r"```json\n(.*?)\n```", text, flags=re.S)
+def validate_t2_presentation_fixtures(catalog_doc: dict, t2_contracts: Path) -> None:
+    eb_schema = json.loads((t2_contracts / "event-book-v1.schema.json").read_text(encoding="utf-8"))
+    vo_schema = json.loads((t2_contracts / "visual-op-v1.schema.json").read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(eb_schema)
+    Draft202012Validator.check_schema(vo_schema)
+    print("T2_META_SCHEMAS: OK")
+
+    reg = Registry().with_resources([
+        (eb_schema["$id"], Resource.from_contents(eb_schema)),
+        (vo_schema["$id"], Resource.from_contents(vo_schema)),
+        ("visual-op-v1.schema.json", Resource.from_contents(vo_schema)),
+    ])
+    t2_validator = Draft202012Validator(eb_schema, registry=reg)
     by_id = {m["model_id"]: m for m in catalog_doc["models"]}
-    results: list[str] = []
-    for raw in blocks:
-        eb = json.loads(raw)
-        mid = eb["model"]["model_id"]
-        entry = by_id[mid]
-        assert eb["currency"] == catalog_doc["currency"]
-        assert eb["model"]["model_version"] == entry["math_version"]
-        assert eb["model"]["renderer_kind"] == entry["render_hints"]["renderer_kind"]
-        motion = next(op for op in eb["ops"] if op["kind"] == "motion_start")
-        assert motion["animation_key"] == entry["render_hints"]["default_animation_key"]
+
+    vec_path = t2_contracts / "fixtures" / "go_python_test_vectors.json"
+    if vec_path.exists():
+        vecs = json.loads(vec_path.read_text(encoding="utf-8"))
+        for vm in vecs["models_metadata"]:
+            assert by_id[vm["id"]]["spec_digest"] == vm["spec_digest"], f"digest mismatch vs T2 vector: {vm['id']}"
+
+    t2_fixtures = sorted((t2_contracts / "presentation-fixtures").glob("*.fixture.json"))
+    assert len(t2_fixtures) == 8, f"Esperadas 8 fixtures do T2, achadas {len(t2_fixtures)}"
+    for fp in t2_fixtures:
+        eb = json.loads(fp.read_text(encoding="utf-8"))
+        errs = list(t2_validator.iter_errors(eb))
+        assert not errs, f"T2 fixture {fp.name} invalida: {errs[0].message}"
+        check_js_safe_integers(eb, fp.name)
+
+        entry = by_id[eb["model"]["model_id"]]
+        for k in ("currency", "currency_decimals", "rounding_policy", "real_money_enabled", "experimental_only"):
+            assert eb[k] == catalog_doc[k], f"{fp.name}: mismatch {k}"
+        assert eb["model"]["category"] == entry["category"]
+        assert eb["model"]["math_version"] == entry["math_version"]
+        assert eb["model"]["model_version_tag"] == entry["model_version_tag"]
+        assert eb["model"]["presentation_version"] == entry["presentation_version"]
+        assert eb["model"]["spec_digest"] == entry["spec_digest"]
+        assert eb["presentation"]["scene_profile"] == entry["render_hints"]["scene_profile"]
+        assert eb["presentation"]["renderer_kind"] == entry["graphics_metadata"]["renderer_kind"]
+        assert eb["presentation"]["fallback_renderer"] == entry["graphics_metadata"]["fallback_renderer"]
+        assert eb["presentation"]["asset_bundle_id"] == entry["graphics_metadata"]["asset_bundle_id"]
+        assert eb["presentation"]["max_fps_options"] == entry["graphics_metadata"]["max_fps_options"]
         assert eb["playback"]["reduced_motion_policy"] == entry["render_hints"]["reduced_motion_policy"]
         assert eb["playback"]["max_duration_ms"] == entry["render_hints"]["max_duration_ms"]
-        mode = eb["model"]["mode"]
-        assert any(s["mode"] == mode for s in entry["documented_distributions"]["modes_stats"])
-        results.append(f"CROSS_T1_T2_PASS {mid} ({eb['model']['model_version']} / {entry['render_hints']['renderer_kind']})")
-    assert len(results) == 4
-    return results
+        motion = next(op for op in eb["ops"] if op["kind"] == "motion_start")
+        assert motion["animation_key"] == entry["render_hints"]["default_animation_key"]
+        limits = entry["availability"]["stake_limits_minor_units"]
+        stake = eb["authoritative_summary"]["stake_minor"]
+        assert limits["min"] <= stake <= limits["max"] and stake % limits["step"] == 0
+        allowed_labels = {"LOSS", "NO_WIN"}
+        for po in entry["documented_distributions"]["possible_outcomes"]:
+            allowed_labels.update(po.get("outcome_labels", [po["rule_id"]]))
+        hl = next(op for op in eb["ops"] if op["kind"] == "highlight_outcome")
+        assert hl["rule_id"] in allowed_labels, f"{fp.name}: rule_id {hl['rule_id']} desconhecido"
+        assert any(s["mode"] == eb["model"]["mode"] for s in entry["documented_distributions"]["modes_stats"])
+        print(f"T2_FIXTURE_CROSS_PASS {fp.name:<40} ({entry['model_id']} / {entry['spec_digest'][:12]})")
 
 
 def main() -> int:
@@ -132,7 +187,7 @@ def main() -> int:
     valid_files = sorted((fixtures_dir / "valid").glob("*.json"))
     invalid_files = sorted((fixtures_dir / "invalid").glob("*.json"))
     assert len(valid_files) == 5, f"Esperadas 5 validas, achadas {len(valid_files)}"
-    assert len(invalid_files) == 15, f"Esperadas 15 invalidas, achadas {len(invalid_files)}"
+    assert len(invalid_files) == 17, f"Esperadas 17 invalidas, achadas {len(invalid_files)}"
 
     for vf in valid_files:
         ok, layer, msg = validate_document(validator, json.loads(vf.read_text(encoding="utf-8")))
@@ -142,18 +197,17 @@ def main() -> int:
 
     for inv in invalid_files:
         ok, layer, msg = validate_document(validator, json.loads(inv.read_text(encoding="utf-8")))
-        print(f"INVALID {inv.name:<44} -> REJECTED[{layer}]: {msg[:90]}")
+        print(f"INVALID {inv.name:<44} -> REJECTED[{layer}]: {msg[:86]}")
         if ok:
             print(f"ERRO: fixture invalida {inv.name} foi aceita!", file=sys.stderr)
             return 1
 
-    t2_path = fixtures_dir.parents[2] / "game-mechanics" / "10-visual-event-contract.md"
-    if t2_path.exists():
+    t2_dir = next((p / "core-zero-t02-game-engine" / "contracts" for p in fixtures_dir.parents if (p / "core-zero-t02-game-engine" / "contracts").is_dir()), None)
+    if t2_dir is not None:
         cat_all = json.loads((fixtures_dir / "valid" / "catalog-all-4-models.valid.json").read_text(encoding="utf-8"))
-        for line in check_t2_cross_compatibility(cat_all, t2_path):
-            print(line)
+        validate_t2_presentation_fixtures(cat_all, t2_dir)
     else:
-        print("CROSS_T1_T2_SKIPPED: arquivo irmao game-mechanics/10-visual-event-contract.md ausente neste espelho")
+        print("T2_FIXTURE_CROSS_SKIPPED: diretorio irmao core-zero-t02-game-engine/contracts ausente")
     return 0
 
 
