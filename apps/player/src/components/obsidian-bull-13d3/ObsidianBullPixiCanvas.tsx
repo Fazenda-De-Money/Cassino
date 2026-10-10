@@ -82,17 +82,21 @@ function easeOutBackClamp(u: number): number {
 }
 
 export function ObsidianBullPixiCanvas(props: ObsidianBullPixiCanvasProps) {
+  const { progress, subscribeProgress } = props;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const propsRef = useRef(props);
-  propsRef.current = props;
-  const progressRef = useRef(props.progress);
+  const progressRef = useRef(progress);
 
   useEffect(() => {
-    progressRef.current = props.progress;
-    return props.subscribeProgress((next) => {
+    propsRef.current = props;
+  }, [props]);
+
+  useEffect(() => {
+    progressRef.current = progress;
+    return subscribeProgress((next) => {
       progressRef.current = next;
     });
-  }, [props.progress, props.subscribeProgress]);
+  }, [progress, subscribeProgress]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -223,17 +227,17 @@ export function ObsidianBullPixiCanvas(props: ObsidianBullPixiCanvasProps) {
         guardianAuraGlow.blendMode = "add";
         app.stage.addChild(guardianAuraGlow);
 
-        const bullBaseScale = 236 / Math.max(1, bullIdleTex.height);
+        const bullBaseScale = 224 / Math.max(1, bullIdleTex.height);
         const bullIdle = new PIXI.Sprite(bullIdleTex);
         bullIdle.anchor.set(0.5, 1);
-        bullIdle.position.set(216, 782);
+        bullIdle.position.set(216, 786);
         bullIdle.scale.set(bullBaseScale);
         app.stage.addChild(bullIdle);
 
         const bullSurge = new PIXI.Sprite(bullSurgeTex);
         bullSurge.anchor.set(0.5, 1);
-        bullSurge.position.set(216, 782);
-        bullSurge.scale.set(246 / Math.max(1, bullSurgeTex.height));
+        bullSurge.position.set(216, 792);
+        bullSurge.scale.set(206 / Math.max(1, bullSurgeTex.height));
         bullSurge.alpha = 0;
         app.stage.addChild(bullSurge);
 
@@ -321,16 +325,16 @@ export function ObsidianBullPixiCanvas(props: ObsidianBullPixiCanvasProps) {
 
           bullIdle.alpha = 1 - surgeMix;
           bullSurge.alpha = surgeMix;
-          const yLift = -surgeMix * 10 + bob;
-          bullIdle.position.set(216, 782 + yLift);
+          const yLift = -surgeMix * 3 + bob;
+          bullIdle.position.set(216, 786 + yLift);
           bullIdle.scale.set(bullBaseScale * (1 - breath * 0.45), bullBaseScale * (1 + breath));
           bullIdle.rotation = sway;
 
-          const surgeBase = 246 / Math.max(1, bullSurgeTex.height);
-          const surgePulse = reducedMotion ? 1 : 1 + 0.03 * Math.sin(elapsedSec * 5);
-          bullSurge.position.set(216, 782 + yLift);
-          bullSurge.scale.set(surgeBase * (1 + surgeMix * 0.06) * surgePulse);
-          bullSurge.rotation = -sway * 0.8;
+          const surgeBase = 206 / Math.max(1, bullSurgeTex.height);
+          const surgePulse = reducedMotion ? 1 : 1 + 0.025 * Math.sin(elapsedSec * 5);
+          bullSurge.position.set(216, 792 + yLift);
+          bullSurge.scale.set(surgeBase * (1 + surgeMix * 0.035) * surgePulse);
+          bullSurge.rotation = -sway * 0.7;
 
           auraRays.rotation += reducedMotion ? 0 : dtSec * (0.28 + surgeMix * 1.4);
           auraRays.alpha = 0.22 + surgeMix * 0.48;

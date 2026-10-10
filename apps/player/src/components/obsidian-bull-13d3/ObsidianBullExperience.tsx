@@ -277,9 +277,21 @@ export function ObsidianBullExperience({ spec }: { spec: OriginalFortuneDemoSpec
                 onClick={handleManualSpin}
                 className="relative -mt-3 inline-flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full border-[3px] border-[#f3ca65] bg-[radial-gradient(circle_at_35%_30%,#34d399_0%,#15803d_55%,#064e3b_100%)] text-[#fefce8] shadow-[0_0_24px_rgba(34,197,94,0.45)] transition-transform active:scale-95 disabled:opacity-65 sm:h-[74px] sm:w-[74px]"
               >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 88 88"
+                  className="pointer-events-none absolute -inset-2.5 h-[calc(100%+20px)] w-[calc(100%+20px)]"
+                >
+                  <path
+                    d="M14 34 C6 18, 12 6, 24 12 C20 20, 22 28, 28 32 Z M74 34 C82 18, 76 6, 64 12 C68 20, 66 28, 60 32 Z"
+                    fill="#d9a63c"
+                    stroke="#fef08a"
+                    strokeWidth="1.5"
+                  />
+                </svg>
                 <RotateCw
                   aria-hidden="true"
-                  className={`h-7 w-7 stroke-[2.6] ${isBusy && !prefs.reducedMotion ? "animate-spin" : ""}`}
+                  className={`relative z-10 h-7 w-7 stroke-[2.6] ${isBusy && !prefs.reducedMotion ? "animate-spin" : ""}`}
                 />
               </button>
 
