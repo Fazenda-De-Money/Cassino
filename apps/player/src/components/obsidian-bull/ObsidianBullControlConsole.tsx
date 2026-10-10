@@ -239,7 +239,7 @@ export function ObsidianBullControlConsole({
             }
             disabled={busy && !spinning && !autoActive}
             onClick={onPrimarySpinClick}
-            className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border-[3px] border-[#fde047] bg-gradient-to-b from-[#22c55e] via-[#15803d] to-[#0b4a24] p-1 shadow-[0_0_24px_rgba(34,197,94,0.55),0_4px_14px_rgba(0,0,0,0.65)] ring-2 ring-[#07130d] transition-transform hover:scale-105 active:scale-95 disabled:opacity-60 sm:h-[64px] sm:w-[64px]"
+            className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border-[3px] border-[#fde047] bg-gradient-to-b from-[#22c55e] via-[#15803d] to-[#0b4a24] p-1 shadow-[0_0_28px_rgba(34,197,94,0.65),0_4px_14px_rgba(0,0,0,0.72),inset_0_2px_4px_rgba(255,255,255,0.42)] ring-[3px] ring-[#784910]/70 transition-transform hover:scale-105 active:scale-95 disabled:opacity-60 sm:h-[64px] sm:w-[64px]"
           >
             {autoActive ? (
               <span className="flex h-full w-full items-center justify-center rounded-full border-2 border-[#fde047]/80 bg-[#0d351e] font-mono text-xl font-black tabular-nums text-[#fef08a]">

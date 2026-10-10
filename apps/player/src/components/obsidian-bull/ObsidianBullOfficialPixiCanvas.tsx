@@ -123,9 +123,9 @@ function createBullMeshNode(
           const normX = col / denom;
           const idx = (row * MESH_SEGS + col) * 2;
           const dx =
-            (normX - 0.5) * safeW * (breath * 0.018 + surge * 0.025) * torsoWeight +
-            (headWeight * sway * (2.6 + surge * 2.2)) / scale;
-          const dy = -(1 - normY) * safeH * (breath * 0.024 + surge * 0.02);
+            (normX - 0.5) * safeW * (breath * 0.028 + surge * 0.036) * torsoWeight +
+            (headWeight * sway * (4.2 + surge * 3.4)) / scale;
+          const dy = -(1 - normY) * safeH * (breath * 0.034 + surge * 0.028);
           data[idx] = baseData[idx]! + dx;
           data[idx + 1] = baseData[idx + 1]! + dy;
         }
@@ -168,8 +168,7 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
 
     const onVisibility = () => {
       if (!appInstance) return;
-      if (document.hidden) appInstance.ticker.stop();
-      else appInstance.ticker.start();
+      if (!document.hidden && !appInstance.ticker.started) appInstance.ticker.start();
     };
 
     async function mount() {
@@ -268,7 +267,7 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
         forgeFrameGlow.alpha = 0;
         app.stage.addChild(forgeFrameGlow);
 
-        const { paylineGems, headerGem } = buildArchitecturalFrame(PIXI, app.stage, theme.palette, theme.crownStyle);
+        const { paylineGems, headerGem, marqueeBulbs } = buildArchitecturalFrame(PIXI, app.stage, theme.palette, theme.crownStyle);
         const reelSprites: PixiSprite[][] = [];
         for (let c = 0; c < 3; c++) {
           const rows = REEL_ROWS[c]!;
@@ -327,7 +326,18 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
         const sweepLine = new PIXI.Graphics();
         sweepLine.blendMode = "add";
 
-        bullRoot.addChild(basePoseGroup, goldRig.node, baseMask, goldMask, sweepLine);
+        const armorGlint = new PIXI.Graphics();
+        armorGlint
+          .moveTo(-18, -mascotHeightPx - 10)
+          .lineTo(14, -mascotHeightPx - 10)
+          .lineTo(-42, 10)
+          .lineTo(-74, 10)
+          .closePath()
+          .fill({ color: 0xfef9c3, alpha: 0.28 });
+        armorGlint.blendMode = "add";
+        armorGlint.alpha = 0;
+
+        bullRoot.addChild(basePoseGroup, goldRig.node, baseMask, goldMask, sweepLine, armorGlint);
         app.stage.addChild(bullRoot);
         buildFloorBlendAndShadow(PIXI, underBullLayer, overBullLayer);
         app.stage.addChild(overBullLayer);
@@ -430,8 +440,31 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
 
           bgGold.alpha = goldMix;
 
-          const bob = reducedMotion ? 0 : Math.sin(elapsedSec * 2.1) * 2.2 - surgeMix * 2.0 - goldMix * 2.5;
+          const bob = reducedMotion ? 0 : Math.sin(elapsedSec * 2.4) * 2.0;
           bullRoot.position.set(SCENE_W / 2, mascotAnchorY + bob);
+          const winPump = phase === "won" && won && !reducedMotion ? Math.abs(Math.sin(elapsedSec * 9.5)) : 0;
+          bullRoot.scale.set(
+            reducedMotion ? 1 : 1 + surgeMix * 0.025 + winPump * 0.045,
+            reducedMotion ? 1 : 1 + surgeMix * 0.03 + winPump * 0.055,
+          );
+          bullRoot.rotation = reducedMotion
+            ? 0
+            : phase === "won" && won
+              ? Math.sin(elapsedSec * 6.5) * 0.03
+              : Math.sin(elapsedSec * 1.8) * (0.012 + surgeMix * 0.018);
+
+          // Brilho especular correndo sobre o mascote como luz de palco de cassino
+          if (!reducedMotion) {
+            const glintCycle = (elapsedSec * (isSpinning || (phase === "won" && won) ? 0.95 : 0.36)) % 1.8;
+            if (glintCycle <= 1) {
+              armorGlint.x = -140 + glintCycle * 280;
+              armorGlint.alpha = Math.sin(glintCycle * Math.PI) * (0.45 + Math.max(surgeMix, goldMix) * 0.45);
+            } else {
+              armorGlint.alpha = 0;
+            }
+          } else {
+            armorGlint.alpha = 0;
+          }
 
           const useGesture = surgeMix >= 0.35;
           idleRig.node.visible = !useGesture;
@@ -505,6 +538,33 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
           auraGlow.alpha = 0.22 + surgeMix * 0.22 + goldMix * 0.36 + (phase === "won" && won ? 0.14 : 0);
           headerGem.scale.set(reducedMotion ? 1 : 1 + 0.06 * Math.sin(elapsedSec * 2.6));
 
+          // Lâmpadas LED do gabinete em cascata (chase no giro / estrobo festivo na vitória)
+          const bulbLen = marqueeBulbs.length;
+          for (let b = 0; b < bulbLen; b += 1) {
+            const bulb = marqueeBulbs[b]!;
+            if (reducedMotion) {
+              bulb.alpha = phase === "won" && won ? 0.95 : 0.45;
+              bulb.scale.set(1);
+            } else if (phase === "won" && won) {
+              const wave = Math.sin(elapsedSec * 20 - b * 0.72);
+              const lit = wave > -0.15 ? 1 : 0.25;
+              bulb.alpha = lit;
+              bulb.scale.set(wave > 0.3 ? 1.45 : 0.9);
+              bulb.tint = b % 2 === 0 ? 0xfef08a : 0x34d399;
+            } else if (isSpinning) {
+              const chaseSpeed = highPrizeGold ? 16 : 11;
+              const wave = Math.sin(elapsedSec * chaseSpeed - b * 0.65);
+              bulb.alpha = wave > 0 ? 1 : 0.2;
+              bulb.scale.set(wave > 0.45 ? 1.35 : 0.85);
+              bulb.tint = highPrizeGold ? 0xfef08a : 0xfacc15;
+            } else {
+              const idleWave = 0.38 + 0.45 * Math.pow(0.5 + 0.5 * Math.sin(elapsedSec * 2.8 - b * 0.45), 2);
+              bulb.alpha = idleWave;
+              bulb.scale.set(0.9 + idleWave * 0.22);
+              bulb.tint = 0xfde68a;
+            }
+          }
+
           const winBoost = won && isRevealed ? 1.85 : 0;
           const pSpeed = reducedMotion ? 0 : 1 + surgeMix * 1.5 + goldMix * 1.4 + winBoost;
           for (const pt of particles) {
@@ -529,7 +589,7 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
         });
 
         document.addEventListener("visibilitychange", onVisibility);
-        if (!document.hidden) app.ticker.start();
+        app.ticker.start();
       } catch {
         if (!teardown.isDisposed()) propsRef.current.onFallbackRequired();
       }
