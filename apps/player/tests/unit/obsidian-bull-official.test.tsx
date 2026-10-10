@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ObsidianBullOfficialGame } from "@/components/obsidian-bull/ObsidianBullOfficialGame";
+import { LunarRabbitOfficialGame, ObsidianBullOfficialGame } from "@/components/obsidian-bull/ObsidianBullOfficialGame";
+import {
+  evaluate343Grid,
+  FORTUNE_343_THEMES,
+  INITIAL_LUNAR_RABBIT_GRID,
+  LUNAR_RABBIT_SYMBOL_BY_ID,
+} from "@/lib/obsidian-bull/fortune-343-themes";
 import {
   computeSpinGoldTransformProgress,
   evaluateObsidianBullGrid,
@@ -9,7 +15,7 @@ import {
   isHighPrizeGoldOutcome,
   resolveObsidianSpinDurationMs,
 } from "@/lib/obsidian-bull/symbols";
-import { spinObsidianBullRound } from "@/lib/server/arcade-round-engine";
+import { spinLunarRabbitRound, spinObsidianBullRound } from "@/lib/server/arcade-round-engine";
 
 afterEach(() => {
   cleanup();
@@ -83,5 +89,36 @@ describe("Touro Obsidiana 3-4-3 no Projeto Oficial", () => {
     expect(screen.getByTestId("bull-drawer-paytable")).toBeTruthy();
     fireEvent.click(screen.getByTestId("bull-drawer-close-btn"));
     expect(screen.queryByTestId("bull-drawer-paytable")).toBeNull();
+  });
+
+  it("avalia 3-4-3, executa spin CSPRNG e renderiza Coelho Lunar 3-4-3 com seus 7 símbolos", () => {
+    const idleEval = evaluate343Grid(INITIAL_LUNAR_RABBIT_GRID.columns, LUNAR_RABBIT_SYMBOL_BY_ID, "rabbit_wild");
+    expect(idleEval.winningLines).toEqual([]);
+
+    const winEval = evaluate343Grid(
+      [
+        ["lunar_rockets", "gold_ingot", "golden_carrot"],
+        ["jade_coins", "rabbit_wild", "red_envelope", "golden_carrot"],
+        ["jade_pouch", "gold_ingot", "lunar_rockets"],
+      ],
+      LUNAR_RABBIT_SYMBOL_BY_ID,
+      "rabbit_wild",
+    );
+    expect(winEval.winningLines).toContain(5);
+    expect(winEval.baseMultiplierX100).toBe(500);
+
+    const res = spinLunarRabbitRound({ stakeMinor: 1000 });
+    expect(res.roundId).toMatch(/^rabbit-/);
+    expect(res.columns[0]).toHaveLength(3);
+    expect(res.columns[1]).toHaveLength(4);
+    expect(res.columns[2]).toHaveLength(3);
+    expect(res.payoutMinor).toBe(res.won ? Math.round((1000 * res.multiplierX100) / 100) : 0);
+
+    render(<LunarRabbitOfficialGame />);
+    expect(screen.getByTestId("portfolio-game-shell")).toBeTruthy();
+    expect(screen.getByText(FORTUNE_343_THEMES["lunar-rabbit"].copy.marqueeIdle)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("bull-menu-btn"));
+    fireEvent.click(screen.getByTestId("bull-menu-paytable-btn"));
+    expect(screen.getByText("Lingote Coelho 24K")).toBeTruthy();
   });
 });

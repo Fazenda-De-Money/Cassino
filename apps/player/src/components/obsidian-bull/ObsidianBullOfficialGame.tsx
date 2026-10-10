@@ -7,11 +7,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { WinCelebrationOverlay } from "@/components/vfx/WinCelebrationOverlay";
 import { useSessionBankroll } from "@/lib/client/session-bankroll";
 import {
-  INITIAL_IDLE_343_GRID,
+  FORTUNE_343_THEMES,
+  type Fortune343Columns,
+  type Fortune343GridSnapshot,
+  type Fortune343ThemeId,
+} from "@/lib/obsidian-bull/fortune-343-themes";
+import {
   isHighPrizeGoldOutcome,
   resolveObsidianSpinDurationMs,
-  type Grid343Snapshot,
-  type ObsidianBullColumns,
 } from "@/lib/obsidian-bull/symbols";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
 import { formatFcredMinor } from "@/lib/presentation/validate-event-book";
@@ -33,14 +36,19 @@ const LazyPixiCanvas = dynamic(
   { ssr: false, loading: () => <div className="h-full w-full bg-[#090f0c]" /> },
 );
 
-export function ObsidianBullOfficialGame() {
+export interface ObsidianBullOfficialGameProps {
+  readonly themeId?: Fortune343ThemeId;
+}
+
+export function ObsidianBullOfficialGame({ themeId = "obsidian-bull" }: ObsidianBullOfficialGameProps = {}) {
+  const theme = FORTUNE_343_THEMES[themeId];
   const prefs = useDemoPreferences();
   const bankroll = useSessionBankroll();
 
   const [stakeMinor, setStakeMinor] = useState(1000);
   const [quickSpin, setQuickSpin] = useState(false);
   const [phase, setPhase] = useState<BullGameVisualPhase>("idle");
-  const [grid, setGrid] = useState<Grid343Snapshot>(INITIAL_IDLE_343_GRID);
+  const [grid, setGrid] = useState<Fortune343GridSnapshot>(theme.initialGrid);
   const [won, setWon] = useState(false);
   const [highPrizeGold, setHighPrizeGold] = useState(false);
   const [progress, setProgress] = useState(1);
@@ -105,7 +113,7 @@ export function ObsidianBullOfficialGame() {
 
     const startBgm = () => {
       if (!document.hidden) {
-        audio.startBackgroundMusic("obsidian_festival");
+        audio.startBackgroundMusic(theme.bgmTheme);
       }
     };
 
@@ -113,7 +121,7 @@ export function ObsidianBullOfficialGame() {
       if (document.hidden) {
         audio.stopBackgroundMusic();
       } else {
-        audio.startBackgroundMusic("obsidian_festival");
+        audio.startBackgroundMusic(theme.bgmTheme);
       }
     };
 
@@ -126,7 +134,7 @@ export function ObsidianBullOfficialGame() {
       window.removeEventListener("keydown", startBgm);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [getAudio, soundEnabled]);
+  }, [getAudio, soundEnabled, theme.bgmTheme]);
 
   const stopAutoSpin = useCallback(() => {
     autoRemainingRef.current = 0;
@@ -171,11 +179,11 @@ export function ObsidianBullOfficialGame() {
       const res = await fetch("/api/play/arcade", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "obsidian_bull_spin", stakeMinor: currentStake }),
+        body: JSON.stringify({ action: theme.apiAction, stakeMinor: currentStake }),
       });
       const data = (await res.json()) as {
         roundId?: string;
-        columns?: ObsidianBullColumns;
+        columns?: Fortune343Columns;
         winningLines?: number[];
         highlightedKeys?: string[];
         goldenForgeTriggered?: boolean;
@@ -188,13 +196,13 @@ export function ObsidianBullOfficialGame() {
 
       if (!res.ok || !data.roundId || !data.columns) {
         bankroll.credit(currentStake);
-        setErrorMsg(data.error ?? "Não foi possível girar o Touro Obsidiana.");
+        setErrorMsg(data.error ?? theme.copy.spinErrorText);
         stopAutoSpin();
         return;
       }
 
       const roundId = data.roundId;
-      const nextGrid: Grid343Snapshot = {
+      const nextGrid: Fortune343GridSnapshot = {
         columns: data.columns,
         winningLines: data.winningLines ?? [],
         highlightedKeys: new Set(data.highlightedKeys ?? []),
@@ -219,7 +227,7 @@ export function ObsidianBullOfficialGame() {
         finishSpinRef.current = null;
         if (isWon) {
           bankroll.credit(payout);
-          prefs.getAudio()?.playWinFanfare(Math.max(1, multRatio), "slots");
+          prefs.getAudio()?.playWinFanfare(Math.max(1, multRatio), "slots", theme.bgmTheme);
           setWinVfx({ triggerKey: roundId, payoutMinor: payout, multiplierRatio: Math.max(1, multRatio) });
         } else {
           prefs.getAudio()?.onRoundReveal("slots_3x1", false, 0);
@@ -281,7 +289,7 @@ export function ObsidianBullOfficialGame() {
       const durationMs = resolveObsidianSpinDurationMs(isGoldEvent, quickSpin);
       prefs.getAudio()?.onRoundStart("slots_3x1");
       if (isGoldEvent) {
-        prefs.getAudio()?.startGoldenForgeMusic(durationMs);
+        prefs.getAudio()?.startGoldenForgeMusic(durationMs, theme.bgmTheme);
       }
       setPhase("spinning");
       setProgress(0);
@@ -307,7 +315,7 @@ export function ObsidianBullOfficialGame() {
     } finally {
       setBusy(false);
     }
-  }, [bankroll, prefs, quickSpin, stopAutoSpin]);
+  }, [bankroll, prefs, quickSpin, stopAutoSpin, theme]);
 
   useEffect(() => {
     spinFnRef.current = executeSpin;
@@ -381,20 +389,20 @@ export function ObsidianBullOfficialGame() {
   const stageMarquee =
     phase === "spinning"
       ? highPrizeGold
-        ? "FORJA DOURADA · TRANSFORMANDO..."
-        : "ROLOS 3-4-3 EM MOVIMENTO"
+        ? theme.copy.marqueeHighSpin
+        : theme.copy.marqueeNormalSpin
       : phase === "won"
         ? highPrizeGold
           ? `PRÊMIO ALTO · +${formatFcredMinor(lastPayoutMinor)}`
           : `VITÓRIA · +${formatFcredMinor(lastPayoutMinor)}`
-        : "TOURO OBSIDIANA · 10 LINHAS";
+        : theme.copy.marqueeIdle;
 
   const accessibleText =
     phase === "won"
       ? `Vitória +${formatFcredMinor(lastPayoutMinor)}`
       : phase === "spinning"
         ? "Cilindros 3-4-3 girando"
-        : "Touro Obsidiana pronto para girar";
+        : theme.copy.readyAriaText;
 
   return (
     <div
@@ -406,7 +414,7 @@ export function ObsidianBullOfficialGame() {
         id="main-content"
         className="relative flex h-full w-full items-center justify-center overflow-hidden p-0"
       >
-        <h1 className="sr-only">Touro Obsidiana 3-4-3</h1>
+        <h1 className="sr-only">{theme.title}</h1>
 
         <div
           data-testid="obsidian-official-stage-wrap"
@@ -419,6 +427,7 @@ export function ObsidianBullOfficialGame() {
           <div className="relative aspect-[432/936] max-h-[100dvh] w-full overflow-hidden bg-[#050a07] shadow-2xl sm:rounded-2xl sm:border sm:border-[#d4a448]/65">
             {prefs.fallbackActive ? (
               <ObsidianBullOfficialSvgFallback
+                themeId={themeId}
                 grid={grid}
                 won={won}
                 phase={phase}
@@ -428,6 +437,7 @@ export function ObsidianBullOfficialGame() {
               />
             ) : (
               <LazyPixiCanvas
+                themeId={themeId}
                 grid={grid}
                 won={won}
                 phase={phase}
@@ -487,7 +497,7 @@ export function ObsidianBullOfficialGame() {
               <div className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#fde047]/80 bg-black/80 px-3 py-1 text-[11px] font-black tracking-wide text-[#fde047] shadow-lg">
                 <span className="inline-flex items-center gap-1">
                   <Flame aria-hidden="true" className="h-3.5 w-3.5 text-[#f59e0b]" />
-                  FORJA DOURADA
+                  {theme.copy.highBadgeLabel}
                 </span>
               </div>
             )}
@@ -525,6 +535,7 @@ export function ObsidianBullOfficialGame() {
             />
 
             <ObsidianBullDrawers
+              themeId={themeId}
               activeTab={activeDrawer}
               balanceMinor={bankroll.balanceMinor}
               stakeMinor={stakeMinor}
@@ -549,4 +560,8 @@ export function ObsidianBullOfficialGame() {
       </main>
     </div>
   );
+}
+
+export function LunarRabbitOfficialGame() {
+  return <ObsidianBullOfficialGame themeId="lunar-rabbit" />;
 }

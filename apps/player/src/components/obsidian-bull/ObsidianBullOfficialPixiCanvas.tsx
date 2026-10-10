@@ -3,12 +3,11 @@
 import { useEffect, useRef } from "react";
 import type { Graphics as PixiGraphics, Sprite as PixiSprite, Texture as PixiTexture } from "pixi.js";
 import {
-  computeSpinGoldTransformProgress,
-  OBSIDIAN_SYMBOL_ORDER,
-  OBSIDIAN_SYMBOLS,
-  type Grid343Snapshot,
-  type ObsidianSymbolId,
-} from "@/lib/obsidian-bull/symbols";
+  FORTUNE_343_THEMES,
+  type Fortune343GridSnapshot,
+  type Fortune343ThemeId,
+} from "@/lib/obsidian-bull/fortune-343-themes";
+import { computeSpinGoldTransformProgress } from "@/lib/obsidian-bull/symbols";
 import {
   attachContextLossHandlers,
   createPixiTeardownController,
@@ -34,7 +33,8 @@ import {
 export type BullGameVisualPhase = "idle" | "spinning" | "won" | "lost";
 
 export interface ObsidianBullOfficialPixiCanvasProps {
-  readonly grid: Grid343Snapshot;
+  readonly themeId?: Fortune343ThemeId;
+  readonly grid: Fortune343GridSnapshot;
   readonly won: boolean;
   readonly phase: BullGameVisualPhase;
   readonly highPrizeGold: boolean;
@@ -74,8 +74,6 @@ const NORMAL_REEL_CYCLES = [7, 10, 13] as const;
 const HIGH_STOP_PROGRESS = [0.72, 0.98, 0.85] as const;
 const HIGH_REEL_CYCLES = [15, 26, 20] as const;
 const MESH_SEGS = 6;
-const BULL_HEIGHT_PX = 256;
-const BULL_ANCHOR_Y = 832;
 
 function easeOutBackClamp(u: number): number {
   const t = Math.max(0, Math.min(1, u));
@@ -206,24 +204,28 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
         return;
       }
 
+      const theme = FORTUNE_343_THEMES[propsRef.current.themeId ?? "obsidian-bull"];
+      const mascotHeightPx = theme.mascotLayout.heightPx;
+      const mascotAnchorY = theme.mascotLayout.anchorY;
+
       try {
         const [baseBgTex, goldBgTex, bullIdleTex, bullGestureTex, bullGoldTex, ...symTexList] = await Promise.all([
-          loadLocalPixiTexture(PIXI, "/art/obsidian-bull/sanctuary-backdrop.webp"),
-          loadLocalPixiTexture(PIXI, "/art/obsidian-bull/sanctuary-gold-backdrop.webp"),
-          loadLocalPixiTexture(PIXI, "/art/obsidian-bull/guardian-bull-idle.webp"),
-          loadLocalPixiTexture(PIXI, "/art/obsidian-bull/bull-gesture.webp"),
-          loadLocalPixiTexture(PIXI, "/art/obsidian-bull/bull-golden-transform.webp"),
-          ...OBSIDIAN_SYMBOLS.map((s) => loadLocalPixiTexture(PIXI, s.webpSrc)),
+          loadLocalPixiTexture(PIXI, theme.assets.backdrop),
+          loadLocalPixiTexture(PIXI, theme.assets.backdropGold),
+          loadLocalPixiTexture(PIXI, theme.assets.mascotIdle),
+          loadLocalPixiTexture(PIXI, theme.assets.mascotGesture),
+          loadLocalPixiTexture(PIXI, theme.assets.mascotGold),
+          ...theme.symbols.map((s) => loadLocalPixiTexture(PIXI, s.webpSrc)),
         ]);
         if (teardown.isDisposed() || !host) return;
 
-        const symTexMap = {} as Record<ObsidianSymbolId, PixiTexture>;
-        OBSIDIAN_SYMBOLS.forEach((s, i) => {
+        const symTexMap: Record<string, PixiTexture> = {};
+        theme.symbols.forEach((s, i) => {
           symTexMap[s.id] = symTexList[i]!;
         });
 
         app.canvas.setAttribute("data-testid", "obsidian-official-pixi-canvas");
-        app.canvas.setAttribute("aria-label", `Touro Obsidiana 3-4-3 WebGL · ${propsRef.current.accessibleText}`);
+        app.canvas.setAttribute("aria-label", `${theme.copy.pixiAriaPrefix} · ${propsRef.current.accessibleText}`);
         app.canvas.dataset.webglActive = "true";
         app.canvas.style.width = "100%";
         app.canvas.style.height = "100%";
@@ -266,7 +268,7 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
         forgeFrameGlow.alpha = 0;
         app.stage.addChild(forgeFrameGlow);
 
-        const { paylineGems, headerGem } = buildArchitecturalFrame(PIXI, app.stage);
+        const { paylineGems, headerGem } = buildArchitecturalFrame(PIXI, app.stage, theme.palette, theme.crownStyle);
         const reelSprites: PixiSprite[][] = [];
         for (let c = 0; c < 3; c++) {
           const rows = REEL_ROWS[c]!;
@@ -277,7 +279,7 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
           colContainer.mask = mask;
           const sprites: PixiSprite[] = [];
           for (let s = 0; s < rows + 2; s++) {
-            const sp = new PIXI.Sprite(symTexMap.emerald_crown);
+            const sp = new PIXI.Sprite(symTexList[0]!);
             sp.anchor.set(0.5);
             sp.position.set(REEL_X[c]! + REEL_W / 2, topY + (s - 0.5) * CELL_H);
             colContainer.addChild(sp);
@@ -295,24 +297,24 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
         const overBullLayer = new PIXI.Container();
         app.stage.addChild(underBullLayer);
 
-        const auraRays = buildAuraRays(PIXI);
-        auraRays.position.set(216, 686);
+        const auraRays = buildAuraRays(PIXI, theme.palette.auraPrimary, theme.palette.auraSecondary);
+        auraRays.position.set(216, theme.mascotLayout.auraY);
         underBullLayer.addChild(auraRays);
 
         const auraGlow = new PIXI.Graphics()
-          .ellipse(216, 696, 126, 114)
+          .ellipse(216, theme.mascotLayout.auraGlowY, 126, 114)
           .fill({ color: 0xffffff, alpha: 0.24 });
         auraGlow.blendMode = "add";
-        auraGlow.tint = 0x22c55e;
+        auraGlow.tint = theme.palette.auraSecondary;
         underBullLayer.addChild(auraGlow);
 
         const bullRoot = new PIXI.Container();
-        bullRoot.position.set(SCENE_W / 2, BULL_ANCHOR_Y);
+        bullRoot.position.set(SCENE_W / 2, mascotAnchorY);
 
         const basePoseGroup = new PIXI.Container();
-        const idleRig = createBullMeshNode(PIXI, bullIdleTex, BULL_HEIGHT_PX);
-        const gestureRig = createBullMeshNode(PIXI, bullGestureTex, BULL_HEIGHT_PX + 10);
-        const goldRig = createBullMeshNode(PIXI, bullGoldTex, BULL_HEIGHT_PX + 12);
+        const idleRig = createBullMeshNode(PIXI, bullIdleTex, mascotHeightPx);
+        const gestureRig = createBullMeshNode(PIXI, bullGestureTex, mascotHeightPx + 10);
+        const goldRig = createBullMeshNode(PIXI, bullGoldTex, mascotHeightPx + 12);
         gestureRig.node.visible = false;
         goldRig.node.visible = false;
         basePoseGroup.addChild(idleRig.node, gestureRig.node);
@@ -358,8 +360,8 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
           const isRevealed = phase === "won" || phase === "lost";
           const p = Math.max(0, Math.min(1, progress));
 
-          if (app.canvas.getAttribute("aria-label") !== `Touro Obsidiana 3-4-3 WebGL · ${accessibleText}`) {
-            app.canvas.setAttribute("aria-label", `Touro Obsidiana 3-4-3 WebGL · ${accessibleText}`);
+          if (app.canvas.getAttribute("aria-label") !== `${theme.copy.pixiAriaPrefix} · ${accessibleText}`) {
+            app.canvas.setAttribute("aria-label", `${theme.copy.pixiAriaPrefix} · ${accessibleText}`);
           }
 
           // Atualiza os 3 cilindros 3-4-3 (prêmio alto segura rolo central até completar 100% Ouro)
@@ -379,14 +381,14 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
             for (let s = 0; s < sprites.length; s++) {
               const sp = sprites[s]!;
               const rowLogical = s - 1;
-              let symId: ObsidianSymbolId;
+              let symId: string;
               if (!rolling && rowLogical >= 0 && rowLogical < rows) {
                 symId = grid.columns[c]![rowLogical]!;
               } else {
-                const ringIdx = Math.abs(baseIndex + s + c * 3) % OBSIDIAN_SYMBOL_ORDER.length;
-                symId = OBSIDIAN_SYMBOL_ORDER[ringIdx]!;
+                const ringIdx = Math.abs(baseIndex + s + c * 3) % theme.symbolOrder.length;
+                symId = theme.symbolOrder[ringIdx]!;
               }
-              const tex = symTexMap[symId];
+              const tex = symTexMap[symId] ?? symTexList[0]!;
               if (sp.texture !== tex) sp.texture = tex;
               const fit = 80 / Math.max(tex.width, tex.height);
               const isWinCell = isRevealed && won && rowLogical >= 0 && rowLogical < rows && grid.highlightedKeys.has(`${c}:${rowLogical}`);
@@ -429,7 +431,7 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
           bgGold.alpha = goldMix;
 
           const bob = reducedMotion ? 0 : Math.sin(elapsedSec * 2.1) * 2.2 - surgeMix * 2.0 - goldMix * 2.5;
-          bullRoot.position.set(SCENE_W / 2, BULL_ANCHOR_Y + bob);
+          bullRoot.position.set(SCENE_W / 2, mascotAnchorY + bob);
 
           const useGesture = surgeMix >= 0.35;
           idleRig.node.visible = !useGesture;
@@ -445,16 +447,16 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
           if (goldMix <= 0.015) {
             basePoseGroup.visible = true;
             goldRig.node.visible = false;
-            baseMask.rect(-230, -BULL_HEIGHT_PX - 60, 460, BULL_HEIGHT_PX + 80).fill(0xffffff);
+            baseMask.rect(-230, -mascotHeightPx - 60, 460, mascotHeightPx + 80).fill(0xffffff);
           } else if (goldMix >= 0.985) {
             basePoseGroup.visible = false;
             goldRig.node.visible = true;
-            goldMask.rect(-230, -BULL_HEIGHT_PX - 60, 460, BULL_HEIGHT_PX + 80).fill(0xffffff);
+            goldMask.rect(-230, -mascotHeightPx - 60, 460, mascotHeightPx + 80).fill(0xffffff);
           } else {
-            const splitY = -(BULL_HEIGHT_PX + 14) * goldMix;
+            const splitY = -(mascotHeightPx + 14) * goldMix;
             basePoseGroup.visible = true;
             goldRig.node.visible = true;
-            baseMask.rect(-230, -BULL_HEIGHT_PX - 60, 460, Math.max(0, BULL_HEIGHT_PX + 60 + splitY)).fill(0xffffff);
+            baseMask.rect(-230, -mascotHeightPx - 60, 460, Math.max(0, mascotHeightPx + 60 + splitY)).fill(0xffffff);
             goldMask.rect(-230, splitY, 460, Math.max(0, -splitY + 24)).fill(0xffffff);
             sweepLine.ellipse(0, splitY, 102, 4).fill({ color: 0xfef08a, alpha: 0.45 });
           }

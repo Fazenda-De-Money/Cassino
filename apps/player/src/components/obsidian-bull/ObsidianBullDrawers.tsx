@@ -2,7 +2,7 @@
 
 import { PlusCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { OBSIDIAN_SYMBOLS } from "@/lib/obsidian-bull/symbols";
+import { FORTUNE_343_THEMES, type Fortune343ThemeId } from "@/lib/obsidian-bull/fortune-343-themes";
 import { formatFcredMinor } from "@/lib/presentation/validate-event-book";
 import { BULL_STAKE_STEPS_MINOR, type BullDrawerTab } from "./ObsidianBullControlConsole";
 
@@ -25,6 +25,7 @@ export interface BullHistoryEntry {
 }
 
 export interface ObsidianBullDrawersProps {
+  readonly themeId?: Fortune343ThemeId;
   readonly activeTab: BullDrawerTab;
   readonly balanceMinor: number;
   readonly stakeMinor: number;
@@ -61,6 +62,7 @@ const DRAWER_TITLES: Record<Exclude<BullDrawerTab, null>, string> = {
 };
 
 export function ObsidianBullDrawers({
+  themeId = "obsidian-bull",
   activeTab,
   balanceMinor,
   stakeMinor,
@@ -91,6 +93,7 @@ export function ObsidianBullDrawers({
 
   if (!activeTab) return null;
 
+  const theme = FORTUNE_343_THEMES[themeId];
   const parseMinor = (raw: string) => {
     const val = Number(raw.replace(",", "."));
     return Number.isFinite(val) && val > 0 ? Math.round(val * 100) : 0;
@@ -285,11 +288,11 @@ export function ObsidianBullDrawers({
           {activeTab === "paytable" && (
             <div className="space-y-2.5">
               <div className="rounded-xl border border-[#d4a448]/45 bg-[#122b1e] p-2.5 text-xs text-[#fde68a]">
-                <strong>Forja Dourada (15%):</strong> espelha os rolos laterais e transforma o Touro em Ouro 24K.{" "}
+                <strong>{theme.copy.historyHighTag} (15%):</strong> {theme.copy.highEventDesc}{" "}
                 <strong>Tabuleiro Cheio:</strong> multiplica todos os ganhos por <strong>×2</strong>.
               </div>
               <div className="space-y-1.5">
-                {OBSIDIAN_SYMBOLS.map((sym) => (
+                {theme.symbols.map((sym) => (
                   <div
                     key={sym.id}
                     className="flex items-center justify-between gap-3 rounded-xl border border-[#244835] bg-[#0e2218] px-3 py-2"
@@ -316,9 +319,8 @@ export function ObsidianBullDrawers({
             <div className="space-y-3 text-xs">
               <div className="rounded-2xl border border-[#244835] bg-[#0e2218] p-3 leading-relaxed text-[#e2e8f0]">
                 <p>
-                  <strong>Grade 3-4-3:</strong> 10 linhas pagadoras da esquerda para a direita. O{" "}
-                  <strong className="text-[#4ade80]">Brasão Wild</strong> substitui qualquer relíquia. Sorteios auditáveis via
-                  CSPRNG em <code className="font-mono text-[#fde68a]">/api/play/arcade</code>.
+                  {theme.copy.rulesIntro} Sorteios auditáveis via CSPRNG em{" "}
+                  <code className="font-mono text-[#fde68a]">/api/play/arcade</code>.
                 </p>
               </div>
               <div className="space-y-1.5">
@@ -362,7 +364,7 @@ export function ObsidianBullDrawers({
                   >
                     <div>
                       <p className="font-bold text-[#f8fafc]">
-                        {h.timestampLabel} {h.goldenForge ? "· Forja Dourada" : ""}
+                        {h.timestampLabel} {h.goldenForge ? `· ${theme.copy.historyHighTag}` : ""}
                       </p>
                       <p className="text-[11px] text-[#94a3b8]">
                         Aposta {formatFcredMinor(h.stakeMinor)} · {h.winningLinesCount}{" "}
