@@ -1,4 +1,4 @@
-# Índice de Future Pull Requests — Terminal 1 (`CORE_ZERO` Missões 06A, 07C, 09A/09A.1 & Invs. 01C/02A/03A/03A.1)
+# Índice de Future Pull Requests — Terminal 1 (`CORE_ZERO` Missões 06A, 07C, 09A/09A.1 & Invs. 01C/02A/03A/03A.1/03A.2)
 
 Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/curto-circuito/Documentos/DEV/core-zero-financial-core` e worktree isolada `/home/curto-circuito/Documentos/DEV/core-zero-t01-nextgen`), sem `git push`, sem criação remota de PRs e sem reescrita ou squash de histórico.
 
@@ -33,6 +33,7 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
 | 27 | [PR-T01-027](./PR-T01-027.md) | `feat/t01-pr-027-model-catalog-v1-spec` | `feat/t01-pr-026-7bet-game-architecture-research` (`b245109`) | `LOCAL_READY` | Matriz de evidências, priorização e spec conceitual `game-catalog-v1` (Inv. `02A`) |
 | 28 | [PR-T01-028](./PR-T01-028.md) | `feat/t01-pr-028-catalog-contract-validation` | `feat/t01-pr-027-model-catalog-v1-spec` (`7d90ba4`) | `LOCAL_READY` | JSON Schema `Draft 2020-12`, fixtures `V1`–`V6` (`5+15`), compatibilidade T1/T2 (Inv. `03A`) |
 | 29 | [PR-T01-029](./PR-T01-029.md) | `feat/t01-pr-029-catalog-contract-freeze` | `feat/t01-pr-028-catalog-contract-validation` (`f0e3d63`) | `LOCAL_READY` | Congelamento `game-catalog-v1`, `8/8` fixtures T2, safe-int JS e hashes SHA-256 (Inv. `03A.1`) |
+| 30 | [PR-T01-030](./PR-T01-030.md) | `feat/t01-pr-030-final-cross-contract-acceptance` | `feat/t01-pr-029-catalog-contract-freeze` (`1c43d74`) | `LOCAL_READY` | Confirmação cruzada final T1–T2 (`D9`–`D11` resolvidos, `CATALOG_V1` & `PRESENTATION_V1` congelados) (Missão `03A.2`) |
 
 ## Recuperação e Backup Local
 
@@ -44,4 +45,5 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
   - `.runtime-nextgen/bundles/terminal-01-investigation-02a.bundle` (worktree NextGen, incremental `b245109..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-investigation-03a.bundle` (worktree NextGen, incremental `7d90ba4..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-investigation-03a1.bundle` (worktree NextGen, incremental `f0e3d63..HEAD`)
+  - `.runtime-nextgen/bundles/terminal-01-mission-03a2.bundle` (worktree NextGen, incremental `1c43d74..HEAD`)
 - Todos os commits individuais entre `c798462..HEAD` respeitam o limite máximo de 500 linhas alteradas (maior commit da Missão 09A+09A.1: `2078439` com `463` linhas).
