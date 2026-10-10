@@ -174,6 +174,46 @@
       "sha256": "44be4562e25dd83c57df0f2ede2a734a3a39f605447f75e96703cd7df38f51b9",
       "provenance": "Owner Official Brand Asset",
       "license": "PROPRIETARY_OWNER_PROVIDED"
+    },
+    {
+      "id": "backdrops/portal-emerald-gold.webp",
+      "path": "/art/auth-18c/backdrops/portal-emerald-gold.webp",
+      "source_rel": "backdrop_portal_emerald_gold_1796665720096.jpg",
+      "dimensions": "1600x900",
+      "size_bytes": 73090,
+      "sha256": "71a7e09c7dda5ee8ee6b998c167a72858daaebe6cae1567547ec5149f38c8e85",
+      "provenance": "CORE_ZERO Local Studio Backdrop",
+      "license": "GENERATED_ORIGINAL_LOCAL"
+    },
+    {
+      "id": "backdrops/sanctuary-guardians-emerald.webp",
+      "path": "/art/auth-18c/backdrops/sanctuary-guardians-emerald.webp",
+      "source_rel": "backdrop_sanctuary_guardians_1796665730645.jpg",
+      "dimensions": "1600x900",
+      "size_bytes": 95468,
+      "sha256": "0176669cd7849251f82ddc0c9d75885e9bb2d61b9ba41415ef3499cc6fd9f7a5",
+      "provenance": "CORE_ZERO Local Studio Backdrop",
+      "license": "GENERATED_ORIGINAL_LOCAL"
+    },
+    {
+      "id": "backdrops/editorial-silk-emerald.webp",
+      "path": "/art/auth-18c/backdrops/editorial-silk-emerald.webp",
+      "source_rel": "backdrop_editorial_silk_1796665697957.jpg",
+      "dimensions": "1600x900",
+      "size_bytes": 51626,
+      "sha256": "3be1653bab7d509931180d9cf307828218b82aa12b58c050d337acc3d1caaf19",
+      "provenance": "CORE_ZERO Local Studio Backdrop",
+      "license": "GENERATED_ORIGINAL_LOCAL"
+    },
+    {
+      "id": "backdrops/portal-emerald-gold-mobile.webp",
+      "path": "/art/auth-18c/backdrops/portal-emerald-gold-mobile.webp",
+      "source_rel": "backdrop_portal_emerald_gold_1796665720096.jpg",
+      "dimensions": "720x1280",
+      "size_bytes": 35304,
+      "sha256": "01049eb297db5da11e13847f3a56901a1accd284d3473e58b087038f631f0718",
+      "provenance": "CORE_ZERO Local Studio Backdrop",
+      "license": "GENERATED_ORIGINAL_LOCAL"
     }
   ]
 }
