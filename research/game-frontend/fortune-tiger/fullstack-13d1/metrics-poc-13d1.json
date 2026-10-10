@@ -1,0 +1,28 @@
+{
+  "capturedAtIso": "2026-12-07T03:17:35.091Z",
+  "viewports": {
+    "360x800": {
+      "overflowPx": 0
+    },
+    "390x844": {
+      "overflowPx": 0
+    },
+    "430x932": {
+      "overflowPx": 0
+    },
+    "768x1024": {
+      "overflowPx": 0
+    },
+    "1440x900": {
+      "overflowPx": 0
+    }
+  },
+  "e2e": {
+    "recordedFrames": 104,
+    "creditsAfter": "1.002,50 FCRED",
+    "deltaAfter": "+2,50 FCRED",
+    "axeDarkViolations": 0,
+    "axeLightViolations": 0,
+    "cspViolations": 0
+  }
+}
