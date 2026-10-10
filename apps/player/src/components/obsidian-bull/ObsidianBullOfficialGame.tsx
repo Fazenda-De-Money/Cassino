@@ -17,6 +17,7 @@ import {
   resolveObsidianSpinDurationMs,
 } from "@/lib/obsidian-bull/symbols";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
+import { startBackgroundSafeLoop } from "@/lib/motion/background-safe-loop";
 import { formatFcredMinor } from "@/lib/presentation/validate-event-book";
 import {
   BULL_STAKE_STEPS_MINOR,
@@ -65,7 +66,7 @@ export function ObsidianBullOfficialGame({ themeId = "obsidian-bull" }: Obsidian
     multiplierRatio: 1,
   });
 
-  const rafRef = useRef<number | null>(null);
+  const stopLoopRef = useRef<(() => void) | null>(null);
   const autoTimerRef = useRef<number | null>(null);
   const finishSpinRef = useRef<(() => void) | null>(null);
   const autoRemainingRef = useRef(0);
@@ -97,13 +98,14 @@ export function ObsidianBullOfficialGame({ themeId = "obsidian-bull" }: Obsidian
 
   useEffect(() => {
     return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      stopLoopRef.current?.();
+      stopLoopRef.current = null;
       if (autoTimerRef.current !== null) window.clearTimeout(autoTimerRef.current);
       stopAudioRef.current?.();
     };
   }, []);
 
-  // Trilha sonora festiva contínua: inicia no primeiro gesto e respeita mudo / visibilidade da aba
+  // Trilha sonora festiva contínua: inicia no primeiro gesto e continua tocando mesmo em segundo plano
   useEffect(() => {
     const audio = getAudio();
     if (!audio || !soundEnabled) {
@@ -112,27 +114,15 @@ export function ObsidianBullOfficialGame({ themeId = "obsidian-bull" }: Obsidian
     }
 
     const startBgm = () => {
-      if (!document.hidden) {
-        audio.startBackgroundMusic(theme.bgmTheme);
-      }
-    };
-
-    const onVisibility = () => {
-      if (document.hidden) {
-        audio.stopBackgroundMusic();
-      } else {
-        audio.startBackgroundMusic(theme.bgmTheme);
-      }
+      audio.startBackgroundMusic(theme.bgmTheme);
     };
 
     window.addEventListener("pointerdown", startBgm, { passive: true });
     window.addEventListener("keydown", startBgm, { passive: true });
-    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       window.removeEventListener("pointerdown", startBgm);
       window.removeEventListener("keydown", startBgm);
-      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [getAudio, soundEnabled, theme.bgmTheme]);
 
@@ -148,10 +138,8 @@ export function ObsidianBullOfficialGame({ themeId = "obsidian-bull" }: Obsidian
 
   const handleQuickStop = useCallback(() => {
     if (phaseRef.current !== "spinning" || !finishSpinRef.current) return;
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
+    stopLoopRef.current?.();
+    stopLoopRef.current = null;
     setProgress(1);
     const done = finishSpinRef.current;
     finishSpinRef.current = null;
@@ -295,19 +283,18 @@ export function ObsidianBullOfficialGame({ themeId = "obsidian-bull" }: Obsidian
       setProgress(0);
 
       const startTs = performance.now();
-      const tick = (now: number) => {
+      stopLoopRef.current?.();
+      stopLoopRef.current = startBackgroundSafeLoop((now) => {
         const p = Math.min(1, (now - startTs) / durationMs);
         setProgress(p);
         prefs.getAudio()?.onRoundProgress("slots_3x1", p);
         if (p < 1) {
-          rafRef.current = requestAnimationFrame(tick);
-        } else {
-          rafRef.current = null;
-          finishSpin();
+          return true;
         }
-      };
-
-      rafRef.current = requestAnimationFrame(tick);
+        stopLoopRef.current = null;
+        finishSpin();
+        return false;
+      });
     } catch {
       bankroll.credit(currentStake);
       setErrorMsg("Falha de conexão com o servidor.");

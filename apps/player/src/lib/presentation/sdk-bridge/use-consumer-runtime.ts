@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startBackgroundSafeLoop } from "@/lib/motion/background-safe-loop";
 import { createGameAudioEngine } from "../game-audio-engine";
 import {
   ConsumerState,
@@ -234,33 +235,15 @@ export function useConsumerRuntime({
 
     const unsub = session.subscribe(syncFromVm);
 
-    let pausedByTab = false;
-    const handleVisibility = () => {
-      const cur = session.getSnapshot().consumerState;
-      if (document.hidden && cur === ConsumerState.PLAYING) {
-        pausedByTab = true;
-        session.pause();
-        setState((prev) => ({ ...prev, pauseReason: "tab_hidden" }));
-      } else if (!document.hidden) {
-        const shouldResume = pausedByTab && cur === ConsumerState.PAUSED;
-        pausedByTab = false;
-        if (shouldResume) {
-          setState((prev) => ({ ...prev, pauseReason: null }));
-          session.resume();
-        }
-      }
-    };
     const handleViewportChange = () => {
       setState((prev) => ({ ...prev, viewportEpoch: prev.viewportEpoch + 1 }));
     };
 
-    document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("resize", handleViewportChange);
     window.addEventListener("orientationchange", handleViewportChange);
 
     return () => {
       unsub();
-      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("resize", handleViewportChange);
       window.removeEventListener("orientationchange", handleViewportChange);
       void session.dispose();
@@ -305,9 +288,8 @@ export function useConsumerRuntime({
       limboMaxExponent = Math.log(resX / 100);
       limboTargetRatio = resX >= tarX && limboMaxExponent > 0 ? Math.log(tarX / 100) / limboMaxExponent : 2;
     }
-    let rafId = 0;
     let lastTs = performance.now();
-    const tick = (now: number) => {
+    const stopLoop = startBackgroundSafeLoop((now) => {
       const delta = Math.max(0, now - lastTs);
       lastTs = now;
       elapsedMotionMsRef.current = Math.min(durationMs, elapsedMotionMsRef.current + delta);
@@ -318,13 +300,10 @@ export function useConsumerRuntime({
         limboTargetRatio,
         limboCurrentRatio: easedInOut,
       });
-      if (elapsedMotionMsRef.current < durationMs) {
-        rafId = requestAnimationFrame(tick);
-      }
-    };
-    rafId = requestAnimationFrame(tick);
+      return elapsedMotionMsRef.current < durationMs;
+    });
     return () => {
-      if (rafId) cancelAnimationFrame(rafId);
+      stopLoop();
     };
   }, [book.model.model_id, book.ops, progressListeners, reducedMotion, state.visualState]);
 

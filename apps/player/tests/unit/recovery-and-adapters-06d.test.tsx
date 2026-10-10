@@ -82,19 +82,20 @@ describe("Adaptadores, recuperacao de ciclo de vida e painel interativo (06D)", 
     });
     expect(result.current.state.visualState).toBe("PLAYING");
 
-    // 1. Troca de aba: hidden -> pausa automatica, visible -> retoma
+    // 1. Troca de aba / janela minimizada: NÃO pausa a rodada, mantém execução contínua
     Object.defineProperty(document, "hidden", { configurable: true, value: true });
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    expect(result.current.state.visualState).toBe("PAUSED");
-    expect(result.current.state.pauseReason).toBe("tab_hidden");
+    expect(result.current.state.visualState).toBe("PLAYING");
+    expect(result.current.state.pauseReason).toBeNull();
 
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     expect(result.current.state.visualState).toBe("PLAYING");
+    expect(result.current.state.pauseReason).toBeNull();
 
     // 2. Resize / rotacao incrementa viewportEpoch sem perder estado
     const epochBefore = result.current.state.viewportEpoch;

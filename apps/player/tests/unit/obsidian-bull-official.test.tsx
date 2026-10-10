@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LunarRabbitOfficialGame, ObsidianBullOfficialGame } from "@/components/obsidian-bull/ObsidianBullOfficialGame";
+import { startBackgroundSafeLoop } from "@/lib/motion/background-safe-loop";
 import {
   evaluate343Grid,
   FORTUNE_343_THEMES,
@@ -120,5 +121,49 @@ describe("Touro Obsidiana 3-4-3 no Projeto Oficial", () => {
     fireEvent.click(screen.getByTestId("bull-menu-btn"));
     fireEvent.click(screen.getByTestId("bull-menu-paytable-btn"));
     expect(screen.getByText("Lingote Coelho 24K")).toBeTruthy();
+  });
+
+  it("continua avançando loop via timer em segundo plano ao minimizar e limpa no término", () => {
+    vi.useFakeTimers();
+    const calls: number[] = [];
+    let hidden = false;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      return window.setTimeout(() => cb(performance.now()), 16);
+    });
+    const cancelRafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+      window.clearTimeout(id);
+    });
+
+    try {
+      const stop = startBackgroundSafeLoop((now) => {
+        calls.push(now);
+        return calls.length < 4;
+      }, 40);
+
+      // Visível: 1o tick via rAF
+      vi.advanceTimersByTime(16);
+      expect(calls).toHaveLength(1);
+      expect(rafSpy).toHaveBeenCalledTimes(2);
+
+      // Minimiza janela: troca imediatamente de rAF para setTimeout e continua progredindo
+      hidden = true;
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(cancelRafSpy).toHaveBeenCalled();
+
+      vi.advanceTimersByTime(120);
+      expect(calls).toHaveLength(4);
+
+      // Já encerrou em 4 ticks; ticks extras não disparam
+      vi.advanceTimersByTime(200);
+      expect(calls).toHaveLength(4);
+      stop();
+    } finally {
+      Object.defineProperty(document, "hidden", { configurable: true, value: false });
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
