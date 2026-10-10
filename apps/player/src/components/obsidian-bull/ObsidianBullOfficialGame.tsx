@@ -358,158 +358,156 @@ export function ObsidianBullOfficialGame() {
         : "Touro Obsidiana pronto para girar";
 
   return (
-    <>
-      <div
-        id="portfolio-game-surface"
-        data-testid="portfolio-game-shell"
-        className="cz-mobile-surface cz-min-h-dvh flex flex-col bg-[#060e0a] text-[#f8fafc]"
+    <div
+      id="portfolio-game-surface"
+      data-testid="portfolio-game-shell"
+      className="cz-mobile-surface flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#040a07] text-[#f8fafc]"
+    >
+      <main
+        id="main-content"
+        className="relative flex h-full w-full items-center justify-center overflow-hidden p-0"
       >
-        <header className="cz-pt-safe-compact sticky top-0 z-20 border-b border-[#1c3829] bg-[#091610]/95 backdrop-blur">
-          <div className="mx-auto flex h-12 max-w-[560px] items-center justify-between gap-2 px-3">
+        <h1 className="sr-only">Touro Obsidiana 3-4-3</h1>
+
+        <div
+          data-testid="obsidian-official-stage-wrap"
+          onClick={() => {
+            if (phase === "spinning") handleQuickStop();
+          }}
+          className="relative mx-auto flex h-full w-full cursor-pointer select-none items-center justify-center"
+          style={{ maxWidth: "min(100vw, 480px, calc(100dvh * 0.4615))" }}
+        >
+          <div className="relative aspect-[432/936] max-h-[100dvh] w-full overflow-hidden bg-[#050a07] shadow-2xl sm:rounded-2xl sm:border sm:border-[#d4a448]/65">
+            {prefs.fallbackActive ? (
+              <ObsidianBullOfficialSvgFallback
+                grid={grid}
+                won={won}
+                phase={phase}
+                highPrizeGold={highPrizeGold}
+                reducedMotion={prefs.reducedMotion}
+                accessibleText={accessibleText}
+              />
+            ) : (
+              <LazyPixiCanvas
+                grid={grid}
+                won={won}
+                phase={phase}
+                highPrizeGold={highPrizeGold}
+                progress={progress}
+                reducedMotion={prefs.reducedMotion}
+                accessibleText={accessibleText}
+                onFallbackRequired={prefs.toggleFallback}
+              />
+            )}
+
+            {/* Botões flutuantes de navegação e som sobrepostos dentro do palco */}
             <Link
               href="/catalog"
               data-testid="portfolio-back-link"
               aria-label="Voltar para Catálogo"
-              className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded-xl border border-[#244835] bg-[#0f2419] px-2.5 text-xs font-bold text-[#f8fafc] hover:border-[#fde047]"
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-2.5 left-2.5 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#d4a448]/65 bg-[#07150e]/80 text-[#fde68a] shadow-lg backdrop-blur-sm transition-colors hover:border-[#fde047] hover:bg-[#0d261a]/95"
             >
-              <ArrowLeft aria-hidden="true" className="h-4 w-4 shrink-0" />
-              <span>Catálogo</span>
+              <ArrowLeft aria-hidden="true" className="h-5 w-5" />
             </Link>
-            <h1 className="truncate text-sm font-extrabold tracking-tight text-[#fde68a] sm:text-base">
-              Touro Obsidiana 3-4-3
-            </h1>
+
             <button
               type="button"
               data-testid="portfolio-sound-btn"
               aria-pressed={prefs.soundEnabled}
               aria-label={prefs.soundEnabled ? "Silenciar áudio" : "Ativar áudio"}
-              onClick={prefs.toggleSound}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#244835] bg-[#0f2419] text-[#f8fafc] hover:border-[#fde047]"
+              onClick={(e) => {
+                e.stopPropagation();
+                prefs.toggleSound();
+              }}
+              className="absolute top-2.5 right-2.5 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#d4a448]/65 bg-[#07150e]/80 text-[#f8fafc] shadow-lg backdrop-blur-sm transition-colors hover:border-[#fde047] hover:bg-[#0d261a]/95"
             >
               {prefs.soundEnabled ? (
-                <Volume2 aria-hidden="true" className="h-4 w-4 text-[#4ade80]" />
+                <Volume2 aria-hidden="true" className="h-5 w-5 text-[#4ade80]" />
               ) : (
-                <VolumeX aria-hidden="true" className="h-4 w-4 text-[#cbd5e1]" />
+                <VolumeX aria-hidden="true" className="h-5 w-5 text-[#cbd5e1]" />
               )}
             </button>
-          </div>
-        </header>
 
-        <main
-          id="main-content"
-          className="relative mx-auto flex w-full max-w-[560px] flex-1 flex-col items-center justify-center px-2 py-2"
-        >
-          {errorMsg && (
-            <p
-              role="alert"
-              className="mb-2 w-full rounded-xl border border-[#fbbf24]/60 bg-[#3b290a] px-3 py-1.5 text-center text-xs font-bold text-[#fef08a]"
-            >
-              {errorMsg}
-            </p>
-          )}
+            {errorMsg && (
+              <p
+                role="alert"
+                className="absolute inset-x-3 top-14 z-40 rounded-xl border border-[#fbbf24]/70 bg-[#3b290a]/95 px-3 py-1.5 text-center text-xs font-bold text-[#fef08a] shadow-lg"
+              >
+                {errorMsg}
+              </p>
+            )}
 
-          <div
-            data-testid="obsidian-official-stage-wrap"
-            onClick={() => {
-              if (phase === "spinning") handleQuickStop();
-            }}
-            className="relative mx-auto w-full cursor-pointer select-none"
-            style={{ maxWidth: "min(388px, max(240px, calc((100dvh - 188px) * 0.4615)))" }}
-          >
-            <div className="relative aspect-[432/936] w-full overflow-hidden rounded-2xl border border-[#d4a448]/65 bg-[#050a07] shadow-2xl">
-              {prefs.fallbackActive ? (
-                <ObsidianBullOfficialSvgFallback
-                  grid={grid}
-                  won={won}
-                  phase={phase}
-                  highPrizeGold={highPrizeGold}
-                  reducedMotion={prefs.reducedMotion}
-                  accessibleText={accessibleText}
-                />
-              ) : (
-                <LazyPixiCanvas
-                  grid={grid}
-                  won={won}
-                  phase={phase}
-                  highPrizeGold={highPrizeGold}
-                  progress={progress}
-                  reducedMotion={prefs.reducedMotion}
-                  accessibleText={accessibleText}
-                  onFallbackRequired={prefs.toggleFallback}
-                />
-              )}
+            <div className="pointer-events-none absolute inset-x-[9.5%] top-[54.9%] z-10 flex h-[4.3%] items-center justify-center px-2">
+              <span className="truncate text-[10px] font-black tracking-[0.06em] text-[#fde68a] uppercase sm:text-[11px]">
+                {stageMarquee}
+              </span>
+            </div>
 
-              <div className="pointer-events-none absolute inset-x-[9.5%] top-[54.9%] z-10 flex h-[4.3%] items-center justify-center px-2">
-                <span className="truncate text-[10px] font-black tracking-[0.06em] text-[#fde68a] uppercase sm:text-[11px]">
-                  {stageMarquee}
+            {highPrizeGold && (phase === "spinning" || phase === "won") && (
+              <div className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#fde047]/80 bg-black/80 px-3 py-1 text-[11px] font-black tracking-wide text-[#fde047] shadow-lg">
+                <span className="inline-flex items-center gap-1">
+                  <Flame aria-hidden="true" className="h-3.5 w-3.5 text-[#f59e0b]" />
+                  FORJA DOURADA
                 </span>
               </div>
+            )}
 
-              {highPrizeGold && (phase === "spinning" || phase === "won") && (
-                <div className="pointer-events-none absolute top-2.5 left-1/2 z-10 -translate-x-1/2 rounded-full border border-[#fde047]/80 bg-black/80 px-3 py-1 text-[11px] font-black tracking-wide text-[#fde047] shadow-lg">
-                  <span className="inline-flex items-center gap-1">
-                    <Flame aria-hidden="true" className="h-3.5 w-3.5 text-[#f59e0b]" />
-                    FORJA DOURADA
-                  </span>
-                </div>
-              )}
+            <WinCelebrationOverlay
+              triggerKey={winVfx.triggerKey}
+              payoutMinor={winVfx.payoutMinor}
+              multiplierRatio={winVfx.multiplierRatio}
+              reducedMotion={prefs.reducedMotion}
+            />
 
-              <WinCelebrationOverlay
-                triggerKey={winVfx.triggerKey}
-                payoutMinor={winVfx.payoutMinor}
-                multiplierRatio={winVfx.multiplierRatio}
-                reducedMotion={prefs.reducedMotion}
-              />
-            </div>
+            <ObsidianBullControlConsole
+              balanceMinor={bankroll.balanceMinor}
+              stakeMinor={stakeMinor}
+              lastPayoutMinor={lastPayoutMinor}
+              spinning={phase === "spinning"}
+              busy={busy}
+              quickSpin={quickSpin}
+              soundEnabled={prefs.soundEnabled}
+              autoRemaining={autoRemaining}
+              menuOpen={menuOpen}
+              onToggleMenu={() => setMenuOpen((o) => !o)}
+              onToggleTurbo={() => {
+                prefs.getAudio()?.playUiClick("select");
+                setQuickSpin((q) => !q);
+              }}
+              onToggleSound={prefs.toggleSound}
+              onDecreaseBet={() => stepBet(-1)}
+              onIncreaseBet={() => stepBet(1)}
+              onPrimarySpinClick={handlePrimarySpinClick}
+              onOpenDrawer={(tab) => {
+                setMenuOpen(false);
+                setActiveDrawer(tab);
+              }}
+            />
+
+            <ObsidianBullDrawers
+              activeTab={activeDrawer}
+              balanceMinor={bankroll.balanceMinor}
+              stakeMinor={stakeMinor}
+              history={history}
+              reducedMotion={prefs.reducedMotion}
+              fallbackActive={prefs.fallbackActive}
+              onClose={() => setActiveDrawer(null)}
+              onRefill={() => {
+                prefs.getAudio()?.playUiClick("chip");
+                bankroll.refill();
+              }}
+              onSelectStake={(next) => {
+                prefs.getAudio()?.playUiClick("chip");
+                setStakeMinor(next);
+              }}
+              onStartAuto={handleStartAuto}
+              onToggleReducedMotion={prefs.toggleReducedMotion}
+              onToggleFallback={prefs.toggleFallback}
+            />
           </div>
-        </main>
-
-        <ObsidianBullControlConsole
-          balanceMinor={bankroll.balanceMinor}
-          stakeMinor={stakeMinor}
-          lastPayoutMinor={lastPayoutMinor}
-          spinning={phase === "spinning"}
-          busy={busy}
-          quickSpin={quickSpin}
-          soundEnabled={prefs.soundEnabled}
-          autoRemaining={autoRemaining}
-          menuOpen={menuOpen}
-          onToggleMenu={() => setMenuOpen((o) => !o)}
-          onToggleTurbo={() => {
-            prefs.getAudio()?.playUiClick("select");
-            setQuickSpin((q) => !q);
-          }}
-          onToggleSound={prefs.toggleSound}
-          onDecreaseBet={() => stepBet(-1)}
-          onIncreaseBet={() => stepBet(1)}
-          onPrimarySpinClick={handlePrimarySpinClick}
-          onOpenDrawer={(tab) => {
-            setMenuOpen(false);
-            setActiveDrawer(tab);
-          }}
-        />
-      </div>
-
-      <ObsidianBullDrawers
-        activeTab={activeDrawer}
-        balanceMinor={bankroll.balanceMinor}
-        stakeMinor={stakeMinor}
-        history={history}
-        reducedMotion={prefs.reducedMotion}
-        fallbackActive={prefs.fallbackActive}
-        onClose={() => setActiveDrawer(null)}
-        onRefill={() => {
-          prefs.getAudio()?.playUiClick("chip");
-          bankroll.refill();
-        }}
-        onSelectStake={(next) => {
-          prefs.getAudio()?.playUiClick("chip");
-          setStakeMinor(next);
-        }}
-        onStartAuto={handleStartAuto}
-        onToggleReducedMotion={prefs.toggleReducedMotion}
-        onToggleFallback={prefs.toggleFallback}
-      />
-    </>
+        </div>
+      </main>
+    </div>
   );
 }

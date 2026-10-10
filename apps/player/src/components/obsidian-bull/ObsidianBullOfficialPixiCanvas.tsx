@@ -74,8 +74,8 @@ const NORMAL_REEL_CYCLES = [7, 10, 13] as const;
 const HIGH_STOP_PROGRESS = [0.72, 0.98, 0.85] as const;
 const HIGH_REEL_CYCLES = [15, 26, 20] as const;
 const MESH_SEGS = 6;
-const BULL_HEIGHT_PX = 258;
-const BULL_ANCHOR_Y = 834;
+const BULL_HEIGHT_PX = 236;
+const BULL_ANCHOR_Y = 788;
 
 function easeOutBackClamp(u: number): number {
   const t = Math.max(0, Math.min(1, u));
@@ -244,16 +244,16 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
 
         const particlesLayer = new PIXI.Container();
         const particles: Particle[] = [];
-        for (let i = 0; i < 24; i++) {
+        for (let i = 0; i < 42; i++) {
           const gfx = new PIXI.Graphics();
-          gfx.circle(0, 0, 1.6 + (i % 3) * 0.9).fill(0xffffff);
+          gfx.circle(0, 0, 1.7 + (i % 3) * 0.95).fill(0xffffff);
           gfx.tint = i % 2 === 0 ? 0xf7d06b : 0x34d399;
           gfx.blendMode = "add";
-          const x = 30 + ((i * 53) % (SCENE_W - 60));
-          const y = 80 + ((i * 97) % (SCENE_H - 160));
+          const x = 24 + ((i * 53) % (SCENE_W - 48));
+          const y = 76 + ((i * 97) % (SCENE_H - 180));
           gfx.position.set(x, y);
           particlesLayer.addChild(gfx);
-          particles.push({ gfx, x, y, vy: 14 + (i % 5) * 6, drift: 8 + (i % 4) * 3, phase: i * 0.7, baseAlpha: 0.32 + (i % 4) * 0.12 });
+          particles.push({ gfx, x, y, vy: 16 + (i % 6) * 7, drift: 9 + (i % 4) * 3.5, phase: i * 0.7, baseAlpha: 0.34 + (i % 4) * 0.14 });
         }
         app.stage.addChild(particlesLayer);
 
@@ -296,11 +296,11 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
         app.stage.addChild(underBullLayer);
 
         const auraRays = buildAuraRays(PIXI);
-        auraRays.position.set(216, 690);
+        auraRays.position.set(216, 656);
         underBullLayer.addChild(auraRays);
 
         const auraGlow = new PIXI.Graphics()
-          .ellipse(216, 704, 128, 118)
+          .ellipse(216, 664, 122, 112)
           .fill({ color: 0xffffff, alpha: 0.24 });
         auraGlow.blendMode = "add";
         auraGlow.tint = 0x22c55e;
@@ -330,9 +330,18 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
         buildFloorBlendAndShadow(PIXI, underBullLayer, overBullLayer);
         app.stage.addChild(overBullLayer);
 
+        const winFlashOverlay = new PIXI.Graphics()
+          .rect(0, 0, SCENE_W, SCENE_H)
+          .fill({ color: 0xfef08a, alpha: 1 });
+        winFlashOverlay.blendMode = "add";
+        winFlashOverlay.alpha = 0;
+        app.stage.addChild(winFlashOverlay);
+
         let elapsedSec = 0;
         let surgeMix = 0;
         let goldMix = 0;
+        let wasWon = false;
+        let winImpactSec = 0;
         let frameCount = 0;
         const dtHistory: number[] = [];
 
@@ -452,23 +461,53 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
 
           const forgeActiveGlow = highPrizeGold && (isSpinning || phase === "won");
           forgeFrameGlow.alpha = forgeActiveGlow
-            ? 0.25 + goldMix * 0.45 + (reducedMotion ? 0 : Math.abs(Math.sin(elapsedSec * 8)) * 0.28)
+            ? 0.28 + goldMix * 0.5 + (reducedMotion ? 0 : Math.abs(Math.sin(elapsedSec * 9)) * 0.28)
             : 0;
 
+          if (phase === "won" && won && !wasWon) {
+            winImpactSec = 0.52;
+          }
+          wasWon = phase === "won" && won;
+          if (winImpactSec > 0) {
+            winImpactSec = Math.max(0, winImpactSec - dtSec);
+          }
+
+          if (reducedMotion) {
+            winFlashOverlay.alpha = 0;
+            app.stage.position.set(0, 0);
+          } else {
+            winFlashOverlay.alpha = winImpactSec > 0 ? (winImpactSec / 0.52) * 0.42 : 0;
+            const shakeAmp =
+              winImpactSec > 0
+                ? (winImpactSec / 0.52) * (highPrizeGold ? 6.5 : 4.2)
+                : isSpinning && highPrizeGold && goldMix > 0.72
+                  ? (goldMix - 0.72) * 5.2
+                  : 0;
+            if (shakeAmp > 0.08) {
+              app.stage.position.set(
+                Math.sin(elapsedSec * 72) * shakeAmp,
+                Math.cos(elapsedSec * 58) * shakeAmp * 0.72,
+              );
+            } else {
+              app.stage.position.set(0, 0);
+            }
+          }
+
           auraRays.rotation += reducedMotion ? 0 : dtSec * (0.28 + surgeMix * 1.1 + goldMix * 1.35);
-          auraRays.alpha = 0.2 + surgeMix * 0.28 + goldMix * 0.36;
+          auraRays.alpha = 0.22 + surgeMix * 0.3 + goldMix * 0.38;
           auraGlow.tint = goldMix > 0.35 ? 0xf59e0b : 0x22c55e;
-          auraGlow.alpha = 0.2 + surgeMix * 0.2 + goldMix * 0.32;
+          auraGlow.alpha = 0.22 + surgeMix * 0.22 + goldMix * 0.36;
           headerGem.scale.set(reducedMotion ? 1 : 1 + 0.06 * Math.sin(elapsedSec * 2.6));
 
-          const pSpeed = reducedMotion ? 0 : 1 + surgeMix * 1.4 + goldMix * 1.1;
+          const winBoost = won && isRevealed ? 1.85 : 0;
+          const pSpeed = reducedMotion ? 0 : 1 + surgeMix * 1.5 + goldMix * 1.4 + winBoost;
           for (const pt of particles) {
             pt.y -= pt.vy * pSpeed * dtSec;
-            if (pt.y < 60) pt.y = SCENE_H - 130;
+            if (pt.y < 60) pt.y = SCENE_H - 160;
             pt.gfx.x = pt.x + (reducedMotion ? 0 : Math.sin(elapsedSec * 1.4 + pt.phase) * pt.drift);
             pt.gfx.y = pt.y;
-            pt.gfx.alpha = pt.baseAlpha + Math.max(surgeMix, goldMix) * 0.28;
-            pt.gfx.tint = goldMix > 0.35 ? 0xfde047 : 0x34d399;
+            pt.gfx.alpha = Math.min(1, pt.baseAlpha + Math.max(surgeMix, goldMix) * 0.32 + (won && isRevealed ? 0.25 : 0));
+            pt.gfx.tint = goldMix > 0.35 || (won && isRevealed) ? 0xfde047 : 0x34d399;
           }
 
           const sorted = [...dtHistory].sort((a, b) => a - b);

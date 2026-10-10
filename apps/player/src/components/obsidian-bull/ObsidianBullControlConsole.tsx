@@ -68,13 +68,17 @@ export function ObsidianBullControlConsole({
   const maxStake = BULL_STAKE_STEPS_MINOR[BULL_STAKE_STEPS_MINOR.length - 1];
 
   return (
-    <footer className="cz-pb-safe sticky bottom-0 z-30 border-t border-[#d4a448]/55 bg-gradient-to-b from-[#0b1c14] to-[#060f0b] shadow-[0_-8px_28px_rgba(0,0,0,0.6)]">
-      <div className="mx-auto w-full max-w-[560px] px-2.5 pt-2 pb-2.5 sm:px-4">
+    <div
+      data-testid="obsidian-bull-control-console"
+      onClick={(e) => e.stopPropagation()}
+      className="absolute inset-x-0 bottom-0 z-30 border-t border-[#d4a448]/40 bg-gradient-to-t from-[#040a07] via-[#07150e]/95 to-[#07150e]/80 backdrop-blur-[2px]"
+    >
+      <div className="mx-auto w-full px-2 pt-2 pb-2">
         {/* Menu expandido (More Settings 4.1) */}
         {menuOpen && (
           <div
             data-testid="bull-more-settings-bar"
-            className="mb-2 grid grid-cols-5 gap-1.5 rounded-2xl border border-[#d4a448]/50 bg-[#0d2117] p-1.5 shadow-xl"
+            className="mb-2 grid grid-cols-5 gap-1 rounded-2xl border border-[#d4a448]/55 bg-[#0d2117]/95 p-1.5 shadow-xl"
           >
             <button
               type="button"
@@ -235,7 +239,7 @@ export function ObsidianBullControlConsole({
             }
             disabled={busy && !spinning && !autoActive}
             onClick={onPrimarySpinClick}
-            className="-mt-3 flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full border-[3px] border-[#fde047] bg-gradient-to-b from-[#22c55e] via-[#15803d] to-[#0b4a24] p-1 shadow-[0_0_26px_rgba(34,197,94,0.55),0_4px_14px_rgba(0,0,0,0.65)] ring-2 ring-[#07130d] transition-transform hover:scale-105 active:scale-95 disabled:opacity-60 sm:h-[72px] sm:w-[72px]"
+            className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border-[3px] border-[#fde047] bg-gradient-to-b from-[#22c55e] via-[#15803d] to-[#0b4a24] p-1 shadow-[0_0_24px_rgba(34,197,94,0.55),0_4px_14px_rgba(0,0,0,0.65)] ring-2 ring-[#07130d] transition-transform hover:scale-105 active:scale-95 disabled:opacity-60 sm:h-[64px] sm:w-[64px]"
           >
             {autoActive ? (
               <span className="flex h-full w-full items-center justify-center rounded-full border-2 border-[#fde047]/80 bg-[#0d351e] font-mono text-xl font-black tabular-nums text-[#fef08a]">
@@ -295,6 +299,6 @@ export function ObsidianBullControlConsole({
           </button>
         </div>
       </div>
-    </footer>
+    </div>
   );
 }

@@ -114,23 +114,23 @@ export function buildAuraRays(PIXI: typeof import("pixi.js")): PixiGraphics {
 
 export function buildFloorBlendAndShadow(PIXI: typeof import("pixi.js"), underBull: PixiContainer, overBull: PixiContainer): void {
   const shadow = new PIXI.Graphics();
-  shadow.ellipse(SCENE_W / 2, 822, 134, 22).fill({ color: 0x050907, alpha: 0.56 });
-  shadow.ellipse(SCENE_W / 2, 824, 96, 13).fill({ color: 0x030605, alpha: 0.78 });
+  shadow.ellipse(SCENE_W / 2, 780, 128, 20).fill({ color: 0x050907, alpha: 0.56 });
+  shadow.ellipse(SCENE_W / 2, 782, 92, 12).fill({ color: 0x030605, alpha: 0.78 });
   underBull.addChild(shadow);
 
-  // Degradê suave no piso inferior para fundir a cintura do Touro ao palco sem cortes nem triângulos
+  // Degradê suave no piso inferior para fundir o Touro e preparar a base do console embutido
   const floorGrad = new PIXI.FillGradient({
     type: "linear",
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
     colorStops: [
       { offset: 0, color: "rgba(5, 9, 7, 0)" },
-      { offset: 0.48, color: "rgba(5, 9, 7, 0.45)" },
-      { offset: 1, color: "rgba(5, 9, 7, 0.96)" },
+      { offset: 0.42, color: "rgba(5, 9, 7, 0.58)" },
+      { offset: 1, color: "rgba(4, 9, 6, 0.98)" },
     ],
   });
   const fade = new PIXI.Graphics();
-  fade.rect(0, 770, SCENE_W, 166).fill(floorGrad);
+  fade.rect(0, 740, SCENE_W, 196).fill(floorGrad);
   overBull.addChild(fade);
 }
 
