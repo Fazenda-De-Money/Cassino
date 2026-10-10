@@ -1,6 +1,12 @@
 import "server-only";
 
 import { createHash, randomInt, randomUUID } from "node:crypto";
+import {
+  evaluateObsidianBullGrid,
+  WEIGHTED_REEL_STRIP,
+  type ObsidianBullColumns,
+  type ObsidianSymbolId,
+} from "@/lib/obsidian-bull/symbols";
 import { JACKPOT_GROUPS } from "@/lib/portfolio-10d1/demo-scenarios";
 import { evaluateRiskBeforeRound, recordArcadeRound } from "@/lib/server/admin-risk-store";
 
@@ -414,5 +420,75 @@ export function spinJackpotRound(input: { stakeMinor: number; chosenGroupId: str
     won,
     multiplierX100: multX100,
     payoutMinor,
+  };
+}
+
+function drawWeightedSymbol(): ObsidianSymbolId {
+  return WEIGHTED_REEL_STRIP[randomInt(0, WEIGHTED_REEL_STRIP.length)]!;
+}
+
+export function spinObsidianBullRound(input: { stakeMinor: number }) {
+  const goldenForgeTriggered = randomInt(0, 100) < 15;
+  const riskDecision = evaluateRiskBeforeRound({
+    modelId: "obsidian_bull",
+    mode: goldenForgeTriggered ? "FORJA_DOURADA" : "GRID_343",
+    stakeMinor: input.stakeMinor,
+  });
+  if (!riskDecision.allowed) {
+    throw new ArcadeValidationError(riskDecision.reason, riskDecision.status);
+  }
+
+  let columns: ObsidianBullColumns;
+  if (goldenForgeTriggered) {
+    const mirrorCol: [ObsidianSymbolId, ObsidianSymbolId, ObsidianSymbolId] = [
+      drawWeightedSymbol(),
+      drawWeightedSymbol(),
+      drawWeightedSymbol(),
+    ];
+    const guaranteedRowSym = mirrorCol[1]!;
+    columns = [
+      mirrorCol,
+      [drawWeightedSymbol(), guaranteedRowSym, drawWeightedSymbol(), drawWeightedSymbol()],
+      [...mirrorCol] as [ObsidianSymbolId, ObsidianSymbolId, ObsidianSymbolId],
+    ];
+  } else {
+    columns = [
+      [drawWeightedSymbol(), drawWeightedSymbol(), drawWeightedSymbol()],
+      [drawWeightedSymbol(), drawWeightedSymbol(), drawWeightedSymbol(), drawWeightedSymbol()],
+      [drawWeightedSymbol(), drawWeightedSymbol(), drawWeightedSymbol()],
+    ];
+  }
+
+  const evalResult = evaluateObsidianBullGrid(columns);
+  const won = evalResult.totalMultiplierX100 > 0;
+  const payoutMinor = won ? Math.round((input.stakeMinor * evalResult.totalMultiplierX100) / 100) : 0;
+  const roundId = `bull-${randomUUID().slice(0, 10)}`;
+  const integrityHash = makeHash(
+    `${roundId}:${columns.map((c) => c.join(",")).join("|")}:${evalResult.totalMultiplierX100}:${input.stakeMinor}`,
+  );
+  const multiplierLabel = `${(evalResult.totalMultiplierX100 / 100).toFixed(2).replace(".", ",")}×`;
+
+  recordArcadeRound({
+    roundId,
+    modelId: "obsidian_bull",
+    mode: goldenForgeTriggered ? "FORJA_DOURADA" : "GRID_343",
+    stakeMinor: input.stakeMinor,
+    payoutMinor,
+    won,
+    multiplierLabel,
+    integrityHash,
+  });
+
+  return {
+    roundId,
+    columns,
+    winningLines: evalResult.winningLines,
+    highlightedKeys: evalResult.highlightedKeys,
+    goldenForgeTriggered,
+    fullBoardBonus: evalResult.fullBoardBonus,
+    multiplierX100: evalResult.totalMultiplierX100,
+    payoutMinor,
+    won,
+    integrityHash,
   };
 }

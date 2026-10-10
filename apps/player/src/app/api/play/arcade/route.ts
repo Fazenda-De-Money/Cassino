@@ -6,6 +6,7 @@ import {
   pickMinesTile,
   settleCrashRound,
   spinJackpotRound,
+  spinObsidianBullRound,
   spinWheelRound,
   startCrashRound,
   startMinesRound,
@@ -45,6 +46,10 @@ const ArcadeActionSchema = z.discriminatedUnion("action", [
     stakeMinor: z.number().int().positive(),
     chosenGroupId: z.string().min(1),
   }),
+  z.object({
+    action: z.literal("obsidian_bull_spin"),
+    stakeMinor: z.number().int().positive(),
+  }),
 ]);
 
 export async function POST(request: Request) {
@@ -80,6 +85,8 @@ export async function POST(request: Request) {
         return NextResponse.json(spinWheelRound(req));
       case "jackpot_spin":
         return NextResponse.json(spinJackpotRound(req));
+      case "obsidian_bull_spin":
+        return NextResponse.json(spinObsidianBullRound(req));
     }
   } catch (err) {
     if (err instanceof ArcadeValidationError) {
