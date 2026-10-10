@@ -1,0 +1,90 @@
+{
+  "capturedAtIso": "2026-12-07T05:12:52.143Z",
+  "viewports": {
+    "360x800": {
+      "overflowX": 0,
+      "overflowY": 0,
+      "axeViolations": 0,
+      "cspViolations": 0,
+      "consoleErrors": 0,
+      "runtimeMetrics": {
+        "webglActive": true,
+        "fpsAvg": 22.9,
+        "frameTimeP95Ms": 66.7,
+        "drawFrames": 78,
+        "phase": "COMPLETED",
+        "mascotBobY": -0.87,
+        "reelSpinActive": false
+      }
+    },
+    "390x844": {
+      "overflowX": 0,
+      "overflowY": 0,
+      "axeViolations": 0,
+      "cspViolations": 0,
+      "consoleErrors": 0,
+      "recordedFrames": 79,
+      "idleCheck": {
+        "frameA": {
+          "webglActive": true,
+          "fpsAvg": 22.5,
+          "frameTimeP95Ms": 100,
+          "drawFrames": 24,
+          "phase": "IDLE",
+          "mascotBobY": 3.75,
+          "reelSpinActive": false
+        },
+        "frameB": {
+          "webglActive": true,
+          "fpsAvg": 22.8,
+          "frameTimeP95Ms": 83.4,
+          "drawFrames": 52,
+          "phase": "IDLE",
+          "mascotBobY": -2.91,
+          "reelSpinActive": false
+        }
+      },
+      "runtimeMetrics": {
+        "webglActive": true,
+        "fpsAvg": 20,
+        "frameTimeP95Ms": 100,
+        "drawFrames": 106,
+        "phase": "COMPLETED",
+        "mascotBobY": -2.16,
+        "reelSpinActive": false
+      }
+    },
+    "430x932": {
+      "overflowX": 0,
+      "overflowY": 0,
+      "axeViolations": 0,
+      "cspViolations": 0,
+      "consoleErrors": 0,
+      "runtimeMetrics": {
+        "webglActive": true,
+        "fpsAvg": 22.1,
+        "frameTimeP95Ms": 50.1,
+        "drawFrames": 77,
+        "phase": "COMPLETED",
+        "mascotBobY": -0.5,
+        "reelSpinActive": false
+      }
+    },
+    "1440x900": {
+      "overflowX": 0,
+      "overflowY": 0,
+      "axeViolations": 0,
+      "cspViolations": 0,
+      "consoleErrors": 0,
+      "runtimeMetrics": {
+        "webglActive": true,
+        "fpsAvg": 20.5,
+        "frameTimeP95Ms": 83.2,
+        "drawFrames": 74,
+        "phase": "COMPLETED",
+        "mascotBobY": -0.64,
+        "reelSpinActive": false
+      }
+    }
+  }
+}
