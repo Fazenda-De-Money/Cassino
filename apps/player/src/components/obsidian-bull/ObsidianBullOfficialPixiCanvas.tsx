@@ -7,7 +7,11 @@ import {
   type Fortune343GridSnapshot,
   type Fortune343ThemeId,
 } from "@/lib/obsidian-bull/fortune-343-themes";
-import { computeSpinGoldTransformProgress } from "@/lib/obsidian-bull/symbols";
+import {
+  computeReelScrollTop,
+  computeSpinGoldTransformProgress,
+  resolveReelStripSymbol,
+} from "@/lib/obsidian-bull/symbols";
 import {
   attachContextLossHandlers,
   createPixiTeardownController,
@@ -74,13 +78,6 @@ const NORMAL_REEL_CYCLES = [7, 10, 13] as const;
 const HIGH_STOP_PROGRESS = [0.72, 0.98, 0.85] as const;
 const HIGH_REEL_CYCLES = [15, 26, 20] as const;
 const MESH_SEGS = 6;
-
-function easeOutBackClamp(u: number): number {
-  const t = Math.max(0, Math.min(1, u));
-  const c1 = 1.45;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-}
 
 interface BullMeshPose {
   node: InstanceType<typeof import("pixi.js").Container>;
@@ -150,9 +147,13 @@ function createBullMeshNode(
 export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const propsRef = useRef(props);
+  const settledColumnsRef = useRef(props.grid.columns);
 
   useEffect(() => {
     propsRef.current = props;
+    if (props.phase !== "spinning") {
+      settledColumnsRef.current = props.grid.columns;
+    }
   }, [props]);
 
   useEffect(() => {
@@ -374,38 +375,40 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
             app.canvas.setAttribute("aria-label", `${theme.copy.pixiAriaPrefix} · ${accessibleText}`);
           }
 
-          // Atualiza os 3 cilindros 3-4-3 (prêmio alto segura rolo central até completar 100% Ouro)
+          // Fita física contínua nos 3 cilindros 3-4-3: símbolos reais descem do topo até o centro sem teleporte
           for (let c = 0; c < 3; c++) {
             const rows = REEL_ROWS[c]!;
             const topY = REEL_TOP_Y[c]!;
             const sprites = reelSprites[c]!;
             const stopAt = highPrizeGold ? HIGH_STOP_PROGRESS[c]! : NORMAL_STOP_PROGRESS[c]!;
             const localU = isSpinning && !reducedMotion ? Math.min(1, p / stopAt) : 1;
-            const eased = isSpinning && !reducedMotion ? easeOutBackClamp(localU) : 1;
             const totalSteps = (highPrizeGold ? HIGH_REEL_CYCLES[c]! : NORMAL_REEL_CYCLES[c]!) * rows;
-            const rawOffset = (1 - eased) * totalSteps;
-            const baseIndex = Math.floor(rawOffset);
-            const frac = rawOffset - baseIndex;
-            const rolling = isSpinning && !reducedMotion && localU < 0.99;
+            const scrollTop = isSpinning && !reducedMotion ? computeReelScrollTop(localU, totalSteps) : 0;
+            const anchorIdx = Math.floor(scrollTop);
+            const speedNorm = isSpinning && !reducedMotion && localU < 0.82 ? Math.sin((localU / 0.82) * Math.PI) : 0;
+            const startCol = settledColumnsRef.current[c] ?? grid.columns[c]!;
 
             for (let s = 0; s < sprites.length; s++) {
               const sp = sprites[s]!;
-              const rowLogical = s - 1;
-              let symId: string;
-              if (!rolling && rowLogical >= 0 && rowLogical < rows) {
-                symId = grid.columns[c]![rowLogical]!;
-              } else {
-                const ringIdx = Math.abs(baseIndex + s + c * 3) % theme.symbolOrder.length;
-                symId = theme.symbolOrder[ringIdx]!;
-              }
+              const stripIdx = anchorIdx + (s - 1);
+              const yRow = stripIdx - scrollTop;
+              const symId = resolveReelStripSymbol(
+                stripIdx,
+                grid.columns[c]!,
+                startCol,
+                totalSteps,
+                theme.symbolOrder,
+                c,
+              );
               const tex = symTexMap[symId] ?? symTexList[0]!;
               if (sp.texture !== tex) sp.texture = tex;
               const fit = 80 / Math.max(tex.width, tex.height);
-              const isWinCell = isRevealed && won && rowLogical >= 0 && rowLogical < rows && grid.highlightedKeys.has(`${c}:${rowLogical}`);
+              const isWinCell =
+                isRevealed && won && stripIdx >= 0 && stripIdx < rows && grid.highlightedKeys.has(`${c}:${stripIdx}`);
               const pulse = isWinCell && !reducedMotion ? 1 + 0.08 * Math.sin(elapsedSec * 7) : 1;
-              sp.scale.set(fit * pulse, fit * pulse * (rolling ? 1.13 : 1));
-              sp.alpha = rolling ? 0.9 : isRevealed && won && !isWinCell ? 0.5 : 1;
-              sp.y = topY + (rowLogical + 0.5 + frac) * CELL_H;
+              sp.scale.set(fit * pulse, fit * pulse * (1 + speedNorm * 0.14));
+              sp.alpha = isSpinning ? 1 - speedNorm * 0.12 : isRevealed && won && !isWinCell ? 0.5 : 1;
+              sp.y = topY + (yRow + 0.5) * CELL_H;
             }
           }
 
