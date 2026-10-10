@@ -1,0 +1,35 @@
+# Multi-stage sem root para core-zero game-engine-server (homologacao privada CAIS)
+FROM golang:1.26-alpine AS builder
+WORKDIR /src
+
+COPY go.mod ./
+COPY api ./api
+COPY cmd ./cmd
+COPY internal ./internal
+
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/game-engine-server ./cmd/game-engine-server
+
+FROM alpine:3.21
+RUN apk add --no-cache ca-certificates tzdata \
+  && addgroup -g 10001 -S corezero \
+  && adduser -u 10001 -S -G corezero -H -s /sbin/nologin corezero \
+  && mkdir -p /var/lib/core-zero/game-engine \
+  && chown -R 10001:10001 /var/lib/core-zero
+
+COPY --from=builder /out/game-engine-server /usr/local/bin/game-engine-server
+
+WORKDIR /var/lib/core-zero/game-engine
+USER 10001:10001
+
+ENV TZ=UTC \
+    HTTP_ADDR=:8081 \
+    GAME_ENGINE_ALLOW_PRIVATE_BIND=true \
+    DATA_DIR=/var/lib/core-zero/game-engine
+
+EXPOSE 8081
+STOPSIGNAL SIGTERM
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["wget", "-qO-", "http://127.0.0.1:8081/healthz"]
+
+ENTRYPOINT ["/usr/local/bin/game-engine-server"]

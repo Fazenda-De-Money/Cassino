@@ -1,0 +1,37 @@
+# Multi-stage sem root para core-zero sim-report-server (somente leitura, sem WAL/ledger)
+FROM golang:1.26-alpine AS builder
+WORKDIR /src
+
+COPY go.mod ./
+COPY api ./api
+COPY cmd ./cmd
+COPY internal ./internal
+
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/sim-report-server ./cmd/sim-report-server
+
+FROM alpine:3.21
+RUN apk add --no-cache ca-certificates tzdata \
+  && addgroup -g 10001 -S corezero \
+  && adduser -u 10001 -S -G corezero -H -s /sbin/nologin corezero \
+  && mkdir -p /app/reports/stats /app/contracts \
+  && chown -R 10001:10001 /app
+
+COPY --from=builder /out/sim-report-server /usr/local/bin/sim-report-server
+COPY --chown=10001:10001 contracts /app/contracts
+
+WORKDIR /app
+USER 10001:10001
+
+ENV TZ=UTC \
+    SIM_REPORT_ADDR=:8181 \
+    SIM_REPORT_ALLOW_PRIVATE_BIND=true \
+    SIM_REPORTS_DIR=/app/reports/stats \
+    SIM_FIXTURES_DIR=/app/contracts
+
+EXPOSE 8181
+STOPSIGNAL SIGTERM
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["wget", "-qO-", "http://127.0.0.1:8181/readyz"]
+
+ENTRYPOINT ["/usr/local/bin/sim-report-server"]
