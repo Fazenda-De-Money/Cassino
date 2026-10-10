@@ -1,9 +1,8 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Circle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/Button";
 import { CheckboxField, Input, PasswordInput, Select } from "@/components/ui/FormFields";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import {
@@ -191,9 +190,9 @@ export function PlayerRegisterForm({
             if (touched.confirmPassword || regConfirm.length > 0) syncRegField("confirmPassword", next, true);
           }}
         />
-        <ul aria-label="Requisitos de senha" className="grid gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5 text-xs">
+        <ul aria-label="Requisitos de senha" className="grid gap-1 rounded-md border border-[#223930] bg-[#09120f] p-2.5 text-xs">
           {passwordCheck.rules.map((r) => (
-            <li key={r.id} className={r.ok ? "flex items-center gap-1.5 font-medium text-[var(--success)]" : "flex items-center gap-1.5 text-[var(--muted-foreground)]"}>
+            <li key={r.id} className={r.ok ? "flex items-center gap-1.5 font-medium text-[#10c27a]" : "flex items-center gap-1.5 text-[#b4bcd0]"}>
               {r.ok ? <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" /> : <Circle aria-hidden="true" className="h-3.5 w-3.5 opacity-65" />}
               <span>{r.label}</span>
             </li>
@@ -249,7 +248,7 @@ export function PlayerRegisterForm({
         </Select>
       </div>
       <CheckboxField
-        label="Aceito os termos do ambiente experimental local (créditos FCRED, sem valor real)."
+        label="Li e aceito os Termos de Uso do ambiente experimental (créditos FCRED, sem valor real)."
         checked={terms}
         error={regErrors.termsAccepted}
         onChange={(e) => {
@@ -259,9 +258,14 @@ export function PlayerRegisterForm({
           syncRegField("termsAccepted", { ...regValues, termsAccepted: v }, true);
         }}
       />
-      <Button type="submit" loading={busy} className="min-h-12 w-full">
-        Criar conta sintética
-      </Button>
+      <button
+        type="submit"
+        disabled={busy}
+        className="auth18-cta-emerald inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-55"
+      >
+        <span>{busy ? "Cadastrando..." : "Cadastrar"}</span>
+        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+      </button>
     </form>
   );
 }

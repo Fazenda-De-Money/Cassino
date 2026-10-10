@@ -2,12 +2,11 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, KeyRound, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AlertBanner } from "@/components/ui/AlertBanner";
-import { Button } from "@/components/ui/Button";
 import { Input, PasswordInput } from "@/components/ui/FormFields";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import { useUiStore } from "@/stores/ui-store";
@@ -21,8 +20,7 @@ interface PlayerAuthEngineProps {
   initialReason?: string | null;
   staticFallback: boolean;
   onSceneSignal?: (signal: SceneSignal) => void;
-  title: string;
-  subtitle: string;
+  centeredLogo?: boolean;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -33,14 +31,19 @@ const PANEL_CLASSES: Record<AuthProposalId, string> = {
   "emerald-motion": "auth18-panel-editorial",
 };
 
+const TAB_COPY: Record<AuthPanelTab, { heading: string; sub: string }> = {
+  login: { heading: "Entrar na sua conta", sub: "Acesse a Esmeralda Bet" },
+  register: { heading: "Criar sua conta", sub: "É rápido, seguro e simples" },
+  recover: { heading: "Recuperar acesso", sub: "Solicitação controlada no PAM" },
+};
+
 export function PlayerAuthEngine({
   variant,
   initialMode = "login",
   initialReason = null,
   staticFallback,
   onSceneSignal,
-  title,
-  subtitle,
+  centeredLogo = true,
 }: PlayerAuthEngineProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -171,205 +174,270 @@ export function PlayerAuthEngine({
     }
   }
 
-  const transition = staticFallback ? { duration: 0 } : { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] as const };
+  const slideMotion = staticFallback
+    ? { initial: false, animate: { opacity: 1, x: 0 }, exit: { opacity: 1, x: 0 }, transition: { duration: 0 } }
+    : {
+        initial: { opacity: 0, x: 16 },
+        animate: { opacity: 1, x: 0 },
+        exit: { opacity: 0, x: -16 },
+        transition: { duration: 0.22, ease: [0.2, 0.8, 0.2, 1] as const },
+      };
+
+  const activeCopy = TAB_COPY[tab];
+  const activeSignal: SceneSignal = busy ? "loading" : bannerError ? "error" : "idle";
 
   return (
-    <section
-      aria-label="Painel de autenticação CORE_ZERO"
-      className={`${PANEL_CLASSES[variant]} w-full rounded-2xl p-5 sm:p-7`}
-    >
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <CoreZeroEmblem signal={busy ? "loading" : bannerError ? "error" : "idle"} staticFallback={staticFallback} />
-          <div>
-            <p className="text-xs font-semibold text-[var(--accent-gold)]">CORE_ZERO · Acesso Privado FCRED</p>
-            <h1 className="auth18-display-heading mt-0.5 text-2xl font-bold tracking-tight text-[var(--foreground)]">
-              {title}
-            </h1>
+    <div className="w-full space-y-3">
+      <section
+        aria-label="Painel de autenticação Esmeralda Bet"
+        className={`${PANEL_CLASSES[variant]} w-full rounded-2xl p-5 text-[#f5f7f4] sm:p-7`}
+      >
+        <div className={`mb-4 ${centeredLogo ? "flex flex-col items-center text-center" : "flex flex-col items-start text-left"}`}>
+          <CoreZeroEmblem signal={activeSignal} staticFallback={staticFallback} layout={centeredLogo ? "stacked" : "compact"} />
+          <h1 className="auth18-display-heading mt-3 text-2xl font-bold tracking-tight text-[#f5f7f4]">
+            {mfaChallengeToken ? "Verificação em duas etapas" : confirmedEmail ? "Conta criada com sucesso" : activeCopy.heading}
+          </h1>
+          <p className="mt-1 text-sm text-[#b4bcd0]">
+            {mfaChallengeToken ? "Confirme o código TOTP de 6 dígitos" : activeCopy.sub}
+          </p>
+        </div>
+
+        {!mfaChallengeToken && !confirmedEmail ? (
+          <div role="tablist" aria-label="Alternar acesso" className="mb-5 grid grid-cols-3 gap-1 rounded-xl border border-[#20382f] bg-[#08100d] p-1">
+            {(
+              [
+                { id: "login", label: "Entrar" },
+                { id: "register", label: "Criar conta" },
+                { id: "recover", label: "Recuperar" },
+              ] as const
+            ).map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => switchTab(item.id)}
+                  className="relative min-h-11 rounded-lg px-2 text-xs font-semibold sm:text-sm"
+                >
+                  {active ? (
+                    <motion.span
+                      layoutId={`auth18-tab-pill-${variant}`}
+                      transition={staticFallback ? { duration: 0 } : { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+                      className="absolute inset-0 rounded-lg bg-[#10c27a]"
+                    />
+                  ) : null}
+                  <span className={`relative z-10 ${active ? "font-bold text-[#041a10]" : "text-[#b4bcd0]"}`}>
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+        ) : null}
+
+        {simulatedExpired && !bannerError ? (
+          <div className="mb-4">
+            <AlertBanner
+              kind="warning"
+              title="Sessão encerrada"
+              detail="Sua sessão anterior expirou ou foi revogada. Autentique-se novamente."
+            />
+          </div>
+        ) : null}
+
+        {bannerError ? (
+          <motion.div
+            className="mb-4"
+            animate={staticFallback ? undefined : { x: [0, -5, 5, -3, 0] }}
+            transition={{ duration: 0.22 }}
+          >
+            <AlertBanner kind="error" title="Revisar autenticação" detail={bannerError} />
+          </motion.div>
+        ) : null}
+
+        <AnimatePresence mode="wait" initial={false}>
+          {confirmedEmail ? (
+            <motion.div key="confirmed" {...slideMotion} className="space-y-4">
+              <AlertBanner kind="success" title="Cadastro concluído" detail={`Conta ${confirmedEmail} pronta com papel Player.`} />
+              <Link
+                href="/wallet"
+                className="auth18-cta-emerald inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-bold"
+              >
+                <span>Acessar Carteira FCRED</span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            </motion.div>
+          ) : mfaChallengeToken ? (
+            <motion.form key="mfa" onSubmit={handleLoginSubmit} noValidate {...slideMotion} className="space-y-4">
+              <div className="flex items-center gap-2 rounded-lg border border-[#223930] bg-[#09120f] px-3.5 py-2.5 text-xs text-[#f5f7f4]">
+                <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[#10c27a]" />
+                <span>Autenticação TOTP obrigatória</span>
+              </div>
+              <Input
+                label="Código TOTP"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                required
+                value={totpCode}
+                onFocus={() => emitSignal("mfa")}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="000000"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => switchTab("login")}
+                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-[#274036] bg-[#0d1915] px-4 text-sm font-semibold text-[#f5f7f4]"
+                >
+                  <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Voltar
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="auth18-cta-emerald inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-sm font-bold disabled:opacity-55"
+                >
+                  <span>{busy ? "Verificando..." : "Confirmar MFA"}</span>
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </div>
+            </motion.form>
+          ) : tab === "login" ? (
+            <motion.form key="login" onSubmit={handleLoginSubmit} noValidate {...slideMotion} className="space-y-4">
+              <Input
+                label="E-mail"
+                type="email"
+                autoComplete="email"
+                required
+                value={loginEmail}
+                error={loginEmailErr}
+                onFocus={() => emitSignal("focus-identity")}
+                onBlur={() => emitSignal("idle")}
+                onChange={(e) => {
+                  setLoginEmail(e.target.value);
+                  if (loginEmailErr && EMAIL_RE.test(e.target.value.trim())) setLoginEmailErr(undefined);
+                }}
+                placeholder="participante@exemplo.test"
+              />
+              <div className="space-y-1">
+                <PasswordInput
+                  label="Senha"
+                  autoComplete="current-password"
+                  required
+                  value={loginPassword}
+                  error={loginPassErr}
+                  onVisibilityChange={(vis) => emitSignal(vis ? "password-visible" : "focus-password")}
+                  onFocus={() => emitSignal("focus-password")}
+                  onBlur={() => emitSignal("idle")}
+                  onChange={(e) => {
+                    setLoginPassword(e.target.value);
+                    if (loginPassErr && e.target.value.length > 0) setLoginPassErr(undefined);
+                  }}
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => switchTab("recover")}
+                    className="inline-flex min-h-11 items-center text-xs font-medium text-[#d9b56a] hover:underline"
+                  >
+                    Esqueceu sua senha?
+                  </button>
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={busy}
+                className="auth18-cta-emerald inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                <span>{busy ? "Entrando..." : "Entrar"}</span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </button>
+              <p className="pt-1 text-center text-xs text-[#b4bcd0]">
+                Ainda não tem conta?{" "}
+                <button
+                  type="button"
+                  onClick={() => switchTab("register")}
+                  className="inline-flex min-h-11 items-center font-semibold text-[#10c27a] hover:underline"
+                >
+                  Cadastre-se
+                </button>
+              </p>
+            </motion.form>
+          ) : tab === "register" ? (
+            <motion.div key="register" {...slideMotion} className="space-y-3">
+              <PlayerRegisterForm
+                busy={busy}
+                setBusy={setBusy}
+                setBannerError={setBannerError}
+                emitSignal={emitSignal}
+                onRegistered={setConfirmedEmail}
+              />
+              <p className="text-center text-xs text-[#b4bcd0]">
+                Já tem uma conta?{" "}
+                <button
+                  type="button"
+                  onClick={() => switchTab("login")}
+                  className="inline-flex min-h-11 items-center font-semibold text-[#10c27a] hover:underline"
+                >
+                  Entrar
+                </button>
+              </p>
+            </motion.div>
+          ) : (
+            <motion.form key="recover" onSubmit={handleRecoverSubmit} noValidate {...slideMotion} className="space-y-4">
+              {recoverTokenInfo ? <AlertBanner kind="success" title="Solicitação registrada" detail={recoverTokenInfo} /> : null}
+              <Input
+                label="E-mail da conta"
+                type="email"
+                autoComplete="email"
+                required
+                value={recoverEmail}
+                onFocus={() => emitSignal("recover")}
+                onChange={(e) => setRecoverEmail(e.target.value)}
+                placeholder="nome@exemplo.test"
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="auth18-cta-emerald inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                <span>{busy ? "Enviando..." : "Enviar solicitação"}</span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </button>
+              <p className="text-center text-xs text-[#b4bcd0]">
+                <button
+                  type="button"
+                  onClick={() => switchTab("login")}
+                  className="inline-flex min-h-11 items-center font-semibold text-[#d9b56a] hover:underline"
+                >
+                  Voltar para Entrar
+                </button>
+              </p>
+            </motion.form>
+          )}
+        </AnimatePresence>
+      </section>
+
+      {/* Barra discreta de avaliação fora do card */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#b4bcd0]">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/auth-preview" className="inline-flex min-h-11 items-center font-semibold text-[#f5f7f4] hover:text-[#10c27a]">
+            Comparar 3 propostas
+          </Link>
+          <Link href="/login" className="inline-flex min-h-11 items-center hover:text-[#f5f7f4]">
+            /login atual
+          </Link>
         </div>
         <button
           type="button"
           onClick={() => setSimulatedExpired((v) => !v)}
-          className="min-h-11 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted-foreground)] transition-colors duration-150 hover:border-[var(--accent-gold)] hover:text-[var(--foreground)]"
+          className="inline-flex min-h-11 items-center rounded-md border border-[#243931] bg-[#0b1411] px-3 text-xs font-medium text-[#b4bcd0] hover:border-[#d9b56a] hover:text-[#f5f7f4]"
         >
           {simulatedExpired ? "Ocultar expirada" : "Simular expirada"}
         </button>
       </div>
-
-      <p className="mb-5 max-w-[60ch] text-sm leading-relaxed text-[var(--muted-foreground)]">{subtitle}</p>
-
-      {!mfaChallengeToken && !confirmedEmail ? (
-        <div role="tablist" aria-label="Modo de autenticação" className="mb-5 grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1">
-          {(
-            [
-              { id: "login", label: "Entrar" },
-              { id: "register", label: "Criar conta" },
-              { id: "recover", label: "Recuperar" },
-            ] as const
-          ).map((item) => {
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => switchTab(item.id)}
-                className="relative min-h-11 rounded-lg px-2 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150"
-              >
-                {active ? (
-                  <motion.span
-                    layoutId={`auth18-tab-pill-${variant}`}
-                    transition={transition}
-                    className="absolute inset-0 rounded-lg bg-[var(--primary)]"
-                  />
-                ) : null}
-                <span className={`relative z-10 ${active ? "text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]"}`}>
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-
-      {simulatedExpired && !bannerError ? (
-        <div className="mb-4">
-          <AlertBanner
-            kind="warning"
-            title="Sessão encerrada"
-            detail="Sua sessão anterior expirou ou foi revogada. Autentique-se novamente para continuar."
-          />
-        </div>
-      ) : null}
-
-      {bannerError ? (
-        <motion.div
-          className="mb-4"
-          animate={staticFallback ? undefined : { x: [0, -5, 5, -3, 0] }}
-          transition={{ duration: 0.22 }}
-        >
-          <AlertBanner kind="error" title="Revisar autenticação" detail={bannerError} />
-        </motion.div>
-      ) : null}
-
-      <AnimatePresence mode="wait" initial={false}>
-        {confirmedEmail ? (
-          <motion.div key="confirmed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={transition} className="space-y-4">
-            <AlertBanner kind="success" title="Conta pronta no PAM" detail={`Cadastro de ${confirmedEmail} concluído com papel Player.`} />
-            <Link
-              href="/wallet"
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-[var(--primary)] px-4 text-sm font-bold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]"
-            >
-              Acessar Carteira FCRED
-            </Link>
-          </motion.div>
-        ) : mfaChallengeToken ? (
-          <motion.form key="mfa" onSubmit={handleLoginSubmit} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={transition} className="space-y-4">
-            <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--foreground)]">
-              <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
-              <span>Desafio MFA obrigatório (TOTP 6 dígitos)</span>
-            </div>
-            <Input
-              label="Código TOTP"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              required
-              value={totpCode}
-              onFocus={() => emitSignal("mfa")}
-              onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              placeholder="000000"
-            />
-            <div className="flex gap-2">
-              <Button type="button" variant="secondary" className="min-h-12" onClick={() => switchTab("login")}>
-                <ArrowLeft aria-hidden="true" className="mr-1.5 h-4 w-4" /> Voltar
-              </Button>
-              <Button type="submit" loading={busy} className="min-h-12 flex-1">
-                Confirmar MFA
-              </Button>
-            </div>
-          </motion.form>
-        ) : tab === "login" ? (
-          <motion.form key="login" onSubmit={handleLoginSubmit} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={transition} className="space-y-4">
-            <Input
-              label="E-mail"
-              type="email"
-              autoComplete="email"
-              required
-              value={loginEmail}
-              error={loginEmailErr}
-              onFocus={() => emitSignal("focus-identity")}
-              onBlur={() => emitSignal("idle")}
-              onChange={(e) => {
-                setLoginEmail(e.target.value);
-                if (loginEmailErr && EMAIL_RE.test(e.target.value.trim())) setLoginEmailErr(undefined);
-              }}
-              placeholder="participante@exemplo.test"
-            />
-            <PasswordInput
-              label="Senha"
-              autoComplete="current-password"
-              required
-              value={loginPassword}
-              error={loginPassErr}
-              onVisibilityChange={(vis) => emitSignal(vis ? "password-visible" : "focus-password")}
-              onFocus={() => emitSignal("focus-password")}
-              onBlur={() => emitSignal("idle")}
-              onChange={(e) => {
-                setLoginPassword(e.target.value);
-                if (loginPassErr && e.target.value.length > 0) setLoginPassErr(undefined);
-              }}
-            />
-            <Button type="submit" loading={busy} className="min-h-12 w-full">
-              <Lock aria-hidden="true" className="mr-2 h-4 w-4" /> Entrar no ambiente privado
-            </Button>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[var(--muted-foreground)]">
-              <span>Sessão isolada · Cookies host-only</span>
-              <Link href="/recover" className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)] hover:underline">
-                Tela completa de recuperação
-              </Link>
-            </div>
-          </motion.form>
-        ) : tab === "register" ? (
-          <motion.div key="register" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={transition}>
-            <PlayerRegisterForm
-              busy={busy}
-              setBusy={setBusy}
-              setBannerError={setBannerError}
-              emitSignal={emitSignal}
-              onRegistered={setConfirmedEmail}
-            />
-          </motion.div>
-        ) : (
-          <motion.form key="recover" onSubmit={handleRecoverSubmit} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={transition} className="space-y-4">
-            {recoverTokenInfo ? <AlertBanner kind="success" title="Solicitação registrada" detail={recoverTokenInfo} /> : null}
-            <Input
-              label="E-mail da conta"
-              type="email"
-              autoComplete="email"
-              required
-              value={recoverEmail}
-              onFocus={() => emitSignal("recover")}
-              onChange={(e) => setRecoverEmail(e.target.value)}
-              placeholder="nome@exemplo.test"
-            />
-            <Button type="submit" loading={busy} className="min-h-12 w-full">
-              <KeyRound aria-hidden="true" className="mr-2 h-4 w-4" /> Solicitar recuperação local
-            </Button>
-          </motion.form>
-        )}
-      </AnimatePresence>
-
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--muted-foreground)]">
-        <Link href="/auth-preview" className="inline-flex min-h-11 items-center font-semibold text-[var(--foreground)] hover:text-[var(--primary)]">
-          Comparar 3 propostas
-        </Link>
-        <Link href="/login" className="inline-flex min-h-11 items-center hover:text-[var(--foreground)]">
-          Login atual (/login)
-        </Link>
-      </div>
-    </section>
+    </div>
   );
 }
