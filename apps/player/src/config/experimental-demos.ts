@@ -1,6 +1,6 @@
 import type { EmeraldCatalogCardItem } from "@/components/catalog/EmeraldModelCard";
 
-export type ExperimentalDemoSlug = "mines" | "wheel" | "crash" | "jackpot";
+export type ExperimentalDemoSlug = "obsidian-bull" | "mines" | "wheel" | "crash" | "jackpot";
 
 export interface ExperimentalDemoEntry {
   readonly slug: ExperimentalDemoSlug;
@@ -19,6 +19,19 @@ export interface ExperimentalDemoEntry {
  * NÃO compõe CATALOG_V1 nem se conecta a RNG, ledger ou backend financeiro.
  */
 export const EXPERIMENTAL_VISUAL_DEMOS: readonly ExperimentalDemoEntry[] = [
+  {
+    slug: "obsidian-bull",
+    title: "Touro Obsidiana 3-4-3",
+    categoryLabel: "Grade 3-4-3 · Rig 2D",
+    href: "/demos/obsidian-bull",
+    imageSrc: "/art/emerald/portfolio/card-obsidian-bull.jpg",
+    avifSrcSet:
+      "/art/emerald/portfolio/opt/card-obsidian-bull-480.avif 480w, /art/emerald/portfolio/opt/card-obsidian-bull-768.avif 768w",
+    webpSrcSet:
+      "/art/emerald/portfolio/opt/card-obsidian-bull-480.webp 480w, /art/emerald/portfolio/opt/card-obsidian-bull-768.webp 768w",
+    imageAlt: "Guardião Touro Obsidiana em Ouro 24K no santuário esmeralda",
+    searchKeywords: "Touro Obsidiana 3-4-3 Forja Dourada slots guardiao santuario",
+  },
   {
     slug: "mines",
     title: "Mines Esmeralda",
