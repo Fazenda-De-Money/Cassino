@@ -1,0 +1,338 @@
+# Stack privada de homologacao CORE_ZERO para CAIS (Alternativa B: PostgreSQL 17 dedicado, zero portas DB/Redis publicas)
+# Governanca: REAL_MONEY_ENABLED=false | SYNTHETIC_DATA_ONLY=true | PUBLIC_ACCESS_ENABLED=false
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_USER: ${CZ_PG_BOOTSTRAP_USER:-postgres}
+      POSTGRES_PASSWORD: ${CZ_PG_BOOTSTRAP_PASSWORD:?defina CZ_PG_BOOTSTRAP_PASSWORD fora do Git}
+      POSTGRES_DB: ${CZ_PG_DB:-corezero_staging}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+      TZ: UTC
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=100"
+      - "-c"
+      - "shared_buffers=512MB"
+      - "-c"
+      - "synchronous_commit=on"
+      - "-c"
+      - "password_encryption=scram-sha-256"
+      - "-c"
+      - "wal_level=replica"
+      - "-c"
+      - "shared_preload_libraries=pg_stat_statements"
+      - "-c"
+      - "timezone=UTC"
+    volumes:
+      - cz_pgdata:/var/lib/postgresql/data
+    networks:
+      - cz_data_private
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${CZ_PG_BOOTSTRAP_USER:-postgres} -d ${CZ_PG_DB:-corezero_staging}"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - "redis-server"
+      - "--requirepass"
+      - "${REDIS_PASSWORD:?defina REDIS_PASSWORD fora do Git}"
+      - "--appendonly"
+      - "yes"
+      - "--protected-mode"
+      - "yes"
+    volumes:
+      - cz_redisdata:/data
+    networks:
+      - cz_data_private
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  db-migrate:
+    profiles: ["migrate"]
+    build:
+      context: ${T1_CONTEXT:-../../../core-zero-t01-nextgen}
+      dockerfile: Dockerfile
+    entrypoint: ["/usr/local/bin/migrate"]
+    command: ["-action=apply", "-allow-admin-role=false"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?defina MIGRATION_DATABASE_URL com role cz_fc_migrator}
+      CORE_ZERO_REQUIRE_TLS: ${CORE_ZERO_REQUIRE_TLS:-false}
+      CORE_ZERO_FORBID_POSTGRES_ROLE: "true"
+      DB_SSL_ROOT_CERT: ${DB_SSL_ROOT_CERT:-}
+    networks:
+      - cz_data_private
+
+  financial-core:
+    build:
+      context: ${T1_CONTEXT:-../../../core-zero-t01-nextgen}
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    environment:
+      HTTP_ADDR: ":8080"
+      TZ: UTC
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL com role cz_fc_runtime (proibido postgres)}
+      REDIS_ADDR: "redis:6379"
+      CORE_ZERO_SKIP_MIGRATIONS: "true"
+      CORE_ZERO_REQUIRE_HARDENED_DB_ROLE: "true"
+      CORE_ZERO_FORBID_POSTGRES_ROLE: "true"
+      CORE_ZERO_ENABLE_REVOCATION_STORE: "true"
+      CORE_ZERO_REQUIRE_JTI: "true"
+      CORE_ZERO_ENFORCE_SCOPES: "true"
+      CORE_ZERO_ALLOW_INSECURE_DEV: "false"
+      CORE_ZERO_CLIENT_API_KEY: ${CORE_ZERO_CLIENT_API_KEY:?defina CORE_ZERO_CLIENT_API_KEY}
+      CORE_ZERO_PAYOUT_API_KEY: ${CORE_ZERO_PAYOUT_API_KEY:?defina CORE_ZERO_PAYOUT_API_KEY}
+      CORE_ZERO_ADMIN_API_KEY: ${CORE_ZERO_ADMIN_API_KEY:?defina CORE_ZERO_ADMIN_API_KEY}
+      CORE_ZERO_TOKEN_SECRET: ${CORE_ZERO_TOKEN_SECRET:?defina CORE_ZERO_TOKEN_SECRET}
+      CORE_ZERO_TOKEN_ISSUER: ${CORE_ZERO_TOKEN_ISSUER:-core-zero-pam}
+      CORE_ZERO_TOKEN_AUDIENCE: ${CORE_ZERO_TOKEN_AUDIENCE:-core-zero-financial-core}
+      REAL_MONEY_ENABLED: "false"
+      SYNTHETIC_DATA_ONLY: "true"
+    networks:
+      - cz_data_private
+      - cz_app_internal
+      - cz_edge_player
+      - cz_edge_admin
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  game-engine:
+    build:
+      context: ../..
+      dockerfile: deploy/cais/Dockerfile.game-engine
+    restart: unless-stopped
+    depends_on:
+      financial-core:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - cz_game_engine_wal:/var/lib/core-zero/game-engine
+    environment:
+      HTTP_ADDR: ":8081"
+      GAME_ENGINE_ALLOW_PRIVATE_BIND: "true"
+      DATA_DIR: "/var/lib/core-zero/game-engine"
+      RUN_RECOVERY_ON_STARTUP: "true"
+      FINANCIAL_CORE_URL: "http://financial-core:8080"
+      FINANCIAL_CORE_API_KEY: ${CORE_ZERO_CLIENT_API_KEY:?defina CORE_ZERO_CLIENT_API_KEY}
+      FINANCIAL_CORE_PAYOUT_API_KEY: ${CORE_ZERO_PAYOUT_API_KEY:?defina CORE_ZERO_PAYOUT_API_KEY}
+      FINANCIAL_CORE_CURRENCY: ${FINANCIAL_CORE_CURRENCY:-FCRED}
+      FINANCIAL_CORE_HOUSE_OWNER_ID: ${FINANCIAL_CORE_HOUSE_OWNER_ID:-system:house}
+      GAME_ENGINE_ADMIN_KEY: ${GAME_ENGINE_ADMIN_KEY:?defina GAME_ENGINE_ADMIN_KEY}
+      GAME_ENGINE_SEED_WAL_KEY_HEX: ${GAME_ENGINE_SEED_WAL_KEY_HEX:?defina GAME_ENGINE_SEED_WAL_KEY_HEX}
+      GAME_ENGINE_TOKEN_SECRET: ${GAME_ENGINE_TOKEN_SECRET:?defina GAME_ENGINE_TOKEN_SECRET}
+      GAME_ENGINE_TOKEN_ISSUER: ${GAME_ENGINE_TOKEN_ISSUER:-core-zero-pam}
+      GAME_ENGINE_TOKEN_AUDIENCE: ${GAME_ENGINE_TOKEN_AUDIENCE:-core-zero-game-engine}
+      GAME_ENGINE_REQUIRE_JTI: "true"
+      REAL_MONEY_ENABLED: "false"
+      SYNTHETIC_DATA_ONLY: "true"
+    networks:
+      - cz_app_internal
+      - cz_edge_player
+      - cz_edge_admin
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  sim-report:
+    build:
+      context: ../..
+      dockerfile: deploy/cais/Dockerfile.sim-report
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    environment:
+      SIM_REPORT_ADDR: ":8181"
+      SIM_REPORT_ALLOW_PRIVATE_BIND: "true"
+      SIM_REPORT_ALLOWED_ORIGINS: ${SIM_REPORT_ALLOWED_ORIGINS:-http://player:3002,http://127.0.0.1:3002}
+      SIM_REPORTS_DIR: "/app/reports/stats"
+      SIM_FIXTURES_DIR: "/app/contracts"
+      REAL_MONEY_ENABLED: "false"
+      SYNTHETIC_DATA_ONLY: "true"
+    networks:
+      - cz_app_internal
+      - cz_edge_player
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8181/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  payments-sim:
+    profiles: ["full-stack"]
+    build:
+      context: ${T4_PAYMENTS_CONTEXT:-../../../core-zero-t04-payments}
+      dockerfile: infra/Dockerfile.payments
+    restart: unless-stopped
+    depends_on:
+      financial-core:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - cz_payments_data:/var/lib/core-zero:rw
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "8082"
+      ALLOW_NON_LOOPBACK_IN_LAB: "true"
+      LEDGER_MODE: financial_core
+      FINANCIAL_CORE_BASE_URL: "http://financial-core:8080"
+      DB_PATH: "/var/lib/core-zero/core-zero.sqlite"
+      REAL_MONEY_ENABLED: "false"
+      SYNTHETIC_DATA_ONLY: "true"
+    networks:
+      - cz_app_internal
+
+  backoffice-pam:
+    profiles: ["full-stack"]
+    image: ${T3_BACKOFFICE_IMAGE:-core-zero-backoffice:staging}
+    restart: unless-stopped
+    depends_on:
+      financial-core:
+        condition: service_healthy
+      game-engine:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "127.0.0.1:${BACKOFFICE_HOST_PORT:-3000}:3000"
+    volumes:
+      - cz_pam_sqlite:/var/lib/core-zero-pam:rw
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
+      FINANCIAL_CORE_BASE_URL: "http://financial-core:8080"
+      GAME_ENGINE_BASE_URL: "http://game-engine:8081"
+      PAYMENT_SIMULATOR_BASE_URL: "http://payments-sim:8082"
+      PLAYER_FRONTEND_BASE_URL: "http://player:3002"
+      PAM_INTERNAL_BFF_SECRET: ${PAM_INTERNAL_BFF_SECRET:?defina PAM_INTERNAL_BFF_SECRET}
+      FINANCIAL_CORE_CLIENT_API_KEY: ${CORE_ZERO_CLIENT_API_KEY:?defina CORE_ZERO_CLIENT_API_KEY}
+      FINANCIAL_CORE_ADMIN_API_KEY: ${CORE_ZERO_ADMIN_API_KEY:?defina CORE_ZERO_ADMIN_API_KEY}
+      FINANCIAL_CORE_TOKEN_SECRET: ${CORE_ZERO_TOKEN_SECRET:?defina CORE_ZERO_TOKEN_SECRET}
+      FINANCIAL_CORE_TOKEN_ISSUER: ${CORE_ZERO_TOKEN_ISSUER:-core-zero-pam}
+      FINANCIAL_CORE_TOKEN_AUDIENCE: ${CORE_ZERO_TOKEN_AUDIENCE:-core-zero-financial-core}
+      IGC_JWT_SECRET: ${IGC_JWT_SECRET:?defina IGC_JWT_SECRET}
+      IGC_ADMIN_JWT_SECRET: ${IGC_ADMIN_JWT_SECRET:?defina IGC_ADMIN_JWT_SECRET}
+      IGC_PLAYER_JWT_SECRET: ${IGC_PLAYER_JWT_SECRET:?defina IGC_PLAYER_JWT_SECRET}
+      IGC_ALLOW_EPHEMERAL_LAB_SECRET: "false"
+      IGC_ENFORCE_ADMIN_MFA: "true"
+      IGC_FORCE_SECURE_COOKIE: ${IGC_FORCE_SECURE_COOKIE:-true}
+      IGC_TRUST_PROXY: "true"
+      IGC_DB_PATH: "/var/lib/core-zero-pam/igaming-core-pam.db"
+      REAL_MONEY_ENABLED: "false"
+      SYNTHETIC_DATA_ONLY: "true"
+    networks:
+      - cz_edge_admin
+
+  player:
+    profiles: ["full-stack"]
+    image: ${T3_PLAYER_IMAGE:-core-zero-player:staging}
+    restart: unless-stopped
+    depends_on:
+      financial-core:
+        condition: service_healthy
+      game-engine:
+        condition: service_healthy
+      sim-report:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "127.0.0.1:${PLAYER_HOST_PORT:-3002}:3002"
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "3002"
+      FINANCIAL_CORE_BASE_URL: "http://financial-core:8080"
+      GAME_ENGINE_BASE_URL: "http://game-engine:8081"
+      SIM_REPORT_BASE_URL: "http://sim-report:8181"
+      PAM_BASE_URL: "http://backoffice-pam:3000"
+      PAYMENT_SIMULATOR_BASE_URL: "http://payments-sim:8082"
+      PAM_INTERNAL_BFF_SECRET: ${PAM_INTERNAL_BFF_SECRET:?defina PAM_INTERNAL_BFF_SECRET}
+      PLAYER_FORCE_SECURE_COOKIE: ${PLAYER_FORCE_SECURE_COOKIE:-true}
+      PLAYER_REQUEST_TIMEOUT_MS: "5000"
+      PLAYER_MAX_RETRIES: "1"
+      REAL_MONEY_ENABLED: "false"
+      SYNTHETIC_DATA_ONLY: "true"
+    networks:
+      - cz_edge_player
+
+volumes:
+  cz_pgdata:
+  cz_redisdata:
+  cz_game_engine_wal:
+  cz_payments_data:
+  cz_pam_sqlite:
+
+networks:
+  cz_data_private:
+    driver: bridge
+    internal: true
+  cz_app_internal:
+    driver: bridge
+    internal: true
+  cz_edge_player:
+    driver: bridge
+    internal: false
+  cz_edge_admin:
+    driver: bridge
+    internal: false
