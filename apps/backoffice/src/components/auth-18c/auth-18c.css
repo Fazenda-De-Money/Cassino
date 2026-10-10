@@ -1,43 +1,74 @@
-.adm18-display-heading {
-  font-family: var(--font-editorial-display), var(--font-admin-sans), Georgia, serif;
+/* Missao 18C Admin - Paleta Esmeralda Bet (#10C27A / #0A5B3F / #0B1411 / #D9B56A / #F5F7F4) */
+
+.adm18-heading-modern {
+  font-family: var(--font-admin-sans), system-ui, sans-serif;
   font-style: normal;
-  line-height: 1.18;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
-.adm18-panel-deco {
-  background-color: rgba(11, 20, 17, 0.92);
-  border: 1px solid rgba(217, 181, 106, 0.36);
-  box-shadow: 0 26px 56px -18px rgba(0, 0, 0, 0.78);
+.adm18-glass-card {
+  border-radius: 28px;
+  background: linear-gradient(168deg, rgba(13, 46, 35, 0.56) 0%, rgba(6, 18, 14, 0.82) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(52, 206, 145, 0.34);
+  box-shadow:
+    0 32px 72px -18px rgba(0, 0, 0, 0.86),
+    0 0 46px -14px rgba(16, 194, 122, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
-.adm18-panel-watch {
-  background-color: #0e1915;
-  border: 1px solid rgba(16, 194, 122, 0.32);
-  box-shadow: 0 26px 56px -18px rgba(0, 0, 0, 0.76);
+.adm18-pill-shell {
+  min-height: 48px;
+  border-radius: 9999px;
+  background: rgba(7, 22, 17, 0.76);
+  border: 1px solid rgba(116, 194, 158, 0.30);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32);
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
 }
 
-.adm18-panel-editorial {
-  background-color: rgba(12, 22, 19, 0.88);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(16, 194, 122, 0.28);
-  box-shadow: 0 24px 52px -16px rgba(0, 0, 0, 0.7);
+.adm18-pill-shell:hover {
+  border-color: rgba(16, 194, 122, 0.56);
 }
 
-.adm18-cta-emerald {
-  background-color: #10c27a;
-  color: #041a10;
-  box-shadow: 0 8px 22px -6px rgba(16, 194, 122, 0.4);
-  transition: background-color 150ms ease-out, transform 150ms ease-out;
+.adm18-pill-shell:focus-within {
+  border-color: #10c27a;
+  box-shadow: 0 0 0 3px rgba(16, 194, 122, 0.20), 0 0 18px -4px rgba(16, 194, 122, 0.35);
 }
 
-.adm18-cta-emerald:hover:not(:disabled) {
-  background-color: #14d486;
+.adm18-pill-cta {
+  min-height: 50px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #0aa666 0%, #10c27a 52%, #2ae093 100%);
+  color: #03190f;
+  font-weight: 700;
+  box-shadow:
+    0 10px 28px -6px rgba(16, 194, 122, 0.56),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  transition: filter 150ms ease-out, transform 150ms ease-out;
 }
 
-@keyframes adm18-ambient-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(8px, -6px, 0) scale(1.02); }
+.adm18-pill-cta:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.adm18-gold-bar-left {
+  height: 1.5px;
+  width: 26px;
+  background: linear-gradient(90deg, transparent, #d9b56a);
+}
+
+.adm18-gold-bar-right {
+  height: 1.5px;
+  width: 26px;
+  background: linear-gradient(90deg, #d9b56a, transparent);
+}
+
+@keyframes adm18-backdrop-drift {
+  0%, 100% { transform: scale(1.02) translate3d(0, 0, 0); }
+  50% { transform: scale(1.045) translate3d(0, -6px, 0); }
 }
 
 @keyframes adm18-breathe-subtle {
@@ -45,7 +76,7 @@
   50% { transform: translate3d(0, -3px, 0); }
 }
 
-.adm18-anim-drift { animation: adm18-ambient-drift 13s ease-in-out infinite; }
+.adm18-anim-drift { animation: adm18-backdrop-drift 16s ease-in-out infinite; }
 .adm18-anim-breathe { animation: adm18-breathe-subtle 4.8s ease-in-out infinite; }
 
 [data-auth-static="true"] .adm18-anim-drift,
