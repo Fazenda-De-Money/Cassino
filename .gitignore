@@ -5,13 +5,32 @@ dist/
 *.out
 coverage.out
 coverage.html
+*.test
+engine-cli
+test-vectors
+game-engine-server
+reports/benchmarks/*.prof
+reports/bundles/
 
 # Dados locais de desenvolvimento / testes
 .pgdata/
 .redisdata/
+.runtime-t02/
 *.log
 
-# Ambiente e IDE
+# Python / Simulador
+sim/.venv/
+sim/uv.lock
+sim/**/__pycache__/
+sim/.pytest_cache/
+
+# Relatórios extensos gerados por execução
+reports/stats/*.jsonl
+reports/stats/summary_all.json
+reports/stats/go_engine_validation.json
+
+# Node / Ambiente e IDE
+node_modules/
 .env
 .env.local
 .DS_Store
