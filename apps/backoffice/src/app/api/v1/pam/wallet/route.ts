@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getPlayerFinancialView } from "@/lib/financial-core/bff-service";
 import { authorizeRequest } from "@/lib/security/guard";
-import { getPlayerWallet } from "@/lib/services/pam-service";
 
 export async function GET(req: NextRequest) {
-  const targetUserId = req.nextUrl.searchParams.get("userId") || undefined;
+  const sp = req.nextUrl.searchParams;
+  const targetUserId = sp.get("userId") || sp.get("owner_id") || sp.get("ownerId") || undefined;
   const auth = authorizeRequest(req, { permission: "pam:self:read", resourceOwnerId: targetUserId });
   if (!auth.ok) return auth.response;
-  return NextResponse.json(getPlayerWallet(auth.actor.id));
+  return NextResponse.json(await getPlayerFinancialView(auth.actor));
 }
