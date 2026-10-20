@@ -103,8 +103,8 @@ func TestRegression_AUD002_CreatedCrashReleasesOrphanedReserveAndRetryReturnsErr
 		t.Fatalf("expected reconciliation pending on failed cancel, got rep=%+v err=%v", repFail, err)
 	}
 	recMid, _ := store.Get("orphan-r1")
-	if recMid.State != engine.StateCreated {
-		t.Fatalf("expected state to remain CREATED when cancel fails, got %s", recMid.State)
+	if recMid.State != engine.StateReconciliationRequired {
+		t.Fatalf("expected state to escalate to RECONCILIATION_REQUIRED when cancel fails, got %s", recMid.State)
 	}
 
 	// 3. Quando CancelReserve volta a funcionar, recovery cancela e devolve os 500 créditos
