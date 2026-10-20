@@ -59,3 +59,17 @@ func TestSessionRegistry_OwnershipTokenExpiryAndCap(t *testing.T) {
 		t.Fatalf("expected expired sessions pruned freeing capacity, got %v", err)
 	}
 }
+
+func TestSessionRegistry_CreateSessionWithID(t *testing.T) {
+	reg := NewSessionRegistry(10, 5*time.Minute)
+	res, err := reg.CreateSessionWithID("sess_fixed_01", "player-1", "seed-fixed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Session.SessionID != "sess_fixed_01" {
+		t.Fatalf("unexpected session id %s", res.Session.SessionID)
+	}
+	if _, err := reg.CreateSessionWithID("sess_fixed_01", "player-1", "seed-fixed-2"); err == nil {
+		t.Fatalf("expected duplicate session_id error")
+	}
+}

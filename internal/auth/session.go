@@ -82,6 +82,18 @@ func validateSyntheticPlayerID(playerID string) error {
 
 // CreateSession cria uma sessão experimental vinculada a playerID e seedID, emitindo token criptográfico de 256 bits.
 func (r *SessionRegistry) CreateSession(playerID, seedID string) (SessionIssueResult, error) {
+	idBytes, err := rng.CryptoBytes(16)
+	if err != nil {
+		return SessionIssueResult{}, err
+	}
+	return r.CreateSessionWithID("sess_"+hex.EncodeToString(idBytes), playerID, seedID)
+}
+
+// CreateSessionWithID registra uma sessão vinculada a um sessionID pré-alocado (para amarrar seedID <-> sessionID).
+func (r *SessionRegistry) CreateSessionWithID(sessionID, playerID, seedID string) (SessionIssueResult, error) {
+	if sessionID == "" || len(sessionID) > 128 || strings.TrimSpace(sessionID) != sessionID || strings.ContainsRune(sessionID, '|') {
+		return SessionIssueResult{}, ErrSessionOwnerInvalid
+	}
 	if err := validateSyntheticPlayerID(playerID); err != nil {
 		return SessionIssueResult{}, err
 	}
@@ -89,15 +101,10 @@ func (r *SessionRegistry) CreateSession(playerID, seedID string) (SessionIssueRe
 		return SessionIssueResult{}, errors.New("auth: seedID is required")
 	}
 
-	idBytes, err := rng.CryptoBytes(16)
-	if err != nil {
-		return SessionIssueResult{}, err
-	}
 	tokBytes, err := rng.CryptoBytes(32)
 	if err != nil {
 		return SessionIssueResult{}, err
 	}
-	sessionID := "sess_" + hex.EncodeToString(idBytes)
 	token := hex.EncodeToString(tokBytes)
 	tokHash := sha256.Sum256([]byte(token))
 
@@ -105,6 +112,9 @@ func (r *SessionRegistry) CreateSession(playerID, seedID string) (SessionIssueRe
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.pruneExpiredLocked(now)
+	if _, exists := r.sessions[sessionID]; exists {
+		return SessionIssueResult{}, errors.New("auth: duplicate session_id")
+	}
 	if len(r.sessions) >= r.maxSessions {
 		return SessionIssueResult{}, ErrTooManySessions
 	}
