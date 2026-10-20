@@ -37,22 +37,36 @@ var (
 
 var validTransitions = map[RoundState]map[RoundState]bool{
 	StateCreated: {
-		StateReserved:  true,
-		StateCancelled: true,
+		StateReserved:               true,
+		StateCancelled:              true,
+		StateReconciliationRequired: true,
 	},
 	StateReserved: {
-		StateOutcomeGenerated: true,
-		StateCancelled:        true,
+		StateOutcomeGenerated:       true,
+		StateCancelled:              true,
+		StateReconciliationRequired: true,
 	},
 	StateOutcomeGenerated: {
 		StateSettled:                true,
 		StateReconciliationRequired: true,
 	},
 	StateReconciliationRequired: {
-		StateSettled: true,
+		StateSettled:   true,
+		StateCancelled: true,
 	},
 	StateSettled:   {},
 	StateCancelled: {},
+}
+
+// CanRecordTransition valida transição de estado respeitando a imutabilidade de rodadas já sorteadas.
+func CanRecordTransition(prev, next *RoundRecord) error {
+	if !CanTransition(prev.State, next.State) {
+		return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, prev.State, next.State)
+	}
+	if prev.Outcome != nil && next.State == StateCancelled {
+		return fmt.Errorf("%w: cannot cancel round with persisted outcome", ErrImmutableOutcome)
+	}
+	return nil
 }
 
 // CanTransition valida se uma transição de estado é permitida pela máquina de estados.
@@ -184,10 +198,18 @@ func validateRecordInvariants(rec *RoundRecord) error {
 	if rec.State == StateReserved && rec.ReservationID == "" {
 		return fmt.Errorf("%w: reserved round %s missing reservation_id", ErrTamperedRecord, rec.RoundID)
 	}
-	if rec.State == StateOutcomeGenerated || rec.State == StateSettled || rec.State == StateReconciliationRequired {
+	if rec.State == StateSettled || rec.State == StateOutcomeGenerated {
 		if rec.Outcome == nil || rec.Nonce == 0 || rec.ServerSeedHash == "" {
 			return fmt.Errorf("%w: state %s missing outcome/nonce/seed_hash for round %s", ErrTamperedRecord, rec.State, rec.RoundID)
 		}
+	}
+	if rec.State == StateReconciliationRequired && rec.Outcome != nil {
+		if rec.Nonce == 0 || rec.ServerSeedHash == "" {
+			return fmt.Errorf("%w: reconciliation state missing nonce/seed_hash for round %s", ErrTamperedRecord, rec.RoundID)
+		}
+	}
+	if rec.Outcome != nil && rec.State == StateCancelled {
+		return fmt.Errorf("%w: cancelled round %s cannot hold outcome", ErrImmutableOutcome, rec.RoundID)
 	}
 	if rec.Outcome != nil {
 		if rec.OutcomeIntegrityHash == "" || rec.OutcomeIntegrityHash != ComputeOutcomeIntegrityHash(rec) {
@@ -260,8 +282,8 @@ func (s *RoundStore) applyLoadedRecord(rec RoundRecord) error {
 		if prev.ParamsDigest != rec.ParamsDigest || prev.Stake != rec.Stake {
 			return fmt.Errorf("%w: wal altered immutable params/stake for round %s", ErrTamperedRecord, rec.RoundID)
 		}
-		if !CanTransition(prev.State, rec.State) {
-			return fmt.Errorf("%w: wal transition %s -> %s for round %s", ErrInvalidTransition, prev.State, rec.State, rec.RoundID)
+		if err := CanRecordTransition(prev, &rec); err != nil {
+			return fmt.Errorf("%w (wal round %s)", err, rec.RoundID)
 		}
 		if prev.Outcome != nil && prev.OutcomeIntegrityHash != rec.OutcomeIntegrityHash {
 			return fmt.Errorf("%w: wal altered persisted outcome for round %s", ErrImmutableOutcome, rec.RoundID)
@@ -423,8 +445,8 @@ func (s *RoundStore) Save(rec *RoundRecord) error {
 		if prev.ParamsDigest != rec.ParamsDigest || prev.Stake != rec.Stake {
 			return ErrTamperedRecord
 		}
-		if !CanTransition(prev.State, rec.State) {
-			return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, prev.State, rec.State)
+		if err := CanRecordTransition(prev, rec); err != nil {
+			return err
 		}
 		if prev.Outcome != nil {
 			if prev.OutcomeIntegrityHash != rec.OutcomeIntegrityHash || prev.Nonce != rec.Nonce || prev.Payout != rec.Payout {
