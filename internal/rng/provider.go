@@ -1,0 +1,491 @@
+package rng
+
+import (
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"math/big"
+	"strings"
+	"sync"
+	"time"
+)
+
+const MaxClientSeedLen = 128
+
+var (
+	ErrInvalidBound        = errors.New("rng: bound must be >= 1")
+	ErrSeedNotFound        = errors.New("rng: seed pair not found")
+	ErrSeedRetired         = errors.New("rng: seed pair is retired/revealed and cannot draw")
+	ErrSeedNotRevealed     = errors.New("rng: active server seed cannot be revealed before rotation")
+	ErrSeedAlreadyUsed     = errors.New("rng: server seed hash already used")
+	ErrSeedSessionMismatch = errors.New("rng: seed pair does not belong to session")
+	ErrClientSeedTooLong   = errors.New("rng: client seed exceeds MaxClientSeedLen")
+	ErrNonceAlreadyUsed    = errors.New("rng: nonce already consumed for this seed pair")
+	ErrInvalidSeedBytes    = errors.New("rng: server seed must be 32 bytes (64 hex chars)")
+)
+
+// DrawRecord registra cada sorteio consumido por um modelo matemático em ordem estrita (RTS 7B).
+type DrawRecord struct {
+	Index      int    `json:"index"`
+	Bound      uint64 `json:"bound"`
+	Value      uint64 `json:"value"`
+	Cursor     uint32 `json:"cursor"`
+	ChunkIndex uint8  `json:"chunk_index"`
+	Rejections uint32 `json:"rejections"`
+}
+
+// Stream fornece inteiros uniformes sem modulo bias e mantém o rastro auditável dos sorteios.
+type Stream interface {
+	Uint64n(bound uint64) (uint64, error)
+	Draws() []DrawRecord
+}
+
+// SeedState representa o ciclo de vida de uma semente do servidor.
+type SeedState string
+
+const (
+	SeedActive   SeedState = "ACTIVE"
+	SeedRevealed SeedState = "REVEALED"
+)
+
+// SeedCommitment expõe apenas dados públicos do compromisso (nunca o plaintext ativo).
+type SeedCommitment struct {
+	SeedID           string    `json:"seed_id"`
+	SessionID        string    `json:"session_id"`
+	ServerSeedHash   string    `json:"server_seed_hash"`
+	ClientSeed       string    `json:"client_seed"`
+	ClientSeedSource string    `json:"client_seed_source"`
+	State            SeedState `json:"state"`
+	LastNonce        uint64    `json:"last_nonce"`
+	CreatedAtUTC     string    `json:"created_at_utc"`
+	RevealedAtUTC    string    `json:"revealed_at_utc,omitempty"`
+}
+
+// SeedAllocation contém o compromisso público, o nonce único e o stream da rodada.
+type SeedAllocation struct {
+	SeedID         string
+	SessionID      string
+	ServerSeedHash string
+	ClientSeed     string
+	Nonce          uint64
+	Stream         Stream
+}
+
+// HMACStream deriva inteiros uniformes a partir de HMAC-SHA256(serverSeed, clientSeed:nonce:cursor)
+// com rejection sampling exato em espaço uint64 para eliminar modulo bias.
+type HMACStream struct {
+	serverSeed []byte
+	clientSeed string
+	nonce      uint64
+	cursor     uint32
+	chunkIdx   uint8
+	block      [4]uint64
+	blockReady bool
+	draws      []DrawRecord
+}
+
+// NewHMACStream cria um stream auditável e reproduzível para verificação ou alocação de rodada.
+func NewHMACStream(serverSeed []byte, clientSeed string, nonce uint64) (*HMACStream, error) {
+	if len(serverSeed) != 32 {
+		return nil, ErrInvalidSeedBytes
+	}
+	if len(clientSeed) > MaxClientSeedLen {
+		return nil, ErrClientSeedTooLong
+	}
+	seedCopy := make([]byte, len(serverSeed))
+	copy(seedCopy, serverSeed)
+	return &HMACStream{
+		serverSeed: seedCopy,
+		clientSeed: clientSeed,
+		nonce:      nonce,
+	}, nil
+}
+
+func (s *HMACStream) refillBlock() {
+	mac := hmac.New(sha256.New, s.serverSeed)
+	fmt.Fprintf(mac, "%s:%d:%d", s.clientSeed, s.nonce, s.cursor)
+	sum := mac.Sum(nil)
+	for i := 0; i < 4; i++ {
+		s.block[i] = binary.BigEndian.Uint64(sum[i*8 : (i+1)*8])
+	}
+	s.chunkIdx = 0
+	s.blockReady = true
+}
+
+func (s *HMACStream) nextUint64() (uint64, uint32, uint8) {
+	if !s.blockReady || s.chunkIdx >= 4 {
+		if s.blockReady {
+			s.cursor++
+		}
+		s.refillBlock()
+	}
+	cur := s.cursor
+	idx := s.chunkIdx
+	val := s.block[idx]
+	s.chunkIdx++
+	return val, cur, idx
+}
+
+// Uint64n retorna um inteiro uniforme em [0, bound) usando rejection sampling exato em 64 bits.
+func (s *HMACStream) Uint64n(bound uint64) (uint64, error) {
+	if bound == 0 {
+		return 0, ErrInvalidBound
+	}
+	if bound == 1 {
+		rec := DrawRecord{
+			Index: len(s.draws),
+			Bound: 1,
+			Value: 0,
+		}
+		s.draws = append(s.draws, rec)
+		return 0, nil
+	}
+
+	// threshold = (2^64) mod bound = (-bound) mod bound em aritmética uint64.
+	threshold := (0 - bound) % bound
+	var rejections uint32
+	for {
+		candidate, cur, idx := s.nextUint64()
+		if candidate < threshold {
+			rejections++
+			continue
+		}
+		val := candidate % bound
+		s.draws = append(s.draws, DrawRecord{
+			Index:      len(s.draws),
+			Bound:      bound,
+			Value:      val,
+			Cursor:     cur,
+			ChunkIndex: idx,
+			Rejections: rejections,
+		})
+		return val, nil
+	}
+}
+
+// Draws retorna cópia defensiva dos sorteios consumidos em ordem.
+func (s *HMACStream) Draws() []DrawRecord {
+	out := make([]DrawRecord, len(s.draws))
+	copy(out, s.draws)
+	return out
+}
+
+// DirectCryptoUint64n sorteia diretamente via crypto/rand.Int (rejection sampling nativo Go).
+func DirectCryptoUint64n(bound uint64) (uint64, error) {
+	if bound == 0 {
+		return 0, ErrInvalidBound
+	}
+	n, err := rand.Int(rand.Reader, new(big.Int).SetUint64(bound))
+	if err != nil {
+		return 0, err
+	}
+	return n.Uint64(), nil
+}
+
+// CryptoBytes lê exatamente n bytes de entropia criptográfica de crypto/rand.Reader.
+func CryptoBytes(n int) ([]byte, error) {
+	if n <= 0 {
+		return nil, errors.New("rng: byte count must be > 0")
+	}
+	buf := make([]byte, n)
+	if _, err := io.ReadFull(rand.Reader, buf); err != nil {
+		return nil, fmt.Errorf("rng: crypto/rand read failed: %w", err)
+	}
+	return buf, nil
+}
+
+// HashServerSeed calcula o SHA-256 hex do server seed (commitment público).
+func HashServerSeed(serverSeed []byte) string {
+	sum := sha256.Sum256(serverSeed)
+	return hex.EncodeToString(sum[:])
+}
+
+// RejectionSampleUint8 demonstra rejection sampling em espaço pequeno de 8 bits [0, 256) para eliminar modulo bias.
+func RejectionSampleUint8(nextByte func() (byte, error), bound uint8) (uint8, int, error) {
+	if bound == 0 {
+		return 0, 0, ErrInvalidBound
+	}
+	// 256 % bound em uint16 para não dar overflow em 256.
+	threshold := uint8(256 % uint16(bound))
+	rejections := 0
+	for {
+		v, err := nextByte()
+		if err != nil {
+			return 0, rejections, err
+		}
+		if v < threshold {
+			rejections++
+			continue
+		}
+		return v % bound, rejections, nil
+	}
+}
+
+type seedPair struct {
+	mu               sync.Mutex
+	seedID           string
+	sessionID        string
+	serverSeed       []byte
+	serverSeedHash   string
+	clientSeed       string
+	clientSeedSource string
+	state            SeedState
+	lastNonce        uint64
+	usedNonces       map[uint64]struct{}
+	createdAtUTC     string
+	revealedAtUTC    string
+}
+
+func (p *seedPair) commitmentLocked() SeedCommitment {
+	return SeedCommitment{
+		SeedID:           p.seedID,
+		SessionID:        p.sessionID,
+		ServerSeedHash:   p.serverSeedHash,
+		ClientSeed:       p.clientSeed,
+		ClientSeedSource: p.clientSeedSource,
+		State:            p.state,
+		LastNonce:        p.lastNonce,
+		CreatedAtUTC:     p.createdAtUTC,
+		RevealedAtUTC:    p.revealedAtUTC,
+	}
+}
+
+// CryptoProvider gerencia o ciclo de vida das sementes criptográficas em produção.
+// Não expõe nenhum método para injetar sementes fixas ou de teste.
+type CryptoProvider struct {
+	mu             sync.RWMutex
+	pairs          map[string]*seedPair
+	usedSeedHashes map[string]struct{}
+}
+
+// NewCryptoProvider instancia o provedor criptográfico de produção apoiado exclusivamente em crypto/rand.
+func NewCryptoProvider() *CryptoProvider {
+	return &CryptoProvider{
+		pairs:          make(map[string]*seedPair),
+		usedSeedHashes: make(map[string]struct{}),
+	}
+}
+
+// CreateSeedPair cria um par de sementes ativo com entropia de 256 bits via crypto/rand.
+// Se clientSeed == nil, gera um clientSeed aleatório ("system-default"); se *clientSeed == "", respeita vazio ("player").
+func (cp *CryptoProvider) CreateSeedPair(sessionID string, clientSeed *string) (SeedCommitment, error) {
+	if strings.TrimSpace(sessionID) == "" || strings.TrimSpace(sessionID) != sessionID {
+		return SeedCommitment{}, errors.New("rng: valid sessionID is required")
+	}
+	if clientSeed != nil && len(*clientSeed) > MaxClientSeedLen {
+		return SeedCommitment{}, ErrClientSeedTooLong
+	}
+	serverSeed, err := CryptoBytes(32)
+	if err != nil {
+		return SeedCommitment{}, err
+	}
+	seedHash := HashServerSeed(serverSeed)
+
+	idBytes, err := CryptoBytes(16)
+	if err != nil {
+		return SeedCommitment{}, err
+	}
+	seedID := "seed_" + hex.EncodeToString(idBytes)
+
+	var resolvedClientSeed string
+	var source string
+	if clientSeed == nil {
+		csBytes, err := CryptoBytes(16)
+		if err != nil {
+			return SeedCommitment{}, err
+		}
+		resolvedClientSeed = hex.EncodeToString(csBytes)
+		source = "system-default"
+	} else {
+		resolvedClientSeed = *clientSeed
+		source = "player"
+	}
+
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	pair := &seedPair{
+		seedID:           seedID,
+		sessionID:        sessionID,
+		serverSeed:       serverSeed,
+		serverSeedHash:   seedHash,
+		clientSeed:       resolvedClientSeed,
+		clientSeedSource: source,
+		state:            SeedActive,
+		lastNonce:        0,
+		usedNonces:       make(map[uint64]struct{}),
+		createdAtUTC:     now,
+	}
+
+	cp.mu.Lock()
+	defer cp.mu.Unlock()
+	if _, exists := cp.usedSeedHashes[seedHash]; exists {
+		return SeedCommitment{}, ErrSeedAlreadyUsed
+	}
+	cp.usedSeedHashes[seedHash] = struct{}{}
+	cp.pairs[seedID] = pair
+	return pair.commitmentLocked(), nil
+}
+
+func (cp *CryptoProvider) getPair(seedID string) (*seedPair, error) {
+	cp.mu.RLock()
+	p, ok := cp.pairs[seedID]
+	cp.mu.RUnlock()
+	if !ok {
+		return nil, ErrSeedNotFound
+	}
+	return p, nil
+}
+
+// ValidateActiveSeedForSession garante que a semente existe, pertence à sessão e está ativa antes de reservar fundos.
+func (cp *CryptoProvider) ValidateActiveSeedForSession(sessionID, seedID string) error {
+	p, err := cp.getPair(seedID)
+	if err != nil {
+		return err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.sessionID != sessionID {
+		return ErrSeedSessionMismatch
+	}
+	if p.state != SeedActive {
+		return ErrSeedRetired
+	}
+	return nil
+}
+
+// AllocateRoundStream aloca atomicamente o próximo nonce único para a sessão dona da semente e retorna o stream HMAC-SHA256.
+func (cp *CryptoProvider) AllocateRoundStream(sessionID, seedID string) (*SeedAllocation, error) {
+	p, err := cp.getPair(seedID)
+	if err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if p.sessionID != sessionID {
+		return nil, ErrSeedSessionMismatch
+	}
+	if p.state != SeedActive {
+		return nil, ErrSeedRetired
+	}
+	nonce := p.lastNonce + 1
+	if _, dup := p.usedNonces[nonce]; dup {
+		return nil, ErrNonceAlreadyUsed
+	}
+	p.usedNonces[nonce] = struct{}{}
+	p.lastNonce = nonce
+
+	stream, err := NewHMACStream(p.serverSeed, p.clientSeed, nonce)
+	if err != nil {
+		return nil, err
+	}
+	return &SeedAllocation{
+		SeedID:         p.seedID,
+		SessionID:      p.sessionID,
+		ServerSeedHash: p.serverSeedHash,
+		ClientSeed:     p.clientSeed,
+		Nonce:          nonce,
+		Stream:         stream,
+	}, nil
+}
+
+// ClaimSpecificNonce valida e reivindica explicitamente um nonce futuro pertencente à sessão dona.
+func (cp *CryptoProvider) ClaimSpecificNonce(sessionID, seedID string, nonce uint64) (*SeedAllocation, error) {
+	p, err := cp.getPair(seedID)
+	if err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if p.sessionID != sessionID {
+		return nil, ErrSeedSessionMismatch
+	}
+	if p.state != SeedActive {
+		return nil, ErrSeedRetired
+	}
+	if nonce == 0 || nonce <= p.lastNonce {
+		return nil, ErrNonceAlreadyUsed
+	}
+	if _, dup := p.usedNonces[nonce]; dup {
+		return nil, ErrNonceAlreadyUsed
+	}
+	p.usedNonces[nonce] = struct{}{}
+	p.lastNonce = nonce
+
+	stream, err := NewHMACStream(p.serverSeed, p.clientSeed, nonce)
+	if err != nil {
+		return nil, err
+	}
+	return &SeedAllocation{
+		SeedID:         p.seedID,
+		SessionID:      p.sessionID,
+		ServerSeedHash: p.serverSeedHash,
+		ClientSeed:     p.clientSeed,
+		Nonce:          nonce,
+		Stream:         stream,
+	}, nil
+}
+
+// RotateSeed aposenta e revela a semente atual para a sessão proprietária, criando um novo par ativo.
+func (cp *CryptoProvider) RotateSeed(sessionID, seedID string, nextClientSeed *string) (string, SeedCommitment, error) {
+	if nextClientSeed != nil && len(*nextClientSeed) > MaxClientSeedLen {
+		return "", SeedCommitment{}, ErrClientSeedTooLong
+	}
+	p, err := cp.getPair(seedID)
+	if err != nil {
+		return "", SeedCommitment{}, err
+	}
+	p.mu.Lock()
+	if p.sessionID != sessionID {
+		p.mu.Unlock()
+		return "", SeedCommitment{}, ErrSeedSessionMismatch
+	}
+	if p.state != SeedActive {
+		p.mu.Unlock()
+		return "", SeedCommitment{}, ErrSeedRetired
+	}
+	p.state = SeedRevealed
+	p.revealedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
+	revealedHex := hex.EncodeToString(p.serverSeed)
+	fallbackClientSeed := p.clientSeed
+	if nextClientSeed == nil && p.clientSeedSource == "player" {
+		nextClientSeed = &fallbackClientSeed
+	}
+	p.mu.Unlock()
+
+	newCommitment, err := cp.CreateSeedPair(sessionID, nextClientSeed)
+	if err != nil {
+		return "", SeedCommitment{}, err
+	}
+	return revealedHex, newCommitment, nil
+}
+
+// GetCommitment retorna o estado e o hash público da semente (nunca o plaintext).
+func (cp *CryptoProvider) GetCommitment(seedID string) (SeedCommitment, error) {
+	p, err := cp.getPair(seedID)
+	if err != nil {
+		return SeedCommitment{}, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.commitmentLocked(), nil
+}
+
+// GetRevealedServerSeed retorna o serverSeed em hex somente após rotação/revelação.
+func (cp *CryptoProvider) GetRevealedServerSeed(seedID string) (string, error) {
+	p, err := cp.getPair(seedID)
+	if err != nil {
+		return "", err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.state != SeedRevealed {
+		return "", ErrSeedNotRevealed
+	}
+	return hex.EncodeToString(p.serverSeed), nil
+}
