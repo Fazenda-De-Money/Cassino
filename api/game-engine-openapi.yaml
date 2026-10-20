@@ -1,0 +1,237 @@
+openapi: 3.1.0
+info:
+  title: CORE_ZERO Game Engine Experimental API
+  version: 1.0.0
+  description: |
+    API HTTP local (127.0.0.1:8081) do motor de jogos experimental CORE_ZERO.
+    Opera exclusivamente com usuários sintéticos e créditos virtuais (`FCRED`, 100 minor units = 1.00 crédito),
+    usando o Financial Core como fonte única de verdade financeira e RNG criptográfico (`crypto/rand` + `HMAC-SHA256`).
+servers:
+  - url: http://127.0.0.1:8081
+    description: Loopback local exclusivo
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Processo ativo
+  /readyz:
+    get:
+      summary: Readiness probe (exige Financial Core /readyz saudável)
+      responses:
+        "200":
+          description: Pronto para execução de rodadas
+        "503":
+          description: Financial Core indisponível
+  /openapi.yaml:
+    get:
+      summary: Especificação OpenAPI 3.1.0 do Game Engine
+      responses:
+        "200":
+          description: YAML OpenAPI
+  /v1/models:
+    get:
+      summary: Catálogo imutável de modelos matemáticos experimentais
+      responses:
+        "200":
+          description: Lista de modelos versionados com SpecDigest e métricas teóricas
+  /v1/sessions:
+    post:
+      summary: Inicializa sessão sintética e compromisso inicial de semente (commit-reveal)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+      responses:
+        "201":
+          description: Sessão e compromisso inicial criados
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/sessions/{session_id}/rotate-seed:
+    post:
+      summary: Rotaciona semente ativa da sessão e revela plaintext da semente aposentada
+      security:
+        - SessionTokenAuth: []
+      parameters:
+        - $ref: "#/components/parameters/SessionID"
+      responses:
+        "200":
+          description: Semente antiga revelada e novo compromisso ativo emitido
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/rounds:
+    post:
+      summary: Executa rodada experimental via Financial Core e RNG criptográfico
+      security:
+        - SessionTokenAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlayRoundHTTPRequest"
+      responses:
+        "200":
+          description: Rodada liquidada (ou replay idempotente)
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/rounds/{round_id}:
+    get:
+      summary: Consulta registro completo de uma rodada
+      security:
+        - SessionTokenAuth: []
+        - AdminKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoundID"
+      responses:
+        "200":
+          description: Registro da rodada
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/rounds/{round_id}/result:
+    get:
+      summary: Consulta resultado verificável (outcome + payout + commitment) da rodada
+      security:
+        - SessionTokenAuth: []
+        - AdminKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoundID"
+      responses:
+        "200":
+          description: Resumo do resultado e provas públicas
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/verify:
+    post:
+      summary: Verificação criptográfica e matemática independente após revelação da semente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyHTTPRequest"
+      responses:
+        "200":
+          description: Relatório de verificação
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/recovery/status:
+    get:
+      summary: Consulta estado atual de rodadas pendentes e em reconciliação
+      security:
+        - AdminKeyAuth: []
+      responses:
+        "200":
+          description: Snapshot de recuperação
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/recovery/run:
+    post:
+      summary: Executa ciclo de recuperação e compensação de rodadas interrompidas
+      security:
+        - AdminKeyAuth: []
+      responses:
+        "200":
+          description: Relatório da execução de recovery
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+components:
+  securitySchemes:
+    SessionTokenAuth:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+    AdminKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Admin-Key
+  parameters:
+    SessionID:
+      name: session_id
+      in: path
+      required: true
+      schema:
+        type: string
+    RoundID:
+      name: round_id
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    ErrorResponse:
+      description: Erro estruturado
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              code: { type: string }
+              error: { type: string }
+  schemas:
+    CreateSessionRequest:
+      type: object
+      additionalProperties: false
+      required: [player_id]
+      properties:
+        player_id: { type: string }
+        client_seed: { type: string, nullable: true }
+    PlayRoundHTTPRequest:
+      type: object
+      additionalProperties: false
+      required: [round_id, session_id, model_id, stake]
+      properties:
+        round_id: { type: string }
+        session_id: { type: string }
+        player_id: { type: string }
+        model_id: { type: string }
+        model_version: { type: string }
+        stake: { type: integer, format: int64, minimum: 100 }
+        bet_params: { type: object }
+    VerifyHTTPRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - server_seed_hex
+        - expected_server_seed_hash
+        - client_seed
+        - nonce
+        - model_id
+        - model_version
+        - expected_spec_digest
+        - stake
+        - expected_outcome
+        - expected_payout
+      properties:
+        server_seed_hex: { type: string }
+        expected_server_seed_hash: { type: string }
+        client_seed: { type: string }
+        nonce: { type: integer, format: int64, minimum: 1 }
+        model_id: { type: string }
+        model_version: { type: string }
+        expected_spec_digest: { type: string }
+        stake: { type: integer, format: int64, minimum: 100 }
+        bet_params: { type: object }
+        expected_outcome: { type: object }
+        expected_payout: { type: integer, format: int64, minimum: 0 }
