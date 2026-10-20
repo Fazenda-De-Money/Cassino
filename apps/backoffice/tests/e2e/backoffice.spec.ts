@@ -20,11 +20,13 @@ test.describe("CORE_ZERO PAM & Back-Office E2E", () => {
     expect(clientCookies).not.toContain("igc_refresh");
     expect(clientCookies).toContain("igc_csrf");
 
-    // Navega para carteira e verifica separação de VCR vs PTS
+    // Navega para carteira e verifica separação de VCR vs PTS vs estado Financial Core
     await page.click('a[href="/player/wallet"]');
     await page.waitForURL("**/player/wallet");
     await expect(page.getByText("500 VCR")).toBeVisible();
     await expect(page.getByText("0 PTS")).toBeVisible();
+    await expect(page.getByText("SIMULATED_PAM_LOCAL").first()).toBeVisible();
+    await expect(page.getByText(/Financial Core (DISCONNECTED|UNAVAILABLE|MISCONFIGURED)/).first()).toBeVisible();
 
     // PLAYER tentando acessar /backoffice é redirecionado de volta para /player
     await page.goto("/backoffice");
@@ -41,6 +43,9 @@ test.describe("CORE_ZERO PAM & Back-Office E2E", () => {
 
     await page.waitForURL("**/backoffice");
     await expect(page.getByRole("heading", { name: "A. Dashboard Operacional" })).toBeVisible();
+    await expect(page.getByText("Status dos Serviços Locais")).toBeVisible();
+    await expect(page.getByText("Financial Core (Terminal 1 · Ledger FCRED)")).toBeVisible();
+    await expect(page.getByText("SIMULATED_PAM_LOCAL").first()).toBeVisible();
 
     // Alterna tema escuro/claro
     await page.getByRole("button", { name: "Alternar tema claro e escuro" }).click();
@@ -64,6 +69,12 @@ test.describe("CORE_ZERO PAM & Back-Office E2E", () => {
       await page.click(`a[href="${href}"]`);
       await page.waitForURL(`**${href}`);
       await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      if (href === "/backoffice/wallets" || href === "/backoffice/reconciliation") {
+        await expect(page.getByText(/Financial Core (DISCONNECTED|UNAVAILABLE|MISCONFIGURED|LIVE_FINANCIAL_CORE)/).first()).toBeVisible();
+      }
+      if (href === "/backoffice/transactions") {
+        await expect(page.getByText("Consulta em Tempo Real ao Ledger Financial Core (FCRED)")).toBeVisible();
+      }
     }
 
     // Admin 1 (Maker) vê autoaprovação bloqueada na solicitação apr_seed_001
