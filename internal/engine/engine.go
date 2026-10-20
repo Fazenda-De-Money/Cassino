@@ -46,6 +46,17 @@ type RecoveryReport struct {
 	RecoveredRoundIDs     []string `json:"recovered_round_ids"`
 }
 
+// RecoverySnapshot apresenta a contagem atual de rodadas pendentes e em reconciliação.
+type RecoverySnapshot struct {
+	TotalRounds                 int      `json:"total_rounds"`
+	PendingCount                int      `json:"pending_count"`
+	ReconciliationRequiredCount int      `json:"reconciliation_required_count"`
+	CreatedCount                int      `json:"created_count"`
+	ReservedCount               int      `json:"reserved_count"`
+	OutcomeGeneratedCount       int      `json:"outcome_generated_count"`
+	PendingRoundIDs             []string `json:"pending_round_ids"`
+}
+
 // Engine orquestra RNG criptográfico, registro imutável de modelos, carteira, WAL e auditoria.
 // Recebe explicitamente *rng.CryptoProvider para impedir qualquer injeção de semente de teste no runtime.
 type Engine struct {
@@ -77,6 +88,41 @@ func (e *Engine) lockRound(roundID string) func() {
 	mu := &e.roundLocks[h.Sum32()&(roundLockShards-1)]
 	mu.Lock()
 	return mu.Unlock
+}
+
+// GetRound retorna cópia segura de uma rodada persistida.
+func (e *Engine) GetRound(roundID string) (*RoundRecord, bool) {
+	return e.store.Get(roundID)
+}
+
+// RecoveryStatus retorna o panorama instantâneo de rodadas pendentes/em reconciliação.
+func (e *Engine) RecoveryStatus() RecoverySnapshot {
+	all := e.store.AllRounds()
+	snap := RecoverySnapshot{
+		TotalRounds:     len(all),
+		PendingRoundIDs: make([]string, 0),
+	}
+	for _, r := range all {
+		switch r.State {
+		case StateCreated:
+			snap.PendingCount++
+			snap.CreatedCount++
+			snap.PendingRoundIDs = append(snap.PendingRoundIDs, r.RoundID)
+		case StateReserved:
+			snap.PendingCount++
+			snap.ReservedCount++
+			snap.PendingRoundIDs = append(snap.PendingRoundIDs, r.RoundID)
+		case StateOutcomeGenerated:
+			snap.PendingCount++
+			snap.OutcomeGeneratedCount++
+			snap.PendingRoundIDs = append(snap.PendingRoundIDs, r.RoundID)
+		case StateReconciliationRequired:
+			snap.PendingCount++
+			snap.ReconciliationRequiredCount++
+			snap.PendingRoundIDs = append(snap.PendingRoundIDs, r.RoundID)
+		}
+	}
+	return snap
 }
 
 func validateIdentifier(id string) error {
@@ -259,9 +305,19 @@ func (e *Engine) cancelReservedRound(ctx context.Context, rec *RoundRecord, reas
 		RoundID:        rec.RoundID,
 		Reason:         reason,
 	}); err != nil {
+		if errors.Is(err, wallet.ErrReservationNotFound) || errors.Is(err, wallet.ErrRemoteNotFound) {
+			rec.State = StateCancelled
+			rec.LastError = reason + " (reservation absent on wallet)"
+			rec.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
+			_ = e.store.Save(rec)
+			_, _ = e.audit.Append("ROUND_CANCELLED", rec.RoundID, rec.SessionID, map[string]any{"reason": rec.LastError})
+			return rec, cause
+		}
+		rec.State = StateReconciliationRequired
 		rec.LastError = fmt.Sprintf("%s; cancel failed: %v", reason, err)
 		rec.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
 		_ = e.store.Save(rec)
+		_, _ = e.audit.Append("ROUND_RECONCILIATION_REQUIRED", rec.RoundID, rec.SessionID, map[string]any{"error": rec.LastError})
 		if cause != nil {
 			return rec, cause
 		}
@@ -318,7 +374,8 @@ func (e *Engine) settlePersistedRound(ctx context.Context, rec *RoundRecord) (*R
 	return rec, nil
 }
 
-// RecoverPendingRounds retoma rodadas interrompidas sem nunca gerar um novo sorteio para resultados já persistidos.
+// RecoverPendingRounds consulta o estado remoto/local antes de recuperar rodadas interrompidas,
+// nunca sorteando novamente um resultado já persistido.
 func (e *Engine) RecoverPendingRounds(ctx context.Context) (RecoveryReport, error) {
 	var rep RecoveryReport
 	pending := e.store.PendingRounds()
@@ -332,56 +389,129 @@ func (e *Engine) RecoverPendingRounds(ctx context.Context) (RecoveryReport, erro
 			continue
 		}
 
-		switch current.State {
-		case StateCreated:
-			_, cancelErr := e.wallet.CancelReserve(ctx, wallet.CancelRequest{
-				IdempotencyKey: "cancel:" + current.RoundID,
-				ReservationID:  current.ReservationID,
-				PlayerID:       current.PlayerID,
-				RoundID:        current.RoundID,
-				Reason:         "recovered from CREATED state",
-			})
-			if cancelErr != nil && !errors.Is(cancelErr, wallet.ErrReservationNotFound) {
-				current.LastError = "created recovery cancel failed: " + cancelErr.Error()
-				current.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
-				_ = e.store.Save(current)
-				rep.ReconciliationPending++
-			} else {
-				current.State = StateCancelled
-				current.LastError = "recovered before wallet reservation confirmation"
-				current.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
-				if err := e.store.Save(current); err != nil {
-					unlock()
-					return rep, err
-				}
-				_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, map[string]any{"prior_state": StateCreated})
-				rep.Cancelled++
-				rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, current.RoundID)
-			}
+		switch {
+		case current.State == StateCreated:
+			e.recoverCreatedRound(ctx, current, &rep)
 
-		case StateReserved:
-			if _, err := e.cancelReservedRound(ctx, current, "recovered before outcome generation", nil); err != nil {
-				rep.ReconciliationPending++
-			} else {
-				_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, map[string]any{"prior_state": StateReserved})
-				rep.Cancelled++
-				rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, current.RoundID)
-			}
+		case current.State == StateReserved || (current.State == StateReconciliationRequired && current.Outcome == nil):
+			e.recoverPreOutcomeRound(ctx, current, &rep)
 
-		case StateOutcomeGenerated, StateReconciliationRequired:
-			settled, err := e.settlePersistedRound(ctx, current)
-			if err != nil {
-				rep.ReconciliationPending++
-			} else if settled.State == StateSettled {
-				_, _ = e.audit.Append("ROUND_RECOVERED_SETTLED", settled.RoundID, settled.SessionID, map[string]any{
-					"nonce":  settled.Nonce,
-					"payout": settled.Payout,
-				})
-				rep.Settled++
-				rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, settled.RoundID)
-			}
+		case (current.State == StateOutcomeGenerated || current.State == StateReconciliationRequired) && current.Outcome != nil:
+			e.recoverPostOutcomeRound(ctx, current, &rep)
 		}
 		unlock()
 	}
 	return rep, nil
+}
+
+func (e *Engine) recoverCreatedRound(ctx context.Context, current *RoundRecord, rep *RecoveryReport) {
+	_, cancelErr := e.wallet.CancelReserve(ctx, wallet.CancelRequest{
+		IdempotencyKey: "cancel:" + current.RoundID,
+		ReservationID:  current.ReservationID,
+		PlayerID:       current.PlayerID,
+		RoundID:        current.RoundID,
+		Reason:         "recovered from CREATED state",
+	})
+	if cancelErr != nil && !errors.Is(cancelErr, wallet.ErrReservationNotFound) && !errors.Is(cancelErr, wallet.ErrRemoteNotFound) {
+		current.State = StateReconciliationRequired
+		current.LastError = "created recovery cancel failed: " + cancelErr.Error()
+		current.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
+		_ = e.store.Save(current)
+		rep.ReconciliationPending++
+		return
+	}
+	current.State = StateCancelled
+	current.LastError = "recovered before wallet reservation confirmation"
+	current.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
+	if err := e.store.Save(current); err != nil {
+		rep.ReconciliationPending++
+		return
+	}
+	_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, map[string]any{"prior_state": StateCreated})
+	rep.Cancelled++
+	rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, current.RoundID)
+}
+
+func (e *Engine) recoverPreOutcomeRound(ctx context.Context, current *RoundRecord, rep *RecoveryReport) {
+	prior := current.State
+	if current.ReservationID != "" {
+		info, err := e.wallet.GetReservation(ctx, current.ReservationID)
+		if err == nil {
+			switch info.Status {
+			case wallet.ReservationReleased, wallet.ReservationExpired:
+				current.State = StateCancelled
+				current.LastError = "remote reservation already " + string(info.Status)
+				current.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
+				if saveErr := e.store.Save(current); saveErr != nil {
+					rep.ReconciliationPending++
+					return
+				}
+				_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, map[string]any{"prior_state": prior, "remote_status": info.Status})
+				rep.Cancelled++
+				rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, current.RoundID)
+				return
+			case wallet.ReservationCaptured:
+				current.State = StateReconciliationRequired
+				current.LastError = "remote reservation captured without persisted outcome"
+				current.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
+				_ = e.store.Save(current)
+				rep.ReconciliationPending++
+				return
+			}
+		} else if errors.Is(err, wallet.ErrReservationNotFound) || errors.Is(err, wallet.ErrRemoteNotFound) {
+			current.State = StateCancelled
+			current.LastError = "remote reservation not found during pre-outcome recovery"
+			current.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
+			if saveErr := e.store.Save(current); saveErr != nil {
+				rep.ReconciliationPending++
+				return
+			}
+			_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, map[string]any{"prior_state": prior})
+			rep.Cancelled++
+			rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, current.RoundID)
+			return
+		} else {
+			current.State = StateReconciliationRequired
+			current.LastError = "remote reservation lookup failed: " + err.Error()
+			current.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
+			_ = e.store.Save(current)
+			rep.ReconciliationPending++
+			return
+		}
+	}
+
+	if _, err := e.cancelReservedRound(ctx, current, "recovered before outcome generation", nil); err != nil {
+		rep.ReconciliationPending++
+		return
+	}
+	_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, map[string]any{"prior_state": prior})
+	rep.Cancelled++
+	rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, current.RoundID)
+}
+
+func (e *Engine) recoverPostOutcomeRound(ctx context.Context, current *RoundRecord, rep *RecoveryReport) {
+	if current.ReservationID != "" {
+		info, err := e.wallet.GetReservation(ctx, current.ReservationID)
+		if err == nil && (info.Status == wallet.ReservationExpired || info.Status == wallet.ReservationReleased) {
+			current.State = StateReconciliationRequired
+			current.LastError = "remote reservation " + string(info.Status) + " after outcome generated"
+			current.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
+			_ = e.store.Save(current)
+			rep.ReconciliationPending++
+			return
+		}
+	}
+	settled, err := e.settlePersistedRound(ctx, current)
+	if err != nil {
+		rep.ReconciliationPending++
+		return
+	}
+	if settled.State == StateSettled {
+		_, _ = e.audit.Append("ROUND_RECOVERED_SETTLED", settled.RoundID, settled.SessionID, map[string]any{
+			"nonce":  settled.Nonce,
+			"payout": settled.Payout,
+		})
+		rep.Settled++
+		rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, settled.RoundID)
+	}
 }
