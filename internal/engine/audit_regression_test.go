@@ -31,8 +31,14 @@ func (f *audFailingCancelWallet) CancelReserve(ctx context.Context, req wallet.C
 	}
 	return f.inner.CancelReserve(ctx, req)
 }
+func (f *audFailingCancelWallet) GetReservation(ctx context.Context, reservationID string) (wallet.ReservationInfo, error) {
+	return f.inner.GetReservation(ctx, reservationID)
+}
 func (f *audFailingCancelWallet) Balance(ctx context.Context, playerID string) (wallet.BalanceSnapshot, error) {
 	return f.inner.Balance(ctx, playerID)
+}
+func (f *audFailingCancelWallet) HealthCheck(ctx context.Context) error {
+	return f.inner.HealthCheck(ctx)
 }
 
 func TestRegression_AUD002_CreatedCrashReleasesOrphanedReserveAndRetryReturnsError(t *testing.T) {

@@ -347,6 +347,32 @@ func (l *Ledger) Settle(idemKey, resID, playerID, roundID string, stake, payout 
 	return je, false, nil
 }
 
+// ReservationSnapshot expõe o estado atual de uma reserva no ledger em memória.
+type ReservationSnapshot struct {
+	ID       string
+	PlayerID string
+	RoundID  string
+	Amount   int64
+	Status   string
+}
+
+// GetReservation retorna o estado atual da reserva por ID.
+func (l *Ledger) GetReservation(resID string) (ReservationSnapshot, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	res, ok := l.reservations[resID]
+	if !ok {
+		return ReservationSnapshot{}, ErrReservationNotFound
+	}
+	return ReservationSnapshot{
+		ID:       res.ID,
+		PlayerID: res.PlayerID,
+		RoundID:  res.RoundID,
+		Amount:   res.Amount,
+		Status:   res.Status,
+	}, nil
+}
+
 // Balance retorna o saldo disponível e reservado do jogador.
 func (l *Ledger) Balance(playerID string) (available, reserved int64) {
 	l.mu.Lock()

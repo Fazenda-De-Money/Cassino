@@ -164,8 +164,14 @@ func (f *faultySettleWallet) Settle(ctx context.Context, req wallet.SettleReques
 func (f *faultySettleWallet) CancelReserve(ctx context.Context, req wallet.CancelRequest) (wallet.Receipt, error) {
 	return f.inner.CancelReserve(ctx, req)
 }
+func (f *faultySettleWallet) GetReservation(ctx context.Context, reservationID string) (wallet.ReservationInfo, error) {
+	return f.inner.GetReservation(ctx, reservationID)
+}
 func (f *faultySettleWallet) Balance(ctx context.Context, playerID string) (wallet.BalanceSnapshot, error) {
 	return f.inner.Balance(ctx, playerID)
+}
+func (f *faultySettleWallet) HealthCheck(ctx context.Context) error {
+	return f.inner.HealthCheck(ctx)
 }
 
 func runRecoverDemo() error {
