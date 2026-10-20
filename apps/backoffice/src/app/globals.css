@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Superfície 60% */
+  --background: oklch(0.985 0.002 220);
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+
+  /* Secundária & Foreground 30% */
+  --foreground: oklch(0.18 0.01 230);
+  --muted: oklch(0.945 0.004 220);
+  --muted-foreground: oklch(0.43 0.01 230);
+  --border: oklch(0.88 0.006 220);
+  --input: oklch(0.86 0.006 220);
+
+  /* Destaque 10% (Petrol / Slate-Teal sóbrio) */
+  --primary: oklch(0.45 0.11 205);
+  --primary-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.45 0.11 205);
+
+  /* Semânticas */
+  --destructive: oklch(0.51 0.2 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.47 0.14 150);
+  --warning: oklch(0.62 0.15 70);
+  --info: oklch(0.47 0.12 230);
+}
+
+.dark {
+  --background: oklch(0.14 0.008 230);
+  --card: oklch(0.18 0.008 230);
+  --popover: oklch(0.18 0.008 230);
+
+  --foreground: oklch(0.95 0.004 220);
+  --muted: oklch(0.23 0.008 230);
+  --muted-foreground: oklch(0.71 0.01 220);
+  --border: oklch(0.28 0.01 230);
+  --input: oklch(0.3 0.01 230);
+
+  --primary: oklch(0.68 0.11 205);
+  --primary-foreground: oklch(0.13 0.01 230);
+  --ring: oklch(0.68 0.11 205);
+
+  --destructive: oklch(0.62 0.2 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.66 0.15 150);
+  --warning: oklch(0.76 0.14 75);
+  --info: oklch(0.68 0.12 230);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html,
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
