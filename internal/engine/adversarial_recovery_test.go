@@ -37,8 +37,14 @@ func (f *flakySettleWallet) Settle(ctx context.Context, req wallet.SettleRequest
 func (f *flakySettleWallet) CancelReserve(ctx context.Context, req wallet.CancelRequest) (wallet.Receipt, error) {
 	return f.inner.CancelReserve(ctx, req)
 }
+func (f *flakySettleWallet) GetReservation(ctx context.Context, reservationID string) (wallet.ReservationInfo, error) {
+	return f.inner.GetReservation(ctx, reservationID)
+}
 func (f *flakySettleWallet) Balance(ctx context.Context, playerID string) (wallet.BalanceSnapshot, error) {
 	return f.inner.Balance(ctx, playerID)
+}
+func (f *flakySettleWallet) HealthCheck(ctx context.Context) error {
+	return f.inner.HealthCheck(ctx)
 }
 
 // 7. Falhas entre sorteio e liquidação + recuperação de rodadas interrompidas (incluindo pré-sorteio RESERVED)
@@ -251,8 +257,16 @@ func (w *failingCancelWallet) CancelReserve(ctx context.Context, req wallet.Canc
 	return w.inner.CancelReserve(ctx, req)
 }
 
+func (w *failingCancelWallet) GetReservation(ctx context.Context, reservationID string) (wallet.ReservationInfo, error) {
+	return w.inner.GetReservation(ctx, reservationID)
+}
+
 func (w *failingCancelWallet) Balance(ctx context.Context, playerID string) (wallet.BalanceSnapshot, error) {
 	return w.inner.Balance(ctx, playerID)
+}
+
+func (w *failingCancelWallet) HealthCheck(ctx context.Context) error {
+	return w.inner.HealthCheck(ctx)
 }
 
 func TestRecoverPendingRoundsAuditRegressions(t *testing.T) {

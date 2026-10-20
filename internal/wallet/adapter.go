@@ -60,7 +60,9 @@ type Adapter interface {
 	Reserve(ctx context.Context, req ReserveRequest) (Receipt, error)
 	Settle(ctx context.Context, req SettleRequest) (Receipt, error)
 	CancelReserve(ctx context.Context, req CancelRequest) (Receipt, error)
+	GetReservation(ctx context.Context, reservationID string) (ReservationInfo, error)
 	Balance(ctx context.Context, playerID string) (BalanceSnapshot, error)
+	HealthCheck(ctx context.Context) error
 }
 
 // LedgerAdapter adapta *ledger.Ledger para a interface wallet.Adapter.
@@ -115,6 +117,23 @@ func (a *LedgerAdapter) CancelReserve(_ context.Context, req CancelRequest) (Rec
 	}, nil
 }
 
+func (a *LedgerAdapter) GetReservation(_ context.Context, reservationID string) (ReservationInfo, error) {
+	snap, err := a.ledger.GetReservation(reservationID)
+	if err != nil {
+		if errors.Is(err, ledger.ErrReservationNotFound) {
+			return ReservationInfo{}, ErrReservationNotFound
+		}
+		return ReservationInfo{}, err
+	}
+	return ReservationInfo{
+		ID:       snap.ID,
+		ReferenceID: snap.RoundID,
+		Amount:   snap.Amount,
+		Currency: ledger.Currency,
+		Status:   ReservationStatus(snap.Status),
+	}, nil
+}
+
 func (a *LedgerAdapter) Balance(_ context.Context, playerID string) (BalanceSnapshot, error) {
 	avail, reserved := a.ledger.Balance(playerID)
 	return BalanceSnapshot{
@@ -123,4 +142,8 @@ func (a *LedgerAdapter) Balance(_ context.Context, playerID string) (BalanceSnap
 		Available: avail,
 		Reserved:  reserved,
 	}, nil
+}
+
+func (a *LedgerAdapter) HealthCheck(_ context.Context) error {
+	return a.ledger.VerifyDoubleEntryInvariant()
 }
