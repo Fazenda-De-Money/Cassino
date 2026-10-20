@@ -261,14 +261,63 @@ type CryptoProvider struct {
 	mu             sync.RWMutex
 	pairs          map[string]*seedPair
 	usedSeedHashes map[string]struct{}
+	wal            *SeedWALStore
 }
 
-// NewCryptoProvider instancia o provedor criptográfico de produção apoiado exclusivamente em crypto/rand.
+// NewCryptoProvider instancia o provedor criptográfico em memória apoiado em crypto/rand.
 func NewCryptoProvider() *CryptoProvider {
 	return &CryptoProvider{
 		pairs:          make(map[string]*seedPair),
 		usedSeedHashes: make(map[string]struct{}),
 	}
+}
+
+// NewCryptoProviderWithStore instancia o provedor recarregando seeds e nonces do WAL local.
+func NewCryptoProviderWithStore(wal *SeedWALStore, events []seedWALPayload) (*CryptoProvider, error) {
+	cp := NewCryptoProvider()
+	cp.wal = wal
+	for _, ev := range events {
+		switch ev.Type {
+		case walSeedCreated:
+			rawSeed, err := hex.DecodeString(ev.ServerSeedHex)
+			if err != nil || len(rawSeed) != 32 {
+				return nil, fmt.Errorf("%w: invalid seed hex for %s", ErrSeedWALTampered, ev.SeedID)
+			}
+			if HashServerSeed(rawSeed) != ev.ServerSeedHash {
+				return nil, fmt.Errorf("%w: seed hash mismatch for %s", ErrSeedWALTampered, ev.SeedID)
+			}
+			cp.usedSeedHashes[ev.ServerSeedHash] = struct{}{}
+			cp.pairs[ev.SeedID] = &seedPair{
+				seedID:           ev.SeedID,
+				sessionID:        ev.SessionID,
+				serverSeed:       rawSeed,
+				serverSeedHash:   ev.ServerSeedHash,
+				clientSeed:       ev.ClientSeed,
+				clientSeedSource: ev.ClientSeedSource,
+				state:            SeedActive,
+				lastNonce:        0,
+				usedNonces:       make(map[uint64]struct{}),
+				createdAtUTC:     ev.TimestampUTC,
+			}
+		case walNonceAllocated:
+			p, ok := cp.pairs[ev.SeedID]
+			if !ok {
+				return nil, fmt.Errorf("%w: nonce event for unknown seed %s", ErrSeedWALTampered, ev.SeedID)
+			}
+			p.usedNonces[ev.Nonce] = struct{}{}
+			if ev.Nonce > p.lastNonce {
+				p.lastNonce = ev.Nonce
+			}
+		case walSeedRotated:
+			p, ok := cp.pairs[ev.SeedID]
+			if !ok {
+				return nil, fmt.Errorf("%w: rotate event for unknown seed %s", ErrSeedWALTampered, ev.SeedID)
+			}
+			p.state = SeedRevealed
+			p.revealedAtUTC = ev.TimestampUTC
+		}
+	}
+	return cp, nil
 }
 
 // CreateSeedPair cria um par de sementes ativo com entropia de 256 bits via crypto/rand.
@@ -325,6 +374,20 @@ func (cp *CryptoProvider) CreateSeedPair(sessionID string, clientSeed *string) (
 	if _, exists := cp.usedSeedHashes[seedHash]; exists {
 		return SeedCommitment{}, ErrSeedAlreadyUsed
 	}
+	if cp.wal != nil {
+		if err := cp.wal.appendEvent(seedWALPayload{
+			Type:             walSeedCreated,
+			SeedID:           seedID,
+			SessionID:        sessionID,
+			ServerSeedHex:    hex.EncodeToString(serverSeed),
+			ServerSeedHash:   seedHash,
+			ClientSeed:       resolvedClientSeed,
+			ClientSeedSource: source,
+			TimestampUTC:     now,
+		}); err != nil {
+			return SeedCommitment{}, err
+		}
+	}
 	cp.usedSeedHashes[seedHash] = struct{}{}
 	cp.pairs[seedID] = pair
 	return pair.commitmentLocked(), nil
@@ -376,6 +439,17 @@ func (cp *CryptoProvider) AllocateRoundStream(sessionID, seedID string) (*SeedAl
 	if _, dup := p.usedNonces[nonce]; dup {
 		return nil, ErrNonceAlreadyUsed
 	}
+	if cp.wal != nil {
+		if err := cp.wal.appendEvent(seedWALPayload{
+			Type:         walNonceAllocated,
+			SeedID:       p.seedID,
+			SessionID:    p.sessionID,
+			Nonce:        nonce,
+			TimestampUTC: time.Now().UTC().Format(time.RFC3339Nano),
+		}); err != nil {
+			return nil, err
+		}
+	}
 	p.usedNonces[nonce] = struct{}{}
 	p.lastNonce = nonce
 
@@ -414,6 +488,17 @@ func (cp *CryptoProvider) ClaimSpecificNonce(sessionID, seedID string, nonce uin
 	if _, dup := p.usedNonces[nonce]; dup {
 		return nil, ErrNonceAlreadyUsed
 	}
+	if cp.wal != nil {
+		if err := cp.wal.appendEvent(seedWALPayload{
+			Type:         walNonceAllocated,
+			SeedID:       p.seedID,
+			SessionID:    p.sessionID,
+			Nonce:        nonce,
+			TimestampUTC: time.Now().UTC().Format(time.RFC3339Nano),
+		}); err != nil {
+			return nil, err
+		}
+	}
 	p.usedNonces[nonce] = struct{}{}
 	p.lastNonce = nonce
 
@@ -449,8 +534,20 @@ func (cp *CryptoProvider) RotateSeed(sessionID, seedID string, nextClientSeed *s
 		p.mu.Unlock()
 		return "", SeedCommitment{}, ErrSeedRetired
 	}
+	rotatedAt := time.Now().UTC().Format(time.RFC3339Nano)
+	if cp.wal != nil {
+		if err := cp.wal.appendEvent(seedWALPayload{
+			Type:         walSeedRotated,
+			SeedID:       p.seedID,
+			SessionID:    p.sessionID,
+			TimestampUTC: rotatedAt,
+		}); err != nil {
+			p.mu.Unlock()
+			return "", SeedCommitment{}, err
+		}
+	}
 	p.state = SeedRevealed
-	p.revealedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
+	p.revealedAtUTC = rotatedAt
 	revealedHex := hex.EncodeToString(p.serverSeed)
 	fallbackClientSeed := p.clientSeed
 	if nextClientSeed == nil && p.clientSeedSource == "player" {
