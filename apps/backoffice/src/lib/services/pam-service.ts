@@ -1,0 +1,26 @@
+export {
+  getPlayerProfile,
+  updatePlayerProfile,
+  changeOwnPassword,
+  listOwnSessions,
+  revokeOwnSession,
+  revokeAllOtherOwnSessions,
+  setupMfaSecret,
+  enableMfa,
+  disableMfa,
+} from "@/lib/services/pam/account-service";
+export {
+  getPlayerActivity,
+  getPlayerWallet,
+  getPlayerTransactions,
+  getPlayerRounds,
+  getPrivacySettings,
+  updatePrivacySettings,
+  getPlayerLimits,
+  updatePlayerLimits,
+  triggerVoluntarySuspension,
+  triggerSelfExclusion,
+  closeOwnAccount,
+  getSimulatedVerifications,
+  submitSimulatedVerification,
+} from "@/lib/services/pam/controls-service";
