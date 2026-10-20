@@ -6,9 +6,9 @@ dist/
 coverage.out
 coverage.html
 *.test
-engine-cli
-test-vectors
-game-engine-server
+/engine-cli
+/test-vectors
+/game-engine-server
 reports/benchmarks/*.prof
 reports/bundles/
 
