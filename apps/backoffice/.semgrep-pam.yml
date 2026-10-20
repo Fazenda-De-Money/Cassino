@@ -28,3 +28,9 @@ rules:
     message: "Tokens de sessão devem ficar apenas em cookies HttpOnly."
     severity: ERROR
     languages: [typescript, javascript]
+
+  - id: pam-forbid-next-public-secrets
+    pattern-regex: "NEXT_PUBLIC_[A-Z0-9_]*(SECRET|KEY|TOKEN|PASSWORD|FINANCIAL_CORE)"
+    message: "Chaves, tokens e credenciais do Financial Core nao podem usar NEXT_PUBLIC_."
+    severity: ERROR
+    languages: [typescript, javascript]
