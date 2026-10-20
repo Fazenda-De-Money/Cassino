@@ -1,0 +1,90 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { getDb, resetDbForTests } from "@/db";
+import { hashPassword, validatePasswordStrength, verifyPassword } from "@/lib/security/argon2";
+import { logAuditEvent, redactSensitive, verifyAuditChain } from "@/lib/security/audit";
+import { signAccessToken, verifyAccessToken } from "@/lib/security/jwt";
+import { validateEthicalRewardRule, validateSyntheticKycRef } from "@/lib/security/sanitize";
+import { generateTotpCode, generateTotpSecret, verifyTotpCode } from "@/lib/security/totp";
+
+process.env.IGC_ARGON2_MEMORY = "4096";
+process.env.IGC_ARGON2_PASSES = "1";
+
+describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)", () => {
+  it("gera e verifica hash Argon2id PHC e rejeita senhas fracas", () => {
+    expect(validatePasswordStrength("abc")).not.toBeNull();
+    expect(validatePasswordStrength("Password123!")).not.toBeNull();
+    expect(validatePasswordStrength("LabZero#2026!")).toBeNull();
+
+    const hash = hashPassword("LabZero#2026!");
+    expect(hash.startsWith("$argon2id$v=19$")).toBe(true);
+    expect(verifyPassword("LabZero#2026!", hash)).toBe(true);
+    expect(verifyPassword("WrongPass#2026!", hash)).toBe(false);
+  });
+
+  it("assina JWT HS256, rejeita alg:none e rejeita payload adulterado", () => {
+    const token = signAccessToken({ sub: "u1", sid: "s1", jti: "j1", role: "PLAYER" }, 60);
+    const decoded = verifyAccessToken(token);
+    expect(decoded?.sub).toBe("u1");
+
+    const [, payload, sig] = token.split(".");
+    const noneAlg = Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString("base64url");
+    expect(verifyAccessToken(`${noneAlg}.${payload}.${sig}`)).toBeNull();
+
+    const tamperedPayload = Buffer.from(
+      JSON.stringify({ sub: "u1", sid: "s1", jti: "j1", role: "SUPER_ADMIN", iss: "igaming-core-pam", aud: "igaming-core-api", iat: 1, exp: 9999999999 }),
+    ).toString("base64url");
+    expect(verifyAccessToken(`${token.split(".")[0]}.${tamperedPayload}.${sig}`)).toBeNull();
+  });
+
+  it("valida TOTP RFC 6238 e bloqueia replay no mesmo step", () => {
+    const secret = generateTotpSecret();
+    const now = 1_760_000_000_000;
+    const code = generateTotpCode(secret, now);
+    const first = verifyTotpCode(secret, code, null, now);
+    expect(first.valid).toBe(true);
+    expect(first.matchedStep).not.toBeNull();
+
+    const replay = verifyTotpCode(secret, code, first.matchedStep, now);
+    expect(replay.valid).toBe(false);
+  });
+
+  it("mantém cadeia SHA-256 íntegra em audit_logs, redige segredos e bloqueia UPDATE/DELETE por trigger", () => {
+    const dbFile = path.join("/tmp", `igc-unit-audit-${Date.now()}.db`);
+    resetDbForTests(dbFile);
+    const db = getDb();
+
+    const redacted = redactSensitive({ password: "secret", nested: { token: "abc", ok: 1 } }) as Record<string, unknown>;
+    expect(redacted.password).toBe("[REDACTED]");
+    expect((redacted.nested as Record<string, unknown>).token).toBe("[REDACTED]");
+
+    logAuditEvent(db, {
+      actorId: "usr_admin_01",
+      actorRole: "ADMIN",
+      action: "UNIT_TEST_EVENT",
+      resourceType: "system",
+      outcome: "SUCCESS",
+    });
+
+    const check = verifyAuditChain(db);
+    expect(check.valid).toBe(true);
+    expect(check.checkedCount).toBeGreaterThanOrEqual(2);
+
+    expect(() => db.prepare("UPDATE audit_logs SET action = 'TAMPERED' WHERE seq = 1").run()).toThrow(
+      /IMMUTABLE_AUDIT_LOG/,
+    );
+    expect(() => db.prepare("DELETE FROM audit_logs WHERE seq = 1").run()).toThrow(/IMMUTABLE_AUDIT_LOG/);
+
+    resetDbForTests();
+    fs.rmSync(dbFile, { force: true });
+  });
+
+  it("bloqueia documentos reais (CPF/SSN) e regras éticas proibidas", () => {
+    expect(validateSyntheticKycRef("123.456.789-00").ok).toBe(false);
+    expect(validateSyntheticKycRef("SYN-ID-LAB99").ok).toBe(true);
+    expect(validateEthicalRewardRule("Campanha de recuperação de perdas semanais").ok).toBe(false);
+    expect(validateEthicalRewardRule("Bônus para usuário vulnerável").ok).toBe(false);
+    expect(validateEthicalRewardRule("Insígnia educativa de verificação sintética").ok).toBe(true);
+  });
+});
