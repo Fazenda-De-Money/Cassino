@@ -68,8 +68,15 @@ Requisitos: **Node.js 24+** e **pnpm** (sem Docker ou PostgreSQL externo).
 cd apps/backoffice
 pnpm install
 pnpm typecheck
-pnpm test          # Testes unitários, autorização e 12 vetores de segurança
+pnpm lint
+pnpm test          # Testes unitários, contrato Financial Core e segurança (42 testes)
 pnpm build         # Build de produção Next.js
 pnpm test:e2e      # Testes E2E Playwright contra servidor compilado
-pnpm dev           # Desenvolvimento local em http://localhost:3100
+pnpm dev           # Desenvolvimento local exclusivo em http://127.0.0.1:3000
+pnpm start         # Produção local exclusiva em http://127.0.0.1:3000
 ```
+
+## 6. Integração BFF Financial Core (Missão 06B)
+
+Consulte [06b-integration-report.md](../../docs/pam/06b-integration-report.md), [06b-performance-report.md](../../docs/pam/06b-performance-report.md) e [06b-security-audit.md](../../docs/pam/06b-security-audit.md).
+Configuração apenas server-side (nunca usar `NEXT_PUBLIC_*`): `FINANCIAL_CORE_BASE_URL`, `FINANCIAL_CORE_CLIENT_API_KEY`, `FINANCIAL_CORE_ADMIN_API_KEY`, `FINANCIAL_CORE_TIMEOUT_MS`, `FINANCIAL_CORE_MAX_RETRIES`.
