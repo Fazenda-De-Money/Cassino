@@ -1,13 +1,14 @@
 package engine
 
 import (
-	"bufio"
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 
@@ -89,6 +90,12 @@ type RoundRecord struct {
 	CreatedAtUTC         string         `json:"created_at_utc"`
 	UpdatedAtUTC         string         `json:"updated_at_utc"`
 	LastError            string         `json:"last_error,omitempty"`
+}
+
+type walFrame struct {
+	Seq      uint64          `json:"seq"`
+	Checksum string          `json:"checksum"`
+	Record   json.RawMessage `json:"record"`
 }
 
 // Clone cria uma cópia profunda defensiva do registro.
@@ -190,25 +197,38 @@ func validateRecordInvariants(rec *RoundRecord) error {
 	return nil
 }
 
-// RoundStore armazena rodadas em memória com WAL JSONL opcional para recuperação de crash.
+func computeWALFrameChecksum(seq uint64, recBytes []byte) string {
+	h := sha256.New()
+	var buf [32]byte
+	_, _ = h.Write(fmt.Appendf(buf[:0], "%d|", seq))
+	_, _ = h.Write(recBytes)
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// RoundStore armazena rodadas em memória com WAL JSONL checksumed opcional para recuperação de crash.
 type RoundStore struct {
-	mu      sync.RWMutex
-	records map[string]*RoundRecord
-	order   []string
-	walFile *os.File
-	syncWAL bool
+	mu           sync.RWMutex
+	walPath      string
+	records      map[string]*RoundRecord
+	order        []string
+	walFile      *os.File
+	syncWAL      bool
+	nextFrameSeq uint64
 }
 
 // NewRoundStore inicializa o repositório de rodadas (carregando e validando WAL se walPath != "").
 func NewRoundStore(walPath string, syncWAL bool) (*RoundStore, error) {
 	s := &RoundStore{
+		walPath: walPath,
 		records: make(map[string]*RoundRecord),
 		syncWAL: syncWAL,
 	}
 	if walPath == "" {
 		return s, nil
 	}
-
+	if err := os.MkdirAll(filepath.Dir(walPath), 0o700); err != nil {
+		return nil, err
+	}
 	if err := s.loadWAL(walPath); err != nil {
 		return nil, err
 	}
@@ -232,49 +252,162 @@ func (s *RoundStore) Close() error {
 	return nil
 }
 
+func (s *RoundStore) applyLoadedRecord(rec RoundRecord) error {
+	if err := validateRecordInvariants(&rec); err != nil {
+		return err
+	}
+	if prev, exists := s.records[rec.RoundID]; exists {
+		if prev.ParamsDigest != rec.ParamsDigest || prev.Stake != rec.Stake {
+			return fmt.Errorf("%w: wal altered immutable params/stake for round %s", ErrTamperedRecord, rec.RoundID)
+		}
+		if !CanTransition(prev.State, rec.State) {
+			return fmt.Errorf("%w: wal transition %s -> %s for round %s", ErrInvalidTransition, prev.State, rec.State, rec.RoundID)
+		}
+		if prev.Outcome != nil && prev.OutcomeIntegrityHash != rec.OutcomeIntegrityHash {
+			return fmt.Errorf("%w: wal altered persisted outcome for round %s", ErrImmutableOutcome, rec.RoundID)
+		}
+	} else {
+		s.order = append(s.order, rec.RoundID)
+	}
+	s.records[rec.RoundID] = rec.Clone()
+	return nil
+}
+
 func (s *RoundStore) loadWAL(walPath string) error {
-	f, err := os.Open(walPath)
+	data, err := os.ReadFile(walPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil
 		}
 		return err
 	}
-	defer f.Close()
+	if len(data) == 0 {
+		return nil
+	}
 
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
-	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
-		if line == "" {
+	var validOffset int64
+	var truncatedTail bool
+	lines := bytes.SplitAfter(data, []byte("\n"))
+	for idx, rawLine := range lines {
+		if len(rawLine) == 0 {
 			continue
 		}
-		var rec RoundRecord
-		if err := json.Unmarshal([]byte(line), &rec); err != nil {
-			return fmt.Errorf("%w: invalid wal json: %v", ErrTamperedRecord, err)
+		isLast := idx == len(lines)-1
+		hasNewline := rawLine[len(rawLine)-1] == '\n'
+		trimmed := strings.TrimSpace(string(rawLine))
+		if trimmed == "" {
+			validOffset += int64(len(rawLine))
+			continue
 		}
-		if err := validateRecordInvariants(&rec); err != nil {
+
+		var rec RoundRecord
+		var frame walFrame
+		if err := json.Unmarshal([]byte(trimmed), &frame); err == nil && len(frame.Record) > 0 && frame.Checksum != "" {
+			if frame.Seq != s.nextFrameSeq+1 || frame.Checksum != computeWALFrameChecksum(frame.Seq, frame.Record) {
+				if isLast && !hasNewline {
+					truncatedTail = true
+					break
+				}
+				return fmt.Errorf("%w: wal frame seq/checksum mismatch at seq %d", ErrTamperedRecord, frame.Seq)
+			}
+			if err := json.Unmarshal(frame.Record, &rec); err != nil {
+				return fmt.Errorf("%w: invalid wal frame record: %v", ErrTamperedRecord, err)
+			}
+			s.nextFrameSeq = frame.Seq
+		} else {
+			if err := json.Unmarshal([]byte(trimmed), &rec); err != nil {
+				if isLast && !hasNewline {
+					truncatedTail = true
+					break
+				}
+				return fmt.Errorf("%w: invalid wal json: %v", ErrTamperedRecord, err)
+			}
+		}
+
+		if err := s.applyLoadedRecord(rec); err != nil {
 			return err
 		}
-		if prev, exists := s.records[rec.RoundID]; exists {
-			if prev.ParamsDigest != rec.ParamsDigest || prev.Stake != rec.Stake {
-				return fmt.Errorf("%w: wal altered immutable params/stake for round %s", ErrTamperedRecord, rec.RoundID)
-			}
-			if !CanTransition(prev.State, rec.State) {
-				return fmt.Errorf("%w: wal transition %s -> %s for round %s", ErrInvalidTransition, prev.State, rec.State, rec.RoundID)
-			}
-			if prev.Outcome != nil && prev.OutcomeIntegrityHash != rec.OutcomeIntegrityHash {
-				return fmt.Errorf("%w: wal altered persisted outcome for round %s", ErrImmutableOutcome, rec.RoundID)
-			}
-		} else {
-			s.order = append(s.order, rec.RoundID)
-		}
-		s.records[rec.RoundID] = rec.Clone()
+		validOffset += int64(len(rawLine))
 	}
-	return sc.Err()
+
+	if truncatedTail {
+		return os.Truncate(walPath, validOffset)
+	}
+	return nil
 }
 
-// Save valida transições/imutabilidade, persiste no WAL antes de confirmar em memória.
+// Compact reescreve o WAL mantendo apenas o snapshot mais recente de cada rodada via atomic rename.
+func (s *RoundStore) Compact() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.walPath == "" {
+		return nil
+	}
+	if s.walFile != nil {
+		if err := s.walFile.Close(); err != nil {
+			return err
+		}
+		s.walFile = nil
+	}
+
+	tmpPath := s.walPath + ".tmp"
+	tmp, err := os.OpenFile(tmpPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	var seq uint64
+	for _, id := range s.order {
+		rec := s.records[id]
+		recBytes, err := json.Marshal(rec)
+		if err != nil {
+			_ = tmp.Close()
+			_ = os.Remove(tmpPath)
+			return err
+		}
+		seq++
+		line, err := json.Marshal(walFrame{
+			Seq:      seq,
+			Checksum: computeWALFrameChecksum(seq, recBytes),
+			Record:   recBytes,
+		})
+		if err != nil {
+			_ = tmp.Close()
+			_ = os.Remove(tmpPath)
+			return err
+		}
+		if _, err := tmp.Write(append(line, '\n')); err != nil {
+			_ = tmp.Close()
+			_ = os.Remove(tmpPath)
+			return err
+		}
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	if err := os.Rename(tmpPath, s.walPath); err != nil {
+		return err
+	}
+	if dirF, err := os.Open(filepath.Dir(s.walPath)); err == nil {
+		_ = dirF.Sync()
+		_ = dirF.Close()
+	}
+
+	f, err := os.OpenFile(s.walPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return err
+	}
+	s.walFile = f
+	s.nextFrameSeq = seq
+	return nil
+}
+
+// Save valida transições/imutabilidade, persiste frame checksumed no WAL antes de confirmar em memória.
 func (s *RoundStore) Save(rec *RoundRecord) error {
 	if rec == nil || rec.RoundID == "" {
 		return errors.New("engine: round_id required")
@@ -304,7 +437,16 @@ func (s *RoundStore) Save(rec *RoundRecord) error {
 
 	cp := rec.Clone()
 	if s.walFile != nil {
-		line, err := json.Marshal(cp)
+		recBytes, err := json.Marshal(cp)
+		if err != nil {
+			return err
+		}
+		nextSeq := s.nextFrameSeq + 1
+		line, err := json.Marshal(walFrame{
+			Seq:      nextSeq,
+			Checksum: computeWALFrameChecksum(nextSeq, recBytes),
+			Record:   recBytes,
+		})
 		if err != nil {
 			return err
 		}
@@ -316,6 +458,7 @@ func (s *RoundStore) Save(rec *RoundRecord) error {
 				return err
 			}
 		}
+		s.nextFrameSeq = nextSeq
 	}
 	s.records[rec.RoundID] = cp
 	return nil
