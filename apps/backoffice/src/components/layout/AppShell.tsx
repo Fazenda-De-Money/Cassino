@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { useTheme } from "@/components/providers/ThemeProvider";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Badge, Button, Skeleton } from "@/components/ui/primitives";
 import { apiFetch } from "@/lib/client/api";
 import type { AuthenticatedActor, Permission } from "@/lib/types";
@@ -237,7 +238,7 @@ export function AppShell({
           </header>
 
           <main id="main-content" className="flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-            {children(actor)}
+            <ErrorBoundary scopeLabel={title}>{children(actor)}</ErrorBoundary>
           </main>
         </div>
       </div>

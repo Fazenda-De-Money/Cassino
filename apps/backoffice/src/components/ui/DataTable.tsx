@@ -12,6 +12,7 @@ export interface Column<T> {
 export function DataTable<T>({
   columns,
   rows,
+  caption,
   loading,
   error,
   emptyText = "Nenhum registro encontrado para os filtros aplicados.",
@@ -23,6 +24,7 @@ export function DataTable<T>({
 }: {
   columns: Column<T>[];
   rows: T[];
+  caption?: string;
   loading?: boolean;
   error?: string | null;
   emptyText?: string;
@@ -38,7 +40,7 @@ export function DataTable<T>({
 
   if (loading) {
     return (
-      <div className="space-y-2">
+      <div aria-busy="true" aria-live="polite" className="space-y-2">
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-10 w-full" />
@@ -55,9 +57,10 @@ export function DataTable<T>({
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" aria-busy={Boolean(loading)}>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full border-collapse text-left text-sm">
+          {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead className="border-b bg-[var(--muted)]">
             <tr>
               {columns.map((c) => (
@@ -82,7 +85,7 @@ export function DataTable<T>({
       </div>
 
       {onPageChange && totalPages > 1 ? (
-        <div className="flex items-center justify-between gap-3 text-sm">
+        <div aria-live="polite" className="flex items-center justify-between gap-3 text-sm">
           <span className="text-[var(--muted-foreground)]">
             Página {page} de {totalPages} ({totalCount} registros)
           </span>
