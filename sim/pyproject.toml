@@ -1,0 +1,19 @@
+[project]
+name = "core-zero-sim"
+version = "0.1.0"
+description = "Simulador estatístico Monte Carlo para modelos experimentais CORE_ZERO"
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.9.0",
+    "numpy>=2.1.0",
+    "scipy>=1.14.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
