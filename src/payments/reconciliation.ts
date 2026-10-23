@@ -110,7 +110,7 @@ export class ReconciliationService {
         remote.state === 'CONFIRMED' &&
         (local.state === 'CREATED' || local.state === 'PENDING' || local.state === 'PROCESSING')
       ) {
-        this.payments.confirmAndCreditAtomic({
+        await this.payments.confirmAndCredit({
           operationId: local.id,
           reason: 'reconciliation_missed_webhook_recovery',
           actor: 'reconciliation_engine',
@@ -172,7 +172,7 @@ export class ReconciliationService {
         !(remote.state === 'PENDING' && currentOp.state === 'FAILED')
       ) {
         if (currentOp.state === 'CONFIRMED' && remote.state === 'REVERSED') {
-          this.payments.reverseAndDebitAtomic({
+          await this.payments.reverseAndDebit({
             operationId: currentOp.id,
             reason: 'reconciliation_missed_reversal',
             actor: 'reconciliation_engine',
