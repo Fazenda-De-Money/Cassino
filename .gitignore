@@ -42,3 +42,15 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# Missão 04 & Terminal 4 (dependências, SQLite local, backups, cobertura e relatórios gerados)
+node_modules/
+*.db
+*.sqlite*
+data/
+backups/
+coverage/
+pnpm-lock.yaml
+sbom/bom.cdx.json
+reports/*.json
+.local-recovery/
