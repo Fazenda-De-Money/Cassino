@@ -168,3 +168,9 @@ Detecta e trata:
 | Backup online + manifesto assinado + restore verificado | `src/security/backup.ts` (`createSignedBackup`, `verifyAndRestoreBackup`) |
 | Hardening HTTP (headers, CORS, rate limit, body limit, anti-pollution) | `src/app.ts` (`buildApp`), `src/security/sanitize.ts` |
 | SAST customizado, Secrets, Trivy, CodeQL, k6 | `.semgrep/core-zero-rules.yml`, `.gitleaks.toml`, `.github/workflows/ci.yml`, `load/k6/core-zero-load.js` |
+
+---
+
+## 4. Extensão (Missão 06D — Terminal 4)
+
+Aprofundamento de integração SSoT com o Financial Core, expiração de leases com *fencing token*, reconciliação distribuída e hardening operacional encontra-se em [Pesquisa Técnica 06D](./06d-payments-integration-hardening.md).
