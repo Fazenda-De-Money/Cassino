@@ -1,0 +1,111 @@
+{
+  "description": "Fixtures reproduzíveis para os 11 cenários obrigatórios de simulação de pagamentos e webhooks do CORE_ZERO.",
+  "currency": "FCT",
+  "scenarios": [
+    {
+      "id": "SCEN-01",
+      "name": "Confirmação imediata",
+      "provider": "mock",
+      "amountMinor": 10000,
+      "simulationMode": "immediate_confirm",
+      "expectedFinalState": "CONFIRMED",
+      "expectedCreditedMinor": 10000
+    },
+    {
+      "id": "SCEN-02",
+      "name": "Confirmação atrasada",
+      "provider": "synthetic_bank",
+      "amountMinor": 7500,
+      "simulationMode": "delayed_confirm",
+      "expectedFinalState": "CONFIRMED",
+      "expectedCreditedMinor": 7500
+    },
+    {
+      "id": "SCEN-03",
+      "name": "Timeout do provedor",
+      "provider": "mock",
+      "amountMinor": 5000,
+      "simulationMode": "timeout",
+      "delayMs": 120,
+      "timeoutMs": 30,
+      "maxRetries": 1,
+      "expectedFinalState": "FAILED",
+      "expectedCreditedMinor": 0
+    },
+    {
+      "id": "SCEN-04",
+      "name": "Falha temporária recuperada por retry",
+      "provider": "mock",
+      "amountMinor": 6000,
+      "simulationMode": "temporary_failure",
+      "failAttempts": 2,
+      "maxRetries": 3,
+      "expectedFinalState": "CONFIRMED",
+      "expectedCreditedMinor": 6000
+    },
+    {
+      "id": "SCEN-05",
+      "name": "Falha definitiva",
+      "provider": "mock",
+      "amountMinor": 4500,
+      "simulationMode": "permanent_failure",
+      "expectedFinalState": "FAILED",
+      "expectedCreditedMinor": 0
+    },
+    {
+      "id": "SCEN-06",
+      "name": "Eventos duplicados (idempotência)",
+      "provider": "webhook_test",
+      "amountMinor": 8000,
+      "simulationMode": "manual",
+      "expectedFinalState": "CONFIRMED",
+      "expectedCreditedMinor": 8000
+    },
+    {
+      "id": "SCEN-07",
+      "name": "Eventos fora de ordem (confirmed antes de processing)",
+      "provider": "webhook_test",
+      "amountMinor": 9000,
+      "simulationMode": "manual",
+      "expectedFinalState": "CONFIRMED",
+      "expectedCreditedMinor": 9000
+    },
+    {
+      "id": "SCEN-08",
+      "name": "Eventos com assinatura inválida",
+      "provider": "webhook_test",
+      "amountMinor": 3000,
+      "simulationMode": "manual",
+      "expectedFinalState": "PENDING",
+      "expectedCreditedMinor": 0
+    },
+    {
+      "id": "SCEN-09",
+      "name": "Reversão de operação",
+      "provider": "webhook_test",
+      "amountMinor": 12000,
+      "simulationMode": "manual",
+      "expectedFinalState": "REVERSED",
+      "expectedCreditedMinor": 0
+    },
+    {
+      "id": "SCEN-10",
+      "name": "Divergência de valores",
+      "provider": "webhook_test",
+      "amountMinor": 10000,
+      "reportedAmountMinor": 15000,
+      "simulationMode": "manual",
+      "expectedFinalState": "RECONCILIATION_REQUIRED",
+      "expectedCreditedMinor": 0
+    },
+    {
+      "id": "SCEN-11",
+      "name": "Indisponibilidade do provedor + abertura de circuit breaker",
+      "provider": "mock",
+      "amountMinor": 5000,
+      "simulationMode": "provider_unavailable",
+      "expectedFinalState": "FAILED",
+      "expectedCreditedMinor": 0
+    }
+  ]
+}
