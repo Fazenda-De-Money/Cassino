@@ -8,7 +8,6 @@ import {
   InsufficientCreditsError,
   type LedgerEntrySpec,
   type LedgerHistoryItem,
-  type LedgerInvariantCheck,
   type LedgerTransactionResult,
   type LedgerTxType,
   type UserBalanceSnapshot
@@ -24,7 +23,6 @@ export {
   verifyLedgerInvariants,
   type LedgerEntrySpec,
   type LedgerHistoryItem,
-  type LedgerInvariantCheck,
   type LedgerTransactionResult,
   type LedgerTxType,
   type UserBalanceSnapshot
