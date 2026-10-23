@@ -145,15 +145,22 @@ CREATE TABLE IF NOT EXISTS game_rounds (
 
 CREATE INDEX IF NOT EXISTS idx_game_rounds_user_id ON game_rounds(user_id);
 
--- Missão 04: Payment Operations & State Machine
+-- Missão 04 & 06D: Payment Operations & State Machine
 CREATE TABLE IF NOT EXISTS payment_operations (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id),
   provider TEXT NOT NULL CHECK (provider IN ('mock', 'synthetic_bank', 'webhook_test')),
   provider_tx_id TEXT NOT NULL,
   idempotency_key TEXT NOT NULL UNIQUE,
+  payload_sha256 TEXT,
   expected_amount_minor INTEGER NOT NULL CHECK (expected_amount_minor > 0),
   currency TEXT NOT NULL DEFAULT 'FCT' CHECK (currency = 'FCT'),
+  ledger_mode TEXT NOT NULL DEFAULT 'local_unit_only' CHECK (
+    ledger_mode IN ('financial_core', 'local_unit_only')
+  ),
+  financial_core_wallet_id TEXT,
+  financial_core_tx_id TEXT,
+  financial_core_reversal_tx_id TEXT,
   state TEXT NOT NULL CHECK (
     state IN (
       'CREATED',
@@ -174,6 +181,7 @@ CREATE TABLE IF NOT EXISTS payment_operations (
 
 CREATE INDEX IF NOT EXISTS idx_payment_ops_user_id ON payment_operations(user_id);
 CREATE INDEX IF NOT EXISTS idx_payment_ops_provider_tx ON payment_operations(provider, provider_tx_id);
+CREATE INDEX IF NOT EXISTS idx_payment_ops_fc_tx ON payment_operations(financial_core_tx_id);
 
 CREATE TABLE IF NOT EXISTS payment_state_history (
   id TEXT PRIMARY KEY,
