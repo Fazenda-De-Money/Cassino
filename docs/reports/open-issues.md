@@ -1,0 +1,9 @@
+# Problemas Pendentes e Limitações Conhecidas — `CORE_ZERO`
+
+1. **Não-prontidão para produção e ausência de certificação:** Ambiente exclusivamente simulado com moeda fictícia (`FCT`, `FCRED`, `VCR`), sem integração PCI-DSS, KYC real, antifraude externo ou provedor bancário ativo.
+2. **CodeQL pendente de execução em runner CI:** A CLI local `codeql` não está instalada nesta máquina; `.github/workflows/ci.yml` já define o job `codeql` (`@v4`) para execução no GitHub Actions.
+3. **15 alertas de template SQL no Backoffice (`apps/backoffice`):** O Semgrep sinaliza `core-zero-forbid-sql-template-interpolation` em `admin-service.ts` e `approvals/route.ts` devido à interpolação de `whereSql`/`sortCol`. Embora protegidos por allowlist estática e placeholders `?`, recomenda-se refatorar para queries separadas ou query builder em PR dedicado.
+4. **Misconfiguration `DS-0026` (`LOW`) no `Dockerfile`:** O `Dockerfile` raiz (Missão 02) não define instrução `HEALTHCHECK` segundo o Trivy.
+5. **Persistência SQLite single-node:** Para a Missão 04, `node:sqlite` em modo WAL atendeu `675.67 req/s` e `p95 = 30.03ms` no `k6` sem erros, porém escala horizontal multi-instância exigiria migração para PostgreSQL + fila distribuída (ex.: Redis/pgmq) + locks distribuídos.
+6. **Ativação explícita de `requireMfaStepUp` por rota no Backoffice:** O guard `authorizeRequest` foi corrigido contra bypass com `mfa_enabled = 0` (`AUD-012`), mas depende da flag `admin_require_mfa` ou marcação explícita `requireMfaStepUp: true` nas rotas críticas de administração.
+7. **Consolidação de runtime entre stacks do monorepo:** Atualmente a Missão 02 (Go), Missão 03 (Next.js) e Missão 04 (Fastify/TypeScript) rodam testes e contratos integrados localmente em seus respectivos processos/bancos; um gateway unificado ou docker-compose único integrando todas as portas fica para consolidação futura.
