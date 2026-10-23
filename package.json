@@ -1,0 +1,44 @@
+{
+  "name": "core-zero",
+  "version": "0.4.0",
+  "private": true,
+  "description": "CORE_ZERO — Ambiente privado de simulação de pagamentos, processamento de eventos, reconciliação, prevenção de fraudes e segurança (Missões 01–04).",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').copyFileSync('src/db/schema.sql', 'dist/db/schema.sql')\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests scripts",
+    "start": "node dist/server.js",
+    "dev": "tsx src/server.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "vitest run tests/e2e",
+    "test:security": "vitest run tests/security",
+    "verify:invariants": "tsx scripts/verify-invariants.ts",
+    "verify:reconciliation": "tsx scripts/verify-reconciliation.ts",
+    "verify:authz": "vitest run tests/security/authz-gate.test.ts",
+    "verify:backup": "tsx scripts/verify-backup-restore.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.0.1",
+    "@fastify/helmet": "^13.0.2",
+    "@fastify/rate-limit": "^10.3.0",
+    "fastify": "^5.7.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.2",
+    "@types/node": "^24.10.1",
+    "@vitest/coverage-v8": "^4.0.18",
+    "eslint": "^9.39.2",
+    "globals": "^17.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.53.1",
+    "vitest": "^4.0.18"
+  }
+}
