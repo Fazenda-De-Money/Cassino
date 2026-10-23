@@ -3,6 +3,14 @@ import type { SqliteDatabase } from '../db/client.js';
 import { toPlainRow, toPlainRows, withTransaction } from '../db/client.js';
 import { IdempotencyConflictError, InsufficientCreditsError, type LedgerService } from '../core/ledger.js';
 import type { RiskEngine } from '../risk/engine.js';
+import type { LedgerMode } from '../security/config.js';
+import {
+  computeIntentPayloadSha256,
+  settleGrantWithFinancialCore,
+  settleReversalWithFinancialCore,
+  verifyConfirmedWithFinancialCore
+} from './financial-settlement.js';
+import type { FinancialCoreClient } from './financial-core/contracts.js';
 import type {
   PaymentProvider,
   PaymentProviderName,
@@ -23,8 +31,13 @@ export interface PaymentOperationRecord {
   provider: PaymentProviderName;
   providerTxId: string;
   idempotencyKey: string;
+  payloadSha256: string | null;
   expectedAmountMinor: number;
   currency: 'FCT';
+  ledgerMode: LedgerMode;
+  financialCoreWalletId: string | null;
+  financialCoreTxId: string | null;
+  financialCoreReversalTxId: string | null;
   state: PaymentState;
   failureReason: string | null;
   version: number;
@@ -43,9 +56,19 @@ export interface PaymentStateHistoryItem {
   createdAt: string;
 }
 
+export interface PaymentServiceOptions {
+  cbConfig?: { failureThreshold: number; openDurationMs: number; halfOpenSuccessThreshold: number };
+  ledgerMode?: LedgerMode;
+  financialCoreClient?: FinancialCoreClient | null;
+  financialCoreCurrency?: string;
+}
+
 export class PaymentService {
   private readonly providers = new Map<PaymentProviderName, PaymentProvider>();
   readonly circuitBreaker: CircuitBreakerStore;
+  readonly ledgerMode: LedgerMode;
+  readonly financialCoreClient: FinancialCoreClient | null;
+  readonly financialCoreCurrency: string;
   private readonly retryBudget = new RetryBudget(200, 60000);
 
   constructor(
@@ -53,13 +76,28 @@ export class PaymentService {
     private readonly ledger: LedgerService,
     private readonly risk: RiskEngine,
     providers: PaymentProvider[],
-    cbConfig?: { failureThreshold: number; openDurationMs: number; halfOpenSuccessThreshold: number }
+    optionsOrCb?:
+      | PaymentServiceOptions
+      | { failureThreshold: number; openDurationMs: number; halfOpenSuccessThreshold: number }
   ) {
     for (const provider of providers) {
       assertSimulatedProvider(provider);
       this.providers.set(provider.name, provider);
     }
-    this.circuitBreaker = new CircuitBreakerStore(db, cbConfig);
+    const isOptions = optionsOrCb !== undefined && ('ledgerMode' in optionsOrCb || 'cbConfig' in optionsOrCb || 'financialCoreClient' in optionsOrCb);
+    const opts: PaymentServiceOptions = isOptions
+      ? (optionsOrCb as PaymentServiceOptions)
+      : { cbConfig: optionsOrCb as { failureThreshold: number; openDurationMs: number; halfOpenSuccessThreshold: number } | undefined };
+
+    this.ledgerMode = opts.ledgerMode ?? 'local_unit_only';
+    this.financialCoreClient = opts.financialCoreClient ?? null;
+    this.financialCoreCurrency = opts.financialCoreCurrency ?? 'FCRED';
+    if (this.ledgerMode === 'financial_core' && !this.financialCoreClient) {
+      throw new Error(
+        'Configuração inválida: LEDGER_MODE=financial_core exige FinancialCoreClient configurado (proibido fallback financeiro silencioso).'
+      );
+    }
+    this.circuitBreaker = new CircuitBreakerStore(db, opts.cbConfig);
   }
 
   getProvider(name: PaymentProviderName): PaymentProvider {
@@ -93,6 +131,14 @@ export class PaymentService {
       throw new Error('amountMinor deve ser inteiro positivo');
     }
 
+    const payloadSha256 = computeIntentPayloadSha256({
+      userId: params.userId,
+      provider: params.provider,
+      amountMinor: params.amountMinor,
+      currency: 'FCT',
+      simulationMode: params.simulationMode
+    });
+
     const existing = toPlainRow<Record<string, unknown>>(
       this.db
         .prepare(`SELECT * FROM payment_operations WHERE idempotency_key = ?`)
@@ -100,25 +146,27 @@ export class PaymentService {
     );
     if (existing) {
       const mapped = this.mapOperationRow(existing);
+      const payloadConflict = mapped.payloadSha256 !== null && mapped.payloadSha256 !== payloadSha256;
       if (
         mapped.userId !== params.userId ||
         mapped.expectedAmountMinor !== params.amountMinor ||
-        mapped.provider !== params.provider
+        mapped.provider !== params.provider ||
+        payloadConflict
       ) {
         this.risk.recordEvent({
           userId: params.userId,
           ruleCode: 'DUPLICATE_OPERATIONS',
-          explanation: `Conflito cross-user ou de parâmetros na reutilização de idempotency_key='${params.idempotencyKey}'.`,
+          explanation: `Conflito de usuário ou payload na reutilização de idempotency_key='${params.idempotencyKey}'.`,
           evidence: { idempotencyKey: params.idempotencyKey, requestedProvider: params.provider }
         });
         throw new IdempotencyConflictError(
-          'Chave de idempotência já associada a outra operação ou titular.'
+          'Chave de idempotência já associada a outra operação, payload ou titular.'
         );
       }
       this.risk.recordEvent({
         userId: params.userId,
         ruleCode: 'DUPLICATE_OPERATIONS',
-        explanation: `Reenvio de criação de intent com idempotency_key='${params.idempotencyKey}'.`,
+        explanation: `Reenvio idempotente de intent com idempotency_key='${params.idempotencyKey}'.`,
         evidence: { operationId: mapped.id, idempotencyKey: params.idempotencyKey }
       });
       return mapped;
@@ -132,9 +180,9 @@ export class PaymentService {
       this.db
         .prepare(
           `INSERT INTO payment_operations (
-             id, user_id, provider, provider_tx_id, idempotency_key,
-             expected_amount_minor, currency, state, failure_reason, version, created_at, updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, 'FCT', 'CREATED', NULL, 1, ?, ?)`
+             id, user_id, provider, provider_tx_id, idempotency_key, payload_sha256,
+             expected_amount_minor, currency, ledger_mode, state, failure_reason, version, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, 'FCT', ?, 'CREATED', NULL, 1, ?, ?)`
         )
         .run(
           operationId,
@@ -142,7 +190,9 @@ export class PaymentService {
           params.provider,
           `pending_${operationId}`,
           params.idempotencyKey,
+          payloadSha256,
           params.amountMinor,
+          this.ledgerMode,
           now,
           now
         );
@@ -187,6 +237,7 @@ export class PaymentService {
       throw error;
     }
 
+    let needsImmediateConfirm = false;
     withTransaction(this.db, () => {
       this.db
         .prepare(`UPDATE payment_operations SET provider_tx_id = ?, updated_at = ? WHERE id = ?`)
@@ -214,12 +265,7 @@ export class PaymentService {
       }
 
       if (providerResult.state === 'CONFIRMED') {
-        this.confirmAndCreditAtomic({
-          operationId,
-          reason: 'provider_immediate_confirmation',
-          actor: `provider:${params.provider}`,
-          correlationId: params.correlationId
-        });
+        needsImmediateConfirm = true;
       } else if (providerResult.state !== 'CREATED') {
         this.transitionState({
           operationId,
@@ -231,7 +277,95 @@ export class PaymentService {
       }
     });
 
+    if (needsImmediateConfirm) {
+      await this.confirmAndCredit({
+        operationId,
+        reason: 'provider_immediate_confirmation',
+        actor: `provider:${params.provider}`,
+        correlationId: params.correlationId
+      });
+    }
+
     return this.getOperation(operationId);
+  }
+
+  async cancelOperation(params: {
+    operationId: string;
+    actorUserId: string;
+    actorRole: string;
+    reason: string;
+    correlationId: string;
+  }): Promise<PaymentOperationRecord> {
+    const op = this.getOperation(params.operationId);
+    if (op.userId !== params.actorUserId && params.actorRole === 'player') {
+      const err = new Error('Operação pertence a outro usuário') as Error & { statusCode: number; code: string };
+      err.statusCode = 403;
+      err.code = 'FORBIDDEN';
+      throw err;
+    }
+    if (op.state === 'CANCELLED') {
+      return op;
+    }
+    if (op.state !== 'CREATED' && op.state !== 'PENDING') {
+      const err = new Error(
+        `Cancelamento não permitido no estado '${op.state}'`
+      ) as Error & { statusCode: number; code: string };
+      err.statusCode = 409;
+      err.code = 'INVALID_CANCELLATION_STATE';
+      throw err;
+    }
+    return this.transitionState({
+      operationId: op.id,
+      toState: 'CANCELLED',
+      reason: params.reason,
+      actor: `user:${params.actorUserId}`,
+      correlationId: params.correlationId
+    });
+  }
+
+  async confirmAndCredit(params: {
+    operationId: string;
+    reason: string;
+    actor: string;
+    correlationId: string;
+  }): Promise<PaymentOperationRecord> {
+    if (this.ledgerMode === 'local_unit_only') {
+      return this.confirmAndCreditAtomic(params);
+    }
+
+    const client = this.requireFinancialCoreClient();
+    const op = this.getOperation(params.operationId);
+
+    // Se já confirmada com identificador remoto, verifica identidade e estado antes de qualquer reexecução
+    if (op.state === 'CONFIRMED' && op.financialCoreTxId) {
+      await verifyConfirmedWithFinancialCore(client, op, this.financialCoreCurrency);
+      return op;
+    }
+
+    const settled = await settleGrantWithFinancialCore(client, op, this.financialCoreCurrency);
+
+    return withTransaction(this.db, () => {
+      const latest = this.getOperation(op.id);
+      if (latest.state !== 'CONFIRMED') {
+        this.transitionState({
+          operationId: latest.id,
+          toState: 'CONFIRMED',
+          reason: params.reason,
+          actor: params.actor,
+          correlationId: params.correlationId
+        });
+      }
+      this.db
+        .prepare(
+          `UPDATE payment_operations
+           SET financial_core_wallet_id = COALESCE(financial_core_wallet_id, ?),
+               financial_core_tx_id = COALESCE(financial_core_tx_id, ?),
+               updated_at = ?
+           WHERE id = ?`
+        )
+        .run(settled.walletId, settled.transactionId, new Date().toISOString(), latest.id);
+      return this.getOperation(latest.id);
+    });
   }
 
   confirmAndCreditAtomic(params: {
@@ -240,10 +374,14 @@ export class PaymentService {
     actor: string;
     correlationId: string;
   }): PaymentOperationRecord {
+    if (this.ledgerMode === 'financial_core') {
+      throw new Error(
+        'confirmAndCreditAtomic proibido quando LEDGER_MODE=financial_core; use confirmAndCredit().'
+      );
+    }
     return withTransaction(this.db, () => {
       const op = this.getOperation(params.operationId);
       if (op.state === 'CONFIRMED') {
-        // Garante idempotência mesmo em reexecução
         this.ledger.grantFictionalCredits({
           userId: op.userId,
           amountMinor: op.expectedAmountMinor,
@@ -274,12 +412,74 @@ export class PaymentService {
     });
   }
 
+  async reverseAndDebit(params: {
+    operationId: string;
+    reason: string;
+    actor: string;
+    correlationId: string;
+  }): Promise<PaymentOperationRecord> {
+    if (this.ledgerMode === 'local_unit_only') {
+      return this.reverseAndDebitAtomic(params);
+    }
+
+    const client = this.requireFinancialCoreClient();
+    const op = this.getOperation(params.operationId);
+    if (op.state === 'REVERSED' && op.financialCoreReversalTxId) {
+      return op;
+    }
+
+    const reversal = await settleReversalWithFinancialCore(client, op);
+    if (reversal.insufficientFunds) {
+      this.transitionState({
+        operationId: op.id,
+        toState: 'RECONCILIATION_REQUIRED',
+        reason: 'Estorno recebido mas saldo disponível no Financial Core é insuficiente',
+        actor: params.actor,
+        correlationId: params.correlationId
+      });
+      this.risk.recordEvent({
+        userId: op.userId,
+        ruleCode: 'RECORD_INCONSISTENCY',
+        explanation: 'Reversão recusada no Financial Core por saldo insuficiente; requer reconciliação.',
+        evidence: { operationId: op.id, amountMinor: op.expectedAmountMinor }
+      });
+      return this.getOperation(op.id);
+    }
+
+    return withTransaction(this.db, () => {
+      const latest = this.getOperation(op.id);
+      if (latest.state !== 'REVERSED') {
+        this.transitionState({
+          operationId: latest.id,
+          toState: 'REVERSED',
+          reason: params.reason,
+          actor: params.actor,
+          correlationId: params.correlationId
+        });
+      }
+      this.db
+        .prepare(
+          `UPDATE payment_operations
+           SET financial_core_reversal_tx_id = COALESCE(financial_core_reversal_tx_id, ?),
+               updated_at = ?
+           WHERE id = ?`
+        )
+        .run(reversal.reversalTxId, new Date().toISOString(), latest.id);
+      return this.getOperation(latest.id);
+    });
+  }
+
   reverseAndDebitAtomic(params: {
     operationId: string;
     reason: string;
     actor: string;
     correlationId: string;
   }): PaymentOperationRecord {
+    if (this.ledgerMode === 'financial_core') {
+      throw new Error(
+        'reverseAndDebitAtomic proibido quando LEDGER_MODE=financial_core; use reverseAndDebit().'
+      );
+    }
     return withTransaction(this.db, () => {
       const op = this.getOperation(params.operationId);
       if (op.state === 'REVERSED') {
@@ -338,7 +538,8 @@ export class PaymentService {
       const failureReason =
         params.toState === 'FAILED' ||
         params.toState === 'REVERSED' ||
-        params.toState === 'RECONCILIATION_REQUIRED'
+        params.toState === 'RECONCILIATION_REQUIRED' ||
+        params.toState === 'CANCELLED'
           ? params.reason
           : current.failureReason;
 
@@ -417,6 +618,13 @@ export class PaymentService {
     return rows.map((r) => this.mapOperationRow(r));
   }
 
+  private requireFinancialCoreClient(): FinancialCoreClient {
+    if (!this.financialCoreClient) {
+      throw new Error('FinancialCoreClient ausente para operação em modo financial_core');
+    }
+    return this.financialCoreClient;
+  }
+
   private appendHistory(
     operationId: string,
     fromState: PaymentState | null,
@@ -449,8 +657,15 @@ export class PaymentService {
       provider: row.provider as PaymentProviderName,
       providerTxId: String(row.provider_tx_id),
       idempotencyKey: String(row.idempotency_key),
+      payloadSha256: row.payload_sha256 ? String(row.payload_sha256) : null,
       expectedAmountMinor: Number(row.expected_amount_minor),
       currency: 'FCT',
+      ledgerMode: (row.ledger_mode as LedgerMode | undefined) ?? 'local_unit_only',
+      financialCoreWalletId: row.financial_core_wallet_id ? String(row.financial_core_wallet_id) : null,
+      financialCoreTxId: row.financial_core_tx_id ? String(row.financial_core_tx_id) : null,
+      financialCoreReversalTxId: row.financial_core_reversal_tx_id
+        ? String(row.financial_core_reversal_tx_id)
+        : null,
       state: row.state as PaymentState,
       failureReason: row.failure_reason ? String(row.failure_reason) : null,
       version: Number(row.version),
