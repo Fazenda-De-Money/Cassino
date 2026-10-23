@@ -1,0 +1,34 @@
+# Manifesto de referência para isolamento privado em rede local (NÃO PRODUÇÃO)
+services:
+  core-zero-api:
+    image: node:24-alpine
+    command: ["node", "dist/server.js"]
+    working_dir: /app
+    read_only: true
+    user: "10001:10001"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "127.0.0.1:3080:3080"
+    networks:
+      - core_zero_private
+    environment:
+      NODE_ENV: development
+      HOST: 127.0.0.1
+      PORT: 3080
+      ALLOW_NON_LOOPBACK_IN_LAB: "false"
+      DB_PATH: /var/lib/core-zero/core-zero.sqlite
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - core_zero_data:/var/lib/core-zero:rw
+
+networks:
+  core_zero_private:
+    driver: bridge
+    internal: true
+
+volumes:
+  core_zero_data:
