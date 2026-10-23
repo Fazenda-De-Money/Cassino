@@ -1,0 +1,61 @@
+rules:
+  - id: core-zero-forbid-real-payment-sdks
+    patterns:
+      - pattern-either:
+          - pattern: import $X from "stripe"
+          - pattern: import * as $X from "stripe"
+          - pattern: import { ... } from "stripe"
+          - pattern: import $X from "mercadopago"
+          - pattern: import * as $X from "mercadopago"
+          - pattern: import { ... } from "mercadopago"
+          - pattern: import $X from "braintree"
+          - pattern: import * as $X from "braintree"
+          - pattern: import { ... } from "braintree"
+          - pattern: import $X from "pagarme"
+          - pattern: import * as $X from "pagarme"
+          - pattern: import { ... } from "pagarme"
+          - pattern: require("stripe")
+          - pattern: require("mercadopago")
+    message: "Proibido importar SDK de provedor financeiro real no CORE_ZERO."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: core-zero-forbid-non-constant-signature-compare
+    patterns:
+      - pattern-either:
+          - pattern: $SIG === $EXPECTED
+          - pattern: $SIG !== $EXPECTED
+          - pattern: $SIG == $EXPECTED
+      - pattern-not: $A.length === $B.length
+      - pattern-not: $A.length !== $B.length
+      - metavariable-regex:
+          metavariable: $SIG
+          regex: "(?i).*(signature|hmac|digest|sha256|v1)$"
+    message: "Use crypto.timingSafeEqual ao comparar assinaturas HMAC/hashes."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: core-zero-forbid-public-bind
+    patterns:
+      - pattern: '$APP.listen({ ..., host: "0.0.0.0", ... })'
+    message: "CORE_ZERO deve permanecer privado em loopback (127.0.0.1); bind 0.0.0.0 é proibido."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: core-zero-forbid-cors-wildcard
+    patterns:
+      - pattern-either:
+          - pattern: "origin: '*'"
+          - pattern: "origin: true"
+    message: "CORS wildcard ou permissivo irrestrito é proibido."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: core-zero-forbid-sql-template-interpolation
+    patterns:
+      - pattern-either:
+          - pattern: $DB.prepare(`...${$X}...`)
+          - pattern: $DB.exec(`...${$X}...`)
+    message: "Evite interpolação de strings em SQL; use placeholders '?'."
+    severity: ERROR
+    languages: [typescript, javascript]

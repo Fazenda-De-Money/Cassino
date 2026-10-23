@@ -1,0 +1,24 @@
+{
+  "branch": "main",
+  "required_pull_request_reviews": {
+    "required_approving_review_count": 1,
+    "dismiss_stale_reviews": true,
+    "require_code_owner_reviews": true
+  },
+  "required_status_checks": {
+    "strict": true,
+    "contexts": [
+      "Build, Typecheck & Lint",
+      "Unit & Integration Tests",
+      "E2E, Financial Invariants, Reconciliation & AuthZ",
+      "Semgrep SAST",
+      "CodeQL Semantic Analysis",
+      "Gitleaks Secret Scan",
+      "Trivy Vulnerability Scan, Dependency Audit & CycloneDX SBOM",
+      "PR Blocking Policy Gate"
+    ]
+  },
+  "enforce_admins": true,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}

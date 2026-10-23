@@ -1,0 +1,23 @@
+title = "CORE_ZERO Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders explícitos de simulação e arquivos de configuração"
+regexes = [
+  '''sim_only_[a-zA-Z0-9_]+'''
+]
+paths = [
+  '''^\.env\.example$''',
+  '''^docs/''',
+  '''^reports/''',
+  '''^sbom/''',
+  '''^sim/\.venv/''',
+  '''^apps/backoffice/node_modules/''',
+  '''^apps/backoffice/\.next/''',
+  '''^dist/''',
+  '''^node_modules/''',
+  '''^\.pgdata/''',
+  '''^\.redisdata/'''
+]
