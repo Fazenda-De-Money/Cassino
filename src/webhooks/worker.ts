@@ -251,7 +251,7 @@ export class WebhookWorker {
           return;
         }
 
-        this.payments.confirmAndCreditAtomic({
+        await this.payments.confirmAndCredit({
           operationId: op.id,
           reason: `webhook_confirmed:${payload.eventId}`,
           actor: `webhook:${job.provider}`,
@@ -274,7 +274,7 @@ export class WebhookWorker {
           return;
         }
 
-        this.payments.reverseAndDebitAtomic({
+        await this.payments.reverseAndDebit({
           operationId: op.id,
           reason: `webhook_reversed:${payload.eventId}`,
           actor: `webhook:${job.provider}`,

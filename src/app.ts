@@ -7,6 +7,9 @@ import { AuthService } from './core/auth.js';
 import { LedgerService } from './core/ledger.js';
 import { RoundsService } from './core/rounds.js';
 import { openDatabase, type SqliteDatabase } from './db/client.js';
+import { HttpFinancialCoreAdapter } from './payments/financial-core/adapter.js';
+import { loadFinancialCoreConfig } from './payments/financial-core/config.js';
+import type { FinancialCoreClient } from './payments/financial-core/contracts.js';
 import { MockPaymentProvider } from './payments/providers/mock-provider.js';
 import { SyntheticBankProvider } from './payments/providers/synthetic-bank-provider.js';
 import { WebhookTestProvider } from './payments/providers/webhook-test-provider.js';
@@ -39,6 +42,7 @@ export interface CoreZeroContext {
   mockProvider: MockPaymentProvider;
   syntheticBankProvider: SyntheticBankProvider;
   webhookTestProvider: WebhookTestProvider;
+  financialCoreClient: FinancialCoreClient | null;
   payments: PaymentService;
   webhookProcessor: WebhookProcessor;
   webhookWorker: WebhookWorker;
@@ -51,6 +55,7 @@ export async function buildApp(options?: {
   dbPath?: string;
   logSink?: (line: string) => void;
   secretOverrides?: Partial<Record<SecretScope, string>>;
+  financialCoreClient?: FinancialCoreClient | null;
 }): Promise<CoreZeroContext> {
   const config = options?.config ?? loadConfig();
   const db = openDatabase(options?.dbPath ?? config.dbPath);
@@ -97,15 +102,39 @@ export async function buildApp(options?: {
   const syntheticBankProvider = new SyntheticBankProvider();
   const webhookTestProvider = new WebhookTestProvider(secrets);
 
+  const financialCoreClient: FinancialCoreClient | null =
+    options?.financialCoreClient !== undefined
+      ? options.financialCoreClient
+      : config.ledgerMode === 'financial_core'
+        ? new HttpFinancialCoreAdapter(
+            loadFinancialCoreConfig({
+              FINANCIAL_CORE_BASE_URL: config.financialCoreBaseUrl,
+              FINANCIAL_CORE_TIMEOUT_MS: String(config.financialCoreTimeoutMs),
+              FINANCIAL_CORE_MAX_RETRIES: String(config.financialCoreMaxRetries),
+              FINANCIAL_CORE_CURRENCY: config.financialCoreCurrency,
+              FINANCIAL_CORE_API_KEY: config.financialCoreApiKey ?? undefined,
+              FINANCIAL_CORE_ADMIN_API_KEY: config.financialCoreAdminApiKey ?? undefined,
+              FINANCIAL_CORE_ALLOW_INSECURE_LOOPBACK_NO_AUTH: String(
+                config.financialCoreAllowInsecureLoopbackNoAuth
+              )
+            })
+          )
+        : null;
+
   const payments = new PaymentService(
     db,
     ledger,
     risk,
     [mockProvider, syntheticBankProvider, webhookTestProvider],
     {
-      failureThreshold: config.circuitBreakerThreshold,
-      openDurationMs: config.circuitBreakerOpenMs,
-      halfOpenSuccessThreshold: 1
+      ledgerMode: config.ledgerMode,
+      financialCoreClient,
+      financialCoreCurrency: config.financialCoreCurrency,
+      cbConfig: {
+        failureThreshold: config.circuitBreakerThreshold,
+        openDurationMs: config.circuitBreakerOpenMs,
+        halfOpenSuccessThreshold: 1
+      }
     }
   );
 
@@ -289,6 +318,7 @@ export async function buildApp(options?: {
     mockProvider,
     syntheticBankProvider,
     webhookTestProvider,
+    financialCoreClient,
     payments,
     webhookProcessor,
     webhookWorker,

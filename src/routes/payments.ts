@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { IdempotencyConflictError } from '../core/ledger.js';
 import type { AuthService } from '../core/auth.js';
+import { FinancialCoreError } from '../payments/financial-core/contracts.js';
 import type { PaymentService } from '../payments/service.js';
 import { CircuitOpenError, DeadlineExceededError } from '../payments/resilience.js';
 import { ProviderError } from '../payments/provider.js';
@@ -68,7 +69,32 @@ export function registerPaymentRoutes(
       if (error instanceof ProviderError) {
         return reply.code(error.statusCode).send({ error: error.code, message: error.message });
       }
+      if (error instanceof FinancialCoreError) {
+        const mappedStatus = error.statusCode >= 500 ? 503 : error.statusCode;
+        return reply.code(mappedStatus).send({ error: error.errorCode, message: error.message });
+      }
       throw error;
+    }
+  });
+
+  app.post('/api/v1/payments/intents/:id/cancel', { preHandler: authGuard }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const ctx = request.sessionCtx!;
+    try {
+      const op = await deps.payments.cancelOperation({
+        operationId: id,
+        actorUserId: ctx.user.id,
+        actorRole: ctx.user.role,
+        reason: 'cancelled_by_actor',
+        correlationId: request.id
+      });
+      return { operation: op };
+    } catch (error) {
+      const err = error as { statusCode?: number; code?: string; message?: string };
+      return reply.code(err.statusCode ?? 404).send({
+        error: err.code ?? 'NOT_FOUND',
+        message: err.message ?? 'Operação não encontrada'
+      });
     }
   });
 
