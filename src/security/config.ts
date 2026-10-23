@@ -28,8 +28,21 @@ const ConfigSchema = z.object({
   WEBHOOK_RATE_LIMIT_MAX: z.coerce.number().int().min(10).max(100000).default(300),
   WEBHOOK_TIMESTAMP_TOLERANCE_SEC: z.coerce.number().int().min(10).max(3600).default(300),
   CIRCUIT_BREAKER_THRESHOLD: z.coerce.number().int().min(1).max(100).default(5),
-  CIRCUIT_BREAKER_OPEN_MS: z.coerce.number().int().min(100).max(600000).default(15000)
+  CIRCUIT_BREAKER_OPEN_MS: z.coerce.number().int().min(100).max(600000).default(15000),
+  LEDGER_MODE: z.enum(['financial_core', 'local_unit_only']).optional(),
+  FINANCIAL_CORE_BASE_URL: z.string().default('http://127.0.0.1:8080'),
+  FINANCIAL_CORE_TIMEOUT_MS: z.coerce.number().int().min(100).max(30000).default(2500),
+  FINANCIAL_CORE_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+  FINANCIAL_CORE_CURRENCY: z.string().min(1).default('FCRED'),
+  FINANCIAL_CORE_API_KEY: z.string().optional(),
+  FINANCIAL_CORE_ADMIN_API_KEY: z.string().optional(),
+  FINANCIAL_CORE_ALLOW_INSECURE_LOOPBACK_NO_AUTH: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true')
 });
+
+export type LedgerMode = 'financial_core' | 'local_unit_only';
 
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
@@ -47,10 +60,20 @@ export interface AppConfig {
   webhookTimestampToleranceSec: number;
   circuitBreakerThreshold: number;
   circuitBreakerOpenMs: number;
+  ledgerMode: LedgerMode;
+  financialCoreBaseUrl: string;
+  financialCoreTimeoutMs: number;
+  financialCoreMaxRetries: number;
+  financialCoreCurrency: string;
+  financialCoreApiKey: string | null;
+  financialCoreAdminApiKey: string | null;
+  financialCoreAllowInsecureLoopbackNoAuth: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = ConfigSchema.parse(env);
+  const ledgerMode: LedgerMode =
+    parsed.LEDGER_MODE ?? (parsed.NODE_ENV === 'test' ? 'local_unit_only' : 'financial_core');
 
   if (!LOOPBACK_HOSTS.has(parsed.HOST) && !parsed.ALLOW_NON_LOOPBACK_IN_LAB) {
     throw new Error(
@@ -73,6 +96,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     webhookRateLimitMax: parsed.WEBHOOK_RATE_LIMIT_MAX,
     webhookTimestampToleranceSec: parsed.WEBHOOK_TIMESTAMP_TOLERANCE_SEC,
     circuitBreakerThreshold: parsed.CIRCUIT_BREAKER_THRESHOLD,
-    circuitBreakerOpenMs: parsed.CIRCUIT_BREAKER_OPEN_MS
+    circuitBreakerOpenMs: parsed.CIRCUIT_BREAKER_OPEN_MS,
+    ledgerMode,
+    financialCoreBaseUrl: parsed.FINANCIAL_CORE_BASE_URL,
+    financialCoreTimeoutMs: parsed.FINANCIAL_CORE_TIMEOUT_MS,
+    financialCoreMaxRetries: parsed.FINANCIAL_CORE_MAX_RETRIES,
+    financialCoreCurrency: parsed.FINANCIAL_CORE_CURRENCY,
+    financialCoreApiKey: parsed.FINANCIAL_CORE_API_KEY?.trim() || null,
+    financialCoreAdminApiKey: parsed.FINANCIAL_CORE_ADMIN_API_KEY?.trim() || null,
+    financialCoreAllowInsecureLoopbackNoAuth: parsed.FINANCIAL_CORE_ALLOW_INSECURE_LOOPBACK_NO_AUTH
   };
 }
