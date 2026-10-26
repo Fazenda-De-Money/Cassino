@@ -105,10 +105,10 @@ function WalletsContent() {
     <div className="space-y-6">
       <SectionPanel
         title="Consulta Direta no Financial Core (Por owner_id)"
-        subtitle="Leitura autenticada server-side via X-API-Key administrativa (somente leitura)"
+        subtitle="Leitura autenticada server-side via JWT HS256 / credencial administrativa (somente leitura)"
         action={fcSummary ? <DataSourceBadge kind={fcSummary.dataOrigin} /> : null}
       >
-        {fcSummary && fcSummary.status !== "CONNECTED" && fcSummary.status !== "DEGRADED" ? (
+        {fcSummary && fcSummary.status !== "CONNECTED" && fcSummary.status !== "ONLINE" && fcSummary.status !== "DEGRADED" ? (
           <div className="mb-4">
             <AlertBanner
               kind={fcSummary.status === "DISCONNECTED" ? "warning" : "error"}
