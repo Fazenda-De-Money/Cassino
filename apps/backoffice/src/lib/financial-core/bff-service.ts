@@ -162,11 +162,26 @@ export async function getPlayerFinancialView(actor: AuthenticatedActor) {
         status: "CONNECTED" as ServiceConnectionStatus,
         dataOrigin: "LIVE_FINANCIAL_CORE" as DataOrigin,
         wallet: fcWallet,
+        walletProvisioned: true,
         detail: "Saldo real em tempo real consultado no Financial Core.",
         errorCode: null as string | null,
       },
     };
   } catch (err) {
+    if (err instanceof FinancialCoreAdapterError && err.code === "NOT_FOUND") {
+      return {
+        ...local,
+        localDataOrigin: "SIMULATED_PAM_LOCAL" as const,
+        financialCore: {
+          status: "CONNECTED" as ServiceConnectionStatus,
+          dataOrigin: "LIVE_FINANCIAL_CORE" as DataOrigin,
+          wallet: null as FinancialCoreWallet | null,
+          walletProvisioned: false,
+          detail: "Carteira ainda não provisionada no Financial Core para esta conta.",
+          errorCode: "NOT_FOUND",
+        },
+      };
+    }
     const status = mapAdapterErrorToStatus(err);
     const info = errorDetail(err, "Financial Core inacessível no momento.");
     return {
@@ -176,6 +191,7 @@ export async function getPlayerFinancialView(actor: AuthenticatedActor) {
         status,
         dataOrigin: status as DataOrigin,
         wallet: null as FinancialCoreWallet | null,
+        walletProvisioned: false,
         detail: info.detail,
         errorCode: info.errorCode,
       },
@@ -214,6 +230,7 @@ export async function getPlayerFinancialEntries(
         status: "CONNECTED" as ServiceConnectionStatus,
         dataOrigin: "LIVE_FINANCIAL_CORE" as DataOrigin,
         walletId: fcWallet.id,
+        walletProvisioned: true,
         items: page.items,
         nextCursor: page.next_cursor ?? null,
         hasMore: page.has_more,
@@ -222,6 +239,23 @@ export async function getPlayerFinancialEntries(
       },
     };
   } catch (err) {
+    if (err instanceof FinancialCoreAdapterError && err.code === "NOT_FOUND") {
+      return {
+        transactions: localTransactions,
+        localDataOrigin: "SIMULATED_PAM_LOCAL" as const,
+        financialCore: {
+          status: "CONNECTED" as ServiceConnectionStatus,
+          dataOrigin: "LIVE_FINANCIAL_CORE" as DataOrigin,
+          walletId: null as string | null,
+          walletProvisioned: false,
+          items: [] as FinancialCoreEntryHistoryPage["items"],
+          nextCursor: null as number | null,
+          hasMore: false,
+          detail: "Carteira ainda não provisionada no Financial Core para esta conta.",
+          errorCode: "NOT_FOUND",
+        },
+      };
+    }
     const status = mapAdapterErrorToStatus(err);
     const info = errorDetail(err, "Extrato do Financial Core indisponível.");
     return {
@@ -231,6 +265,7 @@ export async function getPlayerFinancialEntries(
         status,
         dataOrigin: status as DataOrigin,
         walletId: null as string | null,
+        walletProvisioned: false,
         items: [] as FinancialCoreEntryHistoryPage["items"],
         nextCursor: null as number | null,
         hasMore: false,
@@ -273,13 +308,13 @@ export async function listAdminWalletsHybrid(
   const probes = await probeLocalServicesHealth();
   const fcProbe = probes.find((p) => p.id === "financial_core_http");
 
-  if (!fcProbe || (fcProbe.status !== "CONNECTED" && fcProbe.status !== "DEGRADED")) {
+  if (!fcProbe || (fcProbe.status !== "CONNECTED" && fcProbe.status !== "ONLINE" && fcProbe.status !== "DEGRADED")) {
     return {
       ...local,
       localDataOrigin: "SIMULATED_PAM_LOCAL" as const,
       financialCoreSummary: {
         status: fcProbe?.status ?? ("DISCONNECTED" as ServiceConnectionStatus),
-        dataOrigin: (fcProbe?.status ?? "DISCONNECTED") as DataOrigin,
+        dataOrigin: (fcProbe?.status === "OFFLINE" ? "DISCONNECTED" : (fcProbe?.status ?? "DISCONNECTED")) as DataOrigin,
         detail: fcProbe?.detail ?? "Financial Core offline.",
       },
       items: local.items.map((row) => ({
@@ -290,14 +325,14 @@ export async function listAdminWalletsHybrid(
     };
   }
 
-  if (!cfg.adminApiKey) {
+  if (!cfg.tokenSecret && !cfg.adminApiKey) {
     return {
       ...local,
       localDataOrigin: "SIMULATED_PAM_LOCAL" as const,
       financialCoreSummary: {
         status: "MISCONFIGURED" as ServiceConnectionStatus,
         dataOrigin: "MISCONFIGURED" as DataOrigin,
-        detail: "FINANCIAL_CORE_ADMIN_API_KEY ausente no BFF.",
+        detail: "FINANCIAL_CORE_TOKEN_SECRET e FINANCIAL_CORE_ADMIN_API_KEY ausentes no BFF.",
       },
       items: local.items.map((row) => ({
         ...row,
