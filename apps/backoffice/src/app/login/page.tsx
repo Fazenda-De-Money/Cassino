@@ -162,8 +162,8 @@ export default function LoginPage() {
         <section className="rounded-lg border bg-[var(--card)] p-6">
           <h2 className="text-base font-semibold">Contas Sintéticas de Laboratório</h2>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            Clique para preencher o e-mail sintético. Senha padrão local de testes:{" "}
-            <code className="rounded bg-[var(--muted)] px-1.5 py-0.5 text-xs">LabZero#2026!</code>
+            Clique para preencher o e-mail sintético e informe a senha definida localmente em{" "}
+            <code className="rounded bg-[var(--muted)] px-1.5 py-0.5 text-xs">IGC_LAB_DEFAULT_PASSWORD</code>.
           </p>
           <div className="mt-4 grid gap-2">
             {LAB_ACCOUNTS.map((acc) => (
@@ -172,7 +172,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => {
                   setEmail(acc.email);
-                  setPassword("LabZero#2026!");
+                  setPassword("");
                   setMfaChallengeToken(null);
                 }}
                 className="flex min-h-11 items-center justify-between rounded-md border px-3 py-2 text-left text-xs hover:bg-[var(--muted)]"
