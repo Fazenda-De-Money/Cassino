@@ -5,13 +5,42 @@ import { assertSafeText } from "@/lib/security/sanitize";
 import { ServiceError } from "@/lib/services/auth-service";
 import type { AuthenticatedActor, Role } from "@/lib/types";
 
-const USER_SORT_ALLOWLIST: Record<string, string> = {
-  created_at: "u.created_at",
-  email: "u.email",
-  role: "u.role",
-  status: "u.status",
-  risk_score: "v.risk_score",
+type UserSortKey =
+  | "created_at_ASC"
+  | "created_at_DESC"
+  | "email_ASC"
+  | "email_DESC"
+  | "role_ASC"
+  | "role_DESC"
+  | "status_ASC"
+  | "status_DESC"
+  | "risk_score_ASC"
+  | "risk_score_DESC";
+
+const USER_SORT_SQL: Record<UserSortKey, string> = {
+  created_at_ASC:
+    "SELECT u.id, u.email, u.synthetic_handle, u.display_name, u.role, u.status, u.mfa_enabled, u.region_code, u.created_at, v.kyc_status, v.age_status, v.eligibility_status, v.risk_score, v.risk_tier, w.available_credits, rw.points_balance FROM users u JOIN user_verifications v ON v.user_id = u.id LEFT JOIN virtual_wallets w ON w.user_id = u.id LEFT JOIN reward_wallets rw ON rw.user_id = u.id WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?) AND (? = '' OR u.role = ?) AND (? = '' OR u.status = ?) ORDER BY u.created_at ASC LIMIT ? OFFSET ?",
+  created_at_DESC:
+    "SELECT u.id, u.email, u.synthetic_handle, u.display_name, u.role, u.status, u.mfa_enabled, u.region_code, u.created_at, v.kyc_status, v.age_status, v.eligibility_status, v.risk_score, v.risk_tier, w.available_credits, rw.points_balance FROM users u JOIN user_verifications v ON v.user_id = u.id LEFT JOIN virtual_wallets w ON w.user_id = u.id LEFT JOIN reward_wallets rw ON rw.user_id = u.id WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?) AND (? = '' OR u.role = ?) AND (? = '' OR u.status = ?) ORDER BY u.created_at DESC LIMIT ? OFFSET ?",
+  email_ASC:
+    "SELECT u.id, u.email, u.synthetic_handle, u.display_name, u.role, u.status, u.mfa_enabled, u.region_code, u.created_at, v.kyc_status, v.age_status, v.eligibility_status, v.risk_score, v.risk_tier, w.available_credits, rw.points_balance FROM users u JOIN user_verifications v ON v.user_id = u.id LEFT JOIN virtual_wallets w ON w.user_id = u.id LEFT JOIN reward_wallets rw ON rw.user_id = u.id WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?) AND (? = '' OR u.role = ?) AND (? = '' OR u.status = ?) ORDER BY u.email ASC LIMIT ? OFFSET ?",
+  email_DESC:
+    "SELECT u.id, u.email, u.synthetic_handle, u.display_name, u.role, u.status, u.mfa_enabled, u.region_code, u.created_at, v.kyc_status, v.age_status, v.eligibility_status, v.risk_score, v.risk_tier, w.available_credits, rw.points_balance FROM users u JOIN user_verifications v ON v.user_id = u.id LEFT JOIN virtual_wallets w ON w.user_id = u.id LEFT JOIN reward_wallets rw ON rw.user_id = u.id WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?) AND (? = '' OR u.role = ?) AND (? = '' OR u.status = ?) ORDER BY u.email DESC LIMIT ? OFFSET ?",
+  role_ASC:
+    "SELECT u.id, u.email, u.synthetic_handle, u.display_name, u.role, u.status, u.mfa_enabled, u.region_code, u.created_at, v.kyc_status, v.age_status, v.eligibility_status, v.risk_score, v.risk_tier, w.available_credits, rw.points_balance FROM users u JOIN user_verifications v ON v.user_id = u.id LEFT JOIN virtual_wallets w ON w.user_id = u.id LEFT JOIN reward_wallets rw ON rw.user_id = u.id WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?) AND (? = '' OR u.role = ?) AND (? = '' OR u.status = ?) ORDER BY u.role ASC LIMIT ? OFFSET ?",
+  role_DESC:
+    "SELECT u.id, u.email, u.synthetic_handle, u.display_name, u.role, u.status, u.mfa_enabled, u.region_code, u.created_at, v.kyc_status, v.age_status, v.eligibility_status, v.risk_score, v.risk_tier, w.available_credits, rw.points_balance FROM users u JOIN user_verifications v ON v.user_id = u.id LEFT JOIN virtual_wallets w ON w.user_id = u.id LEFT JOIN reward_wallets rw ON rw.user_id = u.id WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?) AND (? = '' OR u.role = ?) AND (? = '' OR u.status = ?) ORDER BY u.role DESC LIMIT ? OFFSET ?",
+  status_ASC:
+    "SELECT u.id, u.email, u.synthetic_handle, u.display_name, u.role, u.status, u.mfa_enabled, u.region_code, u.created_at, v.kyc_status, v.age_status, v.eligibility_status, v.risk_score, v.risk_tier, w.available_credits, rw.points_balance FROM users u JOIN user_verifications v ON v.user_id = u.id LEFT JOIN virtual_wallets w ON w.user_id = u.id LEFT JOIN reward_wallets rw ON rw.user_id = u.id WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?) AND (? = '' OR u.role = ?) AND (? = '' OR u.status = ?) ORDER BY u.status ASC LIMIT ? OFFSET ?",
+  status_DESC:
+    "SELECT u.id, u.email, u.synthetic_handle, u.display_name, u.role, u.status, u.mfa_enabled, u.region_code, u.created_at, v.kyc_status, v.age_status, v.eligibility_status, v.risk_score, v.risk_tier, w.available_credits, rw.points_balance FROM users u JOIN user_verifications v ON v.user_id = u.id LEFT JOIN virtual_wallets w ON w.user_id = u.id LEFT JOIN reward_wallets rw ON rw.user_id = u.id WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?) AND (? = '' OR u.role = ?) AND (? = '' OR u.status = ?) ORDER BY u.status DESC LIMIT ? OFFSET ?",
+  risk_score_ASC:
+    "SELECT u.id, u.email, u.synthetic_handle, u.display_name, u.role, u.status, u.mfa_enabled, u.region_code, u.created_at, v.kyc_status, v.age_status, v.eligibility_status, v.risk_score, v.risk_tier, w.available_credits, rw.points_balance FROM users u JOIN user_verifications v ON v.user_id = u.id LEFT JOIN virtual_wallets w ON w.user_id = u.id LEFT JOIN reward_wallets rw ON rw.user_id = u.id WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?) AND (? = '' OR u.role = ?) AND (? = '' OR u.status = ?) ORDER BY v.risk_score ASC LIMIT ? OFFSET ?",
+  risk_score_DESC:
+    "SELECT u.id, u.email, u.synthetic_handle, u.display_name, u.role, u.status, u.mfa_enabled, u.region_code, u.created_at, v.kyc_status, v.age_status, v.eligibility_status, v.risk_score, v.risk_tier, w.available_credits, rw.points_balance FROM users u JOIN user_verifications v ON v.user_id = u.id LEFT JOIN virtual_wallets w ON w.user_id = u.id LEFT JOIN reward_wallets rw ON rw.user_id = u.id WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?) AND (? = '' OR u.role = ?) AND (? = '' OR u.status = ?) ORDER BY v.risk_score DESC LIMIT ? OFFSET ?",
 };
+
+const VALID_SORT_FIELDS = new Set(["created_at", "email", "role", "status", "risk_score"]);
 
 export function getDashboardStats() {
   const db = getDb();
@@ -77,47 +106,28 @@ export function listUsersAdmin(params: {
   const db = getDb();
   const { page, pageSize, offset } = sanitizePagination(params.page, params.pageSize, 50);
 
-  const where: string[] = [];
-  const args: Array<string | number> = [];
-
-  if (params.search?.trim()) {
-    const q = `%${params.search.trim().toLowerCase()}%`;
-    where.push("(LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?)");
-    args.push(q, q, q);
-  }
-  if (params.role) {
-    where.push("u.role = ?");
-    args.push(params.role);
-  }
-  if (params.status) {
-    where.push("u.status = ?");
-    args.push(params.status);
-  }
-
-  const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
-  const sortCol = USER_SORT_ALLOWLIST[params.sortBy || "created_at"] || "u.created_at";
+  const searchRaw = params.search?.trim().toLowerCase() ?? "";
+  const q = `%${searchRaw}%`;
+  const roleVal = params.role?.trim() ?? "";
+  const statusVal = params.status?.trim() ?? "";
+  const sortField = VALID_SORT_FIELDS.has(params.sortBy ?? "") ? (params.sortBy as string) : "created_at";
   const sortDir = params.sortDir?.toUpperCase() === "ASC" ? "ASC" : "DESC";
+  const sortSql = USER_SORT_SQL[`${sortField}_${sortDir}` as UserSortKey];
+  const filterArgs = [searchRaw, q, q, q, roleVal, roleVal, statusVal, statusVal];
 
   const total = (
     db
-      .prepare(`SELECT COUNT(*) as c FROM users u JOIN user_verifications v ON v.user_id = u.id ${whereSql}`)
-      .get(...args) as { c: number }
+      .prepare(
+        `SELECT COUNT(*) as c FROM users u
+         JOIN user_verifications v ON v.user_id = u.id
+         WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ? OR LOWER(u.display_name) LIKE ?)
+           AND (? = '' OR u.role = ?)
+           AND (? = '' OR u.status = ?)`,
+      )
+      .get(...filterArgs) as { c: number }
   ).c;
 
-  const items = db
-    .prepare(
-      `SELECT u.id, u.email, u.synthetic_handle, u.display_name, u.role, u.status, u.mfa_enabled, u.region_code, u.created_at,
-              v.kyc_status, v.age_status, v.eligibility_status, v.risk_score, v.risk_tier,
-              w.available_credits, rw.points_balance
-       FROM users u
-       JOIN user_verifications v ON v.user_id = u.id
-       LEFT JOIN virtual_wallets w ON w.user_id = u.id
-       LEFT JOIN reward_wallets rw ON rw.user_id = u.id
-       ${whereSql}
-       ORDER BY ${sortCol} ${sortDir}
-       LIMIT ? OFFSET ?`,
-    )
-    .all(...args, pageSize, offset);
+  const items = db.prepare(sortSql).all(...filterArgs, pageSize, offset);
 
   return { items, total, page, pageSize };
 }
@@ -185,12 +195,16 @@ export function reviewUserVerificationAdmin(
 export function listWalletsAdmin(rawPage = 1, rawPageSize = 20, search = "") {
   const db = getDb();
   const { page, pageSize, offset } = sanitizePagination(rawPage, rawPageSize, 50);
-  const where = search.trim() ? "WHERE LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ?" : "";
-  const args = search.trim() ? [`%${search.toLowerCase()}%`, `%${search.toLowerCase()}%`] : [];
+  const searchRaw = search.trim().toLowerCase();
+  const q = `%${searchRaw}%`;
   const total = (
-    db.prepare(`SELECT COUNT(*) as c FROM virtual_wallets w JOIN users u ON u.id = w.user_id ${where}`).get(...args) as {
-      c: number;
-    }
+    db
+      .prepare(
+        `SELECT COUNT(*) as c FROM virtual_wallets w
+         JOIN users u ON u.id = w.user_id
+         WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ?)`,
+      )
+      .get(searchRaw, q, q) as { c: number }
   ).c;
   const items = db
     .prepare(
@@ -198,42 +212,48 @@ export function listWalletsAdmin(rawPage = 1, rawPageSize = 20, search = "") {
        FROM virtual_wallets w
        JOIN users u ON u.id = w.user_id
        LEFT JOIN reward_wallets rw ON rw.user_id = w.user_id
-       ${where}
+       WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ?)
        ORDER BY w.updated_at DESC LIMIT ? OFFSET ?`,
     )
-    .all(...args, pageSize, offset);
+    .all(searchRaw, q, q, pageSize, offset);
   return { items, total, page, pageSize };
 }
 
 export function listTransactionsAdmin(rawPage = 1, rawPageSize = 20, entryType = "") {
   const db = getDb();
   const { page, pageSize, offset } = sanitizePagination(rawPage, rawPageSize, 50);
-  const where = entryType ? "WHERE l.entry_type = ?" : "";
-  const args = entryType ? [entryType] : [];
-  const total = (db.prepare(`SELECT COUNT(*) as c FROM ledger_entries l ${where}`).get(...args) as { c: number }).c;
+  const cleanType = entryType.trim();
+  const total = (
+    db.prepare("SELECT COUNT(*) as c FROM ledger_entries l WHERE (? = '' OR l.entry_type = ?)").get(cleanType, cleanType) as {
+      c: number;
+    }
+  ).c;
   const items = db
     .prepare(
       `SELECT l.*, u.synthetic_handle, u.email
        FROM ledger_entries l JOIN users u ON u.id = l.user_id
-       ${where} ORDER BY l.created_at DESC LIMIT ? OFFSET ?`,
+       WHERE (? = '' OR l.entry_type = ?) ORDER BY l.created_at DESC LIMIT ? OFFSET ?`,
     )
-    .all(...args, pageSize, offset);
+    .all(cleanType, cleanType, pageSize, offset);
   return { items, total, page, pageSize };
 }
 
 export function listRoundsAdmin(rawPage = 1, rawPageSize = 20, outcome = "") {
   const db = getDb();
   const { page, pageSize, offset } = sanitizePagination(rawPage, rawPageSize, 50);
-  const where = outcome ? "WHERE g.outcome = ?" : "";
-  const args = outcome ? [outcome] : [];
-  const total = (db.prepare(`SELECT COUNT(*) as c FROM game_rounds g ${where}`).get(...args) as { c: number }).c;
+  const cleanOutcome = outcome.trim();
+  const total = (
+    db.prepare("SELECT COUNT(*) as c FROM game_rounds g WHERE (? = '' OR g.outcome = ?)").get(cleanOutcome, cleanOutcome) as {
+      c: number;
+    }
+  ).c;
   const items = db
     .prepare(
       `SELECT g.*, u.synthetic_handle, u.email
        FROM game_rounds g JOIN users u ON u.id = g.user_id
-       ${where} ORDER BY g.settled_at DESC LIMIT ? OFFSET ?`,
+       WHERE (? = '' OR g.outcome = ?) ORDER BY g.settled_at DESC LIMIT ? OFFSET ?`,
     )
-    .all(...args, pageSize, offset);
+    .all(cleanOutcome, cleanOutcome, pageSize, offset);
   return { items, total, page, pageSize };
 }
 
@@ -241,18 +261,21 @@ export function listSessionsAdmin(rawPage = 1, rawPageSize = 25, onlyActive = fa
   const db = getDb();
   const { page, pageSize, offset } = sanitizePagination(rawPage, rawPageSize, 50);
   const now = new Date().toISOString();
-  const where = onlyActive ? "WHERE s.revoked_at IS NULL AND s.expires_at > ?" : "";
-  const args = onlyActive ? [now] : [];
-  const total = (db.prepare(`SELECT COUNT(*) as c FROM sessions s ${where}`).get(...args) as { c: number }).c;
+  const activeFlag = onlyActive ? 1 : 0;
+  const total = (
+    db
+      .prepare("SELECT COUNT(*) as c FROM sessions s WHERE (? = 0 OR (s.revoked_at IS NULL AND s.expires_at > ?))")
+      .get(activeFlag, now) as { c: number }
+  ).c;
   const items = db
     .prepare(
       `SELECT s.id, s.user_id, s.family_id, s.generation, s.mfa_verified, s.ip_hash, s.user_agent_label,
               s.created_at, s.last_active_at, s.idle_expires_at, s.expires_at, s.revoked_at, s.revoked_reason,
               u.email, u.synthetic_handle, u.role
        FROM sessions s JOIN users u ON u.id = s.user_id
-       ${where} ORDER BY s.created_at DESC LIMIT ? OFFSET ?`,
+       WHERE (? = 0 OR (s.revoked_at IS NULL AND s.expires_at > ?)) ORDER BY s.created_at DESC LIMIT ? OFFSET ?`,
     )
-    .all(...args, pageSize, offset);
+    .all(activeFlag, now, pageSize, offset);
   return { items, total, page, pageSize };
 }
 
@@ -296,12 +319,15 @@ export function revokeSessionAdmin(actor: AuthenticatedActor, sessionId: string,
 export function listSecurityAlertsAdmin(rawPage = 1, rawPageSize = 25, status = "") {
   const db = getDb();
   const { page, pageSize, offset } = sanitizePagination(rawPage, rawPageSize, 50);
-  const where = status ? "WHERE status = ?" : "";
-  const args = status ? [status] : [];
-  const total = (db.prepare(`SELECT COUNT(*) as c FROM security_alerts ${where}`).get(...args) as { c: number }).c;
+  const cleanStatus = status.trim();
+  const total = (
+    db.prepare("SELECT COUNT(*) as c FROM security_alerts WHERE (? = '' OR status = ?)").get(cleanStatus, cleanStatus) as {
+      c: number;
+    }
+  ).c;
   const items = db
-    .prepare(`SELECT * FROM security_alerts ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`)
-    .all(...args, pageSize, offset);
+    .prepare("SELECT * FROM security_alerts WHERE (? = '' OR status = ?) ORDER BY created_at DESC LIMIT ? OFFSET ?")
+    .all(cleanStatus, cleanStatus, pageSize, offset);
   return { items, total, page, pageSize };
 }
 
@@ -359,21 +385,19 @@ export function listReconciliationReports() {
 export function listAuditLogsAdmin(rawPage = 1, rawPageSize = 30, outcome = "", action = "") {
   const db = getDb();
   const { page, pageSize, offset } = sanitizePagination(rawPage, rawPageSize, 50);
-  const where: string[] = [];
-  const args: Array<string | number> = [];
-  if (outcome) {
-    where.push("outcome = ?");
-    args.push(outcome);
-  }
-  if (action.trim()) {
-    where.push("LOWER(action) LIKE ?");
-    args.push(`%${action.trim().toLowerCase()}%`);
-  }
-  const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
-  const total = (db.prepare(`SELECT COUNT(*) as c FROM audit_logs ${whereSql}`).get(...args) as { c: number }).c;
+  const outcomeVal = outcome.trim();
+  const actionVal = action.trim().toLowerCase();
+  const actionLike = `%${actionVal}%`;
+  const total = (
+    db
+      .prepare("SELECT COUNT(*) as c FROM audit_logs WHERE (? = '' OR outcome = ?) AND (? = '' OR LOWER(action) LIKE ?)")
+      .get(outcomeVal, outcomeVal, actionVal, actionLike) as { c: number }
+  ).c;
   const items = db
-    .prepare(`SELECT * FROM audit_logs ${whereSql} ORDER BY seq DESC LIMIT ? OFFSET ?`)
-    .all(...args, pageSize, offset);
+    .prepare(
+      "SELECT * FROM audit_logs WHERE (? = '' OR outcome = ?) AND (? = '' OR LOWER(action) LIKE ?) ORDER BY seq DESC LIMIT ? OFFSET ?",
+    )
+    .all(outcomeVal, outcomeVal, actionVal, actionLike, pageSize, offset);
   return { items, total, page, pageSize };
 }
 
