@@ -32,4 +32,16 @@ Perfis coletados com `-cpuprofile`, `-memprofile`, `-mutexprofile` e `-blockprof
 
 ## 4. Integração Distribuída Real (Financial Core + PG17 + `k6`)
 
-> Seção preenchida após execução da suíte viva `PR-T02-011` (`internal/integration` e `load/game-engine-smoke.js`).
+### 4.1 Teste de Integração Ao Vivo (`TestIntegration_LiveFinancialCoreAndPG17`, 50 rodadas sequenciais via HTTP + WAL fsync + PG17 `synchronous_commit=on`)
+- **p50:** `13.381932 ms`
+- **p95:** `18.233302 ms`
+- **p99:** `27.329325 ms`
+- **Throughput:** `69.77 RPS`
+- **Reconciliação PG17 pós-execução (`POST /v1/reconciliations`):** `status="PASSED"`, `discrepancy_count=0`.
+
+### 4.2 Teste de Carga Local `k6` (`load/game-engine-smoke.js` contra `game-engine-server` `127.0.0.1:8081` + `core-zero-financial-core` + PG17)
+- **Cenário:** `5 VUs`, `8s`, `fsync=on` em todos os WALs e `synchronous_commit=on` no PG17.
+- **Iterações (rodadas end-to-end):** `993` completas (`123.63 iter/s`).
+- **Requisições HTTP:** `1013` (`126.12 req/s`), `http_req_failed=0.00%` (`0/1013`), `checks=100.00%` (`2006/2006`).
+- **Latência HTTP (`http_req_duration`):** `min=195.82µs`, `avg=19.28ms`, `med=17.8ms`, `p(90)=24.58ms`, `p(95)=30.71ms`, `p(99)=65.83ms`, `max=83.68ms`.
+- **Reconciliação contábil PG17 pós-carga:** `status="PASSED"`, `wallets_checked=4`, `transactions_checked=1514`, `reservations_checked=993`, `total_debits=10201220`, `total_credits=10201220`, `discrepancy_count=0` (`4ms`).
