@@ -27,7 +27,7 @@
 
 ## 3. Papéis & Contas Sintéticas de Laboratório
 
-Senha padrão local para todas as contas de seed (somente dados sintéticos): `LabZero#2026!`
+Credencial local de laboratório configurada em runtime via `IGC_LAB_DEFAULT_PASSWORD` (somente contas sintéticas locais, sem exposição de senha em logs/documentação):
 
 | E-mail Sintético | Papel | Estado Inicial |
 | :--- | :--- | :--- |
