@@ -18,15 +18,16 @@ import (
 )
 
 type liveFCHarness struct {
-	t         *testing.T
-	pgDataDir string
-	pgSockDir string
-	pgPort    int
-	fcURL     string
-	fcCmd     *exec.Cmd
-	clientKey string
-	adminKey  string
-	httpCli   *http.Client
+	t           *testing.T
+	pgDataDir   string
+	pgSockDir   string
+	pgPort      int
+	fcURL       string
+	fcCmd       *exec.Cmd
+	clientKey   string
+	adminKey    string
+	tokenSecret string
+	httpCli     *http.Client
 }
 
 func allocFreeLoopbackPort(t *testing.T) int {
@@ -82,6 +83,7 @@ func startEphemeralFinancialCore(t *testing.T) *liveFCHarness {
 
 	clientKey := "fc-client-key-local-06c"
 	adminKey := "fc-admin-key-local-06c"
+	tokenSecret := "fc-hs256-test-secret-07b-32bytes"
 	fcAddr := fmt.Sprintf("127.0.0.1:%d", fcPort)
 	fcURL := "http://" + fcAddr
 	fcLogFile, err := os.Create(filepath.Join(tmpDir, "fc.log"))
@@ -98,8 +100,11 @@ func startEphemeralFinancialCore(t *testing.T) *liveFCHarness {
 		fmt.Sprintf("DATABASE_URL=postgres://corezero@127.0.0.1:%d/corezero?sslmode=disable", pgPort),
 		"HTTP_ADDR="+fcAddr,
 		"REDIS_ADDR=",
-		"CORE_ZERO_CLIENT_API_KEY="+clientKey,
-		"CORE_ZERO_ADMIN_API_KEY="+adminKey,
+		"CORE_ZERO_CLIENT_API_KEY=" + clientKey,
+		"CORE_ZERO_ADMIN_API_KEY=" + adminKey,
+		"CORE_ZERO_TOKEN_SECRET=" + tokenSecret,
+		"CORE_ZERO_TOKEN_ISSUER=core-zero-pam",
+		"CORE_ZERO_TOKEN_AUDIENCE=core-zero-financial-core",
 		"CORE_ZERO_ALLOW_INSECURE_DEV=false",
 	)
 	if err := fcCmd.Start(); err != nil {
@@ -120,15 +125,16 @@ func startEphemeralFinancialCore(t *testing.T) *liveFCHarness {
 	})
 
 	h := &liveFCHarness{
-		t:         t,
-		pgDataDir: pgData,
-		pgSockDir: pgSock,
-		pgPort:    pgPort,
-		fcURL:     fcURL,
-		fcCmd:     fcCmd,
-		clientKey: clientKey,
-		adminKey:  adminKey,
-		httpCli:   &http.Client{Timeout: 5 * time.Second},
+		t:           t,
+		pgDataDir:   pgData,
+		pgSockDir:   pgSock,
+		pgPort:      pgPort,
+		fcURL:       fcURL,
+		fcCmd:       fcCmd,
+		clientKey:   clientKey,
+		adminKey:    adminKey,
+		tokenSecret: tokenSecret,
+		httpCli:     &http.Client{Timeout: 5 * time.Second},
 	}
 	h.waitReady(10*time.Second, filepath.Join(tmpDir, "fc.log"))
 	return h
