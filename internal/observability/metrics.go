@@ -56,8 +56,10 @@ type Metrics struct {
 	recoveryRuns     atomic.Uint64
 	recoverySettled  atomic.Uint64
 	recoveryCanceled atomic.Uint64
-	activeSessions   atomic.Int64
-	recoveryPending  atomic.Int64
+	activeSessions     atomic.Int64
+	recoveryPending    atomic.Int64
+	persistenceHealthy atomic.Int64
+	inFlight           atomic.Int64
 
 	mu         sync.RWMutex
 	httpCounts map[string]*atomic.Uint64
@@ -65,9 +67,11 @@ type Metrics struct {
 
 // NewMetrics instancia coletores thread-safe de observabilidade local.
 func NewMetrics() *Metrics {
-	return &Metrics{
+	m := &Metrics{
 		httpCounts: make(map[string]*atomic.Uint64),
 	}
+	m.persistenceHealthy.Store(1)
+	return m
 }
 
 // ObserveHTTP registra latência e contagem por método, rota normalizada e status.
@@ -93,6 +97,12 @@ func (m *Metrics) ObserveHTTP(method, path string, status int, d time.Duration) 
 }
 
 func normalizeRouteLabel(path string) string {
+	switch path {
+	case "/healthz", "/readyz", "/openapi.yaml", "/metrics",
+		"/v1/models", "/v1/sessions", "/v1/rounds", "/v1/verify",
+		"/v1/recovery/status", "/v1/recovery/run":
+		return path
+	}
 	if strings.HasPrefix(path, "/v1/rounds/") {
 		if strings.HasSuffix(path, "/result") {
 			return "/v1/rounds/{round_id}/result"
@@ -102,7 +112,7 @@ func normalizeRouteLabel(path string) string {
 	if strings.HasPrefix(path, "/v1/sessions/") && strings.HasSuffix(path, "/rotate-seed") {
 		return "/v1/sessions/{session_id}/rotate-seed"
 	}
-	return path
+	return "__other__"
 }
 
 // ObserveRound registra duração e resultado agregado da execução de uma rodada.
@@ -147,6 +157,32 @@ func (m *Metrics) SetRecoveryPending(n int) {
 	}
 }
 
+// SetPersistenceHealthy atualiza o estado de saúde dos WALs locais (1=ok, 0=degradado).
+func (m *Metrics) SetPersistenceHealthy(ok bool) {
+	if m == nil {
+		return
+	}
+	if ok {
+		m.persistenceHealthy.Store(1)
+	} else {
+		m.persistenceHealthy.Store(0)
+	}
+}
+
+// IncInFlight incrementa requisições HTTP em curso.
+func (m *Metrics) IncInFlight() {
+	if m != nil {
+		m.inFlight.Add(1)
+	}
+}
+
+// DecInFlight decrementa requisições HTTP em curso.
+func (m *Metrics) DecInFlight() {
+	if m != nil {
+		m.inFlight.Add(-1)
+	}
+}
+
 // Handler expõe as métricas no formato Prometheus text exposition (protegido por X-Admin-Key no server).
 func (m *Metrics) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -181,6 +217,10 @@ func (m *Metrics) Handler() http.Handler {
 		fmt.Fprintf(&buf, "game_engine_active_sessions %d\n", m.activeSessions.Load())
 		fmt.Fprintf(&buf, "# HELP game_engine_recovery_pending Current pending/reconciliation rounds.\n# TYPE game_engine_recovery_pending gauge\n")
 		fmt.Fprintf(&buf, "game_engine_recovery_pending %d\n", m.recoveryPending.Load())
+		fmt.Fprintf(&buf, "# HELP game_engine_persistence_healthy Persistence WAL descriptor status (1=up, 0=down).\n# TYPE game_engine_persistence_healthy gauge\n")
+		fmt.Fprintf(&buf, "game_engine_persistence_healthy %d\n", m.persistenceHealthy.Load())
+		fmt.Fprintf(&buf, "# HELP game_engine_http_in_flight Current in-flight HTTP requests.\n# TYPE game_engine_http_in_flight gauge\n")
+		fmt.Fprintf(&buf, "game_engine_http_in_flight %d\n", m.inFlight.Load())
 
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 		w.WriteHeader(http.StatusOK)

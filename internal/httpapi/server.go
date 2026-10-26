@@ -35,13 +35,16 @@ type ServerConfig struct {
 	JWTVerifier      *auth.JWTVerifier
 	RequirePlayerJWT bool
 	AdminKey         string
+	MaxInFlight      int
+	RequestTimeout   time.Duration
 	Logger           *slog.Logger
 }
 
 // Server expõe a API HTTP local do Game Engine (exclusiva para loopback).
 type Server struct {
-	cfg ServerConfig
-	mux *http.ServeMux
+	cfg         ServerConfig
+	mux         *http.ServeMux
+	inFlightSem chan struct{}
 }
 
 // NewServer cria o servidor HTTP configurado e valida a presença da AdminKey.
@@ -58,9 +61,16 @@ func NewServer(cfg ServerConfig) (*Server, error) {
 	if cfg.Metrics == nil {
 		cfg.Metrics = observability.NewMetrics()
 	}
+	if cfg.MaxInFlight <= 0 {
+		cfg.MaxInFlight = 256
+	}
+	if cfg.RequestTimeout <= 0 {
+		cfg.RequestTimeout = 10 * time.Second
+	}
 	s := &Server{
-		cfg: cfg,
-		mux: http.NewServeMux(),
+		cfg:         cfg,
+		mux:         http.NewServeMux(),
+		inFlightSem: make(chan struct{}, cfg.MaxInFlight),
 	}
 	s.registerRoutes()
 	return s, nil
@@ -93,11 +103,27 @@ func (s *Server) withSecurityHeaders(next http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Cache-Control", "no-store")
+
+		select {
+		case s.inFlightSem <- struct{}{}:
+			defer func() { <-s.inFlightSem }()
+		default:
+			s.cfg.Metrics.ObserveHTTP(r.Method, r.URL.Path, http.StatusServiceUnavailable, time.Since(start))
+			writeError(w, http.StatusServiceUnavailable, "server_busy", "max in-flight requests exceeded")
+			return
+		}
+
+		s.cfg.Metrics.IncInFlight()
+		defer s.cfg.Metrics.DecInFlight()
+
+		ctx, cancel := context.WithTimeout(r.Context(), s.cfg.RequestTimeout)
+		defer cancel()
+
 		sw := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
-		next.ServeHTTP(sw, r)
+		next.ServeHTTP(sw, r.WithContext(ctx))
 		dur := time.Since(start)
 		s.cfg.Metrics.ObserveHTTP(r.Method, r.URL.Path, sw.status, dur)
-		s.cfg.Logger.InfoContext(r.Context(), "game_engine_http",
+		s.cfg.Logger.InfoContext(ctx, "game_engine_http",
 			"method", r.Method,
 			"path", r.URL.Path,
 			"status", sw.status,
@@ -177,18 +203,40 @@ func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 1*time.Second)
 	defer cancel()
-	if err := s.cfg.Wallet.HealthCheck(ctx); err != nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{
-			"status":         "unavailable",
-			"financial_core": "down",
-			"error":          err.Error(),
-		})
+
+	persState := "up"
+	persErr := s.cfg.Engine.PersistenceHealthCheck()
+	s.cfg.Metrics.SetPersistenceHealthy(persErr == nil)
+	if persErr != nil {
+		persState = "down"
+	}
+
+	snap := s.cfg.Engine.RecoveryStatus()
+	s.cfg.Metrics.SetRecoveryPending(snap.PendingCount)
+
+	fcState := "up"
+	fcErr := s.cfg.Wallet.HealthCheck(ctx)
+	if fcErr != nil {
+		fcState = "down"
+	}
+
+	payload := map[string]any{
+		"status":           "ready",
+		"financial_core":   fcState,
+		"persistence":      persState,
+		"recovery_pending": snap.PendingCount,
+	}
+	if fcErr != nil || persErr != nil {
+		payload["status"] = "unavailable"
+		if fcErr != nil {
+			payload["error"] = fcErr.Error()
+		} else {
+			payload["error"] = persErr.Error()
+		}
+		writeJSON(w, http.StatusServiceUnavailable, payload)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{
-		"status":         "ready",
-		"financial_core": "up",
-	})
+	writeJSON(w, http.StatusOK, payload)
 }
 
 func (s *Server) handleOpenAPI(w http.ResponseWriter, _ *http.Request) {

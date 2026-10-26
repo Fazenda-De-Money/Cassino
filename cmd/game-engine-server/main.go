@@ -133,6 +133,7 @@ func main() {
 	requirePlayerJWT := strings.TrimSpace(os.Getenv("GAME_ENGINE_REQUIRE_PLAYER_JWT")) == "true"
 
 	sessions := auth.NewSessionRegistry(auth.DefaultMaxSessions, auth.DefaultSessionTTL)
+	prunerDone := sessions.StartPruner(ctx, time.Minute)
 	srv, err := httpapi.NewServer(httpapi.ServerConfig{
 		Engine:           eng,
 		RNG:              rngProvider,
@@ -174,6 +175,7 @@ func main() {
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		logger.Warn("erro no shutdown HTTP", "error", err)
 	}
+	<-prunerDone
 	logger.Info("game-engine-server finalizado com segurança")
 }
 

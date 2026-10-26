@@ -18,12 +18,12 @@ paths:
           description: Processo ativo
   /readyz:
     get:
-      summary: Readiness probe (exige Financial Core /readyz saudável)
+      summary: Readiness probe (exige Financial Core /readyz e persistência WAL saudáveis)
       responses:
         "200":
-          description: Pronto para execução de rodadas
+          description: Pronto para execução de rodadas (retorna financial_core, persistence, recovery_pending)
         "503":
-          description: Financial Core indisponível
+          description: Financial Core ou persistência indisponível
   /openapi.yaml:
     get:
       summary: Especificação OpenAPI 3.1.0 do Game Engine
@@ -39,6 +39,9 @@ paths:
   /v1/sessions:
     post:
       summary: Inicializa sessão sintética e compromisso inicial de semente (commit-reveal)
+      security:
+        - {}
+        - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -69,6 +72,7 @@ paths:
       summary: Executa rodada experimental via Financial Core e RNG criptográfico
       security:
         - SessionTokenAuth: []
+        - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -166,6 +170,10 @@ components:
       type: apiKey
       in: header
       name: X-Admin-Key
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   parameters:
     SessionID:
       name: session_id
