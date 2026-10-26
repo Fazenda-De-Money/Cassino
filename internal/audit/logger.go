@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -50,7 +51,11 @@ func NewLogger(path string) (*Logger, error) {
 		return l, nil
 	}
 
-	if existing, err := readEventsFromFile(path); err == nil && len(existing) > 0 {
+	cleanPath := filepath.Clean(path)
+	if err := os.MkdirAll(filepath.Dir(cleanPath), 0o750); err != nil {
+		return nil, err
+	}
+	if existing, err := readEventsFromFile(cleanPath); err == nil && len(existing) > 0 {
 		if err := VerifyEvents(existing); err != nil {
 			return nil, err
 		}
@@ -60,7 +65,12 @@ func NewLogger(path string) (*Logger, error) {
 		return nil, err
 	}
 
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	root, err := os.OpenRoot(filepath.Dir(cleanPath))
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	f, err := root.OpenFile(filepath.Base(cleanPath), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return nil, err
 	}
@@ -140,8 +150,8 @@ func isNormalizedServerSeedBytes(b []byte) bool {
 }
 
 func jsonHasForbiddenSeedKey(raw []byte) bool {
-	var stack [64]byte
-	sp := 0
+	var objMask uint64
+	var depth uint
 	expectKey := false
 
 	for i := 0; i < len(raw); i++ {
@@ -149,31 +159,26 @@ func jsonHasForbiddenSeedKey(raw []byte) bool {
 		case ' ', '\t', '\r', '\n':
 			continue
 		case '{':
-			if sp >= len(stack) {
+			if depth >= 64 {
 				return containsServerSeedUnmarshal(raw)
 			}
-			stack[sp] = '{'
-			sp++
+			objMask |= 1 << depth
+			depth++
 			expectKey = true
 		case '[':
-			if sp >= len(stack) {
+			if depth >= 64 {
 				return containsServerSeedUnmarshal(raw)
 			}
-			stack[sp] = '['
-			sp++
+			objMask &^= 1 << depth
+			depth++
 			expectKey = false
-		case '}':
-			if sp > 0 {
-				sp--
-			}
-			expectKey = false
-		case ']':
-			if sp > 0 {
-				sp--
+		case '}', ']':
+			if depth > 0 {
+				depth--
 			}
 			expectKey = false
 		case ',':
-			expectKey = sp > 0 && stack[sp-1] == '{'
+			expectKey = depth > 0 && (objMask&(1<<(depth-1))) != 0
 		case ':':
 			expectKey = false
 		case '"':
@@ -337,7 +342,13 @@ func VerifyEvents(events []Event) error {
 }
 
 func readEventsFromFile(path string) ([]Event, error) {
-	f, err := os.Open(path)
+	cleanPath := filepath.Clean(path)
+	root, err := os.OpenRoot(filepath.Dir(cleanPath))
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	f, err := root.Open(filepath.Base(cleanPath))
 	if err != nil {
 		return nil, err
 	}

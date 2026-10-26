@@ -221,7 +221,11 @@ func RejectionSampleUint8(nextByte func() (byte, error), bound uint8) (uint8, in
 		return 0, 0, ErrInvalidBound
 	}
 	// 256 % bound em uint16 para não dar overflow em 256.
-	threshold := uint8(256 % uint16(bound))
+	rem := 256 % uint16(bound)
+	if rem >= 256 {
+		return 0, 0, ErrInvalidBound
+	}
+	threshold := uint8(rem)
 	rejections := 0
 	for {
 		v, err := nextByte()

@@ -130,6 +130,9 @@ func (d *DiceModel) Evaluate(stream rng.Stream, params ValidatedParams) (Outcome
 	if err != nil {
 		return Outcome{}, err
 	}
+	if v >= 6 {
+		return Outcome{}, ErrInvalidParams
+	}
 	face := int(v) + 1
 
 	var won bool

@@ -22,9 +22,9 @@ type latencyHist struct {
 }
 
 func (h *latencyHist) observe(d time.Duration) {
-	ns := uint64(0)
-	if d > 0 {
-		ns = uint64(d.Nanoseconds())
+	var ns uint64
+	if raw := d.Nanoseconds(); raw > 0 {
+		ns = uint64(raw)
 	}
 	ms := float64(ns) / 1e6
 	for i, bound := range latencyBucketsMs {
