@@ -114,3 +114,57 @@ func BenchmarkEngine_PlayRound_Parallel(b *testing.B) {
 		}
 	})
 }
+
+func BenchmarkEngine_PlayRound_DurableWAL(b *testing.B) {
+	tmpDir := b.TempDir()
+	reg := model.NewDefaultRegistry()
+	l := ledger.New()
+	_, _, _ = l.GrantCredits("mh", ledger.SystemHouseAccount, "init", 1_000_000_000)
+	_, _, _ = l.GrantCredits("mp", ledger.PlayerAvailableAccount("p-bench"), "init", 1_000_000_000)
+
+	seedWAL, events, err := rng.OpenSeedWALStore(filepath.Join(tmpDir, "seeds.wal.jsonl"), true)
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer seedWAL.Close()
+	rngProv, err := rng.NewCryptoProviderWithStore(seedWAL, events)
+	if err != nil {
+		b.Fatal(err)
+	}
+	store, err := engine.NewRoundStore(filepath.Join(tmpDir, "rounds.wal.jsonl"), true)
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer store.Close()
+	auditLog, err := audit.NewLogger(filepath.Join(tmpDir, "audit.jsonl"))
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer auditLog.Close()
+
+	commit, err := rngProv.CreateSeedPair("bench-durable", nil)
+	if err != nil {
+		b.Fatal(err)
+	}
+	eng, err := engine.NewEngine(rngProv, reg, wallet.NewLedgerAdapter(l), store, auditLog)
+	if err != nil {
+		b.Fatal(err)
+	}
+	ctx := context.Background()
+
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := eng.PlayRound(ctx, engine.PlayRequest{
+			RoundID:      "bd-" + itoa(i),
+			SessionID:    "bench-durable",
+			PlayerID:     "p-bench",
+			ModelID:      "slots_3x1",
+			ModelVersion: "v1.0.0",
+			SeedID:       commit.SeedID,
+			Stake:        100,
+			BetParams:    map[string]any{},
+		}); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
