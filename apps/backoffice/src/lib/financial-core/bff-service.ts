@@ -141,7 +141,7 @@ export async function probeLocalServicesHealth(): Promise<LocalServiceProbe[]> {
 export async function getPlayerFinancialView(actor: AuthenticatedActor) {
   const local = getPlayerWallet(actor.id);
   try {
-    const fcWallet = await getWalletByOwner(actor.id, actor.id, "client");
+    const fcWallet = await getWalletByOwner(actor.id, { mode: "player", subject: actor.id });
     if (fcWallet.owner_id !== actor.id) {
       return {
         ...local,
@@ -189,7 +189,7 @@ export async function getPlayerFinancialEntries(
 ) {
   const localTransactions = getPlayerTransactions(actor.id);
   try {
-    const fcWallet = await getWalletByOwner(actor.id, actor.id, "client");
+    const fcWallet = await getWalletByOwner(actor.id, { mode: "player", subject: actor.id });
     if (fcWallet.owner_id !== actor.id) {
       return {
         transactions: localTransactions,
@@ -206,7 +206,7 @@ export async function getPlayerFinancialEntries(
         },
       };
     }
-    const page = await getWalletEntries(fcWallet.id, opts, actor.id, "client");
+    const page = await getWalletEntries(fcWallet.id, opts, { mode: "player", subject: actor.id });
     return {
       transactions: localTransactions,
       localDataOrigin: "SIMULATED_PAM_LOCAL" as const,
@@ -310,7 +310,7 @@ export async function listAdminWalletsHybrid(
   const enriched = await mapBounded(local.items, 4, async (row) => {
     const userId = String((row as { user_id?: unknown }).user_id ?? "");
     try {
-      const fcWallet = await getWalletByOwner(userId, actor.id, "admin");
+      const fcWallet = await getWalletByOwner(userId, { mode: "admin", subject: actor.id });
       return { ...row, financialCoreWallet: fcWallet, financialCoreStatus: "CONNECTED" as ServiceConnectionStatus };
     } catch (err) {
       const status = err instanceof FinancialCoreAdapterError && err.code === "NOT_FOUND" ? "CONNECTED" : mapAdapterErrorToStatus(err);
@@ -386,7 +386,7 @@ export async function getAdminReconciliationHybrid(actor: AuthenticatedActor, ip
 
 export async function adminLookupWalletByOwner(actor: AuthenticatedActor, ownerId: string, ipHash: string) {
   try {
-    const wallet = await getWalletByOwner(ownerId, actor.id, "admin");
+    const wallet = await getWalletByOwner(ownerId, { mode: "admin", subject: actor.id });
     recordFinancialQueryAudit(actor, ipHash, "financial_core_owner_wallet", ownerId, "SUCCESS");
     return { dataOrigin: "LIVE_FINANCIAL_CORE" as DataOrigin, wallet };
   } catch (err) {
@@ -402,7 +402,7 @@ export async function adminLookupWalletEntries(
   ipHash: string,
 ) {
   try {
-    const page = await getWalletEntries(walletId, opts, actor.id, "admin");
+    const page = await getWalletEntries(walletId, opts, { mode: "admin", subject: actor.id });
     recordFinancialQueryAudit(actor, ipHash, "financial_core_wallet_entries", walletId, "SUCCESS");
     return { dataOrigin: "LIVE_FINANCIAL_CORE" as DataOrigin, ...page };
   } catch (err) {
