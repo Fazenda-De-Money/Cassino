@@ -141,6 +141,14 @@ func (e *Engine) GetRound(roundID string) (*RoundRecord, bool) {
 	return e.store.Get(roundID)
 }
 
+// PersistenceHealthCheck valida a saúde operacional de RoundStore e SeedWALStore.
+func (e *Engine) PersistenceHealthCheck() error {
+	if err := e.store.HealthCheck(); err != nil {
+		return err
+	}
+	return e.rng.WALHealthCheck()
+}
+
 // RecoveryStatus retorna o panorama instantâneo de rodadas pendentes/em reconciliação.
 func (e *Engine) RecoveryStatus() RecoverySnapshot {
 	all := e.store.AllRounds()
