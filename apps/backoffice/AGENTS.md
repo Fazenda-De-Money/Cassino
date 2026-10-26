@@ -1,6 +1,6 @@
 # AGENTS.md — TERMINAL 3 (`apps/backoffice`)
 
-Política permanente de isolamento e entrega local do **Terminal 3 — PAM, Back-Office & Wallet Integration** (`CORE_ZERO — MISSION 06B`).
+Política permanente de isolamento e entrega local do **Terminal 3 — PAM, Back-Office & Wallet Integration** (`CORE_ZERO — MISSIONS 06B / 07A`, `LOCAL_ONLY = TRUE`, `REMOTE_PUBLICATION_ALLOWED = FALSE`, `REMOTE_DEPLOYMENT_ALLOWED = FALSE`, `REAL_MONEY_ENABLED = FALSE`).
 
 ## 1. Escopo e Isolamento
 - **Worktree exclusiva:** `/home/curto-circuito/Documentos/DEV/core-zero-t03-backoffice`
@@ -20,9 +20,10 @@ Política permanente de isolamento e entrega local do **Terminal 3 — PAM, Back
 - Caso um bloco ultrapasse 500 linhas, subdividir funcionalmente (contratos, config, adapters, rotas, UI, testes, docs).
 
 ## 4. Registro de Futuras PRs
-- Registrar todas as futuras PRs em `docs/pending-prs/terminal-03/PR-T03-XXX.md` + `INDEX.md`, preservando branch base, branch de implementação, SHAs, contagem de linhas por commit, dependências, testes, riscos, status local e ordem futura de publicação.
+- Preservar integralmente `PR-T03-001` até `PR-T03-008` e registrar novas futuras PRs a partir de `PR-T03-009` em `docs/pending-prs/terminal-03/PR-T03-XXX.md` + `INDEX.md`, com identificador, título, descrição, branch base + SHA, branch de implementação + SHA final, commits individuais, linhas adicionadas/removidas por commit, dependências, testes, evidências, riscos residuais, status local e ordem futura de publicação.
+- Atualizar e validar backup Git bundle local com `git bundle verify`.
 
-## 5. Segredos e Integração
-- Proibido usar prefixo `NEXT_PUBLIC_*` para chaves do Financial Core ou segredos PAM.
-- Chaves `FINANCIAL_CORE_CLIENT_API_KEY` e `FINANCIAL_CORE_ADMIN_API_KEY` residem exclusivamente em adaptadores server-side protegidos por `import "server-only"`.
-- Dados reais do Financial Core (`LIVE_FINANCIAL_CORE`), dados simulados locais (`SIMULATED_PAM_LOCAL`) e indisponibilidade (`DISCONNECTED` / `UNAVAILABLE`) nunca podem ser mascarados entre si.
+## 5. Segredos, Autenticação HS256 e Integração
+- Proibido usar prefixo `NEXT_PUBLIC_*` para chaves do Financial Core ou segredos PAM; nunca registrar senhas ou tokens em commits, logs, docs ou screenshots.
+- Integração com Financial Core (`:8080`) usa exclusivamente JWT HS256 estrito (`Authorization: Bearer <token>`, `iss=core-zero-pam`, `aud=core-zero-financial-core`, `sub`, `role` em `player|service|admin`) ou API key administrativa autorizada no gateway server-side protegido por `import "server-only"`; `X-Actor-ID` nunca é enviado nem aceito como identidade.
+- Dados reais do Financial Core (`LIVE_FINANCIAL_CORE`), dados simulados locais (`SIMULATED_PAM_LOCAL`) e indisponibilidade (`DISCONNECTED` / `UNAVAILABLE` / `MISCONFIGURED`) nunca podem ser mascarados entre si.
