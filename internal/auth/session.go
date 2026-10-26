@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
@@ -211,6 +212,39 @@ func (r *SessionRegistry) Count() int {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return len(r.sessions)
+}
+
+// PruneExpired remove sessões vencidas e retorna quantas foram liberadas.
+func (r *SessionRegistry) PruneExpired() int {
+	now := r.nowFn()
+	r.mu.Lock()
+	before := len(r.sessions)
+	r.pruneExpiredLocked(now)
+	removed := before - len(r.sessions)
+	r.mu.Unlock()
+	return removed
+}
+
+// StartPruner executa limpeza periódica em background até o cancelamento do context.
+func (r *SessionRegistry) StartPruner(ctx context.Context, interval time.Duration) <-chan struct{} {
+	if interval <= 0 {
+		interval = time.Minute
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		t := time.NewTicker(interval)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				r.PruneExpired()
+			}
+		}
+	}()
+	return done
 }
 
 func (r *SessionRegistry) pruneExpiredLocked(now time.Time) {
