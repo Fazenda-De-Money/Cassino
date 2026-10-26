@@ -98,3 +98,18 @@ def test_regression_aud009_verify_go_draws_rejects_invalid_and_duplicate_nonce(t
     )
     with pytest.raises(ValueError, match="inválido"):
         verify_go_draws_jsonl([bad_val_file])
+
+
+def test_simulate_model_validation_and_slots_reel_counts() -> None:
+    res = simulate_model("slots_3x1", rounds=250, seed=42, chunk_size=100)
+    assert res.reel_counts is not None
+    assert len(res.reel_counts) == 3
+    for reel in res.reel_counts:
+        assert int(reel.sum()) == 250
+
+    with pytest.raises(ValueError, match="desconhecido"):
+        simulate_model("invalid_model", rounds=10, seed=1)
+    with pytest.raises(ValueError, match="rounds"):
+        simulate_model("coinflip", rounds=0, seed=1)
+    with pytest.raises(ValueError, match="chunk_size"):
+        simulate_model("coinflip", rounds=10, seed=1, chunk_size=0)
