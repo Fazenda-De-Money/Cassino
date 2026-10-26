@@ -118,6 +118,15 @@ function WalletContent() {
               value={`${fcWallet.wallet.posted_balance} ${fcWallet.wallet.currency}`}
             />
           </div>
+        ) : fcWallet?.status === "CONNECTED" ? (
+          <AlertBanner
+            kind="info"
+            title="Financial Core ONLINE · Carteira FCRED não provisionada"
+            detail={
+              fcWallet.detail ||
+              "Serviço financeiro acessível, porém esta conta sintética ainda não possui carteira FCRED provisionada."
+            }
+          />
         ) : (
           <AlertBanner
             kind={fcWallet?.status === "DISCONNECTED" ? "warning" : "error"}

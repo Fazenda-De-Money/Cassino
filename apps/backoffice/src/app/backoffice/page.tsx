@@ -15,6 +15,7 @@ interface ServiceProbeView {
   latencyMs: number | null;
   detail: string;
   dataOrigin: DataSourceStatusKind;
+  authMode?: DataSourceStatusKind;
   dependencies?: { postgres?: string; redis?: string };
   checkedAt: string;
 }
@@ -81,14 +82,14 @@ function DashboardContent() {
     <div className="space-y-6">
       <SectionPanel
         title="Status dos Serviços Locais"
-        subtitle="Conectividade verificada via BFF server-side sem falsos positivos ou zeros artificiais"
+        subtitle="Conectividade real e estado de autenticação verificados no BFF sem métricas fictícias"
         action={
           <Button variant="secondary" onClick={load} disabled={loading}>
             Atualizar Saúde
           </Button>
         }
       >
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
           {(data?.servicesHealth ?? []).map((svc) => (
             <div key={svc.id} className="rounded-lg border bg-[var(--muted)]/40 p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -101,6 +102,7 @@ function DashboardContent() {
               <p className="mt-1.5 text-xs">{svc.detail}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <DataSourceBadge kind={svc.dataOrigin} />
+                {svc.authMode ? <DataSourceBadge kind={svc.authMode} /> : null}
                 {svc.dependencies?.postgres ? (
                   <Badge tone="neutral">PG: {svc.dependencies.postgres}</Badge>
                 ) : null}
