@@ -189,12 +189,25 @@ export function authorizeRequest(
     };
   }
 
-  // 6. Step-up MFA quando exigido explicitamente ou pela política admin_require_mfa
+  // 6. Step-up MFA fail-closed: policy corrompida/ausente ou IGC_ENFORCE_ADMIN_MFA=true bloqueiam sem exceção
   if (options.requireAdmin) {
+    const enforceEnv = process.env.IGC_ENFORCE_ADMIN_MFA === "true";
     const adminMfaRow = db
       .prepare("SELECT value FROM env_settings WHERE key = 'admin_require_mfa'")
       .get() as { value: string } | undefined;
-    if (adminMfaRow?.value === "true" && (user.mfa_enabled !== 1 || session.mfa_verified !== 1)) {
+    const isCorruptedOrMissing = !adminMfaRow || (adminMfaRow.value !== "true" && adminMfaRow.value !== "false");
+    if (isCorruptedOrMissing) {
+      emitSecurityAlert(db, {
+        severity: "CRITICAL",
+        alertType: "CORRUPTED_SECURITY_SETTING",
+        userId: user.id,
+        actorId: user.id,
+        ipHash,
+        summary: "Configuração admin_require_mfa ausente ou corrompida; aplicando bloqueio fail-closed.",
+      });
+    }
+    const adminMfaEnforced = enforceEnv || isCorruptedOrMissing || adminMfaRow.value === "true";
+    if (adminMfaEnforced && (user.mfa_enabled !== 1 || session.mfa_verified !== 1)) {
       logAuditEvent(db, {
         actorId: user.id,
         actorRole: user.role,
