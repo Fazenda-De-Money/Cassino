@@ -16,7 +16,10 @@ import * as adminUserIdRoute from "@/app/api/v1/admin/users/[id]/route";
 import * as adminWalletsRoute from "@/app/api/v1/admin/wallets/route";
 import * as loginRoute from "@/app/api/v1/auth/login/route";
 import * as refreshRoute from "@/app/api/v1/auth/refresh/route";
+import * as pamMfaEnableRoute from "@/app/api/v1/pam/mfa/enable/route";
+import * as pamMfaSetupRoute from "@/app/api/v1/pam/mfa/setup/route";
 import * as pamPasswordRoute from "@/app/api/v1/pam/password/route";
+import { generateTotpCode } from "@/lib/security/totp";
 import * as pamSelfExcludeRoute from "@/app/api/v1/pam/self-exclusion/route";
 
 process.env.IGC_ARGON2_MEMORY = "4096";
@@ -78,6 +81,16 @@ async function loginAs(email: string, password = LAB_DEFAULT_PASSWORD): Promise<
   };
 }
 
+async function enrollMfaForJar(jar: SessionJar): Promise<void> {
+  const setupRes = await pamMfaSetupRoute.POST(makeReq("/api/v1/pam/mfa/setup", { method: "POST", jar }));
+  expect(setupRes.status).toBe(200);
+  const { secret } = (await setupRes.json()) as { secret: string };
+  const enRes = await pamMfaEnableRoute.POST(
+    makeReq("/api/v1/pam/mfa/enable", { method: "POST", jar, body: { code: generateTotpCode(secret) } }),
+  );
+  expect(enRes.status).toBe(200);
+}
+
 describe("Regressões de Auditoria — Autorização, Rewards, Governança e Paginação", () => {
   let dbFile = "";
 
@@ -95,6 +108,8 @@ describe("Regressões de Auditoria — Autorização, Rewards, Governança e Pag
   it("AUD-001: impede ADMINs de rebaixar SUPER_ADMIN, bloqueia payload parcial e conta CLOSED", async () => {
     const admin1 = await loginAs("admin.one@lab.igaming.test");
     const admin2 = await loginAs("admin.two@lab.igaming.test");
+    await enrollMfaForJar(admin1);
+    await enrollMfaForJar(admin2);
 
     const roleDownAttempt = await adminUserIdRoute.PATCH(
       makeReq("/api/v1/admin/users/usr_superadmin_01", {
@@ -155,6 +170,8 @@ describe("Regressões de Auditoria — Autorização, Rewards, Governança e Pag
   it("AUD-006: rejeição limpa reward_grant/campanha pendente e aprovação revalida risco/autoexclusão", async () => {
     const admin1 = await loginAs("admin.one@lab.igaming.test");
     const admin2 = await loginAs("admin.two@lab.igaming.test");
+    await enrollMfaForJar(admin1);
+    await enrollMfaForJar(admin2);
 
     const act1 = await adminRewardsActivateRoute.POST(
       makeReq("/api/v1/admin/rewards/campaigns/cmp_responsible_2026/activate", {
@@ -293,6 +310,7 @@ describe("Regressões de Auditoria — Autorização, Rewards, Governança e Pag
 
   it("AUD-007 & AUD-008: valida settings/permissões, paginação segura e refresh history em troca de senha", async () => {
     const superJar = await loginAs("superadmin@lab.igaming.test");
+    await enrollMfaForJar(superJar);
 
     expect(
       (
