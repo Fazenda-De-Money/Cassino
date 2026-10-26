@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"hash/fnv"
 	"strings"
 	"sync"
 	"time"
@@ -82,10 +81,57 @@ func NewEngine(rngProvider *rng.CryptoProvider, reg *model.Registry, wal wallet.
 	}, nil
 }
 
+type (
+	auditRoundCreatedPayload struct {
+		PlayerID        string `json:"player_id"`
+		ModelID         string `json:"model_id"`
+		ModelVersion    string `json:"model_version"`
+		ModelSpecDigest string `json:"model_spec_digest"`
+		Stake           int64  `json:"stake"`
+		SeedID          string `json:"seed_id"`
+	}
+	auditRoundReservedPayload struct {
+		ReservationID string `json:"reservation_id"`
+		Stake         int64  `json:"stake"`
+	}
+	auditRoundOutcomePayload struct {
+		ServerSeedHash       string         `json:"server_seed_hash"`
+		ClientSeed           string         `json:"client_seed"`
+		Nonce                uint64         `json:"nonce"`
+		Outcome              *model.Outcome `json:"outcome"`
+		Payout               int64          `json:"payout"`
+		OutcomeIntegrityHash string         `json:"outcome_integrity_hash"`
+	}
+	auditRoundSettledPayload struct {
+		OperationID string `json:"operation_id"`
+		Replayed    bool   `json:"replayed"`
+		Payout      int64  `json:"payout"`
+	}
+	auditRoundReasonPayload struct {
+		Reason string `json:"reason"`
+	}
+	auditRoundReconciliationPayload struct {
+		Error  string `json:"error"`
+		Nonce  uint64 `json:"nonce,omitempty"`
+		Payout int64  `json:"payout,omitempty"`
+	}
+	auditRoundRecoveredCancelPayload struct {
+		PriorState   RoundState `json:"prior_state"`
+		RemoteStatus string     `json:"remote_status,omitempty"`
+	}
+	auditRoundRecoveredSettledPayload struct {
+		Nonce  uint64 `json:"nonce"`
+		Payout int64  `json:"payout"`
+	}
+)
+
 func (e *Engine) lockRound(roundID string) func() {
-	h := fnv.New32a()
-	_, _ = h.Write([]byte(roundID))
-	mu := &e.roundLocks[h.Sum32()&(roundLockShards-1)]
+	var h uint32 = 2166136261
+	for i := 0; i < len(roundID); i++ {
+		h ^= uint32(roundID[i])
+		h *= 16777619
+	}
+	mu := &e.roundLocks[h&(roundLockShards-1)]
 	mu.Lock()
 	return mu.Unlock
 }
@@ -209,13 +255,13 @@ func (e *Engine) PlayRound(ctx context.Context, req PlayRequest) (*RoundRecord, 
 	if err := e.store.Save(rec); err != nil {
 		return nil, err
 	}
-	if _, err := e.audit.Append("ROUND_CREATED", rec.RoundID, rec.SessionID, map[string]any{
-		"player_id":         rec.PlayerID,
-		"model_id":          rec.ModelID,
-		"model_version":     rec.ModelVersion,
-		"model_spec_digest": rec.ModelSpecDigest,
-		"stake":             rec.Stake,
-		"seed_id":           rec.SeedID,
+	if _, err := e.audit.Append("ROUND_CREATED", rec.RoundID, rec.SessionID, auditRoundCreatedPayload{
+		PlayerID:        rec.PlayerID,
+		ModelID:         rec.ModelID,
+		ModelVersion:    rec.ModelVersion,
+		ModelSpecDigest: rec.ModelSpecDigest,
+		Stake:           rec.Stake,
+		SeedID:          rec.SeedID,
 	}); err != nil {
 		return rec, err
 	}
@@ -232,7 +278,7 @@ func (e *Engine) PlayRound(ctx context.Context, req PlayRequest) (*RoundRecord, 
 		rec.LastError = err.Error()
 		rec.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
 		_ = e.store.Save(rec)
-		_, _ = e.audit.Append("ROUND_CANCELLED", rec.RoundID, rec.SessionID, map[string]any{"reason": err.Error()})
+		_, _ = e.audit.Append("ROUND_CANCELLED", rec.RoundID, rec.SessionID, auditRoundReasonPayload{Reason: err.Error()})
 		return rec, err
 	}
 
@@ -249,9 +295,9 @@ func (e *Engine) PlayRound(ctx context.Context, req PlayRequest) (*RoundRecord, 
 		})
 		return rec, err
 	}
-	if _, err := e.audit.Append("ROUND_RESERVED", rec.RoundID, rec.SessionID, map[string]any{
-		"reservation_id": rec.ReservationID,
-		"stake":          rec.Stake,
+	if _, err := e.audit.Append("ROUND_RESERVED", rec.RoundID, rec.SessionID, auditRoundReservedPayload{
+		ReservationID: rec.ReservationID,
+		Stake:         rec.Stake,
 	}); err != nil {
 		return rec, err
 	}
@@ -282,13 +328,13 @@ func (e *Engine) PlayRound(ctx context.Context, req PlayRequest) (*RoundRecord, 
 	if err := e.store.Save(rec); err != nil {
 		return rec, err
 	}
-	if _, err := e.audit.Append("ROUND_OUTCOME_GENERATED", rec.RoundID, rec.SessionID, map[string]any{
-		"server_seed_hash":       rec.ServerSeedHash,
-		"client_seed":            rec.ClientSeed,
-		"nonce":                  rec.Nonce,
-		"outcome":                rec.Outcome,
-		"payout":                 rec.Payout,
-		"outcome_integrity_hash": rec.OutcomeIntegrityHash,
+	if _, err := e.audit.Append("ROUND_OUTCOME_GENERATED", rec.RoundID, rec.SessionID, auditRoundOutcomePayload{
+		ServerSeedHash:       rec.ServerSeedHash,
+		ClientSeed:           rec.ClientSeed,
+		Nonce:                rec.Nonce,
+		Outcome:              rec.Outcome,
+		Payout:               rec.Payout,
+		OutcomeIntegrityHash: rec.OutcomeIntegrityHash,
 	}); err != nil {
 		return rec, err
 	}
@@ -310,14 +356,14 @@ func (e *Engine) cancelReservedRound(ctx context.Context, rec *RoundRecord, reas
 			rec.LastError = reason + " (reservation absent on wallet)"
 			rec.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
 			_ = e.store.Save(rec)
-			_, _ = e.audit.Append("ROUND_CANCELLED", rec.RoundID, rec.SessionID, map[string]any{"reason": rec.LastError})
+			_, _ = e.audit.Append("ROUND_CANCELLED", rec.RoundID, rec.SessionID, auditRoundReasonPayload{Reason: rec.LastError})
 			return rec, cause
 		}
 		rec.State = StateReconciliationRequired
 		rec.LastError = fmt.Sprintf("%s; cancel failed: %v", reason, err)
 		rec.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
 		_ = e.store.Save(rec)
-		_, _ = e.audit.Append("ROUND_RECONCILIATION_REQUIRED", rec.RoundID, rec.SessionID, map[string]any{"error": rec.LastError})
+		_, _ = e.audit.Append("ROUND_RECONCILIATION_REQUIRED", rec.RoundID, rec.SessionID, auditRoundReconciliationPayload{Error: rec.LastError})
 		if cause != nil {
 			return rec, cause
 		}
@@ -329,7 +375,7 @@ func (e *Engine) cancelReservedRound(ctx context.Context, rec *RoundRecord, reas
 	if err := e.store.Save(rec); err != nil {
 		return rec, err
 	}
-	_, _ = e.audit.Append("ROUND_CANCELLED", rec.RoundID, rec.SessionID, map[string]any{"reason": reason})
+	_, _ = e.audit.Append("ROUND_CANCELLED", rec.RoundID, rec.SessionID, auditRoundReasonPayload{Reason: reason})
 	return rec, cause
 }
 
@@ -350,10 +396,10 @@ func (e *Engine) settlePersistedRound(ctx context.Context, rec *RoundRecord) (*R
 		rec.LastError = err.Error()
 		rec.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
 		_ = e.store.Save(rec)
-		_, _ = e.audit.Append("ROUND_RECONCILIATION_REQUIRED", rec.RoundID, rec.SessionID, map[string]any{
-			"error":  err.Error(),
-			"nonce":  rec.Nonce,
-			"payout": rec.Payout,
+		_, _ = e.audit.Append("ROUND_RECONCILIATION_REQUIRED", rec.RoundID, rec.SessionID, auditRoundReconciliationPayload{
+			Error:  err.Error(),
+			Nonce:  rec.Nonce,
+			Payout: rec.Payout,
 		})
 		return rec, fmt.Errorf("%w: %v", ErrSettlementFail, err)
 	}
@@ -364,10 +410,10 @@ func (e *Engine) settlePersistedRound(ctx context.Context, rec *RoundRecord) (*R
 	if err := e.store.Save(rec); err != nil {
 		return rec, err
 	}
-	if _, err := e.audit.Append("ROUND_SETTLED", rec.RoundID, rec.SessionID, map[string]any{
-		"operation_id": receipt.OperationID,
-		"replayed":     receipt.Replayed,
-		"payout":       rec.Payout,
+	if _, err := e.audit.Append("ROUND_SETTLED", rec.RoundID, rec.SessionID, auditRoundSettledPayload{
+		OperationID: receipt.OperationID,
+		Replayed:    receipt.Replayed,
+		Payout:      rec.Payout,
 	}); err != nil {
 		return rec, err
 	}
@@ -427,7 +473,7 @@ func (e *Engine) recoverCreatedRound(ctx context.Context, current *RoundRecord, 
 		rep.ReconciliationPending++
 		return
 	}
-	_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, map[string]any{"prior_state": StateCreated})
+	_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, auditRoundRecoveredCancelPayload{PriorState: StateCreated})
 	rep.Cancelled++
 	rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, current.RoundID)
 }
@@ -446,7 +492,7 @@ func (e *Engine) recoverPreOutcomeRound(ctx context.Context, current *RoundRecor
 					rep.ReconciliationPending++
 					return
 				}
-				_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, map[string]any{"prior_state": prior, "remote_status": info.Status})
+				_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, auditRoundRecoveredCancelPayload{PriorState: prior, RemoteStatus: string(info.Status)})
 				rep.Cancelled++
 				rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, current.RoundID)
 				return
@@ -466,7 +512,7 @@ func (e *Engine) recoverPreOutcomeRound(ctx context.Context, current *RoundRecor
 				rep.ReconciliationPending++
 				return
 			}
-			_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, map[string]any{"prior_state": prior})
+			_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, auditRoundRecoveredCancelPayload{PriorState: prior})
 			rep.Cancelled++
 			rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, current.RoundID)
 			return
@@ -484,7 +530,7 @@ func (e *Engine) recoverPreOutcomeRound(ctx context.Context, current *RoundRecor
 		rep.ReconciliationPending++
 		return
 	}
-	_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, map[string]any{"prior_state": prior})
+	_, _ = e.audit.Append("ROUND_RECOVERED_CANCELLED", current.RoundID, current.SessionID, auditRoundRecoveredCancelPayload{PriorState: prior})
 	rep.Cancelled++
 	rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, current.RoundID)
 }
@@ -507,9 +553,9 @@ func (e *Engine) recoverPostOutcomeRound(ctx context.Context, current *RoundReco
 		return
 	}
 	if settled.State == StateSettled {
-		_, _ = e.audit.Append("ROUND_RECOVERED_SETTLED", settled.RoundID, settled.SessionID, map[string]any{
-			"nonce":  settled.Nonce,
-			"payout": settled.Payout,
+		_, _ = e.audit.Append("ROUND_RECOVERED_SETTLED", settled.RoundID, settled.SessionID, auditRoundRecoveredSettledPayload{
+			Nonce:  settled.Nonce,
+			Payout: settled.Payout,
 		})
 		rep.Settled++
 		rep.RecoveredRoundIDs = append(rep.RecoveredRoundIDs, settled.RoundID)

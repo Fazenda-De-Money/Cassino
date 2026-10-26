@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -219,12 +220,24 @@ func validateRecordInvariants(rec *RoundRecord) error {
 	return nil
 }
 
+var walBufPool = sync.Pool{
+	New: func() any {
+		return bytes.NewBuffer(make([]byte, 0, 1024))
+	},
+}
+
 func computeWALFrameChecksum(seq uint64, recBytes []byte) string {
 	h := sha256.New()
 	var buf [32]byte
-	_, _ = h.Write(fmt.Appendf(buf[:0], "%d|", seq))
+	prefix := strconv.AppendUint(buf[:0], seq, 10)
+	prefix = append(prefix, '|')
+	_, _ = h.Write(prefix)
 	_, _ = h.Write(recBytes)
-	return hex.EncodeToString(h.Sum(nil))
+	var sumBuf [sha256.Size]byte
+	sum := h.Sum(sumBuf[:0])
+	var hexOut [64]byte
+	hex.Encode(hexOut[:], sum)
+	return string(hexOut[:])
 }
 
 // RoundStore armazena rodadas em memória com WAL JSONL checksumed opcional para recuperação de crash.
@@ -459,21 +472,35 @@ func (s *RoundStore) Save(rec *RoundRecord) error {
 
 	cp := rec.Clone()
 	if s.walFile != nil {
-		recBytes, err := json.Marshal(cp)
-		if err != nil {
+		recBuf := walBufPool.Get().(*bytes.Buffer)
+		recBuf.Reset()
+		recEnc := json.NewEncoder(recBuf)
+		if err := recEnc.Encode(cp); err != nil {
+			walBufPool.Put(recBuf)
 			return err
+		}
+		recBytes := recBuf.Bytes()
+		if len(recBytes) > 0 && recBytes[len(recBytes)-1] == '\n' {
+			recBytes = recBytes[:len(recBytes)-1]
 		}
 		nextSeq := s.nextFrameSeq + 1
-		line, err := json.Marshal(walFrame{
+		lineBuf := walBufPool.Get().(*bytes.Buffer)
+		lineBuf.Reset()
+		lineEnc := json.NewEncoder(lineBuf)
+		err := lineEnc.Encode(walFrame{
 			Seq:      nextSeq,
 			Checksum: computeWALFrameChecksum(nextSeq, recBytes),
-			Record:   recBytes,
+			Record:   json.RawMessage(recBytes),
 		})
+		walBufPool.Put(recBuf)
 		if err != nil {
+			walBufPool.Put(lineBuf)
 			return err
 		}
-		if _, err := s.walFile.Write(append(line, '\n')); err != nil {
-			return err
+		_, writeErr := s.walFile.Write(lineBuf.Bytes())
+		walBufPool.Put(lineBuf)
+		if writeErr != nil {
+			return writeErr
 		}
 		if s.syncWAL {
 			if err := s.walFile.Sync(); err != nil {
