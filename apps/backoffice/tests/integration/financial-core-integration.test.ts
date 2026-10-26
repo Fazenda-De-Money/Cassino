@@ -234,7 +234,18 @@ describe("Integração BFF Back-Office + Financial Core (MOCK_FINANCIAL_CORE_OPE
     mock.setMode("unavailable_503");
     const unRes = await adminServicesHealthRoute.GET(makeReq("/api/v1/admin/services/health", { jar: adminJar }));
     const unJson = await unRes.json();
+    expect(unJson.services).toHaveLength(4);
     expect(unJson.services.find((s: { id: string }) => s.id === "financial_core_http").status).toBe("UNAVAILABLE");
+    expect(unJson.services.find((s: { id: string }) => s.id === "pam_sqlite").status).toBe("ONLINE");
+    expect(unJson.services.find((s: { id: string }) => s.id === "game_engine_http").status).toBe("NOT_CONFIGURED");
+    expect(unJson.services.find((s: { id: string }) => s.id === "payment_simulator_http").status).toBe("NOT_CONFIGURED");
+
+    mock.setMode("healthy");
+    process.env.FINANCIAL_CORE_BASE_URL = "http://127.0.0.1:59999";
+    const offRes = await adminServicesHealthRoute.GET(makeReq("/api/v1/admin/services/health", { jar: adminJar }));
+    const offJson = await offRes.json();
+    expect(offJson.services.find((s: { id: string }) => s.id === "financial_core_http").status).toBe("OFFLINE");
+    process.env.FINANCIAL_CORE_BASE_URL = mock.baseUrl;
 
     mock.setMode("timeout");
     process.env.FINANCIAL_CORE_TIMEOUT_MS = "250";
