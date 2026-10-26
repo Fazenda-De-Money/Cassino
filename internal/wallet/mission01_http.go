@@ -27,10 +27,43 @@ var (
 	ErrNonLoopbackURL           = errors.New("mission01-wallet: non-loopback Financial Core URL rejected")
 )
 
+type (
+	bearerCtxKeyType struct{}
+	walletAuthMode   uint8
+)
+
+const (
+	walletAuthService walletAuthMode = iota
+	walletAuthPlayerOrService
+	walletAuthPayout
+
+	maxWalletCacheEntries = 10_000
+)
+
+var playerBearerCtxKey = bearerCtxKeyType{}
+
+// WithPlayerBearerToken anexa o JWT HS256 do jogador ao context para propagação segura ao Financial Core.
+func WithPlayerBearerToken(ctx context.Context, token string) context.Context {
+	trimmed := strings.TrimSpace(token)
+	if trimmed == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, playerBearerCtxKey, trimmed)
+}
+
+func playerBearerFromContext(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+	v, _ := ctx.Value(playerBearerCtxKey).(string)
+	return v
+}
+
 // Mission01Config configura a comunicação HTTP com o Financial Core (Missão 01).
 type Mission01Config struct {
 	BaseURL          string
 	APIKey           string
+	PayoutAPIKey     string
 	Currency         string
 	HouseOwnerID     string
 	ActorID          string
@@ -44,9 +77,9 @@ type Mission01Config struct {
 type Mission01HTTPAdapter struct {
 	baseURL       string
 	apiKey        string
+	payoutAPIKey  string
 	currency      string
 	houseOwnerID  string
-	actorID       string
 	maxGETRetries int
 	httpClient    *http.Client
 	initErr       error
@@ -109,9 +142,9 @@ func NewMission01HTTPAdapterWithConfig(cfg Mission01Config) (*Mission01HTTPAdapt
 	if houseOwner == "" {
 		houseOwner = "system:house"
 	}
-	actor := cfg.ActorID
-	if actor == "" {
-		actor = "game-engine"
+	payoutKey := cfg.PayoutAPIKey
+	if payoutKey == "" {
+		payoutKey = cfg.APIKey
 	}
 	retries := cfg.MaxGETRetries
 	if retries < 0 {
@@ -121,9 +154,9 @@ func NewMission01HTTPAdapterWithConfig(cfg Mission01Config) (*Mission01HTTPAdapt
 	return &Mission01HTTPAdapter{
 		baseURL:       base,
 		apiKey:        cfg.APIKey,
+		payoutAPIKey:  payoutKey,
 		currency:      currency,
 		houseOwnerID:  houseOwner,
-		actorID:       actor,
 		maxGETRetries: retries,
 		httpClient:    resolvedClient,
 		walletIDCache: make(map[string]string),
@@ -157,15 +190,26 @@ func (m *Mission01HTTPAdapter) getWalletByOwner(ctx context.Context, ownerID str
 	if m.initErr != nil {
 		return FinancialCoreWalletDTO{}, m.initErr
 	}
+	authMode := walletAuthPlayerOrService
+	if ownerID == m.houseOwnerID {
+		authMode = walletAuthService
+	}
 	u := fmt.Sprintf("%s/v1/owners/%s/wallet?currency=%s", m.baseURL, url.PathEscape(ownerID), url.QueryEscape(m.currency))
 	var dto FinancialCoreWalletDTO
-	if _, err := m.doGETWithRetry(ctx, u, &dto); err != nil {
+	if _, err := m.doGETWithRetry(ctx, u, authMode, &dto); err != nil {
 		return FinancialCoreWalletDTO{}, err
 	}
 	if dto.ID == "" {
 		return FinancialCoreWalletDTO{}, fmt.Errorf("%w: wallet id missing for %s", ErrRemoteInvalidResponse, ownerID)
 	}
 	m.mu.Lock()
+	if len(m.walletIDCache) >= maxWalletCacheEntries {
+		houseCached := m.walletIDCache[m.houseOwnerID]
+		m.walletIDCache = make(map[string]string, 64)
+		if houseCached != "" {
+			m.walletIDCache[m.houseOwnerID] = houseCached
+		}
+	}
 	m.walletIDCache[ownerID] = dto.ID
 	m.mu.Unlock()
 	return dto, nil
@@ -213,7 +257,7 @@ func (m *Mission01HTTPAdapter) Reserve(ctx context.Context, req ReserveRequest) 
 		ReferenceID:         req.RoundID,
 		TTLSeconds:          300,
 	}
-	httpReq, err := m.newJSONRequest(ctx, http.MethodPost, "/v1/reservations", req.IdempotencyKey, body)
+	httpReq, err := m.newJSONRequest(ctx, http.MethodPost, "/v1/reservations", req.IdempotencyKey, walletAuthPlayerOrService, body)
 	if err != nil {
 		return Receipt{}, err
 	}
@@ -247,7 +291,7 @@ func (m *Mission01HTTPAdapter) Settle(ctx context.Context, req SettleRequest) (R
 	}
 
 	captureKey := req.IdempotencyKey + ":capture"
-	capReq, err := m.newJSONRequest(ctx, http.MethodPost, "/v1/reservations/"+url.PathEscape(req.ReservationID)+"/capture", captureKey, FinancialCoreCaptureBody{
+	capReq, err := m.newJSONRequest(ctx, http.MethodPost, "/v1/reservations/"+url.PathEscape(req.ReservationID)+"/capture", captureKey, walletAuthPlayerOrService, FinancialCoreCaptureBody{
 		Amount:      &req.Stake,
 		Description: "game round stake capture " + req.RoundID,
 	})
@@ -277,7 +321,7 @@ func (m *Mission01HTTPAdapter) Settle(ctx context.Context, req SettleRequest) (R
 		return Receipt{}, err
 	}
 	payoutKey := req.IdempotencyKey + ":payout"
-	txReq, err := m.newJSONRequest(ctx, http.MethodPost, "/v1/transfers", payoutKey, FinancialCoreTransferBody{
+	txReq, err := m.newJSONRequest(ctx, http.MethodPost, "/v1/transfers", payoutKey, walletAuthPayout, FinancialCoreTransferBody{
 		FromWalletID: houseID,
 		ToWalletID:   playerID,
 		Amount:       req.Payout,
@@ -317,7 +361,7 @@ func (m *Mission01HTTPAdapter) CancelReserve(ctx context.Context, req CancelRequ
 		return Receipt{}, ErrReservationIDRequired
 	}
 
-	relReq, err := m.newJSONRequest(ctx, http.MethodPost, "/v1/reservations/"+url.PathEscape(req.ReservationID)+"/release", req.IdempotencyKey, FinancialCoreReleaseBody{
+	relReq, err := m.newJSONRequest(ctx, http.MethodPost, "/v1/reservations/"+url.PathEscape(req.ReservationID)+"/release", req.IdempotencyKey, walletAuthPlayerOrService, FinancialCoreReleaseBody{
 		Reason: req.Reason,
 	})
 	if err != nil {
@@ -344,7 +388,7 @@ func (m *Mission01HTTPAdapter) GetReservation(ctx context.Context, reservationID
 	}
 	u := fmt.Sprintf("%s/v1/reservations/%s", m.baseURL, url.PathEscape(reservationID))
 	var dto FinancialCoreReservationDTO
-	if _, err := m.doGETWithRetry(ctx, u, &dto); err != nil {
+	if _, err := m.doGETWithRetry(ctx, u, walletAuthService, &dto); err != nil {
 		return ReservationInfo{}, err
 	}
 	if dto.ID == "" || dto.Status == "" {
@@ -394,14 +438,28 @@ func (m *Mission01HTTPAdapter) HealthCheck(ctx context.Context) error {
 	return nil
 }
 
-func (m *Mission01HTTPAdapter) applyHeaders(req *http.Request) {
-	req.Header.Set("X-Actor-ID", m.actorID)
-	if m.apiKey != "" {
-		req.Header.Set("X-API-Key", m.apiKey)
+func (m *Mission01HTTPAdapter) applyHeaders(req *http.Request, ctx context.Context, mode walletAuthMode) {
+	switch mode {
+	case walletAuthPayout:
+		if m.payoutAPIKey != "" {
+			req.Header.Set("X-API-Key", m.payoutAPIKey)
+		}
+	case walletAuthPlayerOrService:
+		if bearer := playerBearerFromContext(ctx); bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+			return
+		}
+		if m.apiKey != "" {
+			req.Header.Set("X-API-Key", m.apiKey)
+		}
+	default:
+		if m.apiKey != "" {
+			req.Header.Set("X-API-Key", m.apiKey)
+		}
 	}
 }
 
-func (m *Mission01HTTPAdapter) newJSONRequest(ctx context.Context, method, path, idemKey string, body any) (*http.Request, error) {
+func (m *Mission01HTTPAdapter) newJSONRequest(ctx context.Context, method, path, idemKey string, mode walletAuthMode, body any) (*http.Request, error) {
 	raw, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
@@ -411,14 +469,14 @@ func (m *Mission01HTTPAdapter) newJSONRequest(ctx context.Context, method, path,
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	m.applyHeaders(req)
+	m.applyHeaders(req, ctx, mode)
 	if idemKey != "" {
 		req.Header.Set("Idempotency-Key", idemKey)
 	}
 	return req, nil
 }
 
-func (m *Mission01HTTPAdapter) doGETWithRetry(ctx context.Context, rawURL string, out any) (bool, error) {
+func (m *Mission01HTTPAdapter) doGETWithRetry(ctx context.Context, rawURL string, mode walletAuthMode, out any) (bool, error) {
 	attempts := 1 + m.maxGETRetries
 	var lastErr error
 	for i := 0; i < attempts; i++ {
@@ -426,7 +484,7 @@ func (m *Mission01HTTPAdapter) doGETWithRetry(ctx context.Context, rawURL string
 		if err != nil {
 			return false, err
 		}
-		m.applyHeaders(req)
+		m.applyHeaders(req, ctx, mode)
 		replayed, err := m.doJSON(req, out)
 		if err == nil {
 			return replayed, nil
