@@ -228,3 +228,72 @@ func TestRegression_AUD005_HTTPAdapterValidationNoRedirectAndEmptyBody(t *testin
 		t.Fatalf("expected ErrFallbackForbidden when APIKey missing, got %v", err)
 	}
 }
+
+func TestMission01HTTPAdapter_NoActorID_PlayerBearerAndPayoutKeyIsolation(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Actor-ID") != "" {
+			t.Fatalf("forbidden X-Actor-ID header sent: %q", r.Header.Get("X-Actor-ID"))
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/owners/player-jwt/wallet":
+			if r.Header.Get("Authorization") != "Bearer tok-alice" || r.Header.Get("X-API-Key") != "" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "w-alice", "owner_id": "player-jwt", "currency": "FCRED", "available_balance": 5000})
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/owners/system:house/wallet":
+			if r.Header.Get("X-API-Key") != "svc-key" || r.Header.Get("Authorization") != "" {
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "w-house", "owner_id": "system:house", "currency": "FCRED", "available_balance": 100000})
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/reservations":
+			if r.Header.Get("Authorization") != "Bearer tok-alice" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			w.WriteHeader(http.StatusCreated)
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "res-jwt-1", "status": "PENDING"})
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/reservations/res-jwt-1/capture":
+			if r.Header.Get("Authorization") != "Bearer tok-alice" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "res-jwt-1", "status": "CAPTURED"})
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/transfers":
+			if r.Header.Get("X-API-Key") != "payout-admin-key" || r.Header.Get("Authorization") != "" {
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
+			w.WriteHeader(http.StatusCreated)
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "tx-jwt-payout"})
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	adapter, err := wallet.NewMission01HTTPAdapterWithConfig(wallet.Mission01Config{
+		BaseURL:      srv.URL,
+		APIKey:       "svc-key",
+		PayoutAPIKey: "payout-admin-key",
+		HTTPClient:   srv.Client(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := wallet.WithPlayerBearerToken(context.Background(), "tok-alice")
+	res, err := adapter.Reserve(ctx, wallet.ReserveRequest{
+		IdempotencyKey: "res-jwt", PlayerID: "player-jwt", RoundID: "r-jwt", Amount: 200,
+	})
+	if err != nil || res.ReservationID != "res-jwt-1" {
+		t.Fatalf("Reserve with player bearer failed: res=%+v err=%v", res, err)
+	}
+	rep, err := adapter.Settle(ctx, wallet.SettleRequest{
+		IdempotencyKey: "set-jwt", ReservationID: res.ReservationID, PlayerID: "player-jwt", RoundID: "r-jwt", Stake: 200, Payout: 400,
+	})
+	if err != nil || rep.OperationID != "tx-jwt-payout" {
+		t.Fatalf("Settle with payout key failed: rep=%+v err=%v", rep, err)
+	}
+}
