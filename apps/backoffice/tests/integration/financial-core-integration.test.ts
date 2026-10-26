@@ -43,9 +43,12 @@ function extractCookies(res: Response): Record<string, string> {
   return out;
 }
 
-function makeReq(urlPath: string, opts: { method?: string; body?: unknown; jar?: SessionJar } = {}): NextRequest {
+function makeReq(
+  urlPath: string,
+  opts: { method?: string; body?: unknown; jar?: SessionJar; headers?: Record<string, string> } = {},
+): NextRequest {
   const method = opts.method || "GET";
-  const headers = new Headers({ host: "127.0.0.1:3000" });
+  const headers = new Headers({ host: "127.0.0.1:3000", ...opts.headers });
   if (opts.jar) {
     headers.set("cookie", `igc_access=${opts.jar.access}; igc_refresh=${opts.jar.refresh}; igc_csrf=${opts.jar.csrf}`);
   }
@@ -279,5 +282,47 @@ describe("Integração BFF Back-Office + Financial Core (MOCK_FINANCIAL_CORE_OPE
       }
     };
     checkNoPublicSecret(srcRoot);
+  });
+
+  it("10. Ignora X-Actor-ID forjado, trata 404 nao provisionado, sessao revogada e suspensao", async () => {
+    const alphaJar = await loginAs("player.alpha@lab.igaming.test");
+    const betaJar = await loginAs("player.beta@lab.igaming.test");
+
+    // X-Actor-ID forjado em entrada HTTP nao altera actor.id (alpha continua lendo apenas alpha; nada de X-Actor-ID sai ao Core)
+    const spoofRes = await pamWalletRoute.GET(
+      makeReq("/api/v1/pam/wallet", {
+        jar: alphaJar,
+        headers: { "x-actor-id": "usr_player_beta" },
+      }),
+    );
+    expect(spoofRes.status).toBe(200);
+    const spoofJson = await spoofRes.json();
+    expect(spoofJson.financialCore.wallet.owner_id).toBe(PLAYER_ALPHA_ID);
+    expect(mock.requests.every((r) => !r.sawXActorIdHeader && r.principalSub === PLAYER_ALPHA_ID)).toBe(true);
+
+    // Jogador beta sem carteira no Core recebe 404 tratado como walletProvisioned=false sem zerar FCRED nem falsificar offline
+    const betaRes = await pamWalletRoute.GET(makeReq("/api/v1/pam/wallet", { jar: betaJar }));
+    expect(betaRes.status).toBe(200);
+    const betaJson = await betaRes.json();
+    expect(betaJson.financialCore.status).toBe("CONNECTED");
+    expect(betaJson.financialCore.wallet).toBeNull();
+    expect(betaJson.financialCore.walletProvisioned).toBe(false);
+
+    // Admin funciona apenas com HS256 secret (sem API keys)
+    delete process.env.FINANCIAL_CORE_CLIENT_API_KEY;
+    delete process.env.FINANCIAL_CORE_ADMIN_API_KEY;
+    const adminJar = await loginAs("admin.one@lab.igaming.test");
+    const walletsRes = await adminWalletsRoute.GET(makeReq("/api/v1/admin/wallets", { jar: adminJar }));
+    expect(walletsRes.status).toBe(200);
+    expect((await walletsRes.json()).financialCoreSummary.dataOrigin).toBe("LIVE_FINANCIAL_CORE");
+
+    // Sessao revogada -> 401; usuario suspenso -> 403
+    getDb().prepare("UPDATE sessions SET revoked_at = ? WHERE user_id = ?").run(new Date().toISOString(), alphaJar.userId);
+    const revRes = await pamWalletRoute.GET(makeReq("/api/v1/pam/wallet", { jar: alphaJar }));
+    expect(revRes.status).toBe(401);
+
+    getDb().prepare("UPDATE users SET status = 'VOLUNTARY_SUSPENDED' WHERE id = ?").run(betaJar.userId);
+    const suspRes = await pamWalletRoute.GET(makeReq("/api/v1/pam/wallet", { jar: betaJar }));
+    expect(suspRes.status).toBe(403);
   });
 });
