@@ -256,12 +256,18 @@ func TestHTTPAPI_SessionsRoundsBOLAAndVerifyFlow(t *testing.T) {
 		t.Fatalf("expected valid verification report, got %+v", vrep)
 	}
 
-	// Recovery admin endpoints
+	// Recovery & metrics admin endpoints
 	if rr := doJSONReq(t, env.handler, http.MethodGet, "/v1/recovery/status", nil, nil); rr.Code != http.StatusUnauthorized {
 		t.Fatalf("recovery status no admin key want 401, got %d", rr.Code)
 	}
 	if rr := doJSONReq(t, env.handler, http.MethodPost, "/v1/recovery/run", nil, map[string]string{"X-Admin-Key": env.adminKey}); rr.Code != http.StatusOK {
 		t.Fatalf("recovery run admin want 200, got %d", rr.Code)
+	}
+	if rr := doJSONReq(t, env.handler, http.MethodGet, "/metrics", nil, nil); rr.Code != http.StatusUnauthorized {
+		t.Fatalf("/metrics without admin key want 401, got %d", rr.Code)
+	}
+	if rr := doJSONReq(t, env.handler, http.MethodGet, "/metrics", nil, map[string]string{"X-Admin-Key": env.adminKey}); rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "game_engine_rounds_total") {
+		t.Fatalf("/metrics admin unexpected: %d %s", rr.Code, rr.Body.String())
 	}
 }
 
