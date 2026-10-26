@@ -86,6 +86,9 @@ describe("Integração BFF Back-Office + Financial Core (MOCK_FINANCIAL_CORE_OPE
     resetDbForTests(dbFile);
     getDb();
     process.env.FINANCIAL_CORE_BASE_URL = mock.baseUrl;
+    process.env.FINANCIAL_CORE_TOKEN_SECRET = mock.tokenSecret;
+    process.env.FINANCIAL_CORE_TOKEN_ISSUER = mock.tokenIssuer;
+    process.env.FINANCIAL_CORE_TOKEN_AUDIENCE = mock.tokenAudience;
     process.env.FINANCIAL_CORE_CLIENT_API_KEY = mock.clientKey;
     process.env.FINANCIAL_CORE_ADMIN_API_KEY = mock.adminKey;
     process.env.FINANCIAL_CORE_TIMEOUT_MS = "400";
@@ -123,7 +126,7 @@ describe("Integração BFF Back-Office + Financial Core (MOCK_FINANCIAL_CORE_OPE
     expect(tJson.localDataOrigin).toBe("SIMULATED_PAM_LOCAL");
     expect(tJson.financialCore.dataOrigin).toBe("LIVE_FINANCIAL_CORE");
     expect(tJson.financialCore.items).toHaveLength(1);
-    expect(mock.requests.every((r) => r.apiKeyRole === "client")).toBe(true);
+    expect(mock.requests.every((r) => r.authScheme === "bearer_jwt" && r.principalRole === "player")).toBe(true);
   });
 
   it("2. Bloqueia BOLA/IDOR no BFF antes de consultar o Financial Core", async () => {
@@ -173,7 +176,7 @@ describe("Integração BFF Back-Office + Financial Core (MOCK_FINANCIAL_CORE_OPE
     expect(recJson.financialCore.dataOrigin).toBe("LIVE_FINANCIAL_CORE");
     expect(recJson.financialCore.items).toHaveLength(1);
 
-    expect(mock.requests.every((r) => r.apiKeyRole === "admin" && r.actorId === adminJar.userId)).toBe(true);
+    expect(mock.requests.every((r) => r.authScheme === "bearer_jwt" && r.principalRole === "admin" && r.principalSub === adminJar.userId && !r.sawXActorIdHeader)).toBe(true);
     const audits = getDb()
       .prepare("SELECT COUNT(*) as c FROM audit_logs WHERE action = 'ADMIN_FINANCIAL_CORE_QUERY' AND actor_id = ?")
       .get(adminJar.userId) as { c: number };
@@ -247,6 +250,7 @@ describe("Integração BFF Back-Office + Financial Core (MOCK_FINANCIAL_CORE_OPE
   });
 
   it("9. Garante isolamento de credenciais (sem NEXT_PUBLIC_, server-only e MISCONFIGURED sem chave)", async () => {
+    delete process.env.FINANCIAL_CORE_TOKEN_SECRET;
     delete process.env.FINANCIAL_CORE_ADMIN_API_KEY;
     const adminJar = await loginAs("admin.one@lab.igaming.test");
 
