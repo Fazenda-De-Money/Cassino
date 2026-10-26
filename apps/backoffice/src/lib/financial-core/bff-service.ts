@@ -43,6 +43,81 @@ function errorDetail(err: unknown, fallback: string): { detail: string; errorCod
   return { detail: fallback, errorCode: "UNEXPECTED_ERROR" };
 }
 
+async function probeOptionalHttpService(opts: {
+  id: "game_engine_http" | "payment_simulator_http";
+  label: string;
+  defaultPort: number;
+  conf: { url: string | null; configError: string | null };
+  checkedAt: string;
+}): Promise<LocalServiceProbe> {
+  if (opts.conf.configError) {
+    return {
+      id: opts.id,
+      label: opts.label,
+      endpoint: `http://127.0.0.1:${opts.defaultPort}`,
+      status: "NOT_CONFIGURED",
+      latencyMs: null,
+      detail: opts.conf.configError,
+      dataOrigin: "MISCONFIGURED",
+      checkedAt: opts.checkedAt,
+    };
+  }
+  if (!opts.conf.url) {
+    return {
+      id: opts.id,
+      label: opts.label,
+      endpoint: `http://127.0.0.1:${opts.defaultPort} (não configurado)`,
+      status: "NOT_CONFIGURED",
+      latencyMs: null,
+      detail: "Serviço opcional não habilitado via variável de ambiente neste terminal.",
+      dataOrigin: "DISCONNECTED",
+      checkedAt: opts.checkedAt,
+    };
+  }
+  const started = performance.now();
+  try {
+    const res = await fetch(`${opts.conf.url}/healthz`, {
+      method: "GET",
+      cache: "no-store",
+      signal: AbortSignal.timeout(800),
+    });
+    const latencyMs = Math.round(performance.now() - started);
+    if (res.ok) {
+      return {
+        id: opts.id,
+        label: opts.label,
+        endpoint: opts.conf.url,
+        status: "ONLINE",
+        latencyMs,
+        detail: "Endpoint /healthz respondeu HTTP 200 OK.",
+        dataOrigin: "SIMULATED_PAM_LOCAL",
+        checkedAt: opts.checkedAt,
+      };
+    }
+    return {
+      id: opts.id,
+      label: opts.label,
+      endpoint: opts.conf.url,
+      status: res.status >= 500 ? "UNAVAILABLE" : "DEGRADED",
+      latencyMs,
+      detail: `Serviço retornou HTTP ${res.status} em /healthz.`,
+      dataOrigin: "UNAVAILABLE",
+      checkedAt: opts.checkedAt,
+    };
+  } catch {
+    return {
+      id: opts.id,
+      label: opts.label,
+      endpoint: opts.conf.url,
+      status: "OFFLINE",
+      latencyMs: null,
+      detail: "Sem resposta TCP no endereço loopback configurado.",
+      dataOrigin: "DISCONNECTED",
+      checkedAt: opts.checkedAt,
+    };
+  }
+}
+
 export async function probeLocalServicesHealth(): Promise<LocalServiceProbe[]> {
   const checkedAt = new Date().toISOString();
   const cfg = getFinancialCoreConfig();
@@ -53,9 +128,9 @@ export async function probeLocalServicesHealth(): Promise<LocalServiceProbe[]> {
     getDb().prepare("SELECT 1").get();
     pamProbe = {
       id: "pam_sqlite",
-      label: "PAM / Back-Office Local (SQLite)",
-      endpoint: "sqlite://local",
-      status: "CONNECTED",
+      label: "PAM / Back-Office Local (Terminal 3)",
+      endpoint: "http://127.0.0.1:3000 (SQLite)",
+      status: "ONLINE",
       latencyMs: Math.round(performance.now() - pamStarted),
       detail: "Base PAM local operacional com dados sintéticos isolados.",
       dataOrigin: "SIMULATED_PAM_LOCAL",
@@ -64,8 +139,8 @@ export async function probeLocalServicesHealth(): Promise<LocalServiceProbe[]> {
   } catch {
     pamProbe = {
       id: "pam_sqlite",
-      label: "PAM / Back-Office Local (SQLite)",
-      endpoint: "sqlite://local",
+      label: "PAM / Back-Office Local (Terminal 3)",
+      endpoint: "http://127.0.0.1:3000 (SQLite)",
       status: "UNAVAILABLE",
       latencyMs: Math.round(performance.now() - pamStarted),
       detail: "Falha ao consultar banco SQLite local do PAM.",
@@ -74,28 +149,25 @@ export async function probeLocalServicesHealth(): Promise<LocalServiceProbe[]> {
     };
   }
 
-  let fcProbe: LocalServiceProbe;
-  if (cfg.configError) {
-    fcProbe = {
-      id: "financial_core_http",
-      label: "Financial Core (Terminal 1 · Ledger FCRED)",
-      endpoint: cfg.baseUrl,
-      status: "MISCONFIGURED",
-      latencyMs: null,
-      detail: cfg.configError,
-      dataOrigin: "MISCONFIGURED",
-      checkedAt,
-    };
-  } else {
+  const probeFc = async (): Promise<LocalServiceProbe> => {
+    if (cfg.configError) {
+      return {
+        id: "financial_core_http",
+        label: "Financial Core (Terminal 1 · Ledger FCRED)",
+        endpoint: cfg.baseUrl,
+        status: "NOT_CONFIGURED",
+        latencyMs: null,
+        detail: cfg.configError,
+        dataOrigin: "MISCONFIGURED",
+        authMode: cfg.authMode,
+        checkedAt,
+      };
+    }
     try {
       const ready = await checkReadyz();
       const degraded = ready.data.postgres === "up" && ready.data.redis === "degraded";
-      const status: ServiceConnectionStatus = degraded
-        ? "DEGRADED"
-        : ready.data.postgres === "up"
-          ? "CONNECTED"
-          : "UNAVAILABLE";
-      fcProbe = {
+      const status = degraded ? "DEGRADED" : ready.data.postgres === "up" ? "ONLINE" : "UNAVAILABLE";
+      return {
         id: "financial_core_http",
         label: "Financial Core (Terminal 1 · Ledger FCRED)",
         endpoint: cfg.baseUrl,
@@ -105,37 +177,46 @@ export async function probeLocalServicesHealth(): Promise<LocalServiceProbe[]> {
           ? "PostgreSQL operacional; Redis em modo degradado (fail-open)."
           : "Serviço local pronto para consultas autenticadas.",
         dataOrigin: "LIVE_FINANCIAL_CORE",
+        authMode: cfg.authMode,
         dependencies: { postgres: ready.data.postgres, redis: ready.data.redis },
         checkedAt,
       };
     } catch (err) {
-      const mappedStatus = mapAdapterErrorToStatus(err);
+      const mapped = mapAdapterErrorToStatus(err);
       const info = errorDetail(err, "Financial Core indisponível.");
-      fcProbe = {
+      return {
         id: "financial_core_http",
         label: "Financial Core (Terminal 1 · Ledger FCRED)",
         endpoint: cfg.baseUrl,
-        status: mappedStatus,
+        status: mapped === "DISCONNECTED" ? "OFFLINE" : mapped === "MISCONFIGURED" ? "NOT_CONFIGURED" : "UNAVAILABLE",
         latencyMs: null,
         detail: info.detail,
-        dataOrigin: mappedStatus,
+        dataOrigin: mapped,
+        authMode: cfg.authMode,
         checkedAt,
       };
     }
-  }
-
-  const gameProbe: LocalServiceProbe = {
-    id: "game_engine_local",
-    label: "Game Engine / RNG Server",
-    endpoint: "not-connected",
-    status: "DISCONNECTED",
-    latencyMs: null,
-    detail: "Serviço de motor de jogos não conectado ao BFF neste terminal.",
-    dataOrigin: "DISCONNECTED",
-    checkedAt,
   };
 
-  return [pamProbe, fcProbe, gameProbe];
+  const [fcProbe, gameProbe, payProbe] = await Promise.all([
+    probeFc(),
+    probeOptionalHttpService({
+      id: "game_engine_http",
+      label: "Game Engine / RNG (Terminal 2)",
+      defaultPort: 8081,
+      conf: cfg.gameEngine,
+      checkedAt,
+    }),
+    probeOptionalHttpService({
+      id: "payment_simulator_http",
+      label: "Payment Simulator (Terminal 4)",
+      defaultPort: 8082,
+      conf: cfg.paymentSimulator,
+      checkedAt,
+    }),
+  ]);
+
+  return [fcProbe, pamProbe, gameProbe, payProbe];
 }
 
 export async function getPlayerFinancialView(actor: AuthenticatedActor) {
@@ -309,18 +390,19 @@ export async function listAdminWalletsHybrid(
   const fcProbe = probes.find((p) => p.id === "financial_core_http");
 
   if (!fcProbe || (fcProbe.status !== "CONNECTED" && fcProbe.status !== "ONLINE" && fcProbe.status !== "DEGRADED")) {
+    const connStatus = (fcProbe?.dataOrigin === "LIVE_FINANCIAL_CORE" ? "CONNECTED" : (fcProbe?.dataOrigin ?? "DISCONNECTED")) as ServiceConnectionStatus;
     return {
       ...local,
       localDataOrigin: "SIMULATED_PAM_LOCAL" as const,
       financialCoreSummary: {
-        status: fcProbe?.status ?? ("DISCONNECTED" as ServiceConnectionStatus),
-        dataOrigin: (fcProbe?.status === "OFFLINE" ? "DISCONNECTED" : (fcProbe?.status ?? "DISCONNECTED")) as DataOrigin,
+        status: connStatus,
+        dataOrigin: connStatus as DataOrigin,
         detail: fcProbe?.detail ?? "Financial Core offline.",
       },
       items: local.items.map((row) => ({
         ...row,
         financialCoreWallet: null as FinancialCoreWallet | null,
-        financialCoreStatus: fcProbe?.status ?? ("DISCONNECTED" as ServiceConnectionStatus),
+        financialCoreStatus: connStatus,
       })),
     };
   }
