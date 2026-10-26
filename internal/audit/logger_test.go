@@ -1,6 +1,7 @@
 package audit_test
 
 import (
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -60,5 +61,30 @@ func TestRegression_AUD004_HashChainDelimiterCollisionAndSeedRedaction(t *testin
 	events[0].RoundID = "tampered"
 	if err := audit.VerifyEvents(events); !errors.Is(err, audit.ErrChainTampered) {
 		t.Fatalf("expected ErrChainTampered, got %v", err)
+	}
+}
+
+func TestAudit_JSONScannerEdgeCasesAndZeroAllocParity(t *testing.T) {
+	l, err := audit.NewLogger("")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Valor string contendo "server_seed" (não chave) não deve dar falso positivo
+	ev, err := l.Append("ROUND_CREATED", "r-safe", "s-safe", map[string]any{
+		"note": "server_seed",
+		"html": "<tag>&val",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error on safe string value: %v", err)
+	}
+	if err := audit.VerifyEvents([]audit.Event{ev}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Chave escapada \u0073erver_seed via RawMessage deve cair no fallback e ser bloqueada
+	escaped := json.RawMessage(`{"\u0073erver_seed":"deadbeef"}`)
+	if _, err := l.Append("ROUND_CREATED", "r-esc", "s-esc", escaped); !errors.Is(err, audit.ErrActiveSeedLeak) {
+		t.Fatalf("expected ErrActiveSeedLeak on escaped key, got %v", err)
 	}
 }
