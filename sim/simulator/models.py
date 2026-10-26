@@ -190,6 +190,8 @@ def simulate_model(
         raise ValueError(f"Modelo desconhecido: {model_id}")
     if rounds <= 0:
         raise ValueError("rounds deve ser > 0")
+    if chunk_size <= 0:
+        raise ValueError("chunk_size deve ser > 0")
 
     spec = MODELS[model_id]
     rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence(seed)))
@@ -238,7 +240,8 @@ def simulate_model(
             idx_a = rng.integers(0, 32, size=cur, dtype=np.int64)
             idx_b = rng.integers(0, 32, size=cur, dtype=np.int64)
             idx_c = rng.integers(0, 32, size=cur, dtype=np.int64)
-            assert reel_counts is not None
+            if reel_counts is None:
+                raise RuntimeError("reel_counts deve ser inicializado para slots_3x1")
             reel_counts[0] += np.bincount(idx_a, minlength=32)
             reel_counts[1] += np.bincount(idx_b, minlength=32)
             reel_counts[2] += np.bincount(idx_c, minlength=32)
