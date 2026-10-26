@@ -16,6 +16,11 @@ reports/bundles/
 .pgdata/
 .redisdata/
 .runtime-t02/
+data/
+*.wal
+*.wal.jsonl
+*.wal.jsonl.tmp
+audit.jsonl
 *.log
 
 # Python / Simulador
