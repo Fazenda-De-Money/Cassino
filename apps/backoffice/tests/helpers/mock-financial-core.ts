@@ -1,10 +1,11 @@
+import crypto from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 
 /**
  * MOCK_FINANCIAL_CORE_OPENAPI_SERVER
  * Servidor HTTP local exclusivo para testes de contrato e integracao.
- * Simula respostas do Financial Core (Go + OpenAPI 3.1.0) sem mascarar o servico real.
+ * Simula OpenAPI 3.1.0 + verificacao estrita JWT HS256 do Terminal 1 (internal/auth/token.go).
  */
 export type MockFinancialCoreMode =
   | "healthy"
@@ -15,12 +16,24 @@ export type MockFinancialCoreMode =
   | "inconsistent_schema"
   | "flaky_once_503";
 
+export interface MockRequestLog {
+  method: string;
+  path: string;
+  authScheme: "bearer_jwt" | "api_key" | "anonymous";
+  principalRole: "player" | "service" | "admin" | "anonymous";
+  principalSub: string;
+  sawXActorIdHeader: boolean;
+}
+
 export interface MockFinancialCoreServer {
   marker: "MOCK_FINANCIAL_CORE_OPENAPI_SERVER";
   baseUrl: string;
   clientKey: string;
   adminKey: string;
-  requests: Array<{ method: string; path: string; actorId?: string; apiKeyRole: string }>;
+  tokenSecret: string;
+  tokenIssuer: string;
+  tokenAudience: string;
+  requests: MockRequestLog[];
   setMode: (mode: MockFinancialCoreMode) => void;
   close: () => Promise<void>;
 }
@@ -35,14 +48,55 @@ const SAMPLE_IDS = {
   rec1: "77777777-7777-4777-8777-777777777777",
 };
 
+const SUB_RE = /^[a-zA-Z0-9._:-]{1,64}$/;
+
+function verifyMockHs256(
+  token: string,
+  secret: string,
+  expectedIss: string,
+  expectedAud: string,
+): { role: "player" | "service" | "admin"; sub: string } | null {
+  const parts = token.split(".");
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return null;
+  try {
+    const hdr = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8")) as { alg?: string };
+    if (hdr.alg !== "HS256") return null;
+
+    const sig = Buffer.from(parts[2], "base64url");
+    const expected = crypto.createHmac("sha256", secret).update(`${parts[0]}.${parts[1]}`).digest();
+    if (sig.length !== expected.length || !crypto.timingSafeEqual(sig, expected)) return null;
+
+    const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as {
+      iss?: string;
+      aud?: string;
+      sub?: string;
+      role?: string;
+      iat?: number;
+      exp?: number;
+    };
+    const now = Math.floor(Date.now() / 1000);
+    if (claims.iss !== expectedIss || claims.aud !== expectedAud) return null;
+    if (!claims.exp || now > claims.exp + 30) return null;
+    if (claims.iat && claims.iat > now + 30) return null;
+    if (!claims.sub || !SUB_RE.test(claims.sub)) return null;
+    if (claims.role !== "player" && claims.role !== "service" && claims.role !== "admin") return null;
+    return { role: claims.role, sub: claims.sub };
+  } catch {
+    return null;
+  }
+}
+
 export async function startMockFinancialCoreServer(
   initialOwnerId = "usr-player-1",
 ): Promise<MockFinancialCoreServer> {
   const clientKey = "mock-fc-client-key";
   const adminKey = "mock-fc-admin-key";
+  const tokenSecret = "mock-fc-hs256-test-secret-32bytes-min";
+  const tokenIssuer = "core-zero-pam";
+  const tokenAudience = "core-zero-financial-core";
   let mode: MockFinancialCoreMode = "healthy";
   let flakyCount = 0;
-  const requests: MockFinancialCoreServer["requests"] = [];
+  const requests: MockRequestLog[] = [];
 
   const sendJson = (res: http.ServerResponse, status: number, body: unknown) => {
     res.writeHead(status, { "content-type": "application/json" });
@@ -51,18 +105,53 @@ export async function startMockFinancialCoreServer(
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
-    const rawKey = req.headers["x-api-key"]?.toString() ?? "";
-    const apiKeyRole = rawKey === adminKey ? "admin" : rawKey === clientKey ? "client" : "anonymous";
+    const rawKey = req.headers["x-api-key"]?.toString().trim() ?? "";
+    const authHeader = req.headers.authorization?.toString().trim() ?? "";
+    const bearer = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
+
+    let authScheme: MockRequestLog["authScheme"] = "anonymous";
+    let principalRole: MockRequestLog["principalRole"] = "anonymous";
+    let principalSub = "";
+
+    const matchKey = (k: string) => {
+      if (k === adminKey) {
+        authScheme = "api_key";
+        principalRole = "admin";
+        principalSub = "admin-api-key";
+        return true;
+      }
+      if (k === clientKey) {
+        authScheme = "api_key";
+        principalRole = "service";
+        principalSub = "client-api-key";
+        return true;
+      }
+      return false;
+    };
+
+    if (rawKey) {
+      matchKey(rawKey);
+    } else if (bearer && !matchKey(bearer)) {
+      const verified = verifyMockHs256(bearer, tokenSecret, tokenIssuer, tokenAudience);
+      if (verified) {
+        authScheme = "bearer_jwt";
+        principalRole = verified.role;
+        principalSub = verified.sub;
+      }
+    }
+
     requests.push({
       method: req.method ?? "GET",
       path: `${url.pathname}${url.search}`,
-      actorId: req.headers["x-actor-id"]?.toString(),
-      apiKeyRole,
+      authScheme,
+      principalRole,
+      principalSub,
+      sawXActorIdHeader: req.headers["x-actor-id"] !== undefined,
     });
 
     if (mode === "timeout") {
       await new Promise((r) => setTimeout(r, 800));
-      if (!res.writableEnded) sendJson(res, 504, { error: { code: "timeout", message: "delayed" } });
+      if (!res.writableEnded) sendJson(res, 504, { code: "timeout", error: "delayed" });
       return;
     }
     if (mode === "invalid_json") {
@@ -71,7 +160,7 @@ export async function startMockFinancialCoreServer(
       return;
     }
     if (mode === "flaky_once_503" && flakyCount++ === 0) {
-      sendJson(res, 503, { error: { code: "transient", message: "retry me" } });
+      sendJson(res, 503, { code: "transient", error: "retry me" });
       return;
     }
     if (mode === "unavailable_503") {
@@ -79,7 +168,7 @@ export async function startMockFinancialCoreServer(
         sendJson(res, 503, { status: "unavailable", postgres: "down" });
         return;
       }
-      sendJson(res, 503, { error: { code: "unavailable", message: "ledger offline" } });
+      sendJson(res, 503, { code: "unavailable", error: "ledger offline" });
       return;
     }
 
@@ -92,17 +181,20 @@ export async function startMockFinancialCoreServer(
       return;
     }
     if (!url.pathname.startsWith("/v1/")) {
-      sendJson(res, 404, { error: { code: "not_found", message: "route not found" } });
+      sendJson(res, 404, { code: "not_found", error: "route not found" });
       return;
     }
-    if (apiKeyRole === "anonymous") {
-      sendJson(res, 401, { error: { code: "unauthorized", message: "invalid api key" } });
+    if (principalRole === "anonymous") {
+      sendJson(res, 401, { code: "unauthorized", error: "valid API key or bearer token required" });
       return;
     }
     if (mode === "inconsistent_schema") {
       sendJson(res, 200, { wallet_id: "not-a-uuid", balance_string: "oops" });
       return;
     }
+
+    const canAccessOwner = (ownerId: string) =>
+      principalRole === "admin" || principalRole === "service" || (principalRole === "player" && principalSub === ownerId);
 
     const now = "2026-12-03T15:00:00Z";
     const walletPayload = (ownerId: string) => ({
@@ -120,15 +212,33 @@ export async function startMockFinancialCoreServer(
       updated_at: now,
     });
 
-    if (url.pathname === `/v1/owners/${encodeURIComponent(initialOwnerId)}/wallet`) {
+    const ownerMatch = url.pathname.match(/^\/v1\/owners\/([^/]+)\/wallet$/);
+    if (ownerMatch) {
+      const targetOwner = decodeURIComponent(ownerMatch[1]);
+      if (!canAccessOwner(targetOwner)) {
+        sendJson(res, 403, { code: "forbidden", error: "actor is not authorized to access this wallet" });
+        return;
+      }
+      if (targetOwner !== initialOwnerId) {
+        sendJson(res, 404, { code: "not_found", error: "wallet not found" });
+        return;
+      }
       sendJson(res, 200, walletPayload(initialOwnerId));
       return;
     }
     if (url.pathname === `/v1/wallets/${SAMPLE_IDS.wallet1}`) {
+      if (!canAccessOwner(initialOwnerId)) {
+        sendJson(res, 403, { code: "forbidden", error: "actor is not authorized to access this wallet" });
+        return;
+      }
       sendJson(res, 200, walletPayload(initialOwnerId));
       return;
     }
     if (url.pathname === `/v1/wallets/${SAMPLE_IDS.wallet1}/entries`) {
+      if (!canAccessOwner(initialOwnerId)) {
+        sendJson(res, 403, { code: "forbidden", error: "actor is not authorized to access this wallet" });
+        return;
+      }
       sendJson(res, 200, {
         items: [
           {
@@ -151,8 +261,8 @@ export async function startMockFinancialCoreServer(
       return;
     }
     if (url.pathname === `/v1/transactions/${SAMPLE_IDS.tx1}`) {
-      if (apiKeyRole !== "admin") {
-        sendJson(res, 403, { error: { code: "forbidden", message: "admin key required" } });
+      if (principalRole !== "admin" && principalRole !== "service") {
+        sendJson(res, 403, { code: "forbidden", error: "insufficient privileges" });
         return;
       }
       sendJson(res, 200, {
@@ -168,8 +278,8 @@ export async function startMockFinancialCoreServer(
       return;
     }
     if (url.pathname === `/v1/reservations/${SAMPLE_IDS.res1}`) {
-      if (apiKeyRole !== "admin") {
-        sendJson(res, 403, { error: { code: "forbidden", message: "admin key required" } });
+      if (principalRole !== "admin" && principalRole !== "service") {
+        sendJson(res, 403, { code: "forbidden", error: "insufficient privileges" });
         return;
       }
       sendJson(res, 200, {
@@ -192,8 +302,8 @@ export async function startMockFinancialCoreServer(
       return;
     }
     if (url.pathname === "/v1/reconciliations") {
-      if (apiKeyRole !== "admin") {
-        sendJson(res, 403, { error: { code: "forbidden", message: "admin key required" } });
+      if (principalRole !== "admin") {
+        sendJson(res, 403, { code: "forbidden", error: "admin privileges required" });
         return;
       }
       sendJson(res, 200, {
@@ -216,7 +326,7 @@ export async function startMockFinancialCoreServer(
       });
       return;
     }
-    sendJson(res, 404, { error: { code: "not_found", message: "resource not found" } });
+    sendJson(res, 404, { code: "not_found", error: "resource not found" });
   });
 
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -227,6 +337,9 @@ export async function startMockFinancialCoreServer(
     baseUrl: `http://127.0.0.1:${address.port}`,
     clientKey,
     adminKey,
+    tokenSecret,
+    tokenIssuer,
+    tokenAudience,
     requests,
     setMode: (next) => {
       mode = next;
