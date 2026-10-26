@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"math/big"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -103,13 +104,22 @@ func NewHMACStream(serverSeed []byte, clientSeed string, nonce uint64) (*HMACStr
 		serverSeed: seedCopy,
 		clientSeed: clientSeed,
 		nonce:      nonce,
+		draws:      make([]DrawRecord, 0, 3),
 	}, nil
 }
 
 func (s *HMACStream) refillBlock() {
+	var msgBuf [256]byte
+	msg := append(msgBuf[:0], s.clientSeed...)
+	msg = append(msg, ':')
+	msg = strconv.AppendUint(msg, s.nonce, 10)
+	msg = append(msg, ':')
+	msg = strconv.AppendUint(msg, uint64(s.cursor), 10)
+
 	mac := hmac.New(sha256.New, s.serverSeed)
-	fmt.Fprintf(mac, "%s:%d:%d", s.clientSeed, s.nonce, s.cursor)
-	sum := mac.Sum(nil)
+	_, _ = mac.Write(msg)
+	var sumBuf [sha256.Size]byte
+	sum := mac.Sum(sumBuf[:0])
 	for i := 0; i < 4; i++ {
 		s.block[i] = binary.BigEndian.Uint64(sum[i*8 : (i+1)*8])
 	}
