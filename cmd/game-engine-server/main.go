@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -18,12 +17,14 @@ import (
 	"core-zero/internal/engine"
 	"core-zero/internal/httpapi"
 	"core-zero/internal/model"
+	"core-zero/internal/observability"
 	"core-zero/internal/rng"
 	"core-zero/internal/wallet"
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	logger := observability.NewRedactedJSONLogger(os.Stdout)
+	metrics := observability.NewMetrics()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -116,6 +117,7 @@ func main() {
 		Wallet:   walletAdapter,
 		Sessions: sessions,
 		Audit:    auditLog,
+		Metrics:  metrics,
 		AdminKey: adminKey,
 		Logger:   logger,
 	})

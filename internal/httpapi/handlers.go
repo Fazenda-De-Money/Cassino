@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"core-zero/internal/auth"
 	"core-zero/internal/engine"
@@ -71,6 +72,7 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 		"active_seed_id":   issued.Session.ActiveSeedID,
 		"server_seed_hash": commit.ServerSeedHash,
 	})
+	s.cfg.Metrics.SetActiveSessions(s.cfg.Sessions.Count())
 
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"session":         issued.Session,
@@ -154,6 +156,7 @@ func (s *Server) handlePlayRound(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	playStart := time.Now()
 	rec, err := s.cfg.Engine.PlayRound(r.Context(), engine.PlayRequest{
 		RoundID:      body.RoundID,
 		SessionID:    sess.SessionID,
@@ -164,6 +167,7 @@ func (s *Server) handlePlayRound(w http.ResponseWriter, r *http.Request) {
 		Stake:        body.Stake,
 		BetParams:    body.BetParams,
 	})
+	s.cfg.Metrics.ObserveRound(time.Since(playStart), err == nil)
 	if err != nil {
 		status, code := mapEngineError(err)
 		writeError(w, status, code, err.Error())
@@ -267,7 +271,9 @@ func (s *Server) handleVerify(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleRecoveryStatus(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, s.cfg.Engine.RecoveryStatus())
+	snap := s.cfg.Engine.RecoveryStatus()
+	s.cfg.Metrics.SetRecoveryPending(snap.PendingCount)
+	writeJSON(w, http.StatusOK, snap)
 }
 
 func (s *Server) handleRecoveryRun(w http.ResponseWriter, r *http.Request) {
@@ -276,6 +282,7 @@ func (s *Server) handleRecoveryRun(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "recovery_failed", err.Error())
 		return
 	}
+	s.cfg.Metrics.ObserveRecovery(rep.Settled, rep.Cancelled, rep.ReconciliationPending)
 	writeJSON(w, http.StatusOK, rep)
 }
 

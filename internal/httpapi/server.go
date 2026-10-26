@@ -16,6 +16,7 @@ import (
 	"core-zero/internal/auth"
 	"core-zero/internal/engine"
 	"core-zero/internal/model"
+	"core-zero/internal/observability"
 	"core-zero/internal/rng"
 	"core-zero/internal/wallet"
 )
@@ -30,6 +31,7 @@ type ServerConfig struct {
 	Wallet   wallet.Adapter
 	Sessions *auth.SessionRegistry
 	Audit    *audit.Logger
+	Metrics  *observability.Metrics
 	AdminKey string
 	Logger   *slog.Logger
 }
@@ -49,7 +51,10 @@ func NewServer(cfg ServerConfig) (*Server, error) {
 		return nil, errors.New("httpapi: AdminKey is required")
 	}
 	if cfg.Logger == nil {
-		cfg.Logger = slog.New(slog.NewJSONHandler(io.Discard, nil))
+		cfg.Logger = observability.NewRedactedJSONLogger(io.Discard)
+	}
+	if cfg.Metrics == nil {
+		cfg.Metrics = observability.NewMetrics()
 	}
 	s := &Server{
 		cfg: cfg,
@@ -77,6 +82,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /v1/verify", s.handleVerify)
 	s.mux.HandleFunc("GET /v1/recovery/status", s.requireAdmin(s.handleRecoveryStatus))
 	s.mux.HandleFunc("POST /v1/recovery/run", s.requireAdmin(s.handleRecoveryRun))
+	s.mux.HandleFunc("GET /metrics", s.requireAdmin(s.cfg.Metrics.Handler().ServeHTTP))
 }
 
 func (s *Server) withSecurityHeaders(next http.Handler) http.Handler {
@@ -87,11 +93,13 @@ func (s *Server) withSecurityHeaders(next http.Handler) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		sw := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(sw, r)
+		dur := time.Since(start)
+		s.cfg.Metrics.ObserveHTTP(r.Method, r.URL.Path, sw.status, dur)
 		s.cfg.Logger.InfoContext(r.Context(), "game_engine_http",
 			"method", r.Method,
 			"path", r.URL.Path,
 			"status", sw.status,
-			"duration_ms", time.Since(start).Milliseconds(),
+			"duration_ms", dur.Milliseconds(),
 		)
 	})
 }
