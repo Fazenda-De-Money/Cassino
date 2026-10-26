@@ -34,6 +34,13 @@ export function validateEnvSettingValue(key: string, value: string): void {
     if (trimmed !== "true" && trimmed !== "false") {
       throw new ServiceError(400, "INVALID_SETTING_VALUE", `Configuração ${key} aceita apenas 'true' ou 'false'.`);
     }
+    if (key === "admin_require_mfa" && trimmed === "false" && process.env.IGC_ENFORCE_ADMIN_MFA === "true") {
+      throw new ServiceError(
+        403,
+        "SECURITY_POLICY_IMMUTABLE",
+        "IGC_ENFORCE_ADMIN_MFA=true impede desativar a exigência de MFA administrativo.",
+      );
+    }
     return;
   }
   throw new ServiceError(400, "UNKNOWN_SETTING_KEY", `Chave de configuração desconhecida: ${key}.`);

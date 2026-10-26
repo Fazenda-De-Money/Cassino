@@ -37,7 +37,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 }
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const auth = authorizeRequest(req, { requireAdmin: true, permission: "admin:users:write" });
+  const auth = authorizeRequest(req, { requireAdmin: true, permission: "admin:users:write", requireMfaStepUp: true });
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
   try {

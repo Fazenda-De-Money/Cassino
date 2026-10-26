@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = authorizeRequest(req, { requireAdmin: true, permission: "admin:settings:write" });
+  const auth = authorizeRequest(req, { requireAdmin: true, permission: "admin:settings:write", requireMfaStepUp: true });
   if (!auth.ok) return auth.response;
   try {
     const body = await parseJsonBody(req, SettingSchema);
