@@ -30,6 +30,10 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_player", auth.ErrSessionOwnerInvalid.Error())
 		return
 	}
+	if _, status, code, msg := s.verifyPlayerJWTIfPresent(r, body.PlayerID); status != 0 {
+		writeError(w, status, code, msg)
+		return
+	}
 	if s.cfg.Sessions.Count() >= auth.DefaultMaxSessions {
 		writeError(w, http.StatusTooManyRequests, "too_many_sessions", auth.ErrTooManySessions.Error())
 		return
@@ -155,9 +159,14 @@ func (s *Server) handlePlayRound(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "forbidden", "player_id does not match authenticated session owner")
 		return
 	}
+	playCtx, status, code, msg := s.verifyPlayerJWTIfPresent(r, sess.PlayerID)
+	if status != 0 {
+		writeError(w, status, code, msg)
+		return
+	}
 
 	playStart := time.Now()
-	rec, err := s.cfg.Engine.PlayRound(r.Context(), engine.PlayRequest{
+	rec, err := s.cfg.Engine.PlayRound(playCtx, engine.PlayRequest{
 		RoundID:      body.RoundID,
 		SessionID:    sess.SessionID,
 		PlayerID:     sess.PlayerID,
@@ -219,6 +228,10 @@ func (s *Server) authorizeAndLoadRound(w http.ResponseWriter, r *http.Request) (
 		sess, err = s.cfg.Sessions.Authenticate(sessionID, token)
 		if err != nil {
 			writeError(w, http.StatusUnauthorized, "unauthorized", "valid X-Admin-Key or X-Session-Token + X-Session-ID required")
+			return nil, false
+		}
+		if _, status, code, msg := s.verifyPlayerJWTIfPresent(r, sess.PlayerID); status != 0 {
+			writeError(w, status, code, msg)
 			return nil, false
 		}
 	}
