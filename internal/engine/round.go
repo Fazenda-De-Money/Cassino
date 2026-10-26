@@ -34,6 +34,7 @@ var (
 	ErrImmutableOutcome       = errors.New("engine: persisted outcome cannot be altered or redrawn")
 	ErrTamperedRecord         = errors.New("engine: round record failed integrity hash check")
 	ErrDuplicateRoundConflict = errors.New("engine: duplicate round_id with conflicting parameters")
+	ErrWALSymlink             = errors.New("engine: round WAL path or temp file cannot be a symlink")
 )
 
 var validTransitions = map[RoundState]map[RoundState]bool{
@@ -254,25 +255,100 @@ type RoundStore struct {
 // NewRoundStore inicializa o repositório de rodadas (carregando e validando WAL se walPath != "").
 func NewRoundStore(walPath string, syncWAL bool) (*RoundStore, error) {
 	s := &RoundStore{
-		walPath: walPath,
 		records: make(map[string]*RoundRecord),
 		syncWAL: syncWAL,
 	}
-	if walPath == "" {
+	if strings.TrimSpace(walPath) == "" {
 		return s, nil
 	}
-	if err := os.MkdirAll(filepath.Dir(walPath), 0o700); err != nil {
+	cleanPath := filepath.Clean(walPath)
+	s.walPath = cleanPath
+	dir := filepath.Dir(cleanPath)
+	base := filepath.Base(cleanPath)
+
+	if err := ensureSecureRoundWAL(dir, cleanPath); err != nil {
 		return nil, err
 	}
-	if err := s.loadWAL(walPath); err != nil {
-		return nil, err
-	}
-	f, err := os.OpenFile(walPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err
 	}
+	defer root.Close()
+
+	if err := s.loadWAL(root, cleanPath, base); err != nil {
+		return nil, err
+	}
+	_, existedErr := os.Stat(cleanPath)
+	f, err := root.OpenFile(base, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	_ = os.Chmod(cleanPath, 0o600)
+	if os.IsNotExist(existedErr) && syncWAL {
+		_ = f.Sync()
+		_ = syncRoundWALDir(dir)
+	}
 	s.walFile = f
 	return s, nil
+}
+
+func ensureSecureRoundWAL(dir, cleanPath string) error {
+	if info, err := os.Lstat(dir); err == nil {
+		if info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("%w: directory %s", ErrWALSymlink, dir)
+		}
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	if err := os.Chmod(dir, 0o700); err != nil { // #nosec G302 -- diretório exige bit +x (0700) para travessia, sem permissões group/other
+		return err
+	}
+	if info, err := os.Lstat(cleanPath); err == nil {
+		if info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("%w: %s", ErrWALSymlink, cleanPath)
+		}
+		if err := os.Chmod(cleanPath, 0o600); err != nil {
+			return err
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	tmpPath := cleanPath + ".tmp"
+	if info, err := os.Lstat(tmpPath); err == nil {
+		if info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("%w: %s", ErrWALSymlink, tmpPath)
+		}
+		if err := os.Remove(tmpPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
+}
+
+func syncRoundWALDir(dir string) error {
+	cleanDir := filepath.Clean(dir)
+	root, err := os.OpenRoot(filepath.Dir(cleanDir))
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	d, err := root.Open(filepath.Base(cleanDir))
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	return d.Sync()
+}
+
+// HealthCheck confirma que o descritor ativo do RoundStore está aberto quando persistido em disco.
+func (s *RoundStore) HealthCheck() error {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.walPath != "" && s.walFile == nil {
+		return errors.New("engine: round WAL file closed")
+	}
+	return nil
 }
 
 // Close fecha o arquivo WAL caso aberto.
@@ -308,8 +384,8 @@ func (s *RoundStore) applyLoadedRecord(rec RoundRecord) error {
 	return nil
 }
 
-func (s *RoundStore) loadWAL(walPath string) error {
-	data, err := os.ReadFile(walPath)
+func (s *RoundStore) loadWAL(root *os.Root, cleanPath, base string) error {
+	data, err := root.ReadFile(base)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil
@@ -366,7 +442,10 @@ func (s *RoundStore) loadWAL(walPath string) error {
 	}
 
 	if truncatedTail {
-		return os.Truncate(walPath, validOffset)
+		if err := os.Truncate(cleanPath, validOffset); err != nil {
+			return err
+		}
+		_ = syncRoundWALDir(filepath.Dir(cleanPath))
 	}
 	return nil
 }
@@ -378,15 +457,17 @@ func (s *RoundStore) Compact() error {
 	if s.walPath == "" {
 		return nil
 	}
-	if s.walFile != nil {
-		if err := s.walFile.Close(); err != nil {
-			return err
-		}
-		s.walFile = nil
-	}
 
-	tmpPath := s.walPath + ".tmp"
-	tmp, err := os.OpenFile(tmpPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	dir := filepath.Dir(s.walPath)
+	base := filepath.Base(s.walPath)
+	tmpName := base + ".tmp"
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+
+	tmp, err := root.OpenFile(tmpName, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return err
 	}
@@ -396,7 +477,7 @@ func (s *RoundStore) Compact() error {
 		recBytes, err := json.Marshal(rec)
 		if err != nil {
 			_ = tmp.Close()
-			_ = os.Remove(tmpPath)
+			_ = root.Remove(tmpName)
 			return err
 		}
 		seq++
@@ -407,33 +488,42 @@ func (s *RoundStore) Compact() error {
 		})
 		if err != nil {
 			_ = tmp.Close()
-			_ = os.Remove(tmpPath)
+			_ = root.Remove(tmpName)
 			return err
 		}
 		if _, err := tmp.Write(append(line, '\n')); err != nil {
 			_ = tmp.Close()
-			_ = os.Remove(tmpPath)
+			_ = root.Remove(tmpName)
 			return err
 		}
 	}
 	if err := tmp.Sync(); err != nil {
 		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
+		_ = root.Remove(tmpName)
 		return err
 	}
 	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmpPath)
+		_ = root.Remove(tmpName)
 		return err
-	}
-	if err := os.Rename(tmpPath, s.walPath); err != nil {
-		return err
-	}
-	if dirF, err := os.Open(filepath.Dir(s.walPath)); err == nil {
-		_ = dirF.Sync()
-		_ = dirF.Close()
 	}
 
-	f, err := os.OpenFile(s.walPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if s.walFile != nil {
+		if err := s.walFile.Close(); err != nil {
+			_ = root.Remove(tmpName)
+			return err
+		}
+		s.walFile = nil
+	}
+	if err := root.Rename(tmpName, base); err != nil {
+		_ = root.Remove(tmpName)
+		if reopened, rErr := root.OpenFile(base, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600); rErr == nil {
+			s.walFile = reopened
+		}
+		return err
+	}
+	_ = syncRoundWALDir(dir)
+
+	f, err := root.OpenFile(base, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return err
 	}
