@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"net"
 	"net/http"
@@ -36,6 +37,7 @@ func main() {
 
 	fcURL := strings.TrimSpace(os.Getenv("FINANCIAL_CORE_URL"))
 	fcAPIKey := strings.TrimSpace(os.Getenv("FINANCIAL_CORE_API_KEY"))
+	fcPayoutKey := strings.TrimSpace(os.Getenv("FINANCIAL_CORE_PAYOUT_API_KEY"))
 	adminKey := strings.TrimSpace(os.Getenv("GAME_ENGINE_ADMIN_KEY"))
 	if fcURL == "" || fcAPIKey == "" || adminKey == "" {
 		logger.Error("credenciais/URL obrigatórias ausentes: FINANCIAL_CORE_URL, FINANCIAL_CORE_API_KEY e GAME_ENGINE_ADMIN_KEY")
@@ -43,13 +45,14 @@ func main() {
 	}
 
 	// Quando FINANCIAL_CORE_HOUSE_OWNER_ID == "system:house", o Financial Core exige chave com privilégio
-	// administrativo para debitar a carteira da casa em transferências de payout (service.go:1328).
+	// administrativo em FINANCIAL_CORE_PAYOUT_API_KEY (ou fallback controlado em FINANCIAL_CORE_API_KEY)
+	// exclusivamente para debitar a carteira da casa em transferências de payout (service.go:1328).
 	walletAdapter, err := wallet.BuildRuntimeAdapter(wallet.ModeFinancialCore, wallet.Mission01Config{
 		BaseURL:       fcURL,
 		APIKey:        fcAPIKey,
+		PayoutAPIKey:  fcPayoutKey,
 		Currency:      envOrDefault("FINANCIAL_CORE_CURRENCY", model.Currency),
 		HouseOwnerID:  envOrDefault("FINANCIAL_CORE_HOUSE_OWNER_ID", "system:house"),
-		ActorID:       "game-engine-server",
 		Timeout:       5 * time.Second,
 		MaxGETRetries: 1,
 	}, nil)
@@ -58,8 +61,21 @@ func main() {
 		os.Exit(1)
 	}
 
+	var seedWALKey []byte
+	if keyHex := strings.TrimSpace(os.Getenv("GAME_ENGINE_SEED_WAL_KEY_HEX")); keyHex != "" {
+		decoded, decErr := hex.DecodeString(keyHex)
+		if decErr != nil || len(decoded) != 32 {
+			logger.Error("GAME_ENGINE_SEED_WAL_KEY_HEX deve conter exatamente 64 caracteres hex (AES-256-GCM)")
+			os.Exit(1)
+		}
+		seedWALKey = decoded
+	}
+
 	dataDir := envOrDefault("DATA_DIR", filepath.Join(".", "data", "game-engine"))
-	seedWAL, seedEvents, err := rng.OpenSeedWALStore(filepath.Join(dataDir, "seeds.wal.jsonl"), true)
+	seedWAL, seedEvents, err := rng.OpenSeedWALStoreWithOptions(filepath.Join(dataDir, "seeds.wal.jsonl"), rng.SeedWALOptions{
+		SyncWAL:       true,
+		EncryptionKey: seedWALKey,
+	})
 	if err != nil {
 		logger.Error("falha ao abrir seed WAL", "error", err)
 		os.Exit(1)
@@ -109,17 +125,26 @@ func main() {
 		}
 	}
 
+	jwtVerifier := auth.NewJWTVerifier(
+		strings.TrimSpace(os.Getenv("CORE_ZERO_TOKEN_SECRET")),
+		strings.TrimSpace(os.Getenv("CORE_ZERO_TOKEN_ISSUER")),
+		strings.TrimSpace(os.Getenv("CORE_ZERO_TOKEN_AUDIENCE")),
+	)
+	requirePlayerJWT := strings.TrimSpace(os.Getenv("GAME_ENGINE_REQUIRE_PLAYER_JWT")) == "true"
+
 	sessions := auth.NewSessionRegistry(auth.DefaultMaxSessions, auth.DefaultSessionTTL)
 	srv, err := httpapi.NewServer(httpapi.ServerConfig{
-		Engine:   eng,
-		RNG:      rngProvider,
-		Registry: reg,
-		Wallet:   walletAdapter,
-		Sessions: sessions,
-		Audit:    auditLog,
-		Metrics:  metrics,
-		AdminKey: adminKey,
-		Logger:   logger,
+		Engine:           eng,
+		RNG:              rngProvider,
+		Registry:         reg,
+		Wallet:           walletAdapter,
+		Sessions:         sessions,
+		Audit:            auditLog,
+		Metrics:          metrics,
+		JWTVerifier:      jwtVerifier,
+		RequirePlayerJWT: requirePlayerJWT,
+		AdminKey:         adminKey,
+		Logger:           logger,
 	})
 	if err != nil {
 		logger.Error("falha ao criar servidor HTTP", "error", err)

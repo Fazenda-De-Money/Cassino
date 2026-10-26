@@ -25,15 +25,17 @@ const maxHTTPBodyBytes = 1 << 20 // 1 MiB
 
 // ServerConfig define dependências e chaves administrativas locais do servidor HTTP.
 type ServerConfig struct {
-	Engine   *engine.Engine
-	RNG      *rng.CryptoProvider
-	Registry *model.Registry
-	Wallet   wallet.Adapter
-	Sessions *auth.SessionRegistry
-	Audit    *audit.Logger
-	Metrics  *observability.Metrics
-	AdminKey string
-	Logger   *slog.Logger
+	Engine           *engine.Engine
+	RNG              *rng.CryptoProvider
+	Registry         *model.Registry
+	Wallet           wallet.Adapter
+	Sessions         *auth.SessionRegistry
+	Audit            *audit.Logger
+	Metrics          *observability.Metrics
+	JWTVerifier      *auth.JWTVerifier
+	RequirePlayerJWT bool
+	AdminKey         string
+	Logger           *slog.Logger
 }
 
 // Server expõe a API HTTP local do Game Engine (exclusiva para loopback).
@@ -130,6 +132,42 @@ func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 		}
 		next(w, r)
 	}
+}
+
+func extractBearerToken(r *http.Request) string {
+	authz := strings.TrimSpace(r.Header.Get("Authorization"))
+	if len(authz) > 7 && strings.EqualFold(authz[:7], "Bearer ") {
+		return strings.TrimSpace(authz[7:])
+	}
+	return ""
+}
+
+func (s *Server) verifyPlayerJWTIfPresent(r *http.Request, expectedPlayerID string) (context.Context, int, string, string) {
+	ctx := r.Context()
+	if s.cfg.JWTVerifier == nil || !s.cfg.JWTVerifier.Enabled() {
+		if s.cfg.RequirePlayerJWT {
+			return ctx, http.StatusServiceUnavailable, "jwt_not_configured", "HS256 verifier required"
+		}
+		return ctx, 0, "", ""
+	}
+	bearer := extractBearerToken(r)
+	if bearer == "" {
+		if s.cfg.RequirePlayerJWT {
+			return ctx, http.StatusUnauthorized, "unauthorized", "Authorization Bearer JWT required"
+		}
+		return ctx, 0, "", ""
+	}
+	principal, err := s.cfg.JWTVerifier.Verify(bearer)
+	if err != nil {
+		return ctx, http.StatusUnauthorized, "unauthorized", err.Error()
+	}
+	if !principal.CanAccessOwner(expectedPlayerID) {
+		return ctx, http.StatusForbidden, "forbidden", "JWT subject does not match player_id"
+	}
+	if principal.Role == auth.RolePlayer {
+		ctx = wallet.WithPlayerBearerToken(ctx, bearer)
+	}
+	return ctx, 0, "", ""
 }
 
 func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {

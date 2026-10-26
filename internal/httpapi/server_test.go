@@ -291,3 +291,68 @@ func TestHTTPAPI_SessionLimitAndGracefulShutdown(t *testing.T) {
 		t.Fatalf("live healthz want 200, got %d", resp.StatusCode)
 	}
 }
+
+func TestHTTPAPI_RequirePlayerJWTAndOwnershipCheck(t *testing.T) {
+	env := newHTTPTestEnv(t, 10)
+	secret := "http-jwt-test-secret-32bytes-012"
+	verifier := auth.NewJWTVerifier(secret, auth.DefaultIssuer, auth.DefaultAudience)
+	rngProv := rng.NewCryptoProvider()
+	reg := model.NewDefaultRegistry()
+	store, _ := engine.NewRoundStore("", false)
+	auditLog, _ := audit.NewLogger("")
+	eng, _ := engine.NewEngine(rngProv, reg, env.wallet, store, auditLog)
+	srv, err := NewServer(ServerConfig{
+		Engine:           eng,
+		RNG:              rngProv,
+		Registry:         reg,
+		Wallet:           env.wallet,
+		Sessions:         env.sessions,
+		Audit:            auditLog,
+		JWTVerifier:      verifier,
+		RequirePlayerJWT: true,
+		AdminKey:         env.adminKey,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := srv.Handler()
+
+	now := time.Now().UTC()
+	aliceJWT, _ := auth.SignHS256(secret, auth.JWTClaims{
+		Subject: "player-1", Role: auth.RolePlayer, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+
+	// Sem JWT -> 401
+	if rr := doJSONReq(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-1"}, nil); rr.Code != http.StatusUnauthorized {
+		t.Fatalf("missing JWT want 401, got %d", rr.Code)
+	}
+	// JWT de player-1 tentando criar sessão de player-2 -> 403
+	if rr := doJSONReq(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-2"}, map[string]string{"Authorization": "Bearer " + aliceJWT}); rr.Code != http.StatusForbidden {
+		t.Fatalf("cross-player JWT want 403, got %d", rr.Code)
+	}
+	// JWT válido de player-1 -> 201
+	rrSess := doJSONReq(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-1"}, map[string]string{"Authorization": "Bearer " + aliceJWT})
+	if rrSess.Code != http.StatusCreated {
+		t.Fatalf("valid JWT create session want 201, got %d: %s", rrSess.Code, rrSess.Body.String())
+	}
+	var out struct {
+		Session      auth.Session `json:"session"`
+		SessionToken string       `json:"session_token"`
+	}
+	_ = json.Unmarshal(rrSess.Body.Bytes(), &out)
+
+	// PlayRound sem JWT quando RequirePlayerJWT=true -> 401; com JWT válido -> 200
+	playBody := map[string]any{
+		"round_id": "jwt-r1", "session_id": out.Session.SessionID, "player_id": "player-1",
+		"model_id": "coinflip", "stake": 100, "bet_params": map[string]any{"choice": "CARA"},
+	}
+	if rr := doJSONReq(t, h, http.MethodPost, "/v1/rounds", playBody, map[string]string{"X-Session-Token": out.SessionToken}); rr.Code != http.StatusUnauthorized {
+		t.Fatalf("play without JWT want 401, got %d", rr.Code)
+	}
+	if rr := doJSONReq(t, h, http.MethodPost, "/v1/rounds", playBody, map[string]string{
+		"X-Session-Token": out.SessionToken,
+		"Authorization":   "Bearer " + aliceJWT,
+	}); rr.Code != http.StatusOK {
+		t.Fatalf("play with JWT want 200, got %d: %s", rr.Code, rr.Body.String())
+	}
+}
