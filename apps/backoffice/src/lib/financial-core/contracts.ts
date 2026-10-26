@@ -19,14 +19,31 @@ export const ServiceConnectionStatusSchema = z.enum([
 ]);
 export type ServiceConnectionStatus = z.infer<typeof ServiceConnectionStatusSchema>;
 
+export const ServiceHealthStatusSchema = z.enum([
+  "ONLINE",
+  "OFFLINE",
+  "DEGRADED",
+  "UNAVAILABLE",
+  "NOT_CONFIGURED",
+]);
+export type ServiceHealthStatus = z.infer<typeof ServiceHealthStatusSchema>;
+
+export const AuthCompatibilityModeSchema = z.enum([
+  "HS256_JWT",
+  "API_KEY_FALLBACK",
+  "NOT_CONFIGURED",
+]);
+export type AuthCompatibilityMode = z.infer<typeof AuthCompatibilityModeSchema>;
+
 export interface LocalServiceProbe {
-  id: "pam_sqlite" | "financial_core_http" | "game_engine_local";
+  id: "pam_sqlite" | "financial_core_http" | "game_engine_local" | "game_engine_http" | "payment_simulator_http";
   label: string;
   endpoint: string;
-  status: ServiceConnectionStatus;
+  status: ServiceConnectionStatus | ServiceHealthStatus;
   latencyMs: number | null;
   detail: string;
   dataOrigin: DataOrigin;
+  authMode?: AuthCompatibilityMode;
   dependencies?: {
     postgres?: string;
     redis?: string;
@@ -171,11 +188,15 @@ export const FinancialCoreReconciliationListSchema = z.object({
 });
 
 export const FinancialCoreErrorSchema = z.object({
+  code: z.string().optional(),
   error: z
-    .object({
-      code: z.string().optional(),
-      message: z.string().optional(),
-    })
+    .union([
+      z.string(),
+      z.object({
+        code: z.string().optional(),
+        message: z.string().optional(),
+      }),
+    ])
     .optional(),
   status: z.string().optional(),
   postgres: z.string().optional(),
