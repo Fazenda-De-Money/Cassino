@@ -313,6 +313,9 @@ func NewCryptoProviderWithStore(wal *SeedWALStore, events []seedWALPayload) (*Cr
 				usedNonces:       make(map[uint64]struct{}),
 				createdAtUTC:     ev.TimestampUTC,
 			}
+			if ev.Nonce > 0 {
+				cp.pairs[ev.SeedID].lastNonce = ev.Nonce
+			}
 		case walNonceAllocated:
 			p, ok := cp.pairs[ev.SeedID]
 			if !ok {
@@ -599,4 +602,46 @@ func (cp *CryptoProvider) GetRevealedServerSeed(seedID string) (string, error) {
 		return "", ErrSeedNotRevealed
 	}
 	return hex.EncodeToString(p.serverSeed), nil
+}
+
+// WALHealthCheck valida se o SeedWALStore anexado está saudável.
+func (cp *CryptoProvider) WALHealthCheck() error {
+	if cp.wal == nil {
+		return nil
+	}
+	return cp.wal.HealthCheck()
+}
+
+// CompactWAL reescreve atomicamente o WAL de sementes preservando monotonicidade de nonces e estado revelado.
+func (cp *CryptoProvider) CompactWAL() error {
+	if cp.wal == nil {
+		return nil
+	}
+	cp.mu.RLock()
+	snaps := make([]seedWALPayload, 0, len(cp.pairs)*2)
+	for _, p := range cp.pairs {
+		p.mu.Lock()
+		snaps = append(snaps, seedWALPayload{
+			Type:             walSeedCreated,
+			SeedID:           p.seedID,
+			SessionID:        p.sessionID,
+			ServerSeedHex:    hex.EncodeToString(p.serverSeed),
+			ServerSeedHash:   p.serverSeedHash,
+			ClientSeed:       p.clientSeed,
+			ClientSeedSource: p.clientSeedSource,
+			Nonce:            p.lastNonce,
+			TimestampUTC:     p.createdAtUTC,
+		})
+		if p.state == SeedRevealed {
+			snaps = append(snaps, seedWALPayload{
+				Type:         walSeedRotated,
+				SeedID:       p.seedID,
+				SessionID:    p.sessionID,
+				TimestampUTC: p.revealedAtUTC,
+			})
+		}
+		p.mu.Unlock()
+	}
+	cp.mu.RUnlock()
+	return cp.wal.Compact(snaps)
 }
