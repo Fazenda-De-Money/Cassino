@@ -21,6 +21,9 @@ import * as pwResetRequestRoute from "@/app/api/v1/auth/password-reset/request/r
 import * as refreshRoute from "@/app/api/v1/auth/refresh/route";
 import * as registerRoute from "@/app/api/v1/auth/register/route";
 import * as pamLimitsRoute from "@/app/api/v1/pam/limits/route";
+import * as pamMfaEnableRoute from "@/app/api/v1/pam/mfa/enable/route";
+import * as pamMfaSetupRoute from "@/app/api/v1/pam/mfa/setup/route";
+import { generateTotpCode } from "@/lib/security/totp";
 import * as pamProfileRoute from "@/app/api/v1/pam/profile/route";
 import * as pamSelfExcludeRoute from "@/app/api/v1/pam/self-exclusion/route";
 import * as pamSessionIdRoute from "@/app/api/v1/pam/sessions/[id]/route";
@@ -102,6 +105,16 @@ async function loginAs(email: string, password = LAB_DEFAULT_PASSWORD): Promise<
   };
 }
 
+async function enrollMfaForJar(jar: SessionJar): Promise<void> {
+  const setupRes = await pamMfaSetupRoute.POST(makeReq("/api/v1/pam/mfa/setup", { method: "POST", jar }));
+  expect(setupRes.status).toBe(200);
+  const { secret } = (await setupRes.json()) as { secret: string };
+  const enRes = await pamMfaEnableRoute.POST(
+    makeReq("/api/v1/pam/mfa/enable", { method: "POST", jar, body: { code: generateTotpCode(secret) } }),
+  );
+  expect(enRes.status).toBe(200);
+}
+
 describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade + PAM)", () => {
   let dbFile = "";
 
@@ -169,6 +182,8 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
   it("3. Escalada de privilégios, SoD Maker-Checker e downgrade dinâmico de papel", async () => {
     const admin1 = await loginAs("admin.one@lab.igaming.test");
     const admin2 = await loginAs("admin.two@lab.igaming.test");
+    await enrollMfaForJar(admin1);
+    await enrollMfaForJar(admin2);
 
     // Admin1 não pode autoaprovar apr_seed_001 -> 403 SOD_VIOLATION
     const selfApprove = await approveRoute.POST(
