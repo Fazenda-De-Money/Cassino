@@ -1,0 +1,96 @@
+rules:
+  - id: t02-go-forbid-math-rand
+    pattern-either:
+      - pattern: import "math/rand"
+      - pattern: import "math/rand/v2"
+    message: "Proibido usar math/rand no motor; utilize internal/rng (crypto/rand)."
+    severity: ERROR
+    languages: [go]
+
+  - id: t02-go-forbid-tls-insecure
+    pattern: "InsecureSkipVerify: true"
+    message: "Proibido desabilitar verificação TLS em produção local."
+    severity: ERROR
+    languages: [go]
+
+  - id: t02-go-forbid-wildcard-bind
+    pattern-regex: '"0\.0\.0\.0:[0-9]*"'
+    message: "Bind 0.0.0.0 proibido; utilize estritamente loopback 127.0.0.1."
+    severity: ERROR
+    languages: [go]
+
+  - id: t02-go-forbid-detrng-runtime
+    pattern: import "core-zero/internal/rng/detrng"
+    message: "internal/rng/detrng é proibido fora de cmd/test-vectors e arquivos *_test.go."
+    severity: ERROR
+    languages: [go]
+    paths:
+      exclude:
+        - "cmd/test-vectors/**"
+        - "**/*_test.go"
+
+  - id: t02-go-forbid-x-actor-id-header
+    pattern-regex: 'X-Actor-ID'
+    message: "X-Actor-ID foi descontinuado pelo Financial Core; utilize X-API-Key ou Authorization Bearer JWT."
+    severity: ERROR
+    languages: [go]
+    paths:
+      exclude:
+        - "**/*_test.go"
+
+  - id: t02-go-forbid-default-http-client
+    pattern-either:
+      - pattern: http.DefaultClient
+      - pattern: http.Get(...)
+      - pattern: http.Post(...)
+    message: "Evite http.DefaultClient/Get/Post sem timeout explícito; utilize *http.Client configurado."
+    severity: WARNING
+    languages: [go]
+    paths:
+      exclude:
+        - "**/*_test.go"
+        - "internal/integration/**"
+
+  - id: t02-py-forbid-stdlib-random
+    pattern-either:
+      - pattern: import random
+      - pattern: from random import $X
+    message: "Utilize numpy.random.Generator (PCG64) ou secrets, não stdlib random."
+    severity: ERROR
+    languages: [python]
+
+  - id: t02-py-forbid-dangerous-exec
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+      - pattern: subprocess.run(..., shell=True, ...)
+    message: "Execução dinâmica ou shell=True proibida no simulador."
+    severity: ERROR
+    languages: [python]
+
+  - id: t02-py-forbid-assert-in-simulator
+    pattern: assert ...
+    message: "Substitua assert por validação explícita com raise para manter invariantes sob python -O."
+    severity: WARNING
+    languages: [python]
+    paths:
+      include:
+        - "sim/simulator/**"
+
+  - id: t02-js-forbid-real-payment-sdks
+    pattern-either:
+      - pattern: import $X from "stripe"
+      - pattern: import $X from "mercadopago"
+      - pattern: import $X from "braintree"
+      - pattern: import $X from "pagarme"
+      - pattern: require("stripe")
+      - pattern: require("mercadopago")
+    message: "Proibido importar SDK de provedor financeiro real no CORE_ZERO."
+    severity: ERROR
+    languages: [javascript, typescript]
+
+  - id: t02-js-forbid-wildcard-bind
+    pattern-regex: '0\.0\.0\.0'
+    message: "Proibido bind 0.0.0.0 em scripts JS/TS locais."
+    severity: ERROR
+    languages: [javascript, typescript]
