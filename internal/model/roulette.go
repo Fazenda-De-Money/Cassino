@@ -142,6 +142,9 @@ func (r *RouletteModel) Evaluate(stream rng.Stream, params ValidatedParams) (Out
 	if err != nil {
 		return Outcome{}, err
 	}
+	if v >= 37 {
+		return Outcome{}, ErrInvalidParams
+	}
 	pocket := int(v)
 	color := RouletteColor(pocket)
 

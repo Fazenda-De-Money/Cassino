@@ -85,14 +85,14 @@ func main() {
 		})
 	}
 
-	if err := os.MkdirAll(filepath.Dir(*outPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(*outPath), 0o750); err != nil {
 		panic(err)
 	}
 	raw, err := json.MarshalIndent(vectors, "", "  ")
 	if err != nil {
 		panic(err)
 	}
-	if err := os.WriteFile(*outPath, raw, 0o644); err != nil {
+	if err := os.WriteFile(*outPath, raw, 0o600); err != nil {
 		panic(err)
 	}
 	fmt.Printf("Exportados %d vetores determinísticos para %s\n", len(vectors), *outPath)

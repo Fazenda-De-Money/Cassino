@@ -58,7 +58,7 @@ func runExportDraws(args []string) error {
 		return err
 	}
 
-	if err := os.MkdirAll(filepath.Dir(*outPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(*outPath), 0o750); err != nil {
 		return err
 	}
 	f, err := os.Create(*outPath)
@@ -258,14 +258,14 @@ func runBenchLatency(args []string) error {
 		"e2e_throughput_rps": 1e9 / e2eSummary["mean_ns"],
 	}
 
-	if err := os.MkdirAll(filepath.Dir(*outPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(*outPath), 0o750); err != nil {
 		return err
 	}
 	raw, err := json.MarshalIndent(report, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(*outPath, raw, 0o644); err != nil {
+	if err := os.WriteFile(*outPath, raw, 0o600); err != nil {
 		return err
 	}
 	fmt.Println(string(raw))
