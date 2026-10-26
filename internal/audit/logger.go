@@ -2,6 +2,7 @@ package audit
 
 import (
 	"bufio"
+	"bytes"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
@@ -89,8 +90,17 @@ type canonicalEventHashInput struct {
 	PrevHash     string          `json:"prev_hash"`
 }
 
+var hashBufPool = sync.Pool{
+	New: func() any {
+		return bytes.NewBuffer(make([]byte, 0, 512))
+	},
+}
+
 func computeEntryHash(seq uint64, ts, eventType, roundID, sessionID string, payload json.RawMessage, prevHash string) string {
-	raw, _ := json.Marshal(canonicalEventHashInput{
+	buf := hashBufPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	enc := json.NewEncoder(buf)
+	_ = enc.Encode(canonicalEventHashInput{
 		Seq:          seq,
 		TimestampUTC: ts,
 		EventType:    eventType,
@@ -99,8 +109,114 @@ func computeEntryHash(seq uint64, ts, eventType, roundID, sessionID string, payl
 		Payload:      payload,
 		PrevHash:     prevHash,
 	})
+	raw := buf.Bytes()
+	if len(raw) > 0 && raw[len(raw)-1] == '\n' {
+		raw = raw[:len(raw)-1]
+	}
 	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:])
+	hashBufPool.Put(buf)
+	var out [64]byte
+	hex.Encode(out[:], sum[:])
+	return string(out[:])
+}
+
+func isNormalizedServerSeedBytes(b []byte) bool {
+	const target = "serverseed"
+	j := 0
+	for i := 0; i < len(b); i++ {
+		c := b[i]
+		if c == '_' || c == '-' {
+			continue
+		}
+		if c >= 'A' && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		if j >= len(target) || c != target[j] {
+			return false
+		}
+		j++
+	}
+	return j == len(target)
+}
+
+func jsonHasForbiddenSeedKey(raw []byte) bool {
+	var stack [64]byte
+	sp := 0
+	expectKey := false
+
+	for i := 0; i < len(raw); i++ {
+		switch raw[i] {
+		case ' ', '\t', '\r', '\n':
+			continue
+		case '{':
+			if sp >= len(stack) {
+				return containsServerSeedUnmarshal(raw)
+			}
+			stack[sp] = '{'
+			sp++
+			expectKey = true
+		case '[':
+			if sp >= len(stack) {
+				return containsServerSeedUnmarshal(raw)
+			}
+			stack[sp] = '['
+			sp++
+			expectKey = false
+		case '}':
+			if sp > 0 {
+				sp--
+			}
+			expectKey = false
+		case ']':
+			if sp > 0 {
+				sp--
+			}
+			expectKey = false
+		case ',':
+			expectKey = sp > 0 && stack[sp-1] == '{'
+		case ':':
+			expectKey = false
+		case '"':
+			start := i + 1
+			hasEscape := false
+			i++
+			for i < len(raw) {
+				if raw[i] == '\\' {
+					hasEscape = true
+					i += 2
+					continue
+				}
+				if raw[i] == '"' {
+					break
+				}
+				i++
+			}
+			if expectKey {
+				if hasEscape {
+					return containsServerSeedUnmarshal(raw)
+				}
+				end := i
+				if end > len(raw) {
+					end = len(raw)
+				}
+				if isNormalizedServerSeedBytes(raw[start:end]) {
+					return true
+				}
+				expectKey = false
+			}
+		default:
+			expectKey = false
+		}
+	}
+	return false
+}
+
+func containsServerSeedUnmarshal(raw []byte) bool {
+	var parsed any
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		return false
+	}
+	return containsServerSeedField(parsed)
 }
 
 func normalizeKeyName(k string) string {
@@ -137,11 +253,8 @@ func (l *Logger) Append(eventType, roundID, sessionID string, payload any) (Even
 	if err != nil {
 		return Event{}, err
 	}
-	if eventType != "SEED_ROTATED_REVEALED" {
-		var parsed any
-		if err := json.Unmarshal(rawPayload, &parsed); err == nil && containsServerSeedField(parsed) {
-			return Event{}, ErrActiveSeedLeak
-		}
+	if eventType != "SEED_ROTATED_REVEALED" && jsonHasForbiddenSeedKey(rawPayload) {
+		return Event{}, ErrActiveSeedLeak
 	}
 
 	l.mu.Lock()
@@ -162,11 +275,16 @@ func (l *Logger) Append(eventType, roundID, sessionID string, payload any) (Even
 	}
 
 	if l.file != nil {
-		line, err := json.Marshal(ev)
-		if err != nil {
+		buf := hashBufPool.Get().(*bytes.Buffer)
+		buf.Reset()
+		enc := json.NewEncoder(buf)
+		if err := enc.Encode(ev); err != nil {
+			hashBufPool.Put(buf)
 			return Event{}, err
 		}
-		if _, err := l.file.Write(append(line, '\n')); err != nil {
+		_, err := l.file.Write(buf.Bytes())
+		hashBufPool.Put(buf)
+		if err != nil {
 			return Event{}, err
 		}
 	}
