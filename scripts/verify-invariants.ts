@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { buildApp } from '../src/app.js';
 import { verifyLedgerInvariants } from '../src/core/ledger.js';
+import { loadConfig } from '../src/security/config.js';
 
 async function main(): Promise<void> {
-  const ctx = await buildApp({ dbPath: ':memory:' });
+  const ctx = await buildApp({
+    config: loadConfig({ ...process.env, NODE_ENV: 'test', LEDGER_MODE: 'local_unit_only', DB_PATH: ':memory:' })
+  });
   try {
     const user = ctx.auth.register({
       email: 'invariants@core-zero.local',
