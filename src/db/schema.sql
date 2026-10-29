@@ -273,7 +273,7 @@ CREATE TABLE IF NOT EXISTS circuit_breakers (
   updated_at INTEGER NOT NULL
 );
 
--- Reconciliação Three-Way
+-- Reconciliação Three-Way & Cruzada Financial Core
 CREATE TABLE IF NOT EXISTS reconciliation_runs (
   id TEXT PRIMARY KEY,
   started_at TEXT NOT NULL,
@@ -282,7 +282,9 @@ CREATE TABLE IF NOT EXISTS reconciliation_runs (
   auto_reconciled INTEGER NOT NULL,
   findings_count INTEGER NOT NULL,
   unexplained_divergences INTEGER NOT NULL,
-  ledger_invariants_ok INTEGER NOT NULL CHECK (ledger_invariants_ok IN (0, 1))
+  ledger_invariants_ok INTEGER NOT NULL CHECK (ledger_invariants_ok IN (0, 1)),
+  ledger_mode TEXT NOT NULL DEFAULT 'local_unit_only',
+  financial_core_checked INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS reconciliation_findings (
@@ -297,7 +299,15 @@ CREATE TABLE IF NOT EXISTS reconciliation_findings (
       'STATE_DIVERGENCE',
       'MISSING_LEDGER_ENTRY',
       'ORPHAN_PROVIDER_OPERATION',
-      'LEDGER_INVARIANT_VIOLATION'
+      'LEDGER_INVARIANT_VIOLATION',
+      'FINANCIAL_CORE_TX_MISSING',
+      'FINANCIAL_CORE_REVERSAL_MISSING',
+      'FINANCIAL_CORE_OWNER_MISMATCH',
+      'FINANCIAL_CORE_AMOUNT_MISMATCH',
+      'FINANCIAL_CORE_UNAVAILABLE',
+      'FINANCIAL_CORE_INVALID_RESPONSE',
+      'PENDING_WEBHOOK_STALE',
+      'DUPLICATE_REVERSAL_DETECTED'
     )
   ),
   severity TEXT NOT NULL CHECK (severity IN ('INFO', 'MEDIUM', 'HIGH', 'CRITICAL')),
