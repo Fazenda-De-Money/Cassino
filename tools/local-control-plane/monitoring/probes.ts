@@ -9,6 +9,7 @@ import {
   type PortListenerInfo,
   type ProcessSample
 } from '../runtime/ports.js';
+import { appendStateHistoryIfChanged } from './state-history.js';
 
 export interface ServiceHealthSnapshot {
   id: string;
@@ -23,6 +24,8 @@ export interface ServiceHealthSnapshot {
   liveness: { ok: boolean | null; statusCode: number | null; latencyMs: number | null; detail: string };
   readiness: { ok: boolean | null; statusCode: number | null; latencyMs: number | null; detail: string };
   probeErrorRate: number | null;
+  originWorktree: string | null;
+  dependencyChainOk: boolean;
   dependencies: { id: string; status: ServiceStatus }[];
   process: {
     activeCount: number;
@@ -145,6 +148,8 @@ export async function probeService(
       liveness: { ok: null, statusCode: null, latencyMs: null, detail: 'Não configurado neste host' },
       readiness: { ok: null, statusCode: null, latencyMs: null, detail: 'Não configurado neste host' },
       probeErrorRate: null,
+      originWorktree: svc.worktreePath,
+      dependencyChainOk: false,
       dependencies: [],
       process: {
         activeCount: pids.length,
@@ -185,6 +190,8 @@ export async function probeService(
         detail: tcp.open ? 'TCP pronto' : 'Porta inacessível'
       },
       probeErrorRate: tcp.open ? 0 : 1,
+      originWorktree: svc.worktreePath,
+      dependencyChainOk: true,
       dependencies: [],
       process: {
         activeCount: pids.length,
@@ -255,6 +262,8 @@ export async function probeService(
       detail: ready.detail
     },
     probeErrorRate: Number((probeFailures / 2).toFixed(2)),
+    originWorktree: svc.worktreePath,
+    dependencyChainOk: true,
     dependencies: [],
     process: {
       activeCount: pids.length,
@@ -269,8 +278,12 @@ export async function probeService(
   };
 }
 
-export async function collectSystemHealth(loaded: LoadedManifest): Promise<{
+export async function collectSystemHealth(
+  loaded: LoadedManifest,
+  opts?: { recordHistory?: boolean }
+): Promise<{
   checkedAt: string;
+  envProfile: string;
   overallStatus: 'ONLINE' | 'DEGRADED' | 'OFFLINE';
   services: ServiceHealthSnapshot[];
 }> {
@@ -290,7 +303,8 @@ export async function collectSystemHealth(loaded: LoadedManifest): Promise<{
       id: depId,
       status: byId.get(depId)?.status ?? 'UNAVAILABLE'
     }));
-    if (snap.status === 'ONLINE' && snap.dependencies.some((d) => d.status !== 'ONLINE')) {
+    snap.dependencyChainOk = snap.dependencies.every((d) => d.status === 'ONLINE');
+    if (snap.status === 'ONLINE' && !snap.dependencyChainOk) {
       snap.status = 'DEGRADED';
     }
   }
@@ -304,8 +318,19 @@ export async function collectSystemHealth(loaded: LoadedManifest): Promise<{
         ? 'DEGRADED'
         : 'ONLINE';
 
+  const checkedAt = new Date().toISOString();
+  if (opts?.recordHistory !== false) {
+    appendStateHistoryIfChanged(loaded.paths.stateHistoryFile, {
+      timestamp: checkedAt,
+      envProfile: loaded.paths.envProfile,
+      overallStatus,
+      services: Object.fromEntries(snapshots.map((s) => [s.id, s.status]))
+    });
+  }
+
   return {
-    checkedAt: new Date().toISOString(),
+    checkedAt,
+    envProfile: loaded.paths.envProfile,
     overallStatus,
     services: snapshots
   };

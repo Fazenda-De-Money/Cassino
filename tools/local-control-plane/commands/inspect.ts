@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { redactString } from '../../../src/security/logger.js';
 import type { LoadedManifest } from '../config/loader.js';
 import { collectSystemHealth } from '../monitoring/probes.js';
+import { readRecentStateHistory } from '../monitoring/state-history.js';
 import { listListeningTcpPorts } from '../runtime/ports.js';
 import { runDoctorDiagnostics } from '../validation/doctor.js';
 
@@ -165,8 +166,10 @@ export async function runReportCommand(loaded: LoadedManifest, json: boolean): P
     generatedAt: new Date().toISOString(),
     localOnly: true,
     realMoneyEnabled: false,
+    envProfile: loaded.paths.envProfile,
     health,
-    doctor
+    doctor,
+    recentStateHistory: readRecentStateHistory(loaded.paths.stateHistoryFile, 15)
   };
   writeFileSync(outPath, `${JSON.stringify(payload, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
   if (json) {
