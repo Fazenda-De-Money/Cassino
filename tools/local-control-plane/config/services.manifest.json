@@ -170,7 +170,7 @@
       "requiredPaths": ["${BACKOFFICE_DIR}/apps/backoffice/package.json"],
       "requiredCommand": "pnpm",
       "dependsOn": ["financial-core"],
-      "processMatchTokens": ["next-server", "next dev"],
+      "processMatchTokens": [],
       "health": {
         "type": "http",
         "livenessPath": "/",
@@ -192,7 +192,7 @@
     },
     {
       "id": "player-frontend",
-      "name": "Player Frontend Experimental",
+      "name": "Player Frontend Next.js (Terminal 3 / apps/player)",
       "terminal": "PLAYER",
       "kind": "frontend",
       "host": "127.0.0.1",
@@ -201,7 +201,7 @@
       "requiredPaths": ["${PLAYER_FRONTEND_DIR}/package.json"],
       "requiredCommand": "pnpm",
       "dependsOn": ["payment-simulator", "game-engine"],
-      "processMatchTokens": ["player-frontend"],
+      "processMatchTokens": [],
       "health": {
         "type": "http",
         "livenessPath": "/",
@@ -214,7 +214,7 @@
       "stopGraceMs": 3000,
       "logFile": null,
       "start": null,
-      "notes": "Módulo inexistente no monorepo atual; deve ser classificado como NOT_CONFIGURED."
+      "notes": "Gerenciado externamente pelo Terminal 3 em apps/player quando presente; caso ausente classifica como NOT_CONFIGURED."
     },
     {
       "id": "prometheus",
