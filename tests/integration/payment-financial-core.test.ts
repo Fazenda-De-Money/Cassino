@@ -106,7 +106,7 @@ describe('Integração SSoT: PaymentService + Financial Core (Mock OpenAPI)', ()
       payload: {
         provider: 'mock',
         amountMinor: 1500,
-        idempotencyKey: 'idem_fc_lost_resp_01',
+        idempotencyKey: 'idem-lost-1',
         simulationMode: 'immediate_confirm'
       }
     });
