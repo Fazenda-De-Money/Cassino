@@ -5,13 +5,14 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 const ConfigSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('127.0.0.1'),
-  PORT: z.coerce.number().int().min(0).max(65535).default(3080),
+  PORT: z.coerce.number().int().min(0).max(65535).default(8082),
   ALLOW_NON_LOOPBACK_IN_LAB: z
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
   DB_PATH: z.string().default('./data/core-zero.sqlite'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  LOG_FILE: z.string().optional(),
   CORS_ALLOWLIST: z
     .string()
     .default('http://127.0.0.1:3000,http://localhost:3000')
@@ -51,6 +52,7 @@ export interface AppConfig {
   allowNonLoopbackInLab: boolean;
   dbPath: string;
   logLevel: 'debug' | 'info' | 'warn' | 'error';
+  logFile: string | null;
   corsAllowlist: string[];
   bodyLimitBytes: number;
   rateLimitMax: number;
@@ -88,6 +90,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     allowNonLoopbackInLab: parsed.ALLOW_NON_LOOPBACK_IN_LAB,
     dbPath: parsed.DB_PATH,
     logLevel: parsed.LOG_LEVEL,
+    logFile: parsed.LOG_FILE?.trim() || null,
     corsAllowlist: parsed.CORS_ALLOWLIST,
     bodyLimitBytes: parsed.BODY_LIMIT_BYTES,
     rateLimitMax: parsed.RATE_LIMIT_MAX,
