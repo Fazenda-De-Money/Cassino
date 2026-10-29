@@ -24,6 +24,10 @@ import { registerRiskRoutes } from './routes/risk.js';
 import { registerWebhookRoutes } from './routes/webhooks.js';
 import { loadConfig, type AppConfig } from './security/config.js';
 import { StructuredLogger } from './security/logger.js';
+import {
+  buildReadinessSnapshot,
+  RuntimeMetricsTracker
+} from './security/runtime-metrics.js';
 import { containsPrototypePollutionKey, hasUnsafeObjectKeys } from './security/sanitize.js';
 import { SecretsManager, type SecretScope } from './security/secrets.js';
 import { WebhookProcessor } from './webhooks/processor.js';
@@ -61,6 +65,7 @@ export async function buildApp(options?: {
   const db = openDatabase(options?.dbPath ?? config.dbPath);
   const secrets = new SecretsManager({ db, overrides: options?.secretOverrides });
   const logger = new StructuredLogger({ level: config.logLevel, sink: options?.logSink });
+  const metrics = new RuntimeMetricsTracker();
 
   const risk = new RiskEngine(db);
   const auth = new AuthService(db, secrets, {
@@ -255,10 +260,12 @@ export async function buildApp(options?: {
   });
 
   app.addHook('onResponse', async (request, reply) => {
+    const endpoint = request.url.split('?')[0] ?? request.url;
+    metrics.recordHttpRequest(endpoint, reply.statusCode, Math.round(reply.elapsedTime));
     logger.info('http.request', {
       'request.id': request.id,
       'http.method': request.method,
-      endpoint: request.url.split('?')[0],
+      endpoint,
       'http.status_code': reply.statusCode,
       'duration_ms': Math.round(reply.elapsedTime),
       'user.id': request.sessionCtx?.user.id ?? null,
@@ -290,12 +297,24 @@ export async function buildApp(options?: {
   app.get('/health', async () => {
     return {
       status: 'ok',
-      service: 'core-zero',
-      mission: '04-payments-risk-security',
+      service: 'core-zero-payments',
+      mission: '06d-payments-risk-security',
       simulationOnly: true,
       realMoneyActive: false,
-      bindHost: config.host
+      bindHost: config.host,
+      bindPort: config.port,
+      ledgerMode: config.ledgerMode
     };
+  });
+
+  app.get('/ready', async (_request, reply) => {
+    const readiness = await buildReadinessSnapshot({
+      db,
+      config,
+      worker: webhookWorker,
+      financialCoreClient
+    });
+    return reply.code(readiness.status === 'ready' ? 200 : 503).send(readiness);
   });
 
   registerAuthRoutes(app, { auth, risk, config });
@@ -303,7 +322,17 @@ export async function buildApp(options?: {
   registerWebhookRoutes(app, { processor: webhookProcessor, config });
   registerLedgerAndRoundRoutes(app, { auth, ledger, rounds });
   registerRiskRoutes(app, { auth, risk, secrets });
-  registerAdminRoutes(app, { db, auth, risk, secrets, reconciliation, worker: webhookWorker });
+  registerAdminRoutes(app, {
+    db,
+    auth,
+    risk,
+    secrets,
+    reconciliation,
+    worker: webhookWorker,
+    config,
+    financialCoreClient,
+    metrics
+  });
 
   return {
     app,
