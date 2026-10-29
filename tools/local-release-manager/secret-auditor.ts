@@ -230,7 +230,7 @@ export function auditTerminalSecrets(term: TerminalRepoConfig): TerminalSecretAu
           'gitleaks',
           'detect',
           '--source',
-          term.repoRoot,
+          '.',
           '--no-git',
           ...(existsSync(glCfg) ? ['--config', glCfg] : []),
           '--report-format',
@@ -241,7 +241,7 @@ export function auditTerminalSecrets(term: TerminalRepoConfig): TerminalSecretAu
           '--exit-code',
           '0'
         ];
-        spawnSync('mise', args, { encoding: 'utf8', timeout: 10000 });
+        spawnSync('mise', args, { cwd: term.repoRoot, encoding: 'utf8', timeout: 10000 });
         if (existsSync(reportWt)) {
           const wtRaw = readFileSync(reportWt, 'utf8').trim();
           const wtArr = wtRaw ? (JSON.parse(wtRaw) as unknown[]) : [];

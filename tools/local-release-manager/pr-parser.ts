@@ -72,34 +72,26 @@ export function parsePendingPrMarkdown(
   const id = cleanBackticks(extractField(text, ['Identificador']) ?? idFromFile);
   const title = extractField(text, ['Título']) ?? id;
 
-  let baseBranch: string | null = cleanBackticks(extractField(text, ['Branch base']) ?? '') || null;
-  let baseShaDeclared: string | null = extractBranchAndSha(extractField(text, ['SHA da base'])).sha;
-  if (!baseBranch) {
-    const combined = extractField(text, ['Branch base e SHA', 'Branch base e SHA da base']);
-    const parsed = extractBranchAndSha(combined);
-    baseBranch = parsed.branch;
-    baseShaDeclared = baseShaDeclared ?? parsed.sha;
-  }
+  const baseRaw = extractField(text, ['Branch base', 'Branch base e SHA', 'Branch base e SHA da base']);
+  const parsedBase = extractBranchAndSha(baseRaw);
+  const baseBranch = parsedBase.branch;
+  const baseShaDeclared = extractBranchAndSha(extractField(text, ['SHA da base'])).sha ?? parsedBase.sha;
 
-  let headBranch: string | null =
-    cleanBackticks(
-      extractField(text, ['Branch da implementação', 'Branch da funcionalidade', 'Branch de implementação']) ?? ''
-    ) || null;
-  let headShaDeclared: string | null = extractBranchAndSha(extractField(text, ['SHA final'])).sha;
-  if (!headBranch) {
-    const combined = extractField(text, [
-      'Branch de implementação e SHA final',
-      'Branch da implementação e SHA final'
-    ]);
-    const parsed = extractBranchAndSha(combined);
-    headBranch = parsed.branch;
-    headShaDeclared = headShaDeclared ?? parsed.sha;
-  }
+  const headRaw = extractField(text, [
+    'Branch da implementação',
+    'Branch da funcionalidade',
+    'Branch de implementação',
+    'Branch de implementação e SHA final',
+    'Branch da implementação e SHA final'
+  ]);
+  const parsedHead = extractBranchAndSha(headRaw);
+  const headBranch = parsedHead.branch;
+  const headShaDeclared = extractBranchAndSha(extractField(text, ['SHA final'])).sha ?? parsedHead.sha;
 
   const dependenciesText =
     extractField(text, ['Dependências', 'Dependências de outras PRs']) ?? 'Não informado';
-  const testsText = extractField(text, ['Testes executados', 'Testes']) ?? 'Não informado';
-  const resultsText = extractField(text, ['Resultados', 'Evidências']) ?? 'Não informado';
+  const testsText = extractField(text, ['Testes executados', 'Testes e resultados', 'Testes']) ?? 'Não informado';
+  const resultsText = extractField(text, ['Resultados', 'Testes e resultados', 'Evidências']) ?? 'Não informado';
   const risksText = extractField(text, ['Riscos residuais', 'Riscos']) ?? 'Não informado';
   const declaredStatus =
     cleanBackticks(extractField(text, ['Status local', 'Status']) ?? 'não_informado');
