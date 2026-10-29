@@ -1,0 +1,246 @@
+{
+  "schemaVersion": "1.0",
+  "localOnly": true,
+  "realMoneyEnabled": false,
+  "defaultHost": "127.0.0.1",
+  "services": [
+    {
+      "id": "postgres",
+      "name": "PostgreSQL Local (Terminal 1)",
+      "terminal": "INFRA",
+      "kind": "infra",
+      "host": "127.0.0.1",
+      "port": 5432,
+      "worktreePath": "${FINANCIAL_CORE_DIR}",
+      "requiredPaths": ["${FINANCIAL_CORE_DIR}/migrations/000001_financial_core_schema.up.sql"],
+      "requiredCommand": "mise",
+      "dependsOn": [],
+      "processMatchTokens": ["postgres", "127.0.0.1"],
+      "health": {
+        "type": "tcp",
+        "expectedStatuses": [200],
+        "timeoutMs": 1500
+      },
+      "restartPolicy": { "condition": "never", "maxRestarts": 0, "backoffMs": 500 },
+      "startTimeoutMs": 10000,
+      "stopGraceMs": 5000,
+      "logFile": "${FINANCIAL_CORE_DIR}/.runtime/logs/postgres.log",
+      "start": null,
+      "notes": "Gerenciado pelo script local do Terminal 1; nunca interrompido pelo Control Plane do T4."
+    },
+    {
+      "id": "redis",
+      "name": "Redis Local (Terminal 1)",
+      "terminal": "INFRA",
+      "kind": "infra",
+      "host": "127.0.0.1",
+      "port": 6379,
+      "worktreePath": "${FINANCIAL_CORE_DIR}",
+      "requiredPaths": ["${FINANCIAL_CORE_DIR}/scripts/local/start.sh"],
+      "requiredCommand": "mise",
+      "dependsOn": [],
+      "processMatchTokens": ["redis-server"],
+      "health": {
+        "type": "tcp",
+        "expectedStatuses": [200],
+        "timeoutMs": 1500
+      },
+      "restartPolicy": { "condition": "never", "maxRestarts": 0, "backoffMs": 500 },
+      "startTimeoutMs": 10000,
+      "stopGraceMs": 5000,
+      "logFile": "${FINANCIAL_CORE_DIR}/.runtime/logs/redis.log",
+      "start": null,
+      "notes": "Gerenciado pelo script local do Terminal 1; usado pelo idempotency lock do Financial Core."
+    },
+    {
+      "id": "financial-core",
+      "name": "Financial Core Go API (Terminal 1)",
+      "terminal": "T1",
+      "kind": "service",
+      "host": "127.0.0.1",
+      "port": 8080,
+      "worktreePath": "${FINANCIAL_CORE_DIR}",
+      "requiredPaths": [
+        "${FINANCIAL_CORE_DIR}/api/openapi.yaml",
+        "${FINANCIAL_CORE_DIR}/scripts/local/start.sh"
+      ],
+      "requiredCommand": "bash",
+      "dependsOn": ["postgres", "redis"],
+      "processMatchTokens": ["core-zero-financial-core", "core-zero"],
+      "health": {
+        "type": "http",
+        "livenessPath": "/healthz",
+        "readinessPath": "/readyz",
+        "expectedStatuses": [200],
+        "timeoutMs": 2000
+      },
+      "restartPolicy": { "condition": "on-failure", "maxRestarts": 1, "backoffMs": 500 },
+      "startTimeoutMs": 20000,
+      "stopGraceMs": 5000,
+      "logFile": "${FINANCIAL_CORE_DIR}/.runtime/logs/core-zero.log",
+      "start": {
+        "command": "bash",
+        "args": ["${FINANCIAL_CORE_DIR}/scripts/local/start.sh"],
+        "cwd": "${FINANCIAL_CORE_DIR}",
+        "env": { "CORE_ZERO_HOST": "127.0.0.1", "CORE_ZERO_PORT": "8080" }
+      },
+      "notes": "SSoT financeira FCRED baseada em api/openapi.yaml."
+    },
+    {
+      "id": "game-engine",
+      "name": "Game Engine Go Server (Terminal 2)",
+      "terminal": "T2",
+      "kind": "service",
+      "host": "127.0.0.1",
+      "port": 8081,
+      "worktreePath": "${GAME_ENGINE_DIR}",
+      "requiredPaths": [
+        "${GAME_ENGINE_DIR}/api/game-engine-openapi.yaml",
+        "${GAME_ENGINE_DIR}/scripts/t02/start.sh"
+      ],
+      "requiredCommand": "bash",
+      "dependsOn": ["financial-core"],
+      "processMatchTokens": ["game-engine-server"],
+      "health": {
+        "type": "http",
+        "livenessPath": "/healthz",
+        "readinessPath": "/readyz",
+        "expectedStatuses": [200],
+        "timeoutMs": 2000
+      },
+      "restartPolicy": { "condition": "on-failure", "maxRestarts": 1, "backoffMs": 500 },
+      "startTimeoutMs": 15000,
+      "stopGraceMs": 5000,
+      "logFile": "${GAME_ENGINE_DIR}/.runtime-t02/game-engine.log",
+      "start": {
+        "command": "bash",
+        "args": ["${GAME_ENGINE_DIR}/scripts/t02/start.sh"],
+        "cwd": "${GAME_ENGINE_DIR}",
+        "env": { "HTTP_ADDR": "127.0.0.1:8081" }
+      },
+      "notes": "Motor RNG e saga de apostas em 127.0.0.1:8081."
+    },
+    {
+      "id": "payment-simulator",
+      "name": "Payment Simulator, Webhook Processor & Risk Engine (Terminal 4)",
+      "terminal": "T4",
+      "kind": "service",
+      "host": "127.0.0.1",
+      "port": 8082,
+      "worktreePath": "${PAYMENTS_DIR}",
+      "requiredPaths": ["${PAYMENTS_DIR}/dist/server.js"],
+      "requiredCommand": "node",
+      "dependsOn": ["financial-core"],
+      "processMatchTokens": ["dist/server.js"],
+      "health": {
+        "type": "http",
+        "livenessPath": "/health",
+        "readinessPath": "/ready",
+        "expectedStatuses": [200],
+        "timeoutMs": 2000
+      },
+      "restartPolicy": { "condition": "on-failure", "maxRestarts": 2, "backoffMs": 500 },
+      "startTimeoutMs": 15000,
+      "stopGraceMs": 5000,
+      "logFile": "${PAYMENTS_DIR}/data/payments-runtime.log",
+      "start": {
+        "command": "node",
+        "args": ["${PAYMENTS_DIR}/dist/server.js"],
+        "cwd": "${PAYMENTS_DIR}",
+        "env": {
+          "HOST": "127.0.0.1",
+          "PORT": "8082",
+          "LEDGER_MODE": "financial_core",
+          "FINANCIAL_CORE_BASE_URL": "http://127.0.0.1:8080",
+          "DB_PATH": "./data/payments-runtime.sqlite",
+          "LOG_FILE": "./data/payments-runtime.log",
+          "LOG_LEVEL": "info"
+        }
+      },
+      "notes": "Serviço próprio do Terminal 4; segredos locais devem ser providos via ambiente externo sem versionamento."
+    },
+    {
+      "id": "backoffice",
+      "name": "Back-office Next.js PAM/BFF (Terminal 3)",
+      "terminal": "T3",
+      "kind": "service",
+      "host": "127.0.0.1",
+      "port": 3000,
+      "worktreePath": "${BACKOFFICE_DIR}",
+      "requiredPaths": ["${BACKOFFICE_DIR}/apps/backoffice/package.json"],
+      "requiredCommand": "pnpm",
+      "dependsOn": ["financial-core"],
+      "processMatchTokens": ["next-server", "next dev"],
+      "health": {
+        "type": "http",
+        "livenessPath": "/",
+        "readinessPath": "/",
+        "expectedStatuses": [200, 307],
+        "timeoutMs": 2500
+      },
+      "restartPolicy": { "condition": "never", "maxRestarts": 0, "backoffMs": 500 },
+      "startTimeoutMs": 25000,
+      "stopGraceMs": 5000,
+      "logFile": null,
+      "start": {
+        "command": "pnpm",
+        "args": ["--dir", "${BACKOFFICE_DIR}/apps/backoffice", "start"],
+        "cwd": "${BACKOFFICE_DIR}/apps/backoffice",
+        "env": {}
+      },
+      "notes": "Interface Next.js PAM/BFF gerenciada no Terminal 3."
+    },
+    {
+      "id": "player-frontend",
+      "name": "Player Frontend Experimental",
+      "terminal": "PLAYER",
+      "kind": "frontend",
+      "host": "127.0.0.1",
+      "port": 3002,
+      "worktreePath": "${PLAYER_FRONTEND_DIR}",
+      "requiredPaths": ["${PLAYER_FRONTEND_DIR}/package.json"],
+      "requiredCommand": "pnpm",
+      "dependsOn": ["payment-simulator", "game-engine"],
+      "processMatchTokens": ["player-frontend"],
+      "health": {
+        "type": "http",
+        "livenessPath": "/",
+        "readinessPath": "/",
+        "expectedStatuses": [200],
+        "timeoutMs": 1500
+      },
+      "restartPolicy": { "condition": "never", "maxRestarts": 0, "backoffMs": 500 },
+      "startTimeoutMs": 15000,
+      "stopGraceMs": 3000,
+      "logFile": null,
+      "start": null,
+      "notes": "Módulo inexistente no monorepo atual; deve ser classificado como NOT_CONFIGURED."
+    },
+    {
+      "id": "prometheus",
+      "name": "Prometheus Local Scraper",
+      "terminal": "INFRA",
+      "kind": "observability",
+      "host": "127.0.0.1",
+      "port": 9090,
+      "worktreePath": null,
+      "requiredPaths": [],
+      "requiredCommand": "prometheus",
+      "dependsOn": [],
+      "processMatchTokens": ["prometheus"],
+      "health": {
+        "type": "http",
+        "livenessPath": "/-/healthy",
+        "readinessPath": "/-/ready",
+        "expectedStatuses": [200],
+        "timeoutMs": 1500
+      },
+      "restartPolicy": { "condition": "never", "maxRestarts": 0, "backoffMs": 500 },
+      "startTimeoutMs": 10000,
+      "stopGraceMs": 3000,
+      "logFile": null,
+      "start": null,
+      "notes": "Binário ausente nesta estação; deve ser classificado como NOT_CONFIGURED."
+    }
+  ]
+}
