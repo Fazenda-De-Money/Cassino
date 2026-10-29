@@ -324,7 +324,7 @@ export async function buildApp(options?: {
     webhookWorker,
     reconciliation,
     close: async () => {
-      webhookWorker.stop();
+      await webhookWorker.stopAsync();
       await app.close();
       db.close();
     }
