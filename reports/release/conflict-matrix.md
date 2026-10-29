@@ -1,13 +1,19 @@
-# Matriz de Conflitos e Divergências entre Terminais — `CORE_ZERO`
+# Matriz de Conflitos, `git merge-tree` & Repositórios — `CORE_ZERO`
 
-- **Divergência entre repositórios:** `core-zero-financial-core` (`77f32f7`) e `core-zero` (`b41235f`) possuem históricos separados (não mesclar automaticamente).
-- **Commits compartilhados (mesmo SHA entre worktrees):** 0
-- **Commits equivalentes via git patch-id:** 0
-- **PRs com manifesto incompleto/branch ausente:** 0
+- **Divergência de raízes:** `core-zero-financial-core` (`77f32f7`) vs `core-zero` (`b41235f`) — históricos mantidos separados.
+- **Worktrees ativas:** 6 | **Equivalentes patch-id:** 0 | **PRs incompletas:** 14
 
-## Sobreposição de Arquivos no Monorepo `core-zero`
+## Análise Não-Destrutiva `git merge-tree` (`core-zero`)
 
-| Arquivo | Terminais | Risco | Recomendação |
+| Par | Refs | Merge Limpo? | Arquivos Conflitantes |
 | --- | --- | --- | --- |
-| `.gitignore` | T2, T4 | MEDIUM | Arquivo compartilhado na raiz do monorepo editado por múltiplos terminais; mesclar aditivamente no merge final. |
-| `AGENTS.md` | T2, T4 | MEDIUM | Arquivo compartilhado na raiz do monorepo editado por múltiplos terminais; mesclar aditivamente no merge final. |
+| T2 × T3 | `19f6fed` / `33f0361` | SIM | — |
+| T2 × T4 | `19f6fed` / `362177d` | NÃO | AGENTS.md |
+| T3 × T4 | `33f0361` / `362177d` | SIM | — |
+
+## Sobreposição por Categoria de Arquivo Compartilhado
+
+| Categoria | Arquivo | Terminais | Risco | Plano de Integração |
+| --- | --- | --- | --- | --- |
+| `gitignore` | `.gitignore` | T2, T4 | MEDIUM | Arquivo compartilhado na raiz do monorepo editado por múltiplos terminais; mesclar aditivamente no merge final. |
+| `agents_md` | `AGENTS.md` | T2, T4 | MEDIUM | Arquivo compartilhado na raiz do monorepo editado por múltiplos terminais; mesclar aditivamente no merge final. |
