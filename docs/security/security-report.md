@@ -43,3 +43,15 @@
 - `pnpm test`: **`27` arquivos (`59` testes) aprovados + `1` suíte live opcional ignorada (`tests/system/live-financial-core.test.ts`, executada com `1/1` aprovado quando `LIVE_FINANCIAL_CORE_TESTS=1`)**.
 - `pnpm run verify:invariants`, `verify:reconciliation`, `verify:authz`, `verify:backup`: todos aprovados.
 - Auditoria anterior preservada: [`docs/security/independent-pr-audit-report.md`](./independent-pr-audit-report.md).
+
+---
+
+## 3. Evolução de Segurança, QA & Observabilidade (Missão 09D — Terminal 4)
+
+- **Prevenção local (`secret-guard` + `.pre-commit-config.yaml`):** `pnpm run security:guard` varreu **`208` arquivos rastreados com `0` violações**; hook local bloqueia inserção de segredos ou extensões de binários indevidos sem tocar no histórico.
+- **Auditoria histórica em 5 estados (`secret-classifier.ts` + `secret-auditor.ts`):** Working tree `T4` validada limpa (`workingTreeClean = true`, `Gitleaks --no-git = 0` em `2.26 MB`), `T1/T2/T3` classificados em `BLOCKED_HISTORICAL_SECRET` e `T4` em `REVIEW_REQUIRED` (apenas `3` falsos positivos históricos já substituídos antes do `HEAD`). Ver [`docs/security/historical-secret-audit-09d.md`](./historical-secret-audit-09d.md) e [`docs/security/secret-remediation-plan-09d.md`](./secret-remediation-plan-09d.md).
+- **Scanners T4 atualizados (`09D`):** `uvx semgrep scan` (`0` achados, `0` erros), `Trivy fs --scanners vuln,secret,misconfig` (`0` vulns, `0` secrets, `0` misconfigs) e `pnpm audit --json` (`0` vulnerabilidades).
+- **Standard Webhooks v1 dual mode (`src/webhooks/standard-webhooks.ts`):** Assinatura e verificação interoperáveis (`webhook-id`, `webhook-timestamp`, `webhook-signature` `v1,...`, chaves `whsec_`, janela `±300s`, rotação com múltiplas chaves e `timingSafeEqual`) cobertas em `tests/integration/standard-webhooks.test.ts` (`2/2` aprovados).
+- **Chaos QA real com Toxiproxy (`tests/chaos/toxiproxy-harness.ts`):** Teste de latência, timeout, reset de conexão e recuperação contra binário real `toxiproxy-server` em loopback (`tests/chaos/advanced-chaos.test.ts`, `1/1` aprovado).
+- **Observabilidade & Painel Somente Leitura:** Endpoint OpenMetrics `/metrics` (`127.0.0.1:8095`) com proteção contra vazamento de valores financeiros/segredos e dashboard HTML estático/loopback sem botões ou formulários de publicação remota.
+- **Limitações honestas preservadas no host:** CLIs `codeql`, `docker`, `prometheus`, `otel-collector` e `syft` standalone ausentes localmente; `grype@0.122.1` sofreu timeout offline (`RC=124`).
