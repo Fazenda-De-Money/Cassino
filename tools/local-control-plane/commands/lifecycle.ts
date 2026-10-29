@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import type { LoadedManifest } from '../config/loader.js';
 import {
   resolveDependencyOrder,
@@ -7,6 +6,7 @@ import {
   type StartOutcome,
   type StopOutcome
 } from '../runtime/supervisor.js';
+import { runQaSuites } from '../validation/qa-runner.js';
 
 export async function runStartCommand(
   loaded: LoadedManifest,
@@ -81,24 +81,14 @@ export function runQuickSuiteCommand(
   suite: string,
   json: boolean
 ): number {
-  const map: Record<string, string[]> = {
-    smoke: ['tests/system'],
-    contracts: ['tests/contracts'],
-    recovery: ['tests/recovery'],
-    security: ['tests/security'],
-    all: ['tests/unit', 'tests/integration', 'tests/security', 'tools']
-  };
-  const targets = map[suite] ?? map.all!;
-  const res = spawnSync('pnpm', ['exec', 'vitest', 'run', ...targets], {
-    cwd: loaded.paths.paymentsDir,
-    encoding: 'utf8',
-    env: process.env
-  });
+  const report = runQaSuites(loaded, suite);
   if (json) {
-    console.log(JSON.stringify({ suite, ok: res.status === 0, exitCode: res.status }, null, 2));
+    console.log(JSON.stringify(report, null, 2));
   } else {
-    process.stdout.write(res.stdout ?? '');
-    process.stderr.write(res.stderr ?? '');
+    console.log(`QA Platform (${suite}) — ok=${report.ok} (report=${report.reportPath})`);
+    for (const r of report.results) {
+      console.log(`  [${r.ok ? 'PASS' : 'FAIL'}] ${r.id} (mode=${r.executionMode}, ${r.durationMs}ms)`);
+    }
   }
-  return res.status ?? 1;
+  return report.ok ? 0 : 1;
 }
