@@ -5,8 +5,22 @@ import { resolveFinancialCoreCurrency } from './credit-unit.js';
 import {
   FinancialCoreError,
   FinancialCoreInvalidResponseError,
-  type FinancialCoreClient
+  type FinancialCoreClient,
+  type FinancialCoreEntryHistoryPage,
+  type FinancialCoreWallet
 } from './financial-core/contracts.js';
+
+export interface ReconciliationRunCache {
+  walletByOwner: Map<string, FinancialCoreWallet | null>;
+  entriesByWallet: Map<string, FinancialCoreEntryHistoryPage>;
+}
+
+export function createReconciliationRunCache(): ReconciliationRunCache {
+  return {
+    walletByOwner: new Map(),
+    entriesByWallet: new Map()
+  };
+}
 import type { PaymentOperationRecord, PaymentService } from './service.js';
 
 export type CrossFindingType =
@@ -45,10 +59,30 @@ export async function reconcileOperationWithFinancialCore(params: {
   client: FinancialCoreClient;
   op: PaymentOperationRecord;
   correlationId: string;
+  runCache?: ReconciliationRunCache;
   addFinding: (f: CrossFindingInput) => void;
 }): Promise<{ checked: boolean }> {
-  const { op, client, addFinding, payments, risk, correlationId } = params;
+  const { op, client, addFinding, payments, risk, correlationId, runCache } = params;
   const fcCurrency = resolveFinancialCoreCurrency(op.currency, payments.financialCoreCurrency);
+
+  const getCachedWallet = async (ownerId: string, currency: string): Promise<FinancialCoreWallet | null> => {
+    const cacheKey = `${ownerId}:${currency}`;
+    if (runCache?.walletByOwner.has(cacheKey)) {
+      return runCache.walletByOwner.get(cacheKey) ?? null;
+    }
+    const wallet = await client.getWalletByOwner(ownerId, currency);
+    runCache?.walletByOwner.set(cacheKey, wallet);
+    return wallet;
+  };
+
+  const getCachedEntries = async (walletId: string): Promise<FinancialCoreEntryHistoryPage> => {
+    if (runCache?.entriesByWallet.has(walletId)) {
+      return runCache.entriesByWallet.get(walletId)!;
+    }
+    const page = await client.listWalletEntries(walletId, 200);
+    runCache?.entriesByWallet.set(walletId, page);
+    return page;
+  };
 
   // Checa eventos/jobs de webhook potencialmente presos ou duplicados pendentes para esta operação
   const pendingJobs = toPlainRows<{ id: string; event_id: string; status: string }>(
@@ -100,9 +134,9 @@ export async function reconcileOperationWithFinancialCore(params: {
 
   if (op.state === 'CREATED' || op.state === 'PENDING' || op.state === 'PROCESSING') {
     try {
-      const wallet = await client.getWalletByOwner(op.userId, fcCurrency);
+      const wallet = await getCachedWallet(op.userId, fcCurrency);
       if (wallet) {
-        const entries = await client.listWalletEntries(wallet.id, 100);
+        const entries = await getCachedEntries(wallet.id);
         const match = entries.items.find(
           (e) => e.reference_id === op.id && e.direction === 'CREDIT'
         );
@@ -234,7 +268,7 @@ export async function reconcileOperationWithFinancialCore(params: {
     }
 
     // Valida titularidade da carteira vinculada
-    const wallet = await client.getWalletByOwner(op.userId, fcCurrency);
+    const wallet = await getCachedWallet(op.userId, fcCurrency);
     if (!wallet || wallet.id !== creditEntry.wallet_id || wallet.owner_id !== op.userId) {
       markOpNeedsReconciliation(
         payments,

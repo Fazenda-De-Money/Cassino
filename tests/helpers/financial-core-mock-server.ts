@@ -46,6 +46,7 @@ export class FinancialCoreMockServer {
 
   async stop(): Promise<void> {
     if (!this.server) return;
+    this.server.closeAllConnections?.();
     await new Promise<void>((resolveStop, rejectStop) => {
       this.server!.close((err) => (err ? rejectStop(err) : resolveStop()));
     });
