@@ -2,23 +2,19 @@ import { randomUUID } from 'node:crypto';
 import type { SqliteDatabase } from '../db/client.js';
 import { toPlainRow, toPlainRows, withTransaction } from '../db/client.js';
 import { recordAuditLog } from '../core/audit.js';
-import type { PaymentProviderName } from '../payments/provider.js';
+import { FinancialCoreError } from '../payments/financial-core/contracts.js';
 import { computeFullJitterDelayMs } from '../payments/resilience.js';
 import type { PaymentService } from '../payments/service.js';
 import type { RiskEngine } from '../risk/engine.js';
 import type { StructuredLogger } from '../security/logger.js';
+import {
+  claimBatchWithLease,
+  getWebhookQueueStats,
+  reclaimExpiredLeases,
+  type ClaimedWebhookJob,
+  type WebhookQueueStats
+} from './lease.js';
 import type { WebhookPayload } from './processor.js';
-
-interface JobRow {
-  id: string;
-  event_id: string;
-  status: 'PENDING' | 'PROCESSING' | 'RETRYING' | 'DONE' | 'DEAD_LETTERED';
-  attempts: number;
-  max_attempts: number;
-  next_run_at: number;
-  provider: PaymentProviderName;
-  raw_payload: string;
-}
 
 class RetryableJobError extends Error {
   constructor(
@@ -30,18 +26,42 @@ class RetryableJobError extends Error {
   }
 }
 
+export interface WebhookWorkerStatus {
+  workerId: string;
+  running: boolean;
+  isPolling: boolean;
+  leaseDurationMs: number;
+  queue: WebhookQueueStats;
+}
+
+export interface WebhookWorkerOptions {
+  baseBackoffMs?: number;
+  leaseDurationMs?: number;
+  workerId?: string;
+}
+
 export class WebhookWorker {
   private timer: NodeJS.Timeout | null = null;
   private isPolling = false;
+  private activePollPromise: Promise<number> | null = null;
   private transientFailuresLeft = new Map<string, number>();
+  private readonly baseBackoffMs: number;
+  private readonly leaseDurationMs: number;
+  public readonly workerId: string;
 
   constructor(
     private readonly db: SqliteDatabase,
     private readonly payments: PaymentService,
     private readonly risk: RiskEngine,
     private readonly logger: StructuredLogger,
-    private readonly baseBackoffMs = 20
-  ) {}
+    optionsOrBackoff: number | WebhookWorkerOptions = 20
+  ) {
+    const opts: WebhookWorkerOptions =
+      typeof optionsOrBackoff === 'number' ? { baseBackoffMs: optionsOrBackoff } : optionsOrBackoff;
+    this.baseBackoffMs = opts.baseBackoffMs ?? 20;
+    this.leaseDurationMs = opts.leaseDurationMs ?? 30000;
+    this.workerId = opts.workerId ?? `wrk_${randomUUID().slice(0, 8)}`;
+  }
 
   configureTransientFailures(eventId: string, count: number): void {
     this.transientFailuresLeft.set(eventId, count);
@@ -52,9 +72,11 @@ export class WebhookWorker {
     this.timer = setInterval(() => {
       if (this.isPolling) return;
       this.isPolling = true;
-      void this.processNextBatch(10).finally(() => {
+      const p = this.processNextBatch(10).finally(() => {
         this.isPolling = false;
+        this.activePollPromise = null;
       });
+      this.activePollPromise = p;
     }, intervalMs);
   }
 
@@ -65,45 +87,59 @@ export class WebhookWorker {
     }
   }
 
+  async stopAsync(): Promise<void> {
+    this.stop();
+    if (this.activePollPromise) {
+      await this.activePollPromise.catch(() => 0);
+    }
+  }
+
+  getStatus(): WebhookWorkerStatus {
+    return {
+      workerId: this.workerId,
+      running: this.timer !== null,
+      isPolling: this.isPolling,
+      leaseDurationMs: this.leaseDurationMs,
+      queue: getWebhookQueueStats(this.db)
+    };
+  }
+
   async drain(maxRounds = 20): Promise<number> {
     let total = 0;
     for (let i = 0; i < maxRounds; i++) {
-      const processed = await this.processNextBatch(25, Number.MAX_SAFE_INTEGER);
+      const processed = await this.processNextBatch(25, Date.now(), Number.MAX_SAFE_INTEGER);
       total += processed;
       if (processed === 0) break;
     }
     return total;
   }
 
-  async processNextBatch(limit = 10, nowOverrideMs?: number): Promise<number> {
+  async processNextBatch(
+    limit = 10,
+    nowOverrideMs?: number,
+    dueBeforeOverrideMs?: number
+  ): Promise<number> {
     const nowMs = nowOverrideMs ?? Date.now();
-    const claimedJobs = withTransaction(this.db, () => {
-      const candidates = toPlainRows<JobRow>(
-        this.db
-          .prepare(
-            `SELECT j.id, j.event_id, j.status, j.attempts, j.max_attempts, j.next_run_at,
-                    e.provider, e.raw_payload
-             FROM webhook_jobs j
-             JOIN webhook_events e ON e.event_id = j.event_id
-             WHERE j.status IN ('PENDING', 'RETRYING') AND j.next_run_at <= ?
-             ORDER BY j.next_run_at ASC, j.created_at ASC
-             LIMIT ?`
-          )
-          .all(nowMs, limit)
-      );
-      if (candidates.length === 0) return [];
-      const markClaimed = this.db.prepare(
-        `UPDATE webhook_jobs SET status = 'PROCESSING', updated_at = ? WHERE id = ? AND status IN ('PENDING', 'RETRYING')`
-      );
-      const nowIso = new Date().toISOString();
-      const locked: JobRow[] = [];
-      for (const job of candidates) {
-        const res = markClaimed.run(nowIso, job.id);
-        if (res.changes === 1) {
-          locked.push({ ...job, status: 'PROCESSING' });
-        }
-      }
-      return locked;
+    const dueBeforeMs = dueBeforeOverrideMs ?? nowMs;
+
+    const reclaimed = reclaimExpiredLeases(this.db, {
+      nowMs,
+      baseBackoffMs: this.baseBackoffMs
+    });
+    if (reclaimed.requeued > 0 || reclaimed.deadLettered > 0) {
+      this.logger.warn('webhook.leases_reclaimed', {
+        'worker.id': this.workerId,
+        'lease.requeued': reclaimed.requeued,
+        'lease.dead_lettered': reclaimed.deadLettered
+      });
+    }
+
+    const claimedJobs = claimBatchWithLease(this.db, {
+      workerId: this.workerId,
+      limit,
+      dueBeforeMs,
+      leaseNowMs: nowMs,
+      leaseDurationMs: this.leaseDurationMs
     });
 
     let count = 0;
@@ -114,9 +150,9 @@ export class WebhookWorker {
     return count;
   }
 
-  private async processSingleJob(job: JobRow): Promise<void> {
+  private async processSingleJob(job: ClaimedWebhookJob): Promise<void> {
     const payload = JSON.parse(job.raw_payload) as WebhookPayload;
-    const correlationId = `job_${job.id}`;
+    const correlationId = `job_${job.id}_f${job.fencing_token}`;
 
     try {
       const left = this.transientFailuresLeft.get(job.event_id) ?? 0;
@@ -135,7 +171,7 @@ export class WebhookWorker {
 
       // Validação de origem, identificador e valor
       if (op.provider !== job.provider) {
-        this.markEventFailed(job.event_id, job.id, 'PROVIDER_ORIGIN_MISMATCH', 'Origem do provedor diverge', job.raw_payload, job.provider, job.attempts);
+        this.markEventFailed(job, 'PROVIDER_ORIGIN_MISMATCH', 'Origem do provedor diverge', job.attempts);
         return;
       }
 
@@ -153,7 +189,7 @@ export class WebhookWorker {
           explanation: 'Identificador de transação do provedor diverge do registro local.',
           evidence: { operationId: op.id, localTx: op.providerTxId, webhookTx: payload.providerTxId }
         });
-        this.markEventFailed(job.event_id, job.id, 'PROVIDER_TX_MISMATCH', 'providerTxId divergente', job.raw_payload, job.provider, job.attempts);
+        this.markEventFailed(job, 'PROVIDER_TX_MISMATCH', 'providerTxId divergente', job.attempts);
         return;
       }
 
@@ -177,7 +213,7 @@ export class WebhookWorker {
             webhookAmountMinor: payload.amountMinor
           }
         });
-        this.markEventFailed(job.event_id, job.id, 'AMOUNT_MISMATCH', 'Divergência de valor', job.raw_payload, job.provider, job.attempts);
+        this.markEventFailed(job, 'AMOUNT_MISMATCH', 'Divergência de valor', job.attempts);
         return;
       }
 
@@ -191,10 +227,9 @@ export class WebhookWorker {
             actor: `webhook:${job.provider}`,
             correlationId
           });
-          this.markDone(job.event_id, job.id, 'PROCESSED');
+          this.markDone(job, 'PROCESSED');
         } else {
-          // Evento atrasado/fora de ordem após estado mais avançado (ex.: CONFIRMED)
-          this.markDone(job.event_id, job.id, 'IGNORED_STALE');
+          this.markDone(job, 'IGNORED_STALE');
         }
         return;
       }
@@ -208,15 +243,14 @@ export class WebhookWorker {
             actor: `webhook:${job.provider}`,
             correlationId
           });
-          this.markDone(job.event_id, job.id, 'PROCESSED');
+          this.markDone(job, 'PROCESSED');
         } else {
-          this.markDone(job.event_id, job.id, 'IGNORED_STALE');
+          this.markDone(job, 'IGNORED_STALE');
         }
         return;
       }
 
       if (payload.eventType === 'payment.confirmed') {
-        // Se evento chegou fora de ordem (antes de PROCESSING), valida out-of-band no provedor simulado
         if (op.state === 'CREATED' || op.state === 'PENDING') {
           const provider = this.payments.getProvider(op.provider);
           const remote = await provider.getOperationStatus(op.providerTxId);
@@ -228,7 +262,7 @@ export class WebhookWorker {
               actor: `webhook:${job.provider}`,
               correlationId
             });
-            this.markEventFailed(job.event_id, job.id, 'OUT_OF_BAND_AMOUNT_MISMATCH', 'Divergência out-of-band', job.raw_payload, job.provider, job.attempts);
+            this.markEventFailed(job, 'OUT_OF_BAND_AMOUNT_MISMATCH', 'Divergência out-of-band', job.attempts);
             return;
           }
         }
@@ -247,7 +281,7 @@ export class WebhookWorker {
             explanation: `Webhook de confirmação recebido após estado terminal '${op.state}'.`,
             evidence: { operationId: op.id, terminalState: op.state, eventId: payload.eventId }
           });
-          this.markEventFailed(job.event_id, job.id, 'CONFLICTING_TERMINAL_STATE', 'Conflito de estado', job.raw_payload, job.provider, job.attempts);
+          this.markEventFailed(job, 'CONFLICTING_TERMINAL_STATE', 'Conflito de estado', job.attempts);
           return;
         }
 
@@ -257,7 +291,7 @@ export class WebhookWorker {
           actor: `webhook:${job.provider}`,
           correlationId
         });
-        this.markDone(job.event_id, job.id, 'PROCESSED');
+        this.markDone(job, 'PROCESSED');
         return;
       }
 
@@ -270,7 +304,7 @@ export class WebhookWorker {
             actor: `webhook:${job.provider}`,
             correlationId
           });
-          this.markEventFailed(job.event_id, job.id, 'INVALID_REVERSAL_STATE', 'Reversão fora de estado CONFIRMED', job.raw_payload, job.provider, job.attempts);
+          this.markEventFailed(job, 'INVALID_REVERSAL_STATE', 'Reversão fora de estado CONFIRMED', job.attempts);
           return;
         }
 
@@ -280,95 +314,163 @@ export class WebhookWorker {
           actor: `webhook:${job.provider}`,
           correlationId
         });
-        this.markDone(job.event_id, job.id, 'PROCESSED');
+        this.markDone(job, 'PROCESSED');
       }
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
-      const isRetryable = error instanceof RetryableJobError;
+      const isRetryable =
+        error instanceof RetryableJobError ||
+        (error instanceof FinancialCoreError && error.retryable);
       const nextAttempts = job.attempts + 1;
 
       if (isRetryable && nextAttempts < job.max_attempts) {
-        const delay = computeFullJitterDelayMs(this.baseBackoffMs, nextAttempts, 2000);
-        const nowIso = new Date().toISOString();
-        this.db
-          .prepare(
-            `UPDATE webhook_jobs
-             SET status = 'RETRYING', attempts = ?, next_run_at = ?, last_error = ?, updated_at = ?
-             WHERE id = ?`
-          )
-          .run(nextAttempts, Date.now() + delay, msg, nowIso, job.id);
-
-        this.logger.warn('webhook.job_retry_scheduled', {
-          'webhook.event_id': job.event_id,
-          'webhook.job_id': job.id,
-          'webhook.attempts': nextAttempts,
-          'retry.delay_ms': delay,
-          'error.message': msg
-        });
+        this.scheduleRetry(job, nextAttempts, msg);
       } else {
-        const errorCode = error instanceof RetryableJobError ? error.errorCode : 'WORKER_PROCESSING_ERROR';
-        this.markEventFailed(
-          job.event_id,
-          job.id,
-          errorCode,
-          msg,
-          job.raw_payload,
-          job.provider,
-          nextAttempts
-        );
+        const errorCode =
+          error instanceof RetryableJobError
+            ? error.errorCode
+            : error instanceof FinancialCoreError
+              ? error.errorCode
+              : 'WORKER_PROCESSING_ERROR';
+        this.markEventFailed(job, errorCode, msg, nextAttempts);
       }
     }
   }
 
-  private markDone(eventId: string, jobId: string, status: 'PROCESSED' | 'IGNORED_STALE'): void {
+  private scheduleRetry(job: ClaimedWebhookJob, nextAttempts: number, reason: string): void {
+    const delay = computeFullJitterDelayMs(this.baseBackoffMs, nextAttempts, 2000);
+    const nowIso = new Date().toISOString();
+    const res = this.db
+      .prepare(
+        `UPDATE webhook_jobs
+         SET status = 'RETRYING',
+             attempts = ?,
+             next_run_at = ?,
+             lease_owner = NULL,
+             lease_expires_at = NULL,
+             last_error = ?,
+             updated_at = ?
+         WHERE id = ? AND status = 'PROCESSING' AND lease_owner = ? AND fencing_token = ?`
+      )
+      .run(nextAttempts, Date.now() + delay, reason, nowIso, job.id, job.lease_owner, job.fencing_token);
+
+    if (res.changes !== 1) {
+      this.logger.warn('webhook.stale_lease_write_blocked', {
+        'worker.id': this.workerId,
+        'webhook.job_id': job.id,
+        'webhook.fencing_token': job.fencing_token,
+        action: 'schedule_retry'
+      });
+      return;
+    }
+
+    this.logger.warn('webhook.job_retry_scheduled', {
+      'worker.id': this.workerId,
+      'webhook.event_id': job.event_id,
+      'webhook.job_id': job.id,
+      'webhook.attempts': nextAttempts,
+      'retry.delay_ms': delay,
+      'error.message': reason
+    });
+  }
+
+  private markDone(job: ClaimedWebhookJob, status: 'PROCESSED' | 'IGNORED_STALE'): void {
     const now = new Date().toISOString();
-    withTransaction(this.db, () => {
+    const updated = withTransaction(this.db, () => {
+      const upd = this.db
+        .prepare(
+          `UPDATE webhook_jobs
+           SET status = 'DONE', lease_owner = NULL, lease_expires_at = NULL, updated_at = ?
+           WHERE id = ? AND status = 'PROCESSING' AND lease_owner = ? AND fencing_token = ?`
+        )
+        .run(now, job.id, job.lease_owner, job.fencing_token);
+      if (upd.changes !== 1) return false;
+
       this.db
         .prepare(`UPDATE webhook_events SET status = ?, processed_at = ? WHERE event_id = ?`)
-        .run(status, now, eventId);
-      this.db
-        .prepare(`UPDATE webhook_jobs SET status = 'DONE', updated_at = ? WHERE id = ?`)
-        .run(now, jobId);
+        .run(status, now, job.event_id);
+      return true;
     });
+
+    if (!updated) {
+      this.logger.warn('webhook.stale_lease_write_blocked', {
+        'worker.id': this.workerId,
+        'webhook.job_id': job.id,
+        'webhook.fencing_token': job.fencing_token,
+        action: 'mark_done'
+      });
+      return;
+    }
+
     this.logger.info('webhook.job_completed', {
-      'webhook.event_id': eventId,
-      'webhook.job_id': jobId,
+      'worker.id': this.workerId,
+      'webhook.event_id': job.event_id,
+      'webhook.job_id': job.id,
       'webhook.status': status,
       'result.success': true
     });
   }
 
   private markEventFailed(
-    eventId: string,
-    jobId: string,
+    job: ClaimedWebhookJob,
     errorCode: string,
     reason: string,
-    rawPayload: string,
-    provider: PaymentProviderName,
     attempts: number
   ): void {
     const now = new Date().toISOString();
-    withTransaction(this.db, () => {
+    const updated = withTransaction(this.db, () => {
+      const upd = this.db
+        .prepare(
+          `UPDATE webhook_jobs
+           SET status = 'DEAD_LETTERED',
+               attempts = ?,
+               lease_owner = NULL,
+               lease_expires_at = NULL,
+               last_error = ?,
+               updated_at = ?
+           WHERE id = ? AND status = 'PROCESSING' AND lease_owner = ? AND fencing_token = ?`
+        )
+        .run(attempts, reason, now, job.id, job.lease_owner, job.fencing_token);
+      if (upd.changes !== 1) return false;
+
       this.db
         .prepare(
           `UPDATE webhook_events SET status = 'DEAD_LETTERED', error_code = ?, processed_at = ? WHERE event_id = ?`
         )
-        .run(errorCode, now, eventId);
-      this.db
-        .prepare(
-          `UPDATE webhook_jobs SET status = 'DEAD_LETTERED', attempts = ?, last_error = ?, updated_at = ? WHERE id = ?`
-        )
-        .run(attempts, reason, now, jobId);
+        .run(errorCode, now, job.event_id);
       this.db
         .prepare(
           `INSERT INTO webhook_dlq (id, event_id, job_id, provider, reason, error_code, attempts, raw_payload, status, moved_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?)`
         )
-        .run(`dlq_${randomUUID()}`, eventId, jobId, provider, reason, errorCode, attempts, rawPayload, now);
+        .run(
+          `dlq_${randomUUID()}`,
+          job.event_id,
+          job.id,
+          job.provider,
+          reason,
+          errorCode,
+          attempts,
+          job.raw_payload,
+          now
+        );
+      return true;
     });
+
+    if (!updated) {
+      this.logger.warn('webhook.stale_lease_write_blocked', {
+        'worker.id': this.workerId,
+        'webhook.job_id': job.id,
+        'webhook.fencing_token': job.fencing_token,
+        action: 'mark_failed'
+      });
+      return;
+    }
+
     this.logger.error('webhook.moved_to_dlq', {
-      'webhook.event_id': eventId,
-      'webhook.job_id': jobId,
+      'worker.id': this.workerId,
+      'webhook.event_id': job.event_id,
+      'webhook.job_id': job.id,
       'error.type': errorCode,
       'error.message': reason,
       'result.success': false
@@ -420,7 +522,13 @@ export class WebhookWorker {
       this.db
         .prepare(
           `UPDATE webhook_jobs
-           SET status = 'PENDING', attempts = 0, next_run_at = ?, last_error = NULL, updated_at = ?
+           SET status = 'PENDING',
+               attempts = 0,
+               next_run_at = ?,
+               lease_owner = NULL,
+               lease_expires_at = NULL,
+               last_error = NULL,
+               updated_at = ?
            WHERE id = ?`
         )
         .run(Date.now(), nowIso, dlq.job_id);
