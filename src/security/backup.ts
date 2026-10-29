@@ -1,10 +1,18 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { backup as sqliteBackup } from 'node:sqlite';
+import { verifyLedgerInvariants } from '../core/ledger.js';
 import { openDatabase, type SqliteDatabase } from '../db/client.js';
 import type { SecretsManager } from './secrets.js';
-import { verifyLedgerInvariants } from '../core/ledger.js';
 
 export interface BackupManifest {
   version: 1;
@@ -14,6 +22,49 @@ export interface BackupManifest {
   sha256: string;
   hmacKid: string;
   hmacSha256: string;
+}
+
+export class BackupSecurityError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string
+  ) {
+    super(message);
+    this.name = 'BackupSecurityError';
+  }
+}
+
+export function resolveSafeBackupPath(rawPath: string, allowedBaseDir?: string): string {
+  if (!rawPath || rawPath.includes('\0') || /(^|[\\/])\.\.([\\/]|$)/.test(rawPath)) {
+    throw new BackupSecurityError(
+      'INVALID_BACKUP_PATH',
+      `Path traversal ou caminho inválido recusado: '${rawPath}'`
+    );
+  }
+  const resolved = allowedBaseDir ? resolve(allowedBaseDir, rawPath) : resolve(rawPath);
+  if (allowedBaseDir) {
+    const base = resolve(allowedBaseDir);
+    const rel = relative(base, resolved);
+    if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
+      throw new BackupSecurityError(
+        'INVALID_BACKUP_PATH',
+        `Caminho '${rawPath}' escapa do diretório autorizado de backups`
+      );
+    }
+  }
+  return resolved;
+}
+
+function assertNoSecretsInManifest(rawText: string, secrets: SecretsManager, kid: string): void {
+  const keys = secrets.getVerifiableKeys('backup_hmac', kid);
+  for (const k of keys) {
+    if (k.value.length >= 8 && rawText.includes(k.value)) {
+      throw new BackupSecurityError(
+        'SECRET_IN_BACKUP_ARTIFACT',
+        'Segredo em claro detectado no manifesto de backup'
+      );
+    }
+  }
 }
 
 function computeFileSha256(filePath: string): { sha256: string; sizeBytes: number } {
@@ -32,14 +83,19 @@ export async function createSignedBackup(params: {
   db: SqliteDatabase;
   destPath: string;
   manifestPath?: string;
+  allowedBaseDir?: string;
   secrets: SecretsManager;
-}): Promise<{ backupPath: string; manifestPath: string; manifest: BackupManifest }> {
-  const backupPath = resolve(params.destPath);
-  const manifestPath = resolve(params.manifestPath ?? `${backupPath}.manifest.json`);
+}): Promise<{ backupPath: string; manifestPath: string; manifest: BackupManifest; modeOctal: string }> {
+  const backupPath = resolveSafeBackupPath(params.destPath, params.allowedBaseDir);
+  const manifestPath = params.manifestPath
+    ? resolveSafeBackupPath(params.manifestPath, params.allowedBaseDir)
+    : `${backupPath}.manifest.json`;
+
   mkdirSync(dirname(backupPath), { recursive: true });
   mkdirSync(dirname(manifestPath), { recursive: true });
 
   await sqliteBackup(params.db, backupPath);
+  chmodSync(backupPath, 0o600);
 
   const { sha256, sizeBytes } = computeFileSha256(backupPath);
   const { kid, value } = params.secrets.getActiveKey('backup_hmac');
@@ -57,14 +113,22 @@ export async function createSignedBackup(params: {
     .digest('hex');
 
   const manifest: BackupManifest = { ...unsigned, hmacSha256 };
-  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
-  return { backupPath, manifestPath, manifest };
+  const serialized = JSON.stringify(manifest, null, 2);
+  assertNoSecretsInManifest(serialized, params.secrets, kid);
+  writeFileSync(manifestPath, serialized, { encoding: 'utf8', mode: 0o600 });
+  chmodSync(manifestPath, 0o600);
+
+  const modeOctal = (statSync(backupPath).mode & 0o777).toString(8).padStart(4, '0');
+  return { backupPath, manifestPath, manifest, modeOctal };
 }
 
 export async function verifyAndRestoreBackup(params: {
   backupPath: string;
   manifestPath: string;
   restoreTargetPath: string;
+  allowedBaseDir?: string;
+  activeDbPath?: string;
+  enforceStrictPermissions?: boolean;
   secrets: SecretsManager;
 }): Promise<{
   integrityOk: boolean;
@@ -72,11 +136,54 @@ export async function verifyAndRestoreBackup(params: {
   violations: string[];
   restoredPath: string;
 }> {
-  const backupPath = resolve(params.backupPath);
-  const manifestPath = resolve(params.manifestPath);
-  const restoreTargetPath = resolve(params.restoreTargetPath);
+  const backupPath = resolveSafeBackupPath(params.backupPath, params.allowedBaseDir);
+  const manifestPath = resolveSafeBackupPath(params.manifestPath, params.allowedBaseDir);
+  const restoreTargetPath = resolveSafeBackupPath(params.restoreTargetPath, params.allowedBaseDir);
 
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as BackupManifest;
+  if (
+    params.activeDbPath &&
+    resolve(params.activeDbPath) === restoreTargetPath
+  ) {
+    throw new BackupSecurityError(
+      'ACTIVE_DB_RESTORE_FORBIDDEN',
+      'Restauração direta sobre o banco de dados ativo é expressamente proibida'
+    );
+  }
+  if (existsSync(restoreTargetPath)) {
+    throw new BackupSecurityError(
+      'ACTIVE_DB_RESTORE_FORBIDDEN',
+      `Destino de restauração '${restoreTargetPath}' já existe; restaure apenas em caminho isolado novo`
+    );
+  }
+
+  let rawManifestText: string;
+  let manifest: BackupManifest;
+  try {
+    rawManifestText = readFileSync(manifestPath, 'utf8');
+    manifest = JSON.parse(rawManifestText) as BackupManifest;
+  } catch (error) {
+    throw new BackupSecurityError(
+      'INCOMPLETE_OR_INVALID_MANIFEST',
+      `Manifesto de backup incompleto ou inválido: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+
+  if (
+    manifest.version !== 1 ||
+    typeof manifest.sha256 !== 'string' ||
+    typeof manifest.hmacSha256 !== 'string' ||
+    typeof manifest.hmacKid !== 'string' ||
+    !Number.isSafeInteger(manifest.sizeBytes) ||
+    manifest.sizeBytes <= 0
+  ) {
+    throw new BackupSecurityError(
+      'INCOMPLETE_OR_INVALID_MANIFEST',
+      'Campos obrigatórios ausentes ou inválidos no manifesto de backup'
+    );
+  }
+
+  assertNoSecretsInManifest(rawManifestText, params.secrets, manifest.hmacKid);
+
   const candidates = params.secrets.getVerifiableKeys('backup_hmac', manifest.hmacKid);
   if (candidates.length === 0) {
     throw new Error(`Chave de manifesto '${manifest.hmacKid}' desconhecida ou revogada`);
@@ -103,6 +210,16 @@ export async function verifyAndRestoreBackup(params: {
     throw new Error('Falha na verificação HMAC do manifesto de backup');
   }
 
+  if (params.enforceStrictPermissions !== false) {
+    const backupMode = statSync(backupPath).mode & 0o777;
+    if ((backupMode & 0o077) !== 0) {
+      throw new BackupSecurityError(
+        'INSECURE_BACKUP_PERMISSIONS',
+        `Permissões inseguras (${backupMode.toString(8)}) no backup; exigido 0600 sem acesso para grupo/outros`
+      );
+    }
+  }
+
   const actual = computeFileSha256(backupPath);
   const actualShaBuf = Buffer.from(actual.sha256, 'hex');
   const manifestShaBuf = Buffer.from(manifest.sha256, 'hex');
@@ -119,7 +236,12 @@ export async function verifyAndRestoreBackup(params: {
     if (!integrityOk) {
       throw new Error(`PRAGMA integrity_check falhou: ${String(pragmaRow?.integrity_check)}`);
     }
+    mkdirSync(dirname(restoreTargetPath), { recursive: true });
     await sqliteBackup(backupDb, restoreTargetPath);
+    chmodSync(restoreTargetPath, 0o600);
+  } catch (error) {
+    rmSync(restoreTargetPath, { force: true });
+    throw error;
   } finally {
     backupDb.close();
   }
@@ -129,6 +251,9 @@ export async function verifyAndRestoreBackup(params: {
     const pragmaRow = restoredDb.prepare('PRAGMA integrity_check').get() as { integrity_check?: string } | undefined;
     const integrityOk = pragmaRow?.integrity_check === 'ok';
     const inv = verifyLedgerInvariants(restoredDb);
+    if (!integrityOk || !inv.ok) {
+      rmSync(restoreTargetPath, { force: true });
+    }
     return {
       integrityOk,
       ledgerInvariantsOk: inv.ok,
