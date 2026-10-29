@@ -17,11 +17,13 @@ Utilizar `verifyAndRestoreBackup` (`src/security/backup.ts`) ou executar o teste
 ```bash
 pnpm run verify:backup
 ```
-Etapas executadas automaticamente na restauração:
-1. Valida assinatura HMAC-SHA256 do manifesto contra `SecretsManager` (`backup_hmac`).
-2. Compara SHA-256 do arquivo em tempo constante (`timingSafeEqual`) e tamanho em bytes.
-3. Executa `PRAGMA integrity_check` no backup antes de copiar para o destino.
-4. Abre o banco restaurado e executa `verifyLedgerInvariants()`.
+Etapas executadas automaticamente na restauração (`src/security/backup.ts`):
+1. Valida ausência de *path traversal* (`resolveSafeBackupPath`) e proíbe restauração sobre banco ativo ou arquivo já existente (`ACTIVE_DB_RESTORE_FORBIDDEN`).
+2. Valida completude estrutural do manifesto JSON e ausência de segredos em claro no artefato.
+3. Valida assinatura HMAC-SHA256 do manifesto contra `SecretsManager` (`backup_hmac`).
+4. Verifica permissões restritivas (`0600` sem acesso de grupo/outros) no arquivo de backup.
+5. Compara SHA-256 em tempo constante (`timingSafeEqual`) e tamanho em bytes.
+6. Executa `PRAGMA integrity_check` no backup, copia para destino isolado (`0600`) e valida `verifyLedgerInvariants()`, removendo artefatos parciais em caso de falha.
 
 ---
 

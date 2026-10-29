@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../src/app.js';
 import { createSignedBackup, verifyAndRestoreBackup } from '../src/security/backup.js';
+import { loadConfig } from '../src/security/config.js';
 
 async function main(): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'core-zero-backup-'));
@@ -12,7 +13,9 @@ async function main(): Promise<void> {
   const manifestPath = join(dir, 'backup.manifest.json');
   const restorePath = join(dir, 'restored.sqlite');
 
-  const ctx = await buildApp({ dbPath });
+  const ctx = await buildApp({
+    config: loadConfig({ ...process.env, NODE_ENV: 'test', LEDGER_MODE: 'local_unit_only', DB_PATH: dbPath })
+  });
   try {
     const user = ctx.auth.register({
       email: 'backup@core-zero.local',
