@@ -6,9 +6,15 @@ import { recordAuditLog } from '../core/audit.js';
 import { verifyLedgerInvariants } from '../core/ledger.js';
 import type { SqliteDatabase } from '../db/client.js';
 import { toPlainRows } from '../db/client.js';
+import type { FinancialCoreClient } from '../payments/financial-core/contracts.js';
 import type { ReconciliationService } from '../payments/reconciliation.js';
 import type { RiskEngine } from '../risk/engine.js';
 import { createSignedBackup } from '../security/backup.js';
+import type { AppConfig } from '../security/config.js';
+import {
+  buildReadinessSnapshot,
+  type RuntimeMetricsTracker
+} from '../security/runtime-metrics.js';
 import type { SecretsManager } from '../security/secrets.js';
 import type { WebhookWorker } from '../webhooks/worker.js';
 import { requireAdminStepUp, requireAuth, requireRole } from './guards.js';
@@ -43,6 +49,9 @@ export function registerAdminRoutes(
     secrets: SecretsManager;
     reconciliation: ReconciliationService;
     worker: WebhookWorker;
+    config?: AppConfig;
+    financialCoreClient?: FinancialCoreClient | null;
+    metrics?: RuntimeMetricsTracker;
   }
 ): void {
   const adminGuard = [
@@ -155,5 +164,20 @@ export function registerAdminRoutes(
 
   app.get('/api/v1/admin/invariants', { preHandler: adminGuard }, async () => {
     return verifyLedgerInvariants(deps.db);
+  });
+
+  app.get('/api/v1/admin/runtime-status', { preHandler: adminGuard }, async () => {
+    const readiness = deps.config
+      ? await buildReadinessSnapshot({
+          db: deps.db,
+          config: deps.config,
+          worker: deps.worker,
+          financialCoreClient: deps.financialCoreClient ?? null
+        })
+      : { worker: deps.worker.getStatus() };
+    return {
+      readiness,
+      metrics: deps.metrics?.getSnapshot() ?? null
+    };
   });
 }
