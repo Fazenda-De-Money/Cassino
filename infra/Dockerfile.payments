@@ -1,0 +1,25 @@
+# Dockerfile exclusivo do módulo de Pagamentos, Webhooks & Risk (Terminal 4 — Ambiente Privado)
+FROM node:24-alpine
+
+WORKDIR /app
+
+COPY package.json ./
+COPY src ./src
+COPY tsconfig.json tsconfig.build.json ./
+
+RUN npm install --omit=dev && npm run build
+
+USER node
+
+ENV NODE_ENV=production
+ENV HOST=127.0.0.1
+ENV PORT=8082
+ENV ALLOW_NON_LOOPBACK_IN_LAB=false
+ENV LEDGER_MODE=financial_core
+
+EXPOSE 8082
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:8082/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["node", "dist/server.js"]
