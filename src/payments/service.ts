@@ -368,6 +368,50 @@ export class PaymentService {
     });
   }
 
+  async linkConfirmedFromFinancialCore(params: {
+    operationId: string;
+    walletId: string;
+    transactionId: string;
+    reason: string;
+    actor: string;
+    correlationId: string;
+  }): Promise<PaymentOperationRecord> {
+    const client = this.requireFinancialCoreClient();
+    const op = this.getOperation(params.operationId);
+    await verifyConfirmedWithFinancialCore(
+      client,
+      {
+        ...op,
+        financialCoreWalletId: params.walletId,
+        financialCoreTxId: params.transactionId
+      },
+      this.financialCoreCurrency
+    );
+
+    return withTransaction(this.db, () => {
+      const latest = this.getOperation(op.id);
+      if (latest.state !== 'CONFIRMED') {
+        this.transitionState({
+          operationId: latest.id,
+          toState: 'CONFIRMED',
+          reason: params.reason,
+          actor: params.actor,
+          correlationId: params.correlationId
+        });
+      }
+      this.db
+        .prepare(
+          `UPDATE payment_operations
+           SET financial_core_wallet_id = COALESCE(financial_core_wallet_id, ?),
+               financial_core_tx_id = COALESCE(financial_core_tx_id, ?),
+               updated_at = ?
+           WHERE id = ?`
+        )
+        .run(params.walletId, params.transactionId, new Date().toISOString(), latest.id);
+      return this.getOperation(latest.id);
+    });
+  }
+
   confirmAndCreditAtomic(params: {
     operationId: string;
     reason: string;
