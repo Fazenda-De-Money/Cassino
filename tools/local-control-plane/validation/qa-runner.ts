@@ -41,6 +41,11 @@ export const QA_SUITES: Record<string, QaSuiteSpec> = {
     targets: ['tests/security'],
     executionMode: 'isolated_mock'
   },
+  chaos: {
+    id: 'chaos',
+    targets: ['tests/chaos'],
+    executionMode: 'isolated_mock'
+  },
   'live-financial': {
     id: 'live-financial',
     targets: ['tests/system/live-financial-core.test.ts'],
@@ -57,7 +62,7 @@ export function runQaSuites(loaded: LoadedManifest, suiteArg: string): {
 } {
   const keys =
     suiteArg === 'all'
-      ? ['smoke', 'contracts', 'recovery', 'security']
+      ? ['smoke', 'contracts', 'recovery', 'security', 'chaos']
       : QA_SUITES[suiteArg]
         ? [suiteArg]
         : ['smoke'];
