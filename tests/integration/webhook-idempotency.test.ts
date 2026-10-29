@@ -158,7 +158,7 @@ describe('Webhooks: Idempotência Pós-Restart, Ordenação e Falha Parcial', ()
         userId: user.id,
         provider: 'webhook_test',
         amountMinor: 900,
-        idempotencyKey: 'idem_partial_fail_01',
+        idempotencyKey: 'idem-part-1',
         correlationId: 'corr_pf_01',
         simulationMode: 'delayed_confirm'
       });

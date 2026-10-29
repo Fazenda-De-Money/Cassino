@@ -70,7 +70,7 @@ describe('WebhookWorker: Lease Expiration, Crash Recovery, Fencing & Concorrênc
       userId,
       provider: 'webhook_test',
       amountMinor: 2500,
-      idempotencyKey: 'idem_lease_crash_01',
+      idempotencyKey: 'idem-crash-1',
       correlationId: 'corr_lc_01',
       simulationMode: 'delayed_confirm'
     });
