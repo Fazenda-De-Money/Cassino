@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { SecretsManager } from '../../security/secrets.js';
 import { signWebhookPayload } from '../../webhooks/signature.js';
+import { signStandardWebhook } from '../../webhooks/standard-webhooks.js';
 import type {
   PaymentProvider,
   PaymentProviderName,
@@ -112,6 +113,59 @@ export class WebhookTestProvider implements PaymentProvider {
       provider,
       eventId,
       signatureHeader,
+      rawBody
+    };
+  }
+
+  buildStandardWebhookEnvelope(params: {
+    targetProvider?: PaymentProviderName;
+    eventId?: string;
+    webhookId?: string;
+    eventType: 'payment.processing' | 'payment.confirmed' | 'payment.failed' | 'payment.reversed';
+    operationId: string;
+    providerTxId: string;
+    amountMinor: number;
+    currency?: 'FCT';
+    timestampSec?: number;
+    tamperSignature?: boolean;
+  }): {
+    provider: PaymentProviderName;
+    eventId: string;
+    webhookId: string;
+    webhookTimestamp: string;
+    webhookSignature: string;
+    rawBody: Buffer;
+  } {
+    const provider = params.targetProvider ?? this.name;
+    const eventId = params.eventId ?? `evt_${randomUUID()}`;
+    const webhookId = params.webhookId ?? `msg_${eventId}`;
+    const bodyObj = {
+      eventId,
+      eventType: params.eventType,
+      operationId: params.operationId,
+      providerTxId: params.providerTxId,
+      amountMinor: params.amountMinor,
+      currency: params.currency ?? 'FCT',
+      occurredAt: new Date().toISOString(),
+      simulateTransientError: false
+    };
+    const rawBody = Buffer.from(JSON.stringify(bodyObj), 'utf8');
+    const signed = signStandardWebhook({
+      secrets: this.secrets,
+      provider,
+      webhookId,
+      rawBody,
+      timestampSec: params.timestampSec
+    });
+    const webhookSignature = params.tamperSignature
+      ? 'v1,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+      : (signed.webhookSignature ?? '');
+    return {
+      provider,
+      eventId,
+      webhookId,
+      webhookTimestamp: signed.webhookTimestamp ?? '',
+      webhookSignature,
       rawBody
     };
   }
