@@ -10,7 +10,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').copyFileSync('src/db/schema.sql', 'dist/db/schema.sql')\"",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src tests scripts",
+    "lint": "eslint src tests scripts tools",
     "start": "node dist/server.js",
     "dev": "tsx src/server.ts",
     "test": "vitest run",
