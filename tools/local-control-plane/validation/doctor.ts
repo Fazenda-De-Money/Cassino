@@ -71,6 +71,7 @@ export async function runDoctorDiagnostics(loaded: LoadedManifest): Promise<Doct
   );
 
   for (const s of health.services) {
+    const origin = s.originWorktree ? ` | origem=${s.originWorktree}` : '';
     if (s.status === 'NOT_CONFIGURED') {
       checks.push({
         id: `service:${s.id}`,
@@ -81,19 +82,26 @@ export async function runDoctorDiagnostics(loaded: LoadedManifest): Promise<Doct
       checks.push({
         id: `service:${s.id}`,
         status: 'WARN',
-        detail: `OFFLINE em ${s.host}:${s.port} (${s.liveness.detail})`
+        detail: `OFFLINE em ${s.host}:${s.port} (${s.liveness.detail})${origin}`
+      });
+    } else if (s.status === 'DEGRADED' && s.readiness.ok === true && !s.dependencyChainOk) {
+      const brokenDeps = s.dependencies.filter((d) => d.status !== 'ONLINE').map((d) => `${d.id}=${d.status}`);
+      checks.push({
+        id: `service:${s.id}`,
+        status: 'WARN',
+        detail: `DEGRADED em ${s.host}:${s.port} apenas por dependência externa (${brokenDeps.join(', ')})${origin}`
       });
     } else if (s.status === 'DEGRADED' || s.status === 'UNAVAILABLE') {
       checks.push({
         id: `service:${s.id}`,
         status: 'FAIL',
-        detail: `${s.status} em ${s.host}:${s.port} (${s.readiness.detail})`
+        detail: `${s.status} em ${s.host}:${s.port} (${s.readiness.detail})${origin}`
       });
     } else {
       checks.push({
         id: `service:${s.id}`,
         status: 'PASS',
-        detail: `ONLINE em ${s.host}:${s.port} (${s.readiness.latencyMs ?? 0}ms, pid=${s.process.pids.join(',') || 'n/a'})`
+        detail: `ONLINE em ${s.host}:${s.port} (${s.readiness.latencyMs ?? 0}ms, pid=${s.process.pids.join(',') || 'n/a'})${origin}`
       });
     }
   }
