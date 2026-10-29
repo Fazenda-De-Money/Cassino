@@ -236,12 +236,18 @@ CREATE TABLE IF NOT EXISTS webhook_jobs (
   attempts INTEGER NOT NULL DEFAULT 0,
   max_attempts INTEGER NOT NULL DEFAULT 3,
   next_run_at INTEGER NOT NULL,
+  lease_owner TEXT,
+  lease_expires_at INTEGER,
+  processing_started_at TEXT,
+  reclaimed_count INTEGER NOT NULL DEFAULT 0,
+  fencing_token INTEGER NOT NULL DEFAULT 0,
   last_error TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_webhook_jobs_due ON webhook_jobs(status, next_run_at);
+CREATE INDEX IF NOT EXISTS idx_webhook_jobs_lease ON webhook_jobs(status, lease_expires_at);
 
 CREATE TABLE IF NOT EXISTS webhook_dlq (
   id TEXT PRIMARY KEY,
