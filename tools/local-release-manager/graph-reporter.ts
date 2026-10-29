@@ -1,11 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { LocalObservabilitySnapshot } from '../local-control-plane/monitoring/observability.js';
 import {
   buildBundleRecoveryMatrix,
   type BundleAuditEntry,
   type TerminalRecoveryMatrixRow
 } from './bundle-checker.js';
 import type { ReleaseManagerConfig } from './config.js';
+import { renderReleaseDashboardHtml } from './dashboard-html.js';
 import {
   buildFileConflictMatrix,
   collectTerminalCommits,
@@ -165,7 +167,8 @@ export async function buildReleaseSnapshot(
 
 export function exportReleaseReports(
   cfg: ReleaseManagerConfig,
-  snap: ReleaseSnapshot
+  snap: ReleaseSnapshot,
+  obs?: LocalObservabilitySnapshot
 ): string[] {
   mkdirSync(cfg.outputDir, { recursive: true });
   const written: string[] = [];
@@ -326,6 +329,10 @@ export function exportReleaseReports(
   ].join('\n');
   writeFileSync(orderPath, orderMd, 'utf8');
   written.push(orderPath);
+
+  const dashboardPath = resolve(cfg.outputDir, 'dashboard.html');
+  writeFileSync(dashboardPath, renderReleaseDashboardHtml(snap, obs), 'utf8');
+  written.push(dashboardPath);
 
   return written;
 }
