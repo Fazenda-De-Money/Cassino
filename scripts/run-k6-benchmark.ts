@@ -33,6 +33,7 @@ async function main(): Promise<void> {
     env: {
       ...process.env,
       NODE_ENV: 'development',
+      LEDGER_MODE: 'local_unit_only',
       HOST: '127.0.0.1',
       PORT: String(port),
       DB_PATH: dbPath,
