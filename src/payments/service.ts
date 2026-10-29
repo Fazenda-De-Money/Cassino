@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import type { SqliteDatabase } from '../db/client.js';
 import { toPlainRow, toPlainRows, withTransaction } from '../db/client.js';
 import { IdempotencyConflictError, InsufficientCreditsError, type LedgerService } from '../core/ledger.js';
@@ -146,7 +146,14 @@ export class PaymentService {
     );
     if (existing) {
       const mapped = this.mapOperationRow(existing);
-      const payloadConflict = mapped.payloadSha256 !== null && mapped.payloadSha256 !== payloadSha256;
+      const existingPayloadHash = mapped.payloadSha256;
+      const payloadConflict = existingPayloadHash
+        ? existingPayloadHash.length !== payloadSha256.length ||
+          !timingSafeEqual(
+            Buffer.from(existingPayloadHash, 'utf8'),
+            Buffer.from(payloadSha256, 'utf8')
+          )
+        : false;
       if (
         mapped.userId !== params.userId ||
         mapped.expectedAmountMinor !== params.amountMinor ||
