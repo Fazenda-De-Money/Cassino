@@ -22,9 +22,11 @@ export interface ControlPlanePaths {
   backofficeDir: string;
   paymentsDir: string;
   playerFrontendDir: string;
+  envProfile: string;
   stateDir: string;
   logsDir: string;
   ownedPidsFile: string;
+  stateHistoryFile: string;
   qaReportFile: string;
 }
 
@@ -47,6 +49,13 @@ export function resolveControlPlanePaths(
 ): ControlPlanePaths {
   const normalizedPayments = resolve(paymentsRoot);
   const devRoot = resolve(env.CORE_ZERO_DEV_ROOT?.trim() || dirname(normalizedPayments));
+  const backofficeDir = resolve(
+    env.CORE_ZERO_BACKOFFICE_DIR?.trim() || resolve(devRoot, 'core-zero-t03-backoffice')
+  );
+  const t3PlayerApp = resolve(backofficeDir, 'apps/player');
+  const defaultPlayerDir = existsSync(t3PlayerApp)
+    ? t3PlayerApp
+    : resolve(devRoot, 'core-zero-player-frontend');
   const stateDir = resolve(normalizedPayments, '.local-control-plane');
   return {
     devRoot,
@@ -56,16 +65,14 @@ export function resolveControlPlanePaths(
     gameEngineDir: resolve(
       env.CORE_ZERO_GAME_ENGINE_DIR?.trim() || resolve(devRoot, 'core-zero-t02-game-engine')
     ),
-    backofficeDir: resolve(
-      env.CORE_ZERO_BACKOFFICE_DIR?.trim() || resolve(devRoot, 'core-zero-t03-backoffice')
-    ),
+    backofficeDir,
     paymentsDir: resolve(env.CORE_ZERO_PAYMENTS_DIR?.trim() || normalizedPayments),
-    playerFrontendDir: resolve(
-      env.CORE_ZERO_PLAYER_FRONTEND_DIR?.trim() || resolve(devRoot, 'core-zero-player-frontend')
-    ),
+    playerFrontendDir: resolve(env.CORE_ZERO_PLAYER_FRONTEND_DIR?.trim() || defaultPlayerDir),
+    envProfile: env.CORE_ZERO_ENV?.trim() || env.NODE_ENV?.trim() || 'development',
     stateDir,
     logsDir: resolve(stateDir, 'logs'),
     ownedPidsFile: resolve(stateDir, 'owned-pids.json'),
+    stateHistoryFile: resolve(stateDir, 'state-history.jsonl'),
     qaReportFile: resolve(stateDir, 'qa-report.json')
   };
 }
