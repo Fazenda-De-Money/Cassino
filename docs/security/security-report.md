@@ -21,25 +21,25 @@
 ## 2. Resultados Reais das Ferramentas de Segurança (Missão 06D)
 
 ### 2.1 Semgrep SAST (`uvx semgrep scan`)
-- **Rulesets:** `.semgrep/core-zero-rules.yml`, `p/typescript`, `p/security-audit` (`94` regras ativas sobre `52` arquivos rastreados em `src/`, `tests/`, `scripts/`, `infra/`).
+- **Rulesets:** `.semgrep/core-zero-rules.yml`, `p/typescript`, `p/security-audit` (`95` regras ativas sobre `73` arquivos rastreados em `src/`, `tests/`, `scripts/`, `tools/`, `infra/`).
 - **Erros de parser/config:** `0` (`reports/semgrep-audit.json`).
-- **Achados em Terminal 4 (`src/`, `tests/`, `scripts/`, `infra/`):** **`0`**.
-- **Handoff Terminal 3 (`apps/backoffice/`):** Os `15` achados de `core-zero-forbid-sql-template-interpolation` em `apps/backoffice/` permanecem isolados fora do escopo do Terminal 4 e catalogados com evidência de linha e remediação sugerida em [`docs/security/terminal-03-sql-handoff.md`](./terminal-03-sql-handoff.md).
+- **Achados em Terminal 4 (`src/`, `tests/`, `scripts/`, `tools/`, `infra/`):** **`0`**.
+- **Handoff Terminal 3 (`apps/backoffice/`):** Snapshot inicial dos `15` achados de `core-zero-forbid-sql-template-interpolation` inventariado em [`docs/security/terminal-03-sql-handoff.md`](./terminal-03-sql-handoff.md) (sem edições do T4 em `apps/backoffice/`).
 
-### 2.2 Gitleaks (`gitleaks detect --no-git`)
-- **Resultado final:** **`0` leaks encontrados** sobre `484.15 KB` varridos (`reports/gitleaks-report.json`).
+### 2.2 Gitleaks (`gitleaks detect --no-git` e auditoria histórica 08B)
+- **Working tree T4 (`gitleaks --no-git`):** **`0` leaks encontrados** sobre `1.71 MB` varridos (`reports/gitleaks-report.json`).
+- **Regressão histórica Git (`T1..T4`):** Ver [`docs/security/secret-history-audit-08b.md`](./secret-history-audit-08b.md) (`BLOCKED_HISTORICAL_SECRET` sem impressão de segredos).
 
-### 2.3 Trivy (`trivy fs` / `trivy config`) & `pnpm audit`
+### 2.3 Trivy (`trivy fs` / `trivy config`), SBOM Consolidado & `pnpm audit`
 - **Vulnerabilidades (`pnpm audit --json`):** **`0`** (`info: 0, low: 0, moderate: 0, high: 0, critical: 0` em `reports/pnpm-audit.json`).
-- **Trivy (`vuln,secret,misconfig`):** **`0` vulnerabilidades**, **`0` secrets**, **`0` misconfigurations** (`reports/trivy-report.json`), incluindo validação estática de `infra/Dockerfile.payments` (`USER node`, `HOST=127.0.0.1`, `PORT=8082`, `HEALTHCHECK`).
-- **SBOM CycloneDX:** Gerado em `sbom/bom.cdx.json` (CycloneDX 1.7, `57` componentes de produção).
+- **Trivy (`vuln,secret,misconfig`):** **`0` vulnerabilidades**, **`0` secrets**, **`0` misconfigurations** (`reports/trivy-report.json`), incluindo `infra/Dockerfile.payments`.
+- **SBOM CycloneDX consolidado (08B):** `263` componentes nas 4 worktrees (`T1=77`, `T2=16`, `T3=113`, `T4=57` em `sbom/bom.cdx.json`) — ver [`docs/supply-chain/consolidated-sbom-report-08b.md`](../supply-chain/consolidated-sbom-report-08b.md).
 
-### 2.4 CodeQL e Docker CLI
-- **CodeQL:** Configurado em `.github/workflows/ci.yml` (`github/codeql-action/init@v4`, `autobuild@v4`, `analyze@v4`). A CLI `codeql` **não** está instalada localmente nesta estação de trabalho.
-- **Docker CLI:** A CLI `docker` **não** está instalada localmente; `infra/Dockerfile.payments` foi validado estaticamente via `trivy config` (`0` misconfigs) e o runtime foi validado nativamente em `127.0.0.1:8082`.
+### 2.4 CodeQL, Docker CLI, Syft & Grype
+- **CodeQL / Docker / Syft standalone:** CLIs `codeql` e `docker` ausentes localmente; `syft` standalone indisponível na janela offline e download da base do `grype@0.122.1` expirou (`RC=124`).
 
-### 2.5 Suítes Automatizadas e Gates
+### 2.5 Suítes Automatizadas e Gates (Missão 08B)
 - `pnpm run typecheck && pnpm run lint && pnpm run build`: aprovados (`0` erros).
-- `pnpm test`: **`21` arquivos / `44` testes aprovados** (incluindo `tests/security/{authz-gate,hardening,audit-regressions,risk-engine-hardening}.test.ts` e `tests/e2e/integrated-mission06d.test.ts`).
+- `pnpm test`: **`27` arquivos (`59` testes) aprovados + `1` suíte live opcional ignorada (`tests/system/live-financial-core.test.ts`, executada com `1/1` aprovado quando `LIVE_FINANCIAL_CORE_TESTS=1`)**.
 - `pnpm run verify:invariants`, `verify:reconciliation`, `verify:authz`, `verify:backup`: todos aprovados.
 - Auditoria anterior preservada: [`docs/security/independent-pr-audit-report.md`](./independent-pr-audit-report.md).
