@@ -26,7 +26,8 @@
     "cp": "tsx tools/local-control-plane/cli.ts",
     "release": "tsx tools/local-release-manager/cli.ts",
     "qa:all": "tsx tools/local-control-plane/cli.ts test --suite all",
-    "test:live-financial": "LIVE_FINANCIAL_CORE_TESTS=1 vitest run tests/system/live-financial-core.test.ts"
+    "test:live-financial": "LIVE_FINANCIAL_CORE_TESTS=1 vitest run tests/system/live-financial-core.test.ts",
+    "security:guard": "tsx scripts/secret-guard-local.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.0.1",

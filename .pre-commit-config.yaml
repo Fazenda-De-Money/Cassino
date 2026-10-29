@@ -1,0 +1,18 @@
+# Configuração opcional local-only para pre-commit (Terminal 4)
+# Instalação opcional manual (não altera hooks compartilhados de outros agentes):
+#   pre-commit install
+# Fallback reproduzível mesmo sem pre-commit ativo:
+#   pnpm run security:guard && mise exec gitleaks@latest -- gitleaks protect --staged --redact
+repos:
+  - repo: local
+    hooks:
+      - id: core-zero-secret-guard
+        name: CORE_ZERO Local Secret Exposure Guard (T4)
+        entry: pnpm run security:guard
+        language: system
+        pass_filenames: false
+      - id: core-zero-gitleaks-staged
+        name: Gitleaks Staged Check (Redacted)
+        entry: mise exec gitleaks@latest -- gitleaks protect --staged --config .gitleaks.toml --redact
+        language: system
+        pass_filenames: false
