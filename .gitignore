@@ -54,3 +54,4 @@ pnpm-lock.yaml
 sbom/bom.cdx.json
 reports/*.json
 .local-recovery/
+.local-control-plane/
