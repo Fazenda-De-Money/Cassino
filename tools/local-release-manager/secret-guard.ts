@@ -83,15 +83,6 @@ export function inspectFilePathExposure(relPath: string): GuardViolation | null 
       detail: 'Arquivo .env real não pode ser rastreado ou commitado.'
     };
   }
-  if (/(?:-wal|\.wal|-shm|\.sqlite|\.db)$/i.test(norm) && !norm.endsWith('schema.sql')) {
-    return {
-      category: 'SENSITIVE_WAL',
-      file: relPath,
-      line: 0,
-      rule: 'tracked-sqlite-or-wal',
-      detail: 'Arquivo SQLite/WAL local nunca deve ser versionado no Git.'
-    };
-  }
   if (/(?:^|\/)backups\/.*\.(?:sqlite|db|bak|json|dump)$/i.test(norm) || /\.backup$/i.test(norm)) {
     return {
       category: 'BACKUP_ARTIFACT',
@@ -99,6 +90,15 @@ export function inspectFilePathExposure(relPath: string): GuardViolation | null 
       line: 0,
       rule: 'tracked-backup-artifact',
       detail: 'Artefato de backup não deve ser exposto em repositório Git.'
+    };
+  }
+  if (/(?:-wal|\.wal|-shm|\.sqlite|\.db)$/i.test(norm) && !norm.endsWith('schema.sql')) {
+    return {
+      category: 'SENSITIVE_WAL',
+      file: relPath,
+      line: 0,
+      rule: 'tracked-sqlite-or-wal',
+      detail: 'Arquivo SQLite/WAL local nunca deve ser versionado no Git.'
     };
   }
   if (/\.log$/i.test(norm)) {
