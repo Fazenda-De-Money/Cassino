@@ -1,6 +1,9 @@
 import { pathToFileURL } from 'node:url';
+import { loadServiceManifest } from '../local-control-plane/config/loader.js';
+import { collectLocalObservability } from '../local-control-plane/monitoring/observability.js';
 import { checkBundlesForTerminal } from './bundle-checker.js';
 import { resolveReleaseManagerConfig } from './config.js';
+import { startReleaseDashboardServer } from './dashboard-server.js';
 import { buildReleaseSnapshot, exportReleaseReports } from './graph-reporter.js';
 import { runRepoSecretGuard } from './secret-guard.js';
 
@@ -20,13 +23,26 @@ export function parseReleaseCliArgs(rawArgv: string[]): {
 }
 
 export async function runReleaseManagerCli(rawArgv: string[]): Promise<number> {
-  const { command, json } = parseReleaseCliArgs(rawArgv);
+  const { command, json, port } = parseReleaseCliArgs(rawArgv);
   const cfg = resolveReleaseManagerConfig();
 
   if (command === 'secret-guard') {
     const res = runRepoSecretGuard(cfg.paymentsDir);
     console.log(JSON.stringify(res, null, 2));
     return res.ok ? 0 : 1;
+  }
+
+  if (command === 'dashboard') {
+    const srv = await startReleaseDashboardServer({ port, paymentsDir: cfg.paymentsDir });
+    console.log(JSON.stringify({ ok: true, localOnly: true, readOnly: true, url: srv.url, endpoints: ['/', '/api/snapshot', '/metrics'] }, null, 2));
+    await new Promise<void>((resolveStop) => {
+      const stop = () => {
+        void srv.close().finally(resolveStop);
+      };
+      process.once('SIGINT', stop);
+      process.once('SIGTERM', stop);
+    });
+    return 0;
   }
 
   const snap = await buildReleaseSnapshot(cfg, { checkBundles: checkBundlesForTerminal });
@@ -120,12 +136,16 @@ export async function runReleaseManagerCli(rawArgv: string[]): Promise<number> {
       return payload.ok ? 0 : 1;
     }
     case 'export': {
-      const files = exportReleaseReports(cfg, snap);
+      const manifest = loadServiceManifest({ paymentsRoot: cfg.paymentsDir });
+      const obs = await collectLocalObservability(manifest);
+      const files = exportReleaseReports(cfg, snap, obs);
       console.log(JSON.stringify({ ok: true, localOnly: true, exportedFiles: files }, null, 2));
       return 0;
     }
     case 'report': {
-      const files = exportReleaseReports(cfg, snap);
+      const manifest = loadServiceManifest({ paymentsRoot: cfg.paymentsDir });
+      const obs = await collectLocalObservability(manifest);
+      const files = exportReleaseReports(cfg, snap, obs);
       console.log(
         JSON.stringify(
           {
@@ -155,7 +175,7 @@ export async function runReleaseManagerCli(rawArgv: string[]): Promise<number> {
     }
     default:
       console.error(
-        `Comando inválido '${command}'. Use: inventory | validate | graph | check-commit-size | check-bundles | report | export | snapshot | secret-guard`
+        `Comando inválido '${command}'. Use: inventory | validate | graph | check-commit-size | check-bundles | report | export | snapshot | secret-guard | dashboard`
       );
       return 2;
   }
