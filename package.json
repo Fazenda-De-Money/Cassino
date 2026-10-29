@@ -22,7 +22,11 @@
     "verify:reconciliation": "tsx scripts/verify-reconciliation.ts",
     "verify:authz": "vitest run tests/security/authz-gate.test.ts",
     "verify:backup": "tsx scripts/verify-backup-restore.ts",
-    "healthcheck:local": "tsx scripts/healthcheck-local.ts"
+    "healthcheck:local": "tsx scripts/healthcheck-local.ts",
+    "cp": "tsx tools/local-control-plane/cli.ts",
+    "release": "tsx tools/local-release-manager/cli.ts",
+    "qa:all": "tsx tools/local-control-plane/cli.ts test --suite all",
+    "test:live-financial": "LIVE_FINANCIAL_CORE_TESTS=1 vitest run tests/system/live-financial-core.test.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.0.1",
