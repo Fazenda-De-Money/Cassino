@@ -2,18 +2,34 @@ import { pathToFileURL } from 'node:url';
 import { checkBundlesForTerminal } from './bundle-checker.js';
 import { resolveReleaseManagerConfig } from './config.js';
 import { buildReleaseSnapshot, exportReleaseReports } from './graph-reporter.js';
+import { runRepoSecretGuard } from './secret-guard.js';
 
-export function parseReleaseCliArgs(rawArgv: string[]): { command: string; json: boolean } {
+export function parseReleaseCliArgs(rawArgv: string[]): {
+  command: string;
+  json: boolean;
+  port: number;
+  host: string;
+} {
   const argv = rawArgv[0] === '--' ? rawArgv.slice(1) : rawArgv;
   const command = argv[0] ?? 'report';
   const json = argv.includes('--json');
-  return { command, json };
+  const pIdx = argv.indexOf('--port');
+  const port = pIdx >= 0 && argv[pIdx + 1] ? Number(argv[pIdx + 1]) || 8095 : 8095;
+  const host = '127.0.0.1';
+  return { command, json, port, host };
 }
 
-export function runReleaseManagerCli(rawArgv: string[]): number {
+export async function runReleaseManagerCli(rawArgv: string[]): Promise<number> {
   const { command, json } = parseReleaseCliArgs(rawArgv);
   const cfg = resolveReleaseManagerConfig();
-  const snap = buildReleaseSnapshot(cfg, { checkBundles: checkBundlesForTerminal });
+
+  if (command === 'secret-guard') {
+    const res = runRepoSecretGuard(cfg.paymentsDir);
+    console.log(JSON.stringify(res, null, 2));
+    return res.ok ? 0 : 1;
+  }
+
+  const snap = await buildReleaseSnapshot(cfg, { checkBundles: checkBundlesForTerminal });
 
   switch (command) {
     case 'inventory': {
@@ -28,21 +44,29 @@ export function runReleaseManagerCli(rawArgv: string[]): number {
         })),
         rawCommits: snap.overlap.rawTotal,
         uniqueCommits: snap.overlap.uniqueCommitCount,
+        gen2UniqueCommitsGlobal: snap.gen2Inventory.totalUniqueCommitsGlobal,
+        gen2UniquePrsAcrossWorktrees: snap.gen2Inventory.totalUniquePrsAcrossWorktrees,
         totalPrs: snap.prs.length
       };
       console.log(JSON.stringify(payload, null, 2));
       return 0;
     }
+    case 'snapshot': {
+      console.log(JSON.stringify(snap.consistentSnapshot, null, 2));
+      return snap.consistentSnapshot.consistent ? 0 : 1;
+    }
     case 'validate': {
       const incompletePrs = snap.prs.filter((p) => p.incomplete || p.branchMissing);
-      const blockedSecrets = snap.secrets.filter((s) => s.publishStatus === 'BLOCKED_HISTORICAL_SECRET');
+      const blockedSecrets = snap.secrets.filter((s) => s.publishStatus !== 'CLEAN');
       const ok = incompletePrs.length === 0;
       if (json) {
         console.log(JSON.stringify({ ok, incompletePrs, blockedSecrets }, null, 2));
       } else {
         console.log(`Validação PRs: total=${snap.prs.length}, incompletas/ausentes=${incompletePrs.length}`);
         for (const s of snap.secrets) {
-          console.log(`  [${s.publishStatus}] ${s.terminal} (${s.findings.length} achados sem segredos impressos)`);
+          console.log(
+            `  [${s.publishStatus}] ${s.terminal} (wtClean=${s.workingTreeClean}, histClean=${s.fullHistoryClean}, achados=${s.findings.length})`
+          );
         }
       }
       return ok ? 0 : 1;
@@ -51,7 +75,7 @@ export function runReleaseManagerCli(rawArgv: string[]): number {
       const files = exportReleaseReports(cfg, snap);
       console.log(
         JSON.stringify(
-          { ok: true, graphFiles: files, conflicts: snap.conflicts.length, equivalents: snap.equivalents.length },
+          { ok: true, graphFiles: files, conflicts: snap.conflicts.length, mergeTreePairs: snap.mergeTreePairs.length },
           null,
           2
         )
@@ -67,38 +91,29 @@ export function runReleaseManagerCli(rawArgv: string[]): number {
         snap.rawCommits[0]!
       );
       const t4Over500 = over500.filter((c) => c.terminal === 'T4');
-      const payload = {
-        ok: t4Over500.length === 0,
-        totalCommitsChecked: snap.rawCommits.length,
-        over400Count: over400.length,
-        over500Count: over500.length,
-        over500ByTerminal: over500.map((c) => ({
-          terminal: c.terminal,
-          sha: c.shortSha,
-          lines: c.totalChangedLines,
-          subject: c.subject
-        })),
-        largestCommit: largest
-          ? {
-              terminal: largest.terminal,
-              sha: largest.shortSha,
-              lines: largest.totalChangedLines,
-              subject: largest.subject
-            }
-          : null,
-        commitsWithBinaryFiles: binaries.map((b) => ({
-          terminal: b.terminal,
-          sha: b.shortSha,
-          binaryFiles: b.binaryFiles
-        }))
-      };
-      console.log(JSON.stringify(payload, null, 2));
+      console.log(
+        JSON.stringify(
+          {
+            ok: t4Over500.length === 0,
+            totalCommitsChecked: snap.rawCommits.length,
+            over400Count: over400.length,
+            over500Count: over500.length,
+            largestCommit: largest
+              ? { terminal: largest.terminal, sha: largest.shortSha, lines: largest.totalChangedLines, subject: largest.subject }
+              : null,
+            commitsWithBinaryFiles: binaries.map((b) => ({ terminal: b.terminal, sha: b.shortSha, binaryFiles: b.binaryFiles }))
+          },
+          null,
+          2
+        )
+      );
       return t4Over500.length === 0 ? 0 : 1;
     }
     case 'check-bundles': {
       const payload = {
         ok: snap.bundles.every((b) => b.verifyOk),
         totalBundles: snap.bundles.length,
+        recoveryMatrix: snap.recoveryMatrix,
         bundles: snap.bundles
       };
       console.log(JSON.stringify(payload, null, 2));
@@ -111,40 +126,48 @@ export function runReleaseManagerCli(rawArgv: string[]): number {
     }
     case 'report': {
       const files = exportReleaseReports(cfg, snap);
-      const summary = {
-        generatedAt: snap.generatedAt,
-        localOnly: true,
-        remotePublicationAllowed: false,
-        totalPrs: snap.prs.length,
-        rawCommits: snap.overlap.rawTotal,
-        uniqueCommits: snap.overlap.uniqueCommitCount,
-        sharedCommits: snap.overlap.sharedCommits.length,
-        equivalentGroups: snap.equivalents.length,
-        conflictsCount: snap.conflicts.length,
-        bundlesCount: snap.bundles.length,
-        secretAudits: snap.secrets.map((s) => ({
-          terminal: s.terminal,
-          status: s.publishStatus,
-          findingsCount: s.findings.length
-        })),
-        exportedFiles: files
-      };
-      console.log(JSON.stringify(summary, null, 2));
+      console.log(
+        JSON.stringify(
+          {
+            generatedAt: snap.generatedAt,
+            localOnly: true,
+            remotePublicationAllowed: false,
+            totalPrs: snap.prs.length,
+            rawCommits: snap.overlap.rawTotal,
+            uniqueCommits: snap.overlap.uniqueCommitCount,
+            gen2UniqueCommitsGlobal: snap.gen2Inventory.totalUniqueCommitsGlobal,
+            consistentSnapshot: snap.consistentSnapshot.consistent,
+            bundlesCount: snap.bundles.length,
+            secretAudits: snap.secrets.map((s) => ({
+              terminal: s.terminal,
+              gateStatus: s.publishStatus,
+              workingTreeClean: s.workingTreeClean,
+              fullHistoryClean: s.fullHistoryClean,
+              findingsCount: s.findings.length
+            })),
+            exportedFiles: files
+          },
+          null,
+          2
+        )
+      );
       return 0;
     }
     default:
       console.error(
-        `Comando inválido '${command}'. Use: inventory | validate | graph | check-commit-size | check-bundles | report | export`
+        `Comando inválido '${command}'. Use: inventory | validate | graph | check-commit-size | check-bundles | report | export | snapshot | secret-guard`
       );
       return 2;
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try {
-    process.exitCode = runReleaseManagerCli(process.argv.slice(2));
-  } catch (err) {
-    console.error(err instanceof Error ? err.message : String(err));
-    process.exitCode = 1;
-  }
+  runReleaseManagerCli(process.argv.slice(2))
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((err) => {
+      console.error(err instanceof Error ? err.message : String(err));
+      process.exitCode = 1;
+    });
 }
