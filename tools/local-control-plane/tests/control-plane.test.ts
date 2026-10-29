@@ -6,6 +6,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loadServiceManifest } from '../config/loader.js';
 import { collectSystemHealth } from '../monitoring/probes.js';
 import {
+  appendStateHistoryIfChanged,
+  readRecentStateHistory
+} from '../monitoring/state-history.js';
+import {
   resolveDependencyOrder,
   startService,
   stopOwnedService
@@ -28,7 +32,7 @@ afterEach(() => {
 });
 
 describe('Control Plane Local: Config, Supervisão, Segurança e Estados', () => {
-  it('carrega manifesto real sem segredos, ordena dependências e classifica player-frontend/prometheus como NOT_CONFIGURED', async () => {
+  it('carrega manifesto real sem segredos, ordena dependências e classifica prometheus=NOT_CONFIGURED + player-frontend dinâmico', async () => {
     const loaded = loadServiceManifest();
     expect(loaded.manifest.localOnly).toBe(true);
     expect(loaded.manifest.realMoneyEnabled).toBe(false);
@@ -39,11 +43,31 @@ describe('Control Plane Local: Config, Supervisão, Segurança e Estados', () =>
     expect(ids.indexOf('redis')).toBeLessThan(ids.indexOf('financial-core'));
     expect(ids.indexOf('financial-core')).toBeLessThan(ids.indexOf('payment-simulator'));
 
-    const health = await collectSystemHealth(loaded);
+    const health = await collectSystemHealth(loaded, { recordHistory: false });
     const player = health.services.find((s) => s.id === 'player-frontend');
+    const game = health.services.find((s) => s.id === 'game-engine');
     const prom = health.services.find((s) => s.id === 'prometheus');
-    expect(player?.status).toBe('NOT_CONFIGURED');
+    expect(['ONLINE', 'DEGRADED', 'OFFLINE', 'NOT_CONFIGURED']).toContain(player?.status);
+    expect(game?.originWorktree).toContain('core-zero-t02-game-engine');
     expect(prom?.status).toBe('NOT_CONFIGURED');
+
+    const tmpHistoryDir = createTempDir();
+    const histFile = resolve(tmpHistoryDir, 'state-history.jsonl');
+    const firstWrite = appendStateHistoryIfChanged(histFile, {
+      timestamp: '2026-12-03T00:00:00Z',
+      envProfile: 'test',
+      overallStatus: 'DEGRADED',
+      services: { 'payment-simulator': 'ONLINE', 'game-engine': 'OFFLINE' }
+    });
+    const dupWrite = appendStateHistoryIfChanged(histFile, {
+      timestamp: '2026-12-03T00:01:00Z',
+      envProfile: 'test',
+      overallStatus: 'DEGRADED',
+      services: { 'payment-simulator': 'ONLINE', 'game-engine': 'OFFLINE' }
+    });
+    expect(firstWrite.appended).toBe(true);
+    expect(dupWrite.appended).toBe(false);
+    expect(readRecentStateHistory(histFile)).toHaveLength(1);
   });
 
   it('rejeita manifesto com bind 0.0.0.0 ou padrão de segredo', () => {
