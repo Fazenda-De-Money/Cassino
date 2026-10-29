@@ -67,12 +67,12 @@ export class WebhookWorker {
     this.transientFailuresLeft.set(eventId, count);
   }
 
-  start(intervalMs = 50): void {
+  start(intervalMs = 25, batchSize = 50): void {
     if (this.timer) return;
     this.timer = setInterval(() => {
       if (this.isPolling) return;
       this.isPolling = true;
-      const p = this.processNextBatch(10).finally(() => {
+      const p = this.processNextBatch(batchSize).finally(() => {
         this.isPolling = false;
         this.activePollPromise = null;
       });

@@ -6,6 +6,7 @@ import type { RiskEngine } from '../risk/engine.js';
 import type { LedgerMode } from '../security/config.js';
 import type { PaymentProviderName, ProviderOperationRecord } from './provider.js';
 import {
+  createReconciliationRunCache,
   reconcileOperationWithFinancialCore,
   type CrossFindingType
 } from './reconciliation-cross.js';
@@ -61,6 +62,7 @@ export class ReconciliationService {
     const findings: ReconciliationFinding[] = [];
     let autoReconciled = 0;
     let financialCoreChecked = 0;
+    const runCache = createReconciliationRunCache();
 
     const addFinding = (f: Omit<ReconciliationFinding, 'id'>) => {
       findings.push({ id: `rcf_${randomUUID()}`, ...f });
@@ -140,6 +142,7 @@ export class ReconciliationService {
           client: this.payments.financialCoreClient,
           op: currentOp,
           correlationId,
+          runCache,
           addFinding
         });
         if (res.checked) financialCoreChecked++;

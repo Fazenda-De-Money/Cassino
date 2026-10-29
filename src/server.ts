@@ -17,7 +17,7 @@ async function main(): Promise<void> {
   }
 
   const ctx = await buildApp({ config, logSink });
-  ctx.webhookWorker.start(50);
+  ctx.webhookWorker.start(25, 50);
 
   await ctx.app.listen({
     host: ctx.config.host,
