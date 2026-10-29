@@ -1,6 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { BundleAuditEntry } from './bundle-checker.js';
+import {
+  buildBundleRecoveryMatrix,
+  type BundleAuditEntry,
+  type TerminalRecoveryMatrixRow
+} from './bundle-checker.js';
 import type { ReleaseManagerConfig } from './config.js';
 import {
   buildFileConflictMatrix,
@@ -14,8 +18,19 @@ import {
   type ConflictMatrixEntry,
   type EquivalentCommitPair
 } from './git-inspector.js';
+import {
+  classifySharedOverlapFile,
+  runNonDestructiveMergeTreePairs,
+  type NonDestructiveMergePairResult
+} from './merge-analyzer.js';
 import { loadTerminalPendingPrs, type ParsedPendingPr } from './pr-parser.js';
 import { auditTerminalSecrets, type TerminalSecretAuditSummary } from './secret-auditor.js';
+import type { HistoricalSecretGateStatus } from './secret-classifier.js';
+import { captureConsistentSnapshot, type ConsistentReleaseSnapshot } from './snapshot-engine.js';
+import {
+  buildGen2WorktreeInventory,
+  type DeduplicatedWorktreeInventory
+} from './worktree-discovery.js';
 
 export interface ReleaseSnapshot {
   generatedAt: string;
@@ -34,21 +49,29 @@ export interface ReleaseSnapshot {
   overlap: ReturnType<typeof summarizeCommitOverlap>;
   equivalents: EquivalentCommitPair[];
   conflicts: ConflictMatrixEntry[];
+  mergeTreePairs: NonDestructiveMergePairResult[];
   bundles: BundleAuditEntry[];
+  recoveryMatrix: TerminalRecoveryMatrixRow[];
   secrets: TerminalSecretAuditSummary[];
+  gen2Inventory: DeduplicatedWorktreeInventory;
+  consistentSnapshot: ConsistentReleaseSnapshot;
 }
 
 export function formatJsonLinesCompact(
   headerObj: Record<string, unknown>,
   arrayKey: string,
-  items: unknown[]
+  items: unknown[],
+  chunkSize = items.length > 220 ? 4 : 1
 ): string {
   const headerLines = Object.entries(headerObj).map(
     ([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)},`
   );
-  const itemLines = items.map(
-    (item, idx) => `    ${JSON.stringify(item)}${idx + 1 < items.length ? ',' : ''}`
-  );
+  const itemLines: string[] = [];
+  for (let i = 0; i < items.length; i += chunkSize) {
+    const slice = items.slice(i, i + chunkSize).map((x) => JSON.stringify(x));
+    const trailingComma = i + chunkSize < items.length ? ',' : '';
+    itemLines.push(`    ${slice.join(', ')}${trailingComma}`);
+  }
   return [
     '{',
     ...headerLines,
@@ -60,21 +83,25 @@ export function formatJsonLinesCompact(
   ].join('\n');
 }
 
-export function buildReleaseSnapshot(
+export async function buildReleaseSnapshot(
   cfg: ReleaseManagerConfig,
   deps: {
-    checkBundles: (t: ReleaseManagerConfig['terminals'][number]) => BundleAuditEntry[];
+    checkBundles: (
+      t: ReleaseManagerConfig['terminals'][number],
+      secMap?: Map<string, HistoricalSecretGateStatus>
+    ) => BundleAuditEntry[];
   }
-): ReleaseSnapshot {
+): Promise<ReleaseSnapshot> {
   const rootCommitsByTerminal: Record<string, string[]> = {};
   const activeHeads: Record<string, { branch: string; sha: string } | null> = {};
   const allPrs: ReleaseSnapshot['prs'] = [];
   const rawCommits: CommitStatEntry[] = [];
-  const bundles: BundleAuditEntry[] = [];
   const secrets: TerminalSecretAuditSummary[] = [];
+  const cataloguedShas = new Set<string>();
   let secondaryT1PrCount = 0;
 
   const conflicts = buildFileConflictMatrix(cfg.terminals);
+  const mergeTreePairs = runNonDestructiveMergeTreePairs(cfg.terminals);
 
   for (const term of cfg.terminals) {
     rootCommitsByTerminal[term.id] = getRootCommits(term.repoRoot);
@@ -90,6 +117,7 @@ export function buildReleaseSnapshot(
         pr.baseBranch && pr.headBranch && !pr.branchMissing
           ? listUniqueCommitsForPr(term.repoRoot, baseRef, headRef)
           : [];
+      for (const s of prCommits) cataloguedShas.add(s);
       allPrs.push({
         ...pr,
         uniqueCommitCount: prCommits.length,
@@ -99,12 +127,20 @@ export function buildReleaseSnapshot(
     }
 
     rawCommits.push(...collectTerminalCommits(term));
-    bundles.push(...deps.checkBundles(term));
     secrets.push(auditTerminalSecrets(term));
   }
 
+  const secMap = new Map(secrets.map((s) => [s.terminal, s.publishStatus]));
+  const bundles: BundleAuditEntry[] = [];
+  for (const term of cfg.terminals) {
+    bundles.push(...deps.checkBundles(term, secMap));
+  }
+  const recoveryMatrix = buildBundleRecoveryMatrix(bundles);
   const overlap = summarizeCommitOverlap(rawCommits, allPrs);
   const equivalents = findEquivalentCommits(rawCommits);
+  const equivalentShas = new Set(equivalents.flatMap((e) => e.commits.map((c) => c.sha)));
+  const gen2Inventory = buildGen2WorktreeInventory(cfg, bundles, equivalentShas, cataloguedShas);
+  const consistentSnapshot = await captureConsistentSnapshot(cfg);
 
   return {
     generatedAt: new Date().toISOString(),
@@ -118,8 +154,12 @@ export function buildReleaseSnapshot(
     overlap,
     equivalents,
     conflicts,
+    mergeTreePairs,
     bundles,
-    secrets
+    recoveryMatrix,
+    secrets,
+    gen2Inventory,
+    consistentSnapshot
   };
 }
 
@@ -130,18 +170,14 @@ export function exportReleaseReports(
   mkdirSync(cfg.outputDir, { recursive: true });
   const written: string[] = [];
 
-  // 1. commit-inventory.json (compacto: 1 entrada/linha)
   const commitInvPath = resolve(cfg.outputDir, 'commit-inventory.json');
   const compactRaw = snap.rawCommits.map((c) => ({
     sha: c.shortSha,
-    terminal: c.terminal,
+    t: c.terminal,
     repo: c.repoName,
     lines: c.totalChangedLines,
-    add: c.additions,
-    del: c.deletions,
     over500: c.exceeds500,
-    bin: c.binaryFiles.length,
-    subject: c.subject
+    subj: c.subject
   }));
   writeFileSync(
     commitInvPath,
@@ -150,6 +186,7 @@ export function exportReleaseReports(
         generatedAt: snap.generatedAt,
         rawCount: snap.overlap.rawTotal,
         uniqueCount: snap.overlap.uniqueCommitCount,
+        gen2UniqueGlobal: snap.gen2Inventory.totalUniqueCommitsGlobal,
         over500Count: snap.rawCommits.filter((c) => c.exceeds500).length
       },
       'commits',
@@ -159,20 +196,19 @@ export function exportReleaseReports(
   );
   written.push(commitInvPath);
 
-  // 2. unique-commits.json (compacto: deduplicado por SHA)
   const uniqPath = resolve(cfg.outputDir, 'unique-commits.json');
-  const bySha = new Map<string, { sha: string; terminals: string[]; repo: string; lines: number; subject: string }>();
+  const bySha = new Map<string, { sha: string; t: string[]; repo: string; lines: number; subj: string }>();
   for (const c of snap.rawCommits) {
     const existing = bySha.get(c.sha);
     if (existing) {
-      if (!existing.terminals.includes(c.terminal)) existing.terminals.push(c.terminal);
+      if (!existing.t.includes(c.terminal)) existing.t.push(c.terminal);
     } else {
       bySha.set(c.sha, {
         sha: c.shortSha,
-        terminals: [c.terminal],
+        t: [c.terminal],
         repo: c.repoName,
         lines: c.totalChangedLines,
-        subject: c.subject
+        subj: c.subject
       });
     }
   }
@@ -182,6 +218,7 @@ export function exportReleaseReports(
       {
         generatedAt: snap.generatedAt,
         uniqueCount: bySha.size,
+        gen2UniqueGlobal: snap.gen2Inventory.totalUniqueCommitsGlobal,
         sharedCount: snap.overlap.sharedCommits.length,
         equivalentGroups: snap.equivalents.length
       },
@@ -192,19 +229,22 @@ export function exportReleaseReports(
   );
   written.push(uniqPath);
 
-  // 3. pr-dependency-graph.md (todos os 13 campos obrigatórios por PR)
+  const snapPath = resolve(cfg.outputDir, 'snapshot-consistent.json');
+  writeFileSync(snapPath, `${JSON.stringify(snap.consistentSnapshot, null, 2)}\n`, 'utf8');
+  written.push(snapPath);
+
   const graphPath = resolve(cfg.outputDir, 'pr-dependency-graph.md');
   const secretBlockByTerm = new Map(snap.secrets.map((s) => [s.terminal, s.publishStatus]));
   const graphRows = snap.prs.map((p) => {
-    const localState = `${p.declaredStatus} / sec=${secretBlockByTerm.get(p.terminal) ?? 'UNKNOWN'}`;
-    const safeCell = (v: string) => v.replaceAll('|', '/').replaceAll('\n', ' ').slice(0, 120);
+    const localState = `${p.declaredStatus} / gate=${secretBlockByTerm.get(p.terminal) ?? 'UNKNOWN'}`;
+    const safeCell = (v: string) => v.replaceAll('|', '/').replaceAll('\n', ' ').slice(0, 110);
     return `| \`${p.id}\` | ${p.terminal} | \`${p.repoName}\` | \`${p.baseBranch ?? '—'}\` | \`${p.headBranch ?? '—'}\` | \`${(p.baseShaResolved ?? p.baseShaDeclared ?? '—').slice(0, 7)}\` | \`${(p.headShaResolved ?? p.headShaDeclared ?? '—').slice(0, 7)}\` | ${p.uniqueCommitCount} | ${safeCell(p.dependenciesText)} | ${safeCell(p.resultsText)} | \`${localState}\` | ${safeCell(p.risksText)} | ${safeCell(p.conflictsSummary)} |`;
   });
   const graphMd = [
-    '# Grafo de Dependências de Futuras PRs — `CORE_ZERO`',
+    '# Grafo de Dependências de Futuras PRs — `CORE_ZERO` (Gen-2)',
     '',
-    `- **Gerado em:** ${snap.generatedAt} | **PRs válidas catalogadas:** ${snap.prs.length} | **Commits únicos:** ${snap.overlap.uniqueCommitCount}`,
-    `- **Divergência de repositórios:** \`core-zero-financial-core\` (root \`${snap.rootCommitsByTerminal.T1?.[0]?.slice(0, 7) ?? '?'}\`) vs \`core-zero\` (root \`${snap.rootCommitsByTerminal.T4?.[0]?.slice(0, 7) ?? '?'}\`)`,
+    `- **Gerado em:** ${snap.generatedAt} | **PRs válidas:** ${snap.prs.length} | **Commits únicos Gen-2:** ${snap.gen2Inventory.totalUniqueCommitsGlobal}`,
+    `- **Snapshot consistente:** \`${snap.consistentSnapshot.consistent}\` (tentativas: ${snap.consistentSnapshot.attempt}) | **Históricos separados:** \`${snap.rootCommitsByTerminal.T1?.[0]?.slice(0, 7) ?? '?'}\` (FC) vs \`${snap.rootCommitsByTerminal.T4?.[0]?.slice(0, 7) ?? '?'}\` (core-zero)`,
     '',
     '| ID | Terminal | Repositório | Branch base | Branch head | SHA inicial | SHA final | Commits únicos | Dependências | Resultados de testes | Estado local | Riscos | Possíveis conflitos |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
@@ -214,68 +254,73 @@ export function exportReleaseReports(
   writeFileSync(graphPath, graphMd, 'utf8');
   written.push(graphPath);
 
-  // 4. conflict-matrix.md
   const conflictPath = resolve(cfg.outputDir, 'conflict-matrix.md');
   const conflictLines = [
-    '# Matriz de Conflitos e Divergências entre Terminais — `CORE_ZERO`',
+    '# Matriz de Conflitos, `git merge-tree` & Repositórios — `CORE_ZERO`',
     '',
-    `- **Divergência entre repositórios:** \`core-zero-financial-core\` (\`${snap.rootCommitsByTerminal.T1?.[0]?.slice(0, 7) ?? '?'}\`) e \`core-zero\` (\`${snap.rootCommitsByTerminal.T4?.[0]?.slice(0, 7) ?? '?'}\`) possuem históricos separados (não mesclar automaticamente).`,
-    `- **Commits compartilhados (mesmo SHA entre worktrees):** ${snap.overlap.sharedCommits.length}`,
-    `- **Commits equivalentes via git patch-id:** ${snap.equivalents.length}`,
-    `- **PRs com manifesto incompleto/branch ausente:** ${snap.prs.filter((p) => p.incomplete || p.branchMissing).length}`,
+    `- **Divergência de raízes:** \`core-zero-financial-core\` (\`${snap.rootCommitsByTerminal.T1?.[0]?.slice(0, 7) ?? '?'}\`) vs \`core-zero\` (\`${snap.rootCommitsByTerminal.T4?.[0]?.slice(0, 7) ?? '?'}\`) — históricos mantidos separados.`,
+    `- **Worktrees ativas:** ${snap.gen2Inventory.repositories.flatMap((r) => r.worktrees).length} | **Equivalentes patch-id:** ${snap.equivalents.length} | **PRs incompletas:** ${snap.prs.filter((p) => p.incomplete || p.branchMissing).length}`,
     '',
-    '## Sobreposição de Arquivos no Monorepo `core-zero`',
+    '## Análise Não-Destrutiva `git merge-tree` (`core-zero`)',
     '',
-    '| Arquivo | Terminais | Risco | Recomendação |',
+    '| Par | Refs | Merge Limpo? | Arquivos Conflitantes |',
     '| --- | --- | --- | --- |',
-    ...snap.conflicts.map((c) => `| \`${c.file}\` | ${c.terminals.join(', ')} | ${c.risk} | ${c.reason} |`),
-    ...(snap.equivalents.length > 0
-      ? [
-          '',
-          '## Grupos de Commits Equivalentes (`patch-id`)',
-          ...snap.equivalents.slice(0, 20).map(
-            (e) => `- \`${e.patchId.slice(0, 12)}\`: ${e.commits.map((c) => `${c.terminal}:${c.shortSha} (${c.subject})`).join(' | ')}`
-          )
-        ]
-      : []),
+    ...snap.mergeTreePairs.map(
+      (m) =>
+        `| ${m.leftTerminal} × ${m.rightTerminal} | \`${m.leftRef}\` / \`${m.rightRef}\` | ${m.mergeableCleanly ? 'SIM' : 'NÃO'} | ${m.conflictingFiles.join(', ') || '—'} |`
+    ),
+    '',
+    '## Sobreposição por Categoria de Arquivo Compartilhado',
+    '',
+    '| Categoria | Arquivo | Terminais | Risco | Plano de Integração |',
+    '| --- | --- | --- | --- | --- |',
+    ...snap.conflicts.map(
+      (c) => `| \`${classifySharedOverlapFile(c.file)}\` | \`${c.file}\` | ${c.terminals.join(', ')} | ${c.risk} | ${c.reason} |`
+    ),
     ''
   ].join('\n');
   writeFileSync(conflictPath, conflictLines, 'utf8');
   written.push(conflictPath);
 
-  // 5. bundle-verification.md
   const bundlePath = resolve(cfg.outputDir, 'bundle-verification.md');
   const bundleMd = [
-    '# Verificação de Bundles Locais — `CORE_ZERO`',
+    '# Verificação de Bundles & Matriz de Recuperação — `CORE_ZERO`',
     '',
-    '| Terminal | Bundle | Tamanho (B) | SHA-256 | `git bundle verify` | Refs | Contém HEAD atual? | Status |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Terminal | Bundle | Data | Perm | SHA-256 | Verify | Refs | Faltantes vs HEAD | Sensível? | Status |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...snap.bundles.map(
       (b) =>
-        `| ${b.terminal} | \`${b.bundlePath}\` | ${b.sizeBytes} | \`${b.sha256.slice(0, 12)}...\` | ${b.verifyOk ? 'OK' : 'FAIL'} | ${b.refsCount} | ${b.containsCurrentHead ? 'SIM' : 'NÃO'} | ${b.staleOrIncomplete ? 'INCOMPLETO/DESATUALIZADO' : 'Íntegro'} |`
+        `| ${b.terminal} | \`${b.bundlePath}\` | ${b.generatedAt.slice(0, 19)}Z | \`${b.modeOctal}\` | \`${b.sha256.slice(0, 12)}...\` | ${b.verifyOk ? 'OK' : 'FAIL'} | ${b.refsCount} | ${b.commitsMissingFromHead} | ${b.containsSensitiveHistory ? 'SIM' : 'NÃO'} | ${b.staleOrIncomplete ? 'DEFASADO' : 'Íntegro'} |`
+    ),
+    '',
+    '## Matriz de Recuperação por Terminal',
+    '',
+    '| Terminal | Bundle Mais Recente | Íntegro? | Em dia c/ HEAD? | Faltantes | Recomendação |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...snap.recoveryMatrix.map(
+      (r) =>
+        `| ${r.terminal} | \`${r.latestBundlePath ?? 'AUSENTE'}\` | ${r.integrityOk ? 'SIM' : 'NÃO'} | ${r.upToDateWithHead ? 'SIM' : 'NÃO'} | ${r.missingCommitsCount} | ${r.recommendation} |`
     ),
     ''
   ].join('\n');
   writeFileSync(bundlePath, bundleMd, 'utf8');
   written.push(bundlePath);
 
-  // 6. publication-order.md (exclusivamente documental)
   const orderPath = resolve(cfg.outputDir, 'publication-order.md');
   const orderMd = [
     '# Plano Documental de Ordem Futura de Publicação (`LOCAL_ONLY = TRUE`)',
     '',
-    '> **Documento exclusivamente informativo.** `REMOTE_PUBLICATION_ALLOWED = FALSE`. Nenhuma publicação automática existe.',
+    '> **Documento exclusivamente informativo.** `REMOTE_PUBLICATION_ALLOWED = FALSE`.',
     '',
     '## Fase 1 — Repositório `core-zero-financial-core` (`Terminal 1`)',
     ...snap.prs
       .filter((p) => p.terminal === 'T1')
-      .map((p, i) => `${i + 1}. \`${p.id}\` (\`${p.headBranch}\`) — status histórico: \`${secretBlockByTerm.get('T1')}\``),
+      .map((p, i) => `${i + 1}. \`${p.id}\` (\`${p.headBranch}\`) — gate histórico: \`${secretBlockByTerm.get('T1')}\``),
     '',
     '## Fase 2 — Monorepo `core-zero` (`Terminal 2 -> Terminal 3 -> Terminal 4`)',
-    '- **Regra de merge:** resolver aditivamente `AGENTS.md` e `.gitignore` onde houver interseção `T2 ∩ T4`, após saneamento/rotação de credenciais históricas.',
     ...(['T2', 'T3', 'T4'] as const).map(
       (t) =>
-        `- **${t}:** ${snap.prs.filter((p) => p.terminal === t).length} PRs catalogadas | histórico de segredos: \`${secretBlockByTerm.get(t)}\``
+        `- **${t}:** ${snap.prs.filter((p) => p.terminal === t).length} PRs | gate histórico: \`${secretBlockByTerm.get(t)}\``
     ),
     ''
   ].join('\n');
