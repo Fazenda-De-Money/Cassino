@@ -10,19 +10,22 @@ import {
 } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { backup as sqliteBackup } from 'node:sqlite';
+import { z } from 'zod';
 import { verifyLedgerInvariants } from '../core/ledger.js';
 import { openDatabase, type SqliteDatabase } from '../db/client.js';
 import type { SecretsManager } from './secrets.js';
 
-export interface BackupManifest {
-  version: 1;
-  createdAt: string;
-  backupFile: string;
-  sizeBytes: number;
-  sha256: string;
-  hmacKid: string;
-  hmacSha256: string;
-}
+const BackupManifestSchema = z.object({
+  version: z.literal(1),
+  createdAt: z.string().min(1),
+  backupFile: z.string().min(1),
+  sizeBytes: z.number().int().positive(),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/i),
+  hmacKid: z.string().min(1),
+  hmacSha256: z.string().regex(/^[0-9a-f]{64}$/i)
+});
+
+export type BackupManifest = z.infer<typeof BackupManifestSchema>;
 
 export class BackupSecurityError extends Error {
   constructor(
@@ -157,10 +160,10 @@ export async function verifyAndRestoreBackup(params: {
   }
 
   let rawManifestText: string;
-  let manifest: BackupManifest;
+  let parsedJson: unknown;
   try {
     rawManifestText = readFileSync(manifestPath, 'utf8');
-    manifest = JSON.parse(rawManifestText) as BackupManifest;
+    parsedJson = JSON.parse(rawManifestText) as unknown;
   } catch (error) {
     throw new BackupSecurityError(
       'INCOMPLETE_OR_INVALID_MANIFEST',
@@ -168,19 +171,14 @@ export async function verifyAndRestoreBackup(params: {
     );
   }
 
-  if (
-    manifest.version !== 1 ||
-    typeof manifest.sha256 !== 'string' ||
-    typeof manifest.hmacSha256 !== 'string' ||
-    typeof manifest.hmacKid !== 'string' ||
-    !Number.isSafeInteger(manifest.sizeBytes) ||
-    manifest.sizeBytes <= 0
-  ) {
+  const parsedManifest = BackupManifestSchema.safeParse(parsedJson);
+  if (!parsedManifest.success) {
     throw new BackupSecurityError(
       'INCOMPLETE_OR_INVALID_MANIFEST',
       'Campos obrigatórios ausentes ou inválidos no manifesto de backup'
     );
   }
+  const manifest = parsedManifest.data;
 
   assertNoSecretsInManifest(rawManifestText, params.secrets, manifest.hmacKid);
 
