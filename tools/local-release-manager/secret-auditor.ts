@@ -85,7 +85,10 @@ export function auditTerminalSecrets(term: TerminalRepoConfig): TerminalSecretAu
   const tmp = mkdtempSync(join(tmpdir(), 'cz-gl-audit-'));
   const reportFile = resolve(tmp, 'gl.json');
   try {
-    const probe = spawnSync('mise', ['which', 'gitleaks'], { encoding: 'utf8', timeout: 4000 });
+    const probe = spawnSync('mise', ['exec', 'gitleaks@latest', '--', 'gitleaks', 'version'], {
+      encoding: 'utf8',
+      timeout: 5000
+    });
     gitleaksAvailable = probe.status === 0;
     if (gitleaksAvailable && existsSync(term.repoRoot)) {
       spawnSync(
