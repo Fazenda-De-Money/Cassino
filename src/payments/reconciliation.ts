@@ -3,16 +3,15 @@ import type { SqliteDatabase } from '../db/client.js';
 import { toPlainRow, withTransaction } from '../db/client.js';
 import { verifyLedgerInvariants } from '../core/ledger.js';
 import type { RiskEngine } from '../risk/engine.js';
+import type { LedgerMode } from '../security/config.js';
 import type { PaymentProviderName, ProviderOperationRecord } from './provider.js';
+import {
+  reconcileOperationWithFinancialCore,
+  type CrossFindingType
+} from './reconciliation-cross.js';
 import type { PaymentOperationRecord, PaymentService } from './service.js';
 
-export type FindingType =
-  | 'MISSED_WEBHOOK_AUTO_RECONCILED'
-  | 'AMOUNT_MISMATCH'
-  | 'STATE_DIVERGENCE'
-  | 'MISSING_LEDGER_ENTRY'
-  | 'ORPHAN_PROVIDER_OPERATION'
-  | 'LEDGER_INVARIANT_VIOLATION';
+export type FindingType = CrossFindingType;
 
 export interface ReconciliationFinding {
   id: string;
@@ -33,6 +32,8 @@ export interface ReconciliationReport {
   findingsCount: number;
   unexplainedDivergences: number;
   ledgerInvariantsOk: boolean;
+  ledgerMode: LedgerMode;
+  financialCoreChecked: number;
   findings: ReconciliationFinding[];
 }
 
@@ -59,6 +60,7 @@ export class ReconciliationService {
 
     const findings: ReconciliationFinding[] = [];
     let autoReconciled = 0;
+    let financialCoreChecked = 0;
 
     const addFinding = (f: Omit<ReconciliationFinding, 'id'>) => {
       findings.push({ id: `rcf_${randomUUID()}`, ...f });
@@ -130,7 +132,18 @@ export class ReconciliationService {
 
       // Verificar se operação CONFIRMED ou REVERSED possui lançamento contábil correspondente
       const currentOp: PaymentOperationRecord = this.payments.getOperation(local.id);
-      if (currentOp.state === 'CONFIRMED' || currentOp.state === 'REVERSED') {
+      if (this.payments.ledgerMode === 'financial_core' && this.payments.financialCoreClient) {
+        const res = await reconcileOperationWithFinancialCore({
+          db: this.db,
+          payments: this.payments,
+          risk: this.risk,
+          client: this.payments.financialCoreClient,
+          op: currentOp,
+          correlationId,
+          addFinding
+        });
+        if (res.checked) financialCoreChecked++;
+      } else if (currentOp.state === 'CONFIRMED' || currentOp.state === 'REVERSED') {
         const confirmTx = toPlainRow<{ id: string }>(
           this.db
             .prepare(`SELECT id FROM ledger_transactions WHERE idempotency_key = ?`)
@@ -165,23 +178,24 @@ export class ReconciliationService {
         }
       }
 
+      const latestOp = this.payments.getOperation(local.id);
       if (
         remote &&
-        remote.state !== currentOp.state &&
-        currentOp.state !== 'RECONCILIATION_REQUIRED' &&
-        !(remote.state === 'PENDING' && currentOp.state === 'FAILED')
+        remote.state !== latestOp.state &&
+        latestOp.state !== 'RECONCILIATION_REQUIRED' &&
+        !(remote.state === 'PENDING' && latestOp.state === 'FAILED')
       ) {
-        if (currentOp.state === 'CONFIRMED' && remote.state === 'REVERSED') {
+        if (latestOp.state === 'CONFIRMED' && remote.state === 'REVERSED') {
           await this.payments.reverseAndDebit({
-            operationId: currentOp.id,
+            operationId: latestOp.id,
             reason: 'reconciliation_missed_reversal',
             actor: 'reconciliation_engine',
             correlationId
           });
           autoReconciled++;
           addFinding({
-            operationId: currentOp.id,
-            provider: currentOp.provider,
+            operationId: latestOp.id,
+            provider: latestOp.provider,
             findingType: 'MISSED_WEBHOOK_AUTO_RECONCILED',
             severity: 'INFO',
             resolved: true,
@@ -189,12 +203,12 @@ export class ReconciliationService {
           });
         } else {
           addFinding({
-            operationId: currentOp.id,
-            provider: currentOp.provider,
+            operationId: latestOp.id,
+            provider: latestOp.provider,
             findingType: 'STATE_DIVERGENCE',
             severity: 'HIGH',
             resolved: false,
-            details: { localState: currentOp.state, providerState: remote.state }
+            details: { localState: latestOp.state, providerState: remote.state }
           });
         }
       }
@@ -235,8 +249,9 @@ export class ReconciliationService {
         .prepare(
           `INSERT INTO reconciliation_runs (
              id, started_at, completed_at, total_checked, auto_reconciled,
-             findings_count, unexplained_divergences, ledger_invariants_ok
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+             findings_count, unexplained_divergences, ledger_invariants_ok,
+             ledger_mode, financial_core_checked
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .run(
           runId,
@@ -246,7 +261,9 @@ export class ReconciliationService {
           autoReconciled,
           findings.length,
           unexplainedDivergences,
-          inv.ok ? 1 : 0
+          inv.ok ? 1 : 0,
+          this.payments.ledgerMode,
+          financialCoreChecked
         );
 
       const insertFinding = this.db.prepare(
@@ -278,6 +295,8 @@ export class ReconciliationService {
       findingsCount: findings.length,
       unexplainedDivergences,
       ledgerInvariantsOk: inv.ok,
+      ledgerMode: this.payments.ledgerMode,
+      financialCoreChecked,
       findings
     };
   }
