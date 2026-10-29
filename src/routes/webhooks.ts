@@ -17,8 +17,10 @@ export function registerWebhookRoutes(
         keyGenerator: (request) => {
           const provider = String((request.params as { provider?: string }).provider ?? 'unknown');
           const sig = String(request.headers['x-corezero-signature'] ?? '');
-          const hasValidShape = /^t=\d+,v1=[0-9a-fA-F]{64}(?:,kid=[a-zA-Z0-9_-]+)?$/.test(sig);
-          return `${request.ip}:${provider}:${hasValidShape ? 'signed' : 'unsigned'}`;
+          const stdSig = String(request.headers['webhook-signature'] ?? '');
+          const hasLegacyShape = /^t=\d+,v1=[0-9a-fA-F]{64}(?:,kid=[a-zA-Z0-9_-]+)?$/.test(sig);
+          const hasStdShape = /^v1,[A-Za-z0-9+/=]{32,}/.test(stdSig);
+          return `${request.ip}:${provider}:${hasLegacyShape || hasStdShape ? 'signed' : 'unsigned'}`;
         }
       }
     }
@@ -36,11 +38,21 @@ export function registerWebhookRoutes(
     const eventIdHeader = request.headers['x-event-id']
       ? String(request.headers['x-event-id'])
       : undefined;
+    const stdHeaders = {
+      webhookId: request.headers['webhook-id'] ? String(request.headers['webhook-id']) : undefined,
+      webhookTimestamp: request.headers['webhook-timestamp']
+        ? String(request.headers['webhook-timestamp'])
+        : undefined,
+      webhookSignature: request.headers['webhook-signature']
+        ? String(request.headers['webhook-signature'])
+        : undefined
+    };
 
     const result = deps.processor.ingest({
       provider: paramParse.data,
       rawBody,
       signatureHeader,
+      standardWebhook: stdHeaders,
       eventIdHeader,
       sourceIp: request.ip,
       requestId: request.id

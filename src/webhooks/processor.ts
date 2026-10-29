@@ -6,7 +6,15 @@ import type { PaymentProviderName } from '../payments/provider.js';
 import type { RiskEngine } from '../risk/engine.js';
 import type { StructuredLogger } from '../security/logger.js';
 import type { SecretsManager } from '../security/secrets.js';
-import { verifyWebhookSignature } from './signature.js';
+import {
+  verifyWebhookSignature,
+  type SignatureVerificationResult
+} from './signature.js';
+import {
+  DEFAULT_MAX_WEBHOOK_PAYLOAD_BYTES,
+  verifyStandardWebhook,
+  type StandardWebhookHeaders
+} from './standard-webhooks.js';
 
 export const WebhookPayloadSchema = z
   .object({
@@ -34,26 +42,53 @@ export class WebhookProcessor {
     private readonly secrets: SecretsManager,
     private readonly risk: RiskEngine,
     private readonly logger: StructuredLogger,
-    private readonly toleranceSec = 300
+    private readonly toleranceSec = 300,
+    private readonly maxPayloadBytes = DEFAULT_MAX_WEBHOOK_PAYLOAD_BYTES
   ) {}
 
   ingest(params: {
     provider: PaymentProviderName;
     rawBody: Buffer;
     signatureHeader: string | undefined;
+    standardWebhook?: StandardWebhookHeaders;
     eventIdHeader?: string;
     sourceIp: string;
     requestId: string;
     nowSec?: number;
   }): IngestResult {
-    const sigCheck = verifyWebhookSignature({
-      secrets: this.secrets,
-      provider: params.provider,
-      rawBody: params.rawBody,
-      signatureHeader: params.signatureHeader,
-      toleranceSec: this.toleranceSec,
-      nowSec: params.nowSec
-    });
+    if (params.rawBody.byteLength > this.maxPayloadBytes) {
+      return {
+        status: 'rejected',
+        statusCode: 400,
+        errorCode: 'PAYLOAD_TOO_LARGE',
+        reason: `Payload excede limite máximo de ${this.maxPayloadBytes} bytes`
+      };
+    }
+
+    const useStandard = Boolean(
+      params.standardWebhook?.webhookSignature ||
+        params.standardWebhook?.webhookId ||
+        params.standardWebhook?.webhookTimestamp
+    );
+
+    const sigCheck: SignatureVerificationResult = useStandard
+      ? verifyStandardWebhook({
+          secrets: this.secrets,
+          provider: params.provider,
+          rawBody: params.rawBody,
+          headers: params.standardWebhook ?? {},
+          toleranceSec: this.toleranceSec,
+          maxPayloadBytes: this.maxPayloadBytes,
+          nowSec: params.nowSec
+        })
+      : verifyWebhookSignature({
+          secrets: this.secrets,
+          provider: params.provider,
+          rawBody: params.rawBody,
+          signatureHeader: params.signatureHeader,
+          toleranceSec: this.toleranceSec,
+          nowSec: params.nowSec
+        });
 
     if (!sigCheck.valid) {
       this.risk.recordEvent({
