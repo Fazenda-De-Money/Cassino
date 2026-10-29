@@ -24,7 +24,8 @@ export interface ParsedCliArgs {
   manifestPath?: string;
 }
 
-export function parseControlPlaneArgs(argv: string[]): ParsedCliArgs {
+export function parseControlPlaneArgs(rawArgv: string[]): ParsedCliArgs {
+  const argv = rawArgv[0] === '--' ? rawArgv.slice(1) : rawArgv;
   const command = argv[0] ?? 'status';
   let json = false;
   let serviceId: string | undefined;
