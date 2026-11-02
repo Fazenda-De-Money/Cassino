@@ -55,7 +55,7 @@ export function Modal({
             {description ? <p className="mt-1 text-sm text-[var(--muted-foreground)]">{description}</p> : null}
           </div>
           <Button
-            ref={closeRef as never}
+            ref={closeRef}
             variant="ghost"
             aria-label="Fechar janela"
             onClick={onClose}

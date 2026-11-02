@@ -1,9 +1,10 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cn } from "@/lib/cn";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: Ref<HTMLButtonElement>;
   variant?: ButtonVariant;
   loading?: boolean;
   children: ReactNode;
@@ -22,6 +23,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 
 /** Accessible button with mandatory >=44px hit area and visible focus ring. */
 export function Button({
+  ref,
   variant = "primary",
   loading = false,
   disabled,
@@ -32,6 +34,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
+      ref={ref}
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
