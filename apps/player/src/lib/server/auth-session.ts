@@ -1,0 +1,55 @@
+import "server-only";
+import type { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { forwardToPam, jsonPlayerError } from "./pam-proxy";
+
+export const PamActorSchema = z.object({
+  id: z.string().min(1),
+  email: z.string().email(),
+  syntheticHandle: z.string().min(1),
+  displayName: z.string().min(1),
+  role: z.string().min(1),
+  status: z.string().min(1),
+  mfaEnabled: z.boolean().optional(),
+  sessionId: z.string().min(1),
+});
+
+export type PamActor = z.infer<typeof PamActorSchema>;
+
+export async function requireAuthenticatedPlayer(
+  req: NextRequest,
+  opts?: { requestedOwnerId?: string | null },
+): Promise<{ ok: true; actor: PamActor } | { ok: false; response: NextResponse }> {
+  const meResult = await forwardToPam(req, "/api/v1/auth/me", {
+    method: "GET",
+    requireSameOrigin: false,
+  });
+  if (!meResult.ok) {
+    return { ok: false, response: meResult.response };
+  }
+
+  const envelope = z.object({ actor: PamActorSchema }).safeParse(meResult.data);
+  if (!envelope.success) {
+    return {
+      ok: false,
+      response: jsonPlayerError(502, "UPSTREAM_INVALID_RESPONSE", "Payload de sessão do PAM inválido."),
+    };
+  }
+
+  const actor = envelope.data.actor;
+  if (actor.status !== "ACTIVE") {
+    return {
+      ok: false,
+      response: jsonPlayerError(403, "ACCOUNT_NOT_ACTIVE", "Conta suspensa, autoexcluída ou encerrada."),
+    };
+  }
+
+  if (opts?.requestedOwnerId && opts.requestedOwnerId !== actor.id) {
+    return {
+      ok: false,
+      response: jsonPlayerError(403, "BOLA_DENIED", "Acesso negado ao recurso de outro participante."),
+    };
+  }
+
+  return { ok: true, actor };
+}

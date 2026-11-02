@@ -1,0 +1,76 @@
+import "server-only";
+
+export interface OptionalLoopbackServiceConfig {
+  url: string | null;
+  configError: string | null;
+}
+
+export interface PlayerServerConfig {
+  pamBaseUrl: string;
+  pamConfigError: string | null;
+  financialCoreBaseUrl: string;
+  financialCoreConfigError: string | null;
+  gameEngine: OptionalLoopbackServiceConfig;
+  paymentSimulator: OptionalLoopbackServiceConfig;
+  timeoutMs: number;
+  maxRetries: number;
+}
+
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+const DEFAULT_PAM_URL = "http://127.0.0.1:3000";
+const DEFAULT_FC_URL = "http://127.0.0.1:8080";
+const DEFAULT_TIMEOUT_MS = 2500;
+const DEFAULT_MAX_RETRIES = 1;
+
+function clampInt(raw: string | undefined, fallback: number, min: number, max: number): number {
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.max(min, Math.min(max, parsed));
+}
+
+export function validateLoopbackBaseUrl(rawUrl: string): { ok: true; url: string } | { ok: false; error: string } {
+  const trimmed = rawUrl.trim().replace(/\/+$/, "");
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { ok: false, error: "URL de serviço local inválida." };
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return { ok: false, error: "URL de serviço local deve usar HTTP ou HTTPS." };
+  }
+  if (parsed.username || parsed.password) {
+    return { ok: false, error: "URL de serviço local não pode embutir credenciais." };
+  }
+  if (!LOOPBACK_HOSTS.has(parsed.hostname)) {
+    return {
+      ok: false,
+      error: `Host '${parsed.hostname}' bloqueado por proteção anti-SSRF (somente loopback local permitido).`,
+    };
+  }
+  return { ok: true, url: parsed.origin + parsed.pathname.replace(/\/+$/, "") };
+}
+
+function readOptionalUrl(raw: string | undefined): OptionalLoopbackServiceConfig {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return { url: null, configError: null };
+  const checked = validateLoopbackBaseUrl(trimmed);
+  return checked.ok ? { url: checked.url, configError: null } : { url: null, configError: checked.error };
+}
+
+export function getPlayerServerConfig(): PlayerServerConfig {
+  const pamChecked = validateLoopbackBaseUrl(process.env.PAM_BASE_URL || DEFAULT_PAM_URL);
+  const fcChecked = validateLoopbackBaseUrl(process.env.FINANCIAL_CORE_BASE_URL || DEFAULT_FC_URL);
+
+  return {
+    pamBaseUrl: pamChecked.ok ? pamChecked.url : DEFAULT_PAM_URL,
+    pamConfigError: pamChecked.ok ? null : pamChecked.error,
+    financialCoreBaseUrl: fcChecked.ok ? fcChecked.url : DEFAULT_FC_URL,
+    financialCoreConfigError: fcChecked.ok ? null : fcChecked.error,
+    gameEngine: readOptionalUrl(process.env.GAME_ENGINE_BASE_URL),
+    paymentSimulator: readOptionalUrl(process.env.PAYMENT_SIMULATOR_BASE_URL),
+    timeoutMs: clampInt(process.env.PLAYER_REQUEST_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, 250, 15000),
+    maxRetries: clampInt(process.env.PLAYER_MAX_RETRIES, DEFAULT_MAX_RETRIES, 0, 3),
+  };
+}
