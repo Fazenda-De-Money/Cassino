@@ -24,6 +24,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { ConnectivityBadge } from "@/components/ui/ConnectivityBadge";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { readCsrfToken } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -64,12 +65,6 @@ async function fetchServicesSummary(): Promise<{ onlineCount: number; total: num
   return { onlineCount, total: json.services.length };
 }
 
-function readCsrfCookie(): string {
-  if (typeof document === "undefined") return "";
-  const match = document.cookie.match(/(?:^|;\s*)igc_csrf=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : "";
-}
-
 export function PlayerShell({
   title,
   subtitle,
@@ -104,7 +99,7 @@ export function PlayerShell({
     try {
       await fetch("/api/auth/logout", {
         method: "POST",
-        headers: { "x-csrf-token": readCsrfCookie() },
+        headers: { "x-csrf-token": readCsrfToken() },
       });
     } finally {
       await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
