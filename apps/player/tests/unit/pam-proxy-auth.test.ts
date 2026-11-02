@@ -1,0 +1,107 @@
+import { NextRequest } from "next/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { validateLoopbackBaseUrl } from "@/lib/server/config";
+import { requireAuthenticatedPlayer } from "@/lib/server/auth-session";
+import { forwardToPam, rewriteUpstreamSetCookie } from "@/lib/server/pam-proxy";
+
+const originalFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  delete process.env.PAM_BASE_URL;
+  vi.restoreAllMocks();
+});
+
+describe("PAM BFF Proxy & Auth Session Guard", () => {
+  it("bloqueia URLs fora de loopback para evitar SSRF", () => {
+    expect(validateLoopbackBaseUrl("http://127.0.0.1:3000").ok).toBe(true);
+    expect(validateLoopbackBaseUrl("http://localhost:8080").ok).toBe(true);
+    const ext = validateLoopbackBaseUrl("https://evil.example.com");
+    expect(ext.ok).toBe(false);
+    const cred = validateLoopbackBaseUrl("http://user:pass@127.0.0.1:3000");
+    expect(cred.ok).toBe(false);
+  });
+
+  it("reescreve Path de cookie de refresh para funcionar no proxy /api/auth", () => {
+    const raw = "igc_refresh=abc123; Path=/api/v1/auth; HttpOnly; SameSite=Strict";
+    expect(rewriteUpstreamSetCookie(raw)).toBe("igc_refresh=abc123; Path=/api/auth; HttpOnly; SameSite=Strict");
+  });
+
+  it("rejeita mutação com divergência entre Origin e Host (CSRF)", async () => {
+    const req = new NextRequest("http://127.0.0.1:3002/api/auth/logout", {
+      method: "POST",
+      headers: {
+        host: "127.0.0.1:3002",
+        origin: "http://attacker.local:9999",
+      },
+    });
+    const res = await forwardToPam(req, "/api/v1/auth/logout");
+    expect(res.ok).toBe(false);
+    expect(res.status).toBe(403);
+  });
+
+  it("retorna 503 PAM_UNAVAILABLE quando PAM local está fora do ar", async () => {
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error("ECONNREFUSED")) as unknown as typeof fetch;
+    const req = new NextRequest("http://127.0.0.1:3002/api/auth/me", { method: "GET" });
+    const res = await forwardToPam(req, "/api/v1/auth/me");
+    expect(res.ok).toBe(false);
+    expect(res.status).toBe(503);
+    const body = await res.response.json();
+    expect(body.error.code).toBe("PAM_UNAVAILABLE");
+  });
+
+  it("retorna 502 UPSTREAM_INVALID_RESPONSE se PAM devolver corpo não JSON", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response("<html>bad</html>", { status: 200 })) as unknown as typeof fetch;
+    const req = new NextRequest("http://127.0.0.1:3002/api/auth/me", { method: "GET" });
+    const res = await forwardToPam(req, "/api/v1/auth/me");
+    expect(res.status).toBe(502);
+    const body = await res.response.json();
+    expect(body.error.code).toBe("UPSTREAM_INVALID_RESPONSE");
+  });
+
+  it("bloqueia BOLA cross-account e contas suspensas/autoexcluídas", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          actor: {
+            id: "usr-player-1",
+            email: "p1@corezero.local",
+            syntheticHandle: "p1",
+            displayName: "Player One",
+            role: "PLAYER",
+            status: "ACTIVE",
+            sessionId: "sess-1",
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const reqBola = new NextRequest("http://127.0.0.1:3002/api/wallet?userId=usr-player-2", { method: "GET" });
+    const bola = await requireAuthenticatedPlayer(reqBola, { requestedOwnerId: "usr-player-2" });
+    expect(bola.ok).toBe(false);
+    if (!bola.ok) expect(bola.response.status).toBe(403);
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          actor: {
+            id: "usr-player-1",
+            email: "p1@corezero.local",
+            syntheticHandle: "p1",
+            displayName: "Player One",
+            role: "PLAYER",
+            status: "SELF_EXCLUDED",
+            sessionId: "sess-1",
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const reqSusp = new NextRequest("http://127.0.0.1:3002/api/wallet", { method: "GET" });
+    const susp = await requireAuthenticatedPlayer(reqSusp);
+    expect(susp.ok).toBe(false);
+    if (!susp.ok) expect(susp.response.status).toBe(403);
+  });
+});
