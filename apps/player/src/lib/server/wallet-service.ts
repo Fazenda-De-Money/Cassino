@@ -1,0 +1,148 @@
+import "server-only";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { requireAuthenticatedPlayer } from "./auth-session";
+import { forwardToPam, jsonPlayerError } from "./pam-proxy";
+
+const FcWalletSchema = z.object({
+  id: z.string().min(1),
+  account_id: z.string().min(1),
+  owner_id: z.string().min(1),
+  currency: z.literal("FCRED").or(z.string().min(1)),
+  available_balance: z.number().int(),
+  reserved_balance: z.number().int(),
+  posted_balance: z.number().int(),
+  status: z.string().min(1),
+  updated_at: z.string().min(1),
+});
+
+const WalletEnvelopeSchema = z.object({
+  financialCore: z.object({
+    status: z.enum(["CONNECTED", "DEGRADED", "UNAVAILABLE", "DISCONNECTED", "MISCONFIGURED"]),
+    dataOrigin: z.string().min(1),
+    wallet: FcWalletSchema.nullable(),
+    walletProvisioned: z.boolean().optional(),
+    detail: z.string().min(1),
+    errorCode: z.string().nullable().optional(),
+  }),
+});
+
+const EntryItemSchema = z.object({
+  id: z.number().int(),
+  entry_uid: z.string().min(1),
+  transaction_id: z.string().min(1),
+  transaction_type: z.string().min(1),
+  reference_id: z.string(),
+  description: z.string(),
+  direction: z.enum(["DEBIT", "CREDIT"]),
+  amount: z.number().int().nonnegative(),
+  currency: z.string().min(1),
+  balance_after: z.number().int(),
+  created_at: z.string(),
+});
+
+const TransactionsEnvelopeSchema = z.object({
+  financialCore: z.object({
+    status: z.enum(["CONNECTED", "DEGRADED", "UNAVAILABLE", "DISCONNECTED", "MISCONFIGURED"]),
+    dataOrigin: z.string().min(1),
+    walletId: z.string().nullable(),
+    walletProvisioned: z.boolean().optional(),
+    items: z.array(EntryItemSchema),
+    nextCursor: z.number().int().nullable(),
+    hasMore: z.boolean(),
+    detail: z.string().min(1),
+    errorCode: z.string().nullable().optional(),
+  }),
+});
+
+const RoundItemSchema = z.object({
+  id: z.string().min(1),
+  game_code: z.string().min(1),
+  status: z.string().min(1),
+  wager_credits: z.number().int(),
+  payout_credits: z.number().int(),
+  created_at: z.string(),
+});
+
+export function extractRequestedOwnerId(req: NextRequest): string | undefined {
+  const sp = req.nextUrl.searchParams;
+  return sp.get("userId") || sp.get("owner_id") || sp.get("ownerId") || undefined;
+}
+
+export async function getAuthenticatedPlayerWallet(req: NextRequest): Promise<NextResponse> {
+  const requestedOwnerId = extractRequestedOwnerId(req);
+  const auth = await requireAuthenticatedPlayer(req, { requestedOwnerId });
+  if (!auth.ok) return auth.response;
+
+  const pamRes = await forwardToPam(req, "/api/v1/pam/wallet", {
+    method: "GET",
+    requireSameOrigin: false,
+  });
+  if (!pamRes.ok) return pamRes.response;
+
+  const parsed = WalletEnvelopeSchema.safeParse(pamRes.data);
+  if (!parsed.success) {
+    return jsonPlayerError(502, "UPSTREAM_INVALID_RESPONSE", "Resposta financeira do PAM inválida.");
+  }
+
+  const fc = parsed.data.financialCore;
+  if (fc.wallet && fc.wallet.owner_id !== auth.actor.id) {
+    return jsonPlayerError(403, "BOLA_DENIED", "Carteira retornada não pertence ao participante autenticado.");
+  }
+
+  return NextResponse.json({
+    currency: "FCRED",
+    actorId: auth.actor.id,
+    status: fc.status,
+    dataOrigin: fc.dataOrigin,
+    walletProvisioned: fc.walletProvisioned ?? Boolean(fc.wallet),
+    wallet: fc.wallet,
+    detail: fc.detail,
+    errorCode: fc.errorCode ?? null,
+    checkedAt: new Date().toISOString(),
+  });
+}
+
+export async function getAuthenticatedPlayerHistory(req: NextRequest): Promise<NextResponse> {
+  const requestedOwnerId = extractRequestedOwnerId(req);
+  const auth = await requireAuthenticatedPlayer(req, { requestedOwnerId });
+  if (!auth.ok) return auth.response;
+
+  const sp = req.nextUrl.searchParams;
+  const rawCursor = Number(sp.get("cursor") || 0);
+  const rawLimit = Number(sp.get("limit") || 20);
+  const cursor = Number.isFinite(rawCursor) && rawCursor > 0 ? Math.trunc(rawCursor) : undefined;
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(50, Math.trunc(rawLimit)) : 20;
+  const qs = new URLSearchParams({ limit: String(limit) });
+  if (cursor) qs.set("cursor", String(cursor));
+
+  const [txRes, roundsRes] = await Promise.all([
+    forwardToPam(req, `/api/v1/pam/transactions?${qs.toString()}`, { method: "GET", requireSameOrigin: false }),
+    forwardToPam(req, "/api/v1/pam/rounds", { method: "GET", requireSameOrigin: false }),
+  ]);
+
+  if (!txRes.ok) return txRes.response;
+  const parsedTx = TransactionsEnvelopeSchema.safeParse(txRes.data);
+  if (!parsedTx.success) {
+    return jsonPlayerError(502, "UPSTREAM_INVALID_RESPONSE", "Contrato de extrato financeiro inválido.");
+  }
+
+  let rounds: z.infer<typeof RoundItemSchema>[] = [];
+  let roundsStatus: "AVAILABLE" | "UNAVAILABLE" = "UNAVAILABLE";
+  if (roundsRes.ok) {
+    const parsedRounds = z.object({ rounds: z.array(RoundItemSchema) }).safeParse(roundsRes.data);
+    if (parsedRounds.success) {
+      rounds = parsedRounds.data.rounds;
+      roundsStatus = "AVAILABLE";
+    }
+  }
+
+  return NextResponse.json({
+    currency: "FCRED",
+    actorId: auth.actor.id,
+    ledger: parsedTx.data.financialCore,
+    roundsStatus,
+    rounds,
+    checkedAt: new Date().toISOString(),
+  });
+}
