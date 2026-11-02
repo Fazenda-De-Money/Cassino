@@ -1,0 +1,36 @@
+rules:
+  - id: player-forbid-dangerously-set-inner-html
+    pattern-regex: "dangerouslySetInnerHTML"
+    message: "Uso de dangerouslySetInnerHTML proibido no Player Frontend."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: player-forbid-service-role
+    pattern-regex: "service_role"
+    message: "Nunca utilize service_role no frontend."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: player-forbid-jwt-in-local-storage
+    pattern-either:
+      - pattern: localStorage.setItem("igc_access", ...)
+      - pattern: localStorage.setItem("igc_refresh", ...)
+    message: "Tokens de sessao devem permanecer apenas em cookies HttpOnly."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: player-forbid-next-public-secrets
+    pattern-regex: "NEXT_PUBLIC_[A-Z0-9_]*(SECRET|KEY|TOKEN|PASSWORD|FINANCIAL_CORE)"
+    message: "Segredos, tokens e chaves HS256 nunca podem usar NEXT_PUBLIC_."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: player-forbid-client-rng
+    paths:
+      include:
+        - "src/components/renderer/**"
+        - "src/lib/simulation/**"
+    pattern-regex: "Math\\.random\\("
+    message: "Proibido usar Math.random() para resultados ou estatisticas no frontend; o Game Engine permanece autoritativo."
+    severity: ERROR
+    languages: [typescript, javascript]
