@@ -5,7 +5,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 
 GOPATH_BIN="$(mise exec -- go env GOPATH)/bin"
-export PATH="$GOPATH_BIN:$PATH"
+GOBIN_DIR="$(mise exec -- go env GOBIN)"
+export PATH="${GOBIN_DIR:+$GOBIN_DIR:}$GOPATH_BIN:$PATH"
 
 echo "=== 1. go vet ==="
 mise exec -- go vet ./...
@@ -18,15 +19,15 @@ fi
 echo "OK: NO_DETRNG"
 
 echo "=== 3. govulncheck ==="
-if command -v govulncheck >/dev/null 2>&1; then
+if mise exec -- which govulncheck >/dev/null 2>&1; then
   mise exec -- govulncheck ./...
 else
   echo "UNAVAILABLE: govulncheck não instalado"
 fi
 
 echo "=== 4. gosec ==="
-if command -v gosec >/dev/null 2>&1; then
-  mise exec -- gosec -fmt=text ./...
+if mise exec -- which gosec >/dev/null 2>&1; then
+  mise exec -- gosec -fmt=text -quiet ./...
 else
   echo "UNAVAILABLE: gosec não instalado"
 fi
