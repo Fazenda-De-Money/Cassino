@@ -29,13 +29,51 @@ export function verifyBrowserSameOrigin(req: NextRequest): boolean {
   return true;
 }
 
+const PLAYER_TO_PAM_COOKIE_MAP: Record<string, string> = {
+  czp_access: "igc_access",
+  czp_refresh: "igc_refresh",
+  czp_csrf: "igc_csrf",
+};
+
 export function rewriteUpstreamSetCookie(cookieHeader: string): string {
-  return cookieHeader.replace(/;\s*Path=\/api\/v1\/auth\b/i, "; Path=/api/auth");
+  return cookieHeader
+    .replace(/^igc_access=/, "czp_access=")
+    .replace(/^igc_refresh=/, "czp_refresh=")
+    .replace(/^igc_csrf=/, "czp_csrf=")
+    .replace(/;\s*Path=\/api\/v1\/auth\b/i, "; Path=/api/auth");
 }
 
-function copySetCookies(upstream: Response, target: NextResponse): void {
+/**
+ * Traduz exclusivamente cookies prefixados `czp_*` (:3002) para nomes esperados pelo PAM (`igc_*`),
+ * descartando quaisquer cookies `igc_*` de sessão administrativa (:3000) no mesmo hostname.
+ */
+export function translateBrowserCookiesForPam(rawCookieHeader: string | null): string | null {
+  if (!rawCookieHeader) return null;
+  const translated: string[] = [];
+  for (const part of rawCookieHeader.split(";")) {
+    const trimmed = part.trim();
+    const eqIdx = trimmed.indexOf("=");
+    if (eqIdx <= 0) continue;
+    const name = trimmed.slice(0, eqIdx).trim();
+    const pamName = PLAYER_TO_PAM_COOKIE_MAP[name];
+    if (!pamName) continue;
+    translated.push(`${pamName}=${trimmed.slice(eqIdx + 1)}`);
+  }
+  return translated.length > 0 ? translated.join("; ") : null;
+}
+
+export function clearPlayerSessionCookies(res: NextResponse): void {
+  res.headers.append("set-cookie", "czp_access=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax");
+  res.headers.append("set-cookie", "czp_refresh=; Path=/api/auth; Max-Age=0; HttpOnly; SameSite=Strict");
+  res.headers.append("set-cookie", "czp_csrf=; Path=/; Max-Age=0; SameSite=Lax");
+}
+
+function getUpstreamSetCookies(upstream: Response): string[] {
   const headersObj = upstream.headers as Headers & { getSetCookie?: () => string[] };
-  const setCookies = typeof headersObj.getSetCookie === "function" ? headersObj.getSetCookie() : [];
+  return typeof headersObj.getSetCookie === "function" ? headersObj.getSetCookie() : [];
+}
+
+function copySetCookies(setCookies: string[], target: NextResponse): void {
   for (const cookie of setCookies) {
     target.headers.append("set-cookie", rewriteUpstreamSetCookie(cookie));
   }
@@ -46,6 +84,7 @@ export interface PamRequestResult {
   status: number;
   data: unknown;
   response: NextResponse;
+  rawSetCookies?: string[];
 }
 
 export async function forwardToPam(
@@ -55,6 +94,7 @@ export async function forwardToPam(
     method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     bodyText?: string;
     requireSameOrigin?: boolean;
+    skipCopySetCookies?: boolean;
   },
 ): Promise<PamRequestResult> {
   const method = (options?.method ?? req.method).toUpperCase();
@@ -75,8 +115,8 @@ export async function forwardToPam(
     accept: "application/json",
     origin: new URL(cfg.pamBaseUrl).origin,
   };
-  const cookie = req.headers.get("cookie");
-  if (cookie) headers.cookie = cookie;
+  const translatedCookie = translateBrowserCookiesForPam(req.headers.get("cookie"));
+  if (translatedCookie) headers.cookie = translatedCookie;
   const csrf = req.headers.get("x-csrf-token");
   if (csrf) headers["x-csrf-token"] = csrf;
 
@@ -114,7 +154,45 @@ export async function forwardToPam(
     }
   }
 
+  const rawSetCookies = getUpstreamSetCookies(upstream);
   const res = NextResponse.json(parsed, { status: upstream.status });
-  copySetCookies(upstream, res);
-  return { ok: upstream.ok, status: upstream.status, data: parsed, response: res };
+  if (!options?.skipCopySetCookies) {
+    copySetCookies(rawSetCookies, res);
+  }
+  return { ok: upstream.ok, status: upstream.status, data: parsed, response: res, rawSetCookies };
+}
+
+export async function forwardPlayerOnlyAuthPost(req: NextRequest, pamPath: string): Promise<NextResponse> {
+  const result = await forwardToPam(req, pamPath, { method: "POST", skipCopySetCookies: true });
+  if (!result.ok) return result.response;
+
+  const payload = result.data as { user?: { role?: string }; csrfToken?: string } | null;
+  const role = payload?.user?.role;
+  if (role && role !== "PLAYER") {
+    const rawCookies = (result.rawSetCookies ?? [])
+      .map((line) => line.split(";")[0]?.trim())
+      .filter((pair): pair is string => Boolean(pair));
+    const cfg = getPlayerServerConfig();
+    if (!cfg.pamConfigError && rawCookies.length > 0 && payload?.csrfToken) {
+      await fetch(`${cfg.pamBaseUrl}/api/v1/auth/logout`, {
+        method: "POST",
+        headers: {
+          cookie: rawCookies.join("; "),
+          "x-csrf-token": payload.csrfToken,
+          origin: new URL(cfg.pamBaseUrl).origin,
+        },
+        signal: AbortSignal.timeout(cfg.timeoutMs),
+      }).catch(() => {});
+    }
+    const denied = jsonPlayerError(
+      403,
+      "ADMIN_ROLE_FORBIDDEN_IN_PLAYER",
+      "Contas administrativas devem acessar exclusivamente o Back-Office (:3000).",
+    );
+    clearPlayerSessionCookies(denied);
+    return denied;
+  }
+
+  copySetCookies(result.rawSetCookies ?? [], result.response);
+  return result.response;
 }
