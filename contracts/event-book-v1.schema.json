@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://core-zero.local/contracts/event-book-v1.schema.json",
+  "title": "CORE_ZERO EventBook v1",
+  "description": "Envelope imutável de apresentação desacoplada para simulações educacionais em créditos fictícios FCRED (allowlist sem segredos nem bare floats).",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "book_id",
+    "synthetic",
+    "real_money_enabled",
+    "experimental_only",
+    "currency",
+    "currency_decimals",
+    "rounding_policy",
+    "model",
+    "presentation",
+    "authoritative_summary",
+    "playback",
+    "ops"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "event-book-v1" },
+    "book_id": { "type": "string", "minLength": 1 },
+    "synthetic": { "type": "boolean" },
+    "real_money_enabled": { "const": false },
+    "experimental_only": { "const": true },
+    "currency": { "const": "FCRED" },
+    "currency_decimals": { "const": 2 },
+    "rounding_policy": { "const": "HALF_EVEN" },
+    "model": {
+      "type": "object",
+      "required": [
+        "model_id",
+        "category",
+        "math_version",
+        "model_version_tag",
+        "presentation_version",
+        "spec_digest",
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "model_id": { "type": "string", "enum": ["coinflip", "dice", "roulette_eu", "slots_3x1"] },
+        "category": { "type": "string", "enum": ["coinflip", "dice", "roulette", "slots"] },
+        "math_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "model_version_tag": { "type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "presentation_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "spec_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "mode": { "type": "string", "minLength": 1 }
+      }
+    },
+    "presentation": {
+      "type": "object",
+      "required": [
+        "renderer_kind",
+        "fallback_renderer",
+        "scene_profile",
+        "asset_bundle_id",
+        "max_fps_options",
+        "accessibility"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "renderer_kind": { "type": "string", "enum": ["svg_dom", "pixi_webgl"] },
+        "fallback_renderer": { "type": "string", "enum": ["text_summary", "svg_dom"] },
+        "scene_profile": {
+          "type": "string",
+          "enum": ["coin_toss", "dice_d6", "european_roulette", "slots_3x1"]
+        },
+        "asset_bundle_id": { "type": "string", "minLength": 1 },
+        "max_fps_options": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "enum": [30, 60] }
+        },
+        "accessibility": {
+          "type": "object",
+          "required": [
+            "min_touch_target_px",
+            "prefers_reduced_motion_supported",
+            "non_webgl_fallback",
+            "aria_live_announcement",
+            "color_only_meaning_avoided",
+            "audio_required"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "min_touch_target_px": { "type": "integer", "minimum": 44 },
+            "prefers_reduced_motion_supported": { "const": true },
+            "non_webgl_fallback": { "type": "string", "enum": ["svg_dom", "text_summary"] },
+            "aria_live_announcement": { "type": "boolean" },
+            "color_only_meaning_avoided": { "const": true },
+            "audio_required": { "const": false }
+          }
+        }
+      },
+      "if": {
+        "properties": { "renderer_kind": { "const": "pixi_webgl" } }
+      },
+      "then": {
+        "properties": { "fallback_renderer": { "const": "svg_dom" } }
+      }
+    },
+    "authoritative_summary": {
+      "type": "object",
+      "required": [
+        "round_id",
+        "won",
+        "label",
+        "value",
+        "stake_minor",
+        "payout_minor",
+        "multiplier_num",
+        "multiplier_den",
+        "multiplier_rational",
+        "outcome_integrity_hash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "round_id": { "type": "string", "minLength": 1 },
+        "won": { "type": "boolean" },
+        "label": { "type": "string", "minLength": 1 },
+        "value": { "type": "string", "minLength": 1 },
+        "stake_minor": { "type": "integer", "minimum": 100, "multipleOf": 100 },
+        "payout_minor": { "type": "integer", "minimum": 0 },
+        "multiplier_num": { "type": "integer", "minimum": 0 },
+        "multiplier_den": { "type": "integer", "minimum": 1 },
+        "multiplier_rational": { "type": "string", "pattern": "^[0-9]+/[1-9][0-9]*$" },
+        "outcome_integrity_hash": { "type": "string", "minLength": 16 }
+      }
+    },
+    "playback": {
+      "type": "object",
+      "required": [
+        "allow_skip",
+        "reduced_motion_policy",
+        "max_duration_ms",
+        "replayable",
+        "interruption_policy",
+        "cancellation_policy",
+        "restart_policy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "allow_skip": { "type": "boolean" },
+        "reduced_motion_policy": { "const": "skip_motion_to_reveal" },
+        "max_duration_ms": { "type": "integer", "minimum": 150, "maximum": 5000 },
+        "replayable": { "type": "boolean" },
+        "interruption_policy": { "type": "string", "enum": ["snap_to_authoritative_final"] },
+        "cancellation_policy": { "type": "string", "enum": ["abort_if_pre_reveal_else_snap_final"] },
+        "restart_policy": { "type": "string", "enum": ["idempotent_replay_readonly"] }
+      }
+    },
+    "ops": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 16,
+      "items": { "$ref": "visual-op-v1.schema.json" }
+    }
+  }
+}

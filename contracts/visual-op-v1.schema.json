@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://core-zero.local/contracts/visual-op-v1.schema.json",
+  "title": "CORE_ZERO VisualOp v1",
+  "description": "Operação visual sequencial, determinística e somente-leitura para renderização desacoplada dos modelos coinflip, dice, roulette_eu e slots_3x1.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["seq", "kind", "bet_params", "initial_phase"],
+      "additionalProperties": false,
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "kind": { "const": "stage_prepare" },
+        "bet_params": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": { "type": "string" },
+            "choice": { "type": "string", "enum": ["CARA", "COROA"] },
+            "target": { "type": "integer", "minimum": 1, "maximum": 6 },
+            "number": { "type": "integer", "minimum": 0, "maximum": 36 }
+          },
+          "propertyNames": {
+            "enum": ["mode", "choice", "target", "number"]
+          }
+        },
+        "initial_phase": { "const": "IDLE" }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["seq", "kind", "animation_key", "target_duration_ms", "skippable", "reduced_motion_action"],
+      "additionalProperties": false,
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "kind": { "const": "motion_start" },
+        "animation_key": { "type": "string", "minLength": 1 },
+        "target_duration_ms": { "type": "integer", "minimum": 1, "maximum": 5000 },
+        "skippable": { "const": true },
+        "reduced_motion_action": { "type": "string", "enum": ["skip", "instant_fade"] }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["seq", "kind", "scene_profile", "payload", "accessible_text"],
+      "additionalProperties": false,
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "kind": { "const": "reveal_result" },
+        "scene_profile": {
+          "type": "string",
+          "enum": ["coin_toss", "dice_d6", "european_roulette", "slots_3x1"]
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["face", "draw_index"],
+              "additionalProperties": false,
+              "properties": {
+                "face": { "type": "string", "enum": ["CARA", "COROA"] },
+                "draw_index": { "type": "integer", "minimum": 0 }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["dice_face"],
+              "additionalProperties": false,
+              "properties": {
+                "dice_face": { "type": "integer", "minimum": 1, "maximum": 6 }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["pocket", "color"],
+              "additionalProperties": false,
+              "properties": {
+                "pocket": { "type": "integer", "minimum": 0, "maximum": 36 },
+                "color": { "type": "string", "enum": ["GREEN", "RED", "BLACK"] }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["reel_stops", "symbols"],
+              "additionalProperties": false,
+              "properties": {
+                "reel_stops": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": { "type": "integer", "minimum": 0, "maximum": 31 }
+                },
+                "symbols": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "string",
+                    "enum": ["SEVEN", "DIAMOND", "BELL", "BAR", "LEMON", "CHERRY"]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "accessible_text": { "type": "string", "minLength": 1 }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["seq", "kind", "won", "rule_id", "multiplier_num", "multiplier_den", "targets"],
+      "additionalProperties": false,
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "kind": { "const": "highlight_outcome" },
+        "won": { "type": "boolean" },
+        "rule_id": { "type": "string", "minLength": 1 },
+        "multiplier_num": { "type": "integer", "minimum": 0 },
+        "multiplier_den": { "type": "integer", "minimum": 1 },
+        "targets": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["seq", "kind", "stake_minor", "payout_minor", "multiplier_rational", "tier"],
+      "additionalProperties": false,
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "kind": { "const": "payout_banner" },
+        "stake_minor": { "type": "integer", "minimum": 100, "multipleOf": 100 },
+        "payout_minor": { "type": "integer", "minimum": 0 },
+        "multiplier_rational": { "type": "string", "pattern": "^[0-9]+/[1-9][0-9]*$" },
+        "tier": { "type": "string", "enum": ["no_win", "standard_win", "high_win"] }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["seq", "kind", "authoritative_hash", "final_state", "can_reset_idle"],
+      "additionalProperties": false,
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "kind": { "const": "round_complete" },
+        "authoritative_hash": { "type": "string", "minLength": 16 },
+        "final_state": {
+          "type": "string",
+          "enum": ["COMPLETED_DISPLAY", "CANCELLED_BEFORE_REVEAL", "INTERRUPTED_FINALIZED"]
+        },
+        "can_reset_idle": { "type": "boolean" }
+      }
+    }
+  ]
+}
