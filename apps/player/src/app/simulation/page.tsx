@@ -2,30 +2,61 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useState } from "react";
 import { PlayerShell } from "@/components/layout/PlayerShell";
+import { QuantilesAndTailRiskPanel, TheoreticalVsObservedChart } from "@/components/simulation/AdvancedStatCharts";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ConnectivityBadge } from "@/components/ui/ConnectivityBadge";
 import { DataTable } from "@/components/ui/DataTable";
+import { Select } from "@/components/ui/FormFields";
 import { playerFetch } from "@/lib/client/api";
 import type { CatalogModelView, CatalogResponsePayload } from "@/lib/server/game-engine-contracts";
+import type { DataProvenance, SimulationReport } from "@/lib/server/t02-contracts";
+
+interface SimListPayload {
+  dataOrigin: DataProvenance;
+  serviceStatus: string;
+  detail: string;
+  experiments: Array<{ experiment_id: string; total_samples_processed?: number }>;
+}
+
+interface SimReportPayload {
+  dataOrigin: DataProvenance;
+  serviceStatus: string;
+  detail: string;
+  report: SimulationReport;
+}
 
 export default function SimulationStudioPage() {
+  const [experimentId, setExperimentId] = useState("fixture-09b");
   const { data, isLoading, error } = useQuery({
     queryKey: ["catalog"],
     queryFn: () => playerFetch<CatalogResponsePayload>("/api/catalog"),
   });
 
+  const { data: simList } = useQuery({
+    queryKey: ["simulations", "list"],
+    queryFn: () => playerFetch<SimListPayload>("/api/simulations"),
+  });
+
+  const { data: simReport } = useQuery({
+    queryKey: ["simulations", "report", experimentId],
+    queryFn: () => playerFetch<SimReportPayload>(`/api/simulations/${encodeURIComponent(experimentId)}`),
+  });
+
+  const highlightedResult = simReport?.report.results.find((r) => r.model_id === "slots_3x1") ?? simReport?.report.results[0];
+
   return (
     <PlayerShell
       title="Simulation Studio"
-      subtitle="Análise matemática comparativa, intervalos de confiança 95% e separação explícita entre teórico e documentado."
+      subtitle="Análise matemática comparativa, validação progressiva 100k → 1M → 10M, CDF empírica e caudas CVaR/ETL."
     >
       <div className="space-y-6">
         <AlertBanner
           kind="info"
           title="Zero fabricação estatística no navegador"
-          detail="As métricas observadas exibidas abaixo correspondem estritamente às execuções validadas do Terminal 2 (Python PCG64 10M e Go CSPRNG 100k) com origem marcada."
+          detail="As métricas observadas exibidas abaixo vêm de :8181/v1/simulations quando ativo ou de artefatos validados T2 09B marcados como DOCUMENTED_FIXTURE (seed=20260402)."
         />
 
         {error ? (
@@ -34,8 +65,53 @@ export default function SimulationStudioPage() {
 
         <Card>
           <CardHeader
+            title="Validação Progressiva 09B & Exportação"
+            subtitle="Alterne entre escalas amostrais para observar redução de TVD e convergência de qui-quadrado."
+            action={simReport ? <ConnectivityBadge status={simReport.dataOrigin} /> : null}
+          />
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <div className="w-full max-w-xs">
+              <Select
+                label="Experimento / Escala Amostral"
+                value={experimentId}
+                onChange={(e) => setExperimentId(e.target.value)}
+              >
+                {(simList?.experiments ?? [{ experiment_id: "fixture-09b" }]).map((exp) => (
+                  <option key={exp.experiment_id} value={exp.experiment_id}>
+                    {exp.experiment_id}
+                    {exp.total_samples_processed ? ` (${exp.total_samples_processed.toLocaleString("pt-BR")} rodadas)` : ""}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(["json", "csv", "jsonl"] as const).map((fmt) => (
+                <a
+                  key={fmt}
+                  href={`/api/simulations/${encodeURIComponent(experimentId)}/export?format=${fmt}`}
+                  className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
+                >
+                  Exportar {fmt.toUpperCase()}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {simReport ? (
+            <TheoreticalVsObservedChart results={simReport.report.results} dataOrigin={simReport.dataOrigin} />
+          ) : null}
+        </Card>
+
+        {simReport && highlightedResult ? (
+          <Card>
+            <QuantilesAndTailRiskPanel result={highlightedResult} dataOrigin={simReport.dataOrigin} />
+          </Card>
+        ) : null}
+
+        <Card>
+          <CardHeader
             title="Comparativo dos Modelos Matemáticos (v1.0.0)"
-            subtitle="Selecione qualquer modelo para abrir gráficos de distribuição, paytable, IC 95% e POC visual."
+            subtitle="Selecione qualquer modelo para abrir gráficos de CDF empírica, paytable, IC 95% e renderizador PixiJS/SVG."
             action={data ? <ConnectivityBadge status={data.engineStatus} /> : null}
           />
 
