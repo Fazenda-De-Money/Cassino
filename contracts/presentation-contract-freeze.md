@@ -40,15 +40,11 @@ Executado diretamente em Node.js 24 (`JSON.parse` + `Number.isSafeInteger` + `Bi
 
 ---
 
-## 4. Correspondência com Contratos e Fixtures do Terminal 1 (`03A`) (Tarefa 6)
+## 4. Correspondência com Contratos e Fixtures do Terminal 1 (`03A.1`) (Tarefa 6)
 
-Validação cruzada automatizada entre as **8 fixtures** em `contracts/presentation-fixtures/` e `catalog-all-4-models.valid.json` (`03A` do T1): **`8 / 8 CROSS_T1_T2_OK`**.
+Validação cruzada automatizada entre as **8 fixtures** em `contracts/presentation-fixtures/` e `catalog-all-4-models.valid.json` (`03A.1` do T1): **`8 / 8 EXACT_1_TO_1_T1_T2_OK`**.
 
-- Paridade integral verificada em: `currency` (`FCRED`), `currency_decimals` (`2`), `rounding_policy` (`HALF_EVEN`), `real_money_enabled` (`false`), `experimental_only` (`true`), `category`, `spec_digest` vs modelos T2, `asset_bundle_id`, `max_fps_options`, `stake_limits_minor_units`, `modes_stats`, `outcome_labels` / multiplicadores, `default_animation_key`, `reduced_motion_policy`, `max_duration_ms` e requisitos `accessibility`.
-- **Equivalências nominais registradas (evolução paralela `03A`/`03B`, mapeadas em [`frontend-handoff.md`](./frontend-handoff.md#L48-L54)):**
-  - `R1`: `model.model_version_tag` (`"v1.0.0"`) equivale a `models[].math_version` (`"v1.0.0"`) no T1;
-  - `R2`: `presentation.scene_profile` equivale a `render_hints.renderer_kind` no T1, e `presentation.renderer_kind` / `fallback_renderer` equivalem a `graphics_metadata.rendering_engine` / `fallback_engine`;
-  - `R3`: `model.presentation_version` (`"1.0.0"`) acompanha `models[].presentation_version` (unificação nominal adiada para eventual `v1.1.0`, preservando imutabilidade do freeze `v1`).
+- Paridade integral 1:1 verificada em: `currency` (`FCRED`), `currency_decimals` (`2`), `rounding_policy` (`HALF_EVEN`), `real_money_enabled` (`false`), `experimental_only` (`true`), `category`, `math_version` (`1.0.0`), `model_version_tag` (`v1.0.0`), `spec_digest` SHA-256 exato dos modelos T2, `presentation_version` (`1.0.0`), `scene_profile` (`render_hints.scene_profile`), `renderer_kind` (`graphics_metadata.renderer_kind`), `fallback_renderer` (`graphics_metadata.fallback_renderer`), `asset_bundle_id`, `max_fps_options`, `stake_limits_minor_units`, `modes_stats`, `outcome_labels` / multiplicadores, `default_animation_key`, `reduced_motion_policy`, `max_duration_ms` e requisitos `accessibility` (detalhes em [`frontend-handoff.md`](./frontend-handoff.md#L49-L55)).
 
 ---
 
@@ -69,15 +65,15 @@ Validação cruzada automatizada entre as **8 fixtures** em `contracts/presentat
 | `contracts/presentation-fixtures/slots-double-cherry-win.fixture.json` | `721b5869b5df7203371b22d94437bf2fd7b073948c2c5091414a22fec6600810` |
 | `contracts/presentation-fixtures/slots-no-win-loss.fixture.json` | `8241b19304af86747aedbbed8be2221ea7ea78735ae4a23b1b40a6e3f3874817` |
 | `contracts/presentation-validation-report.md` | `84fe9a74a3440c1b490ae5b42a59887e88c67ecd8ac48ab6de532bb75eeebfa3` |
-| `contracts/frontend-handoff.md` | `399786e85a9f0bf8c13bc8fa6de086df042d3462d725deb3e2b152dfa379ab29` |
+| `contracts/frontend-handoff.md` | `7680699381cab598bd18a8bf5dc9d2229ac09a24b78718a38570418d52a651c2` |
 
-### 5.2 Referências Consultadas do Terminal 1 (`03A` — Somente Leitura)
+### 5.2 Referências Consultadas do Terminal 1 (`03A.1` — Somente Leitura)
 
 | Arquivo (`core-zero-research/7bet-reference/game-architecture/contracts/`) | SHA-256 |
 |---|---|
-| `game-catalog-v1.schema.json` | `bd4c2f482db1aadb18d23f6e118d7caf799ee448fa1d7870659076c08e4a1642` |
-| `catalog-fixtures/valid/catalog-all-4-models.valid.json` | `81fd465f78289fd12155c96345917dadb6ecc885972a39179b7740a03b508cfd` |
-| `t1-t2-compatibility.md` | `b2fe533e733141cc3aa46c77ef8ec06864821b2a867fe814bf6c40b4e6781baf` |
+| `game-catalog-v1.schema.json` | `09d39cd2acb4e5a23373280db6089f8a0f49f75e37c917a378b4066ed8f7fdbc` |
+| `catalog-fixtures/valid/catalog-all-4-models.valid.json` | `d825c70662c7417df20a965aabfa75b68cdf2ae521e629360c1a0c5ca31bbb74` |
+| `t1-t2-compatibility.md` | `ba5477baea15b92d1a451e4a3b26e11fed05caadb6eef6b8b743f720eedd0669` |
 
 ---
 
