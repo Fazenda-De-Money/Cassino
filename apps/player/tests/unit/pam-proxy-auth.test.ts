@@ -2,7 +2,12 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { validateLoopbackBaseUrl } from "@/lib/server/config";
 import { requireAuthenticatedPlayer } from "@/lib/server/auth-session";
-import { forwardToPam, rewriteUpstreamSetCookie } from "@/lib/server/pam-proxy";
+import {
+  forwardPlayerOnlyAuthPost,
+  forwardToPam,
+  rewriteUpstreamSetCookie,
+  translateBrowserCookiesForPam,
+} from "@/lib/server/pam-proxy";
 
 const originalFetch = globalThis.fetch;
 
@@ -22,9 +27,61 @@ describe("PAM BFF Proxy & Auth Session Guard", () => {
     expect(cred.ok).toBe(false);
   });
 
-  it("reescreve Path de cookie de refresh para funcionar no proxy /api/auth", () => {
+  it("isola cookies igc_* -> czp_* no Set-Cookie e reescreve Path=/api/auth", () => {
     const raw = "igc_refresh=abc123; Path=/api/v1/auth; HttpOnly; SameSite=Strict";
-    expect(rewriteUpstreamSetCookie(raw)).toBe("igc_refresh=abc123; Path=/api/auth; HttpOnly; SameSite=Strict");
+    expect(rewriteUpstreamSetCookie(raw)).toBe("czp_refresh=abc123; Path=/api/auth; HttpOnly; SameSite=Strict");
+    expect(rewriteUpstreamSetCookie("igc_access=t1; Path=/; HttpOnly")).toBe("czp_access=t1; Path=/; HttpOnly");
+    expect(rewriteUpstreamSetCookie("igc_csrf=c1; Path=/")).toBe("czp_csrf=c1; Path=/");
+  });
+
+  it("translateBrowserCookiesForPam descarta cookies igc_* de :3000 e traduz somente czp_*", () => {
+    const rawBrowserCookie = "igc_access=admin_jwt; igc_csrf=admin_csrf; czp_access=player_jwt; czp_csrf=player_csrf; other=1";
+    expect(translateBrowserCookiesForPam(rawBrowserCookie)).toBe("igc_access=player_jwt; igc_csrf=player_csrf");
+    expect(translateBrowserCookiesForPam("igc_access=admin_only; igc_csrf=admin_csrf")).toBeNull();
+  });
+
+  it("bloqueia papéis administrativos em Player login e requireAuthenticatedPlayer (403 ADMIN_ROLE_FORBIDDEN_IN_PLAYER)", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          mfaRequired: false,
+          user: { id: "usr-admin-1", role: "SUPER_ADMIN", status: "ACTIVE" },
+          csrfToken: "csrf-1",
+        }),
+        { status: 200, headers: { "content-type": "application/json", "set-cookie": "igc_access=admin-tok; Path=/; HttpOnly" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const loginReq = new NextRequest("http://127.0.0.1:3002/api/auth/login", {
+      method: "POST",
+      headers: { host: "127.0.0.1:3002", origin: "http://127.0.0.1:3002" },
+      body: JSON.stringify({ email: "admin@corezero.local", password: "synthetic-not-real" }),
+    });
+    const loginRes = await forwardPlayerOnlyAuthPost(loginReq, "/api/v1/auth/login");
+    expect(loginRes.status).toBe(403);
+    const deniedBody = await loginRes.json();
+    expect(deniedBody.error.code).toBe("ADMIN_ROLE_FORBIDDEN_IN_PLAYER");
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          actor: {
+            id: "usr-sup-1",
+            email: "sup@corezero.local",
+            syntheticHandle: "sup1",
+            displayName: "Support",
+            role: "SUPPORT",
+            status: "ACTIVE",
+            sessionId: "sess-sup",
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const sessionRes = await requireAuthenticatedPlayer(new NextRequest("http://127.0.0.1:3002/api/wallet"));
+    expect(sessionRes.ok).toBe(false);
+    if (!sessionRes.ok) expect(sessionRes.response.status).toBe(403);
   });
 
   it("rejeita mutação com divergência entre Origin e Host (CSRF)", async () => {
