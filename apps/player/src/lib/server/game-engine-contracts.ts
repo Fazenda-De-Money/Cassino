@@ -55,14 +55,19 @@ export interface VerificationRunRecord {
 
 export type EngineAvailability = "LIVE_GAME_ENGINE" | "NOT_CONFIGURED" | "UNAVAILABLE" | "INVALID_RESPONSE";
 
+import type { PublicModelView } from "./t02-contracts";
+
 export interface CatalogModelView {
   model: GameEngineModel;
   category: "dice" | "coinflip" | "roulette" | "slots";
   authoritative: boolean;
-  dataOrigin: "LIVE_GAME_ENGINE" | "DOCUMENTED_FIXTURE";
+  dataOrigin: "LIVE_GAME_ENGINE" | "LIVE_SIM_REPORT" | "DOCUMENTED_FIXTURE";
   availability: EngineAvailability;
   documentationSummary: string;
   verificationHistory: VerificationRunRecord[];
+  renderHints?: PublicModelView["render_hints"];
+  paramSchema?: PublicModelView["param_schema"];
+  declaredDistribution?: PublicModelView["declared_distribution"];
 }
 
 export interface CatalogResponsePayload {

@@ -3,7 +3,13 @@ import type { ConnectivityKind } from "@/components/ui/ConnectivityBadge";
 import { getPlayerServerConfig } from "./config";
 
 export interface LocalServiceStatusItem {
-  id: "pam_http" | "player_frontend_http" | "financial_core_http" | "game_engine_http" | "payment_simulator_http";
+  id:
+    | "pam_http"
+    | "player_frontend_http"
+    | "financial_core_http"
+    | "game_engine_http"
+    | "sim_report_http"
+    | "payment_simulator_http";
   label: string;
   endpoint: string;
   status: Extract<ConnectivityKind, "ONLINE" | "DEGRADED" | "OFFLINE" | "UNAVAILABLE" | "NOT_CONFIGURED">;
@@ -127,7 +133,7 @@ export async function probeFivePortTopology(): Promise<LocalServiceStatusItem[]>
     checkedAt,
   };
 
-  const [pam, fc, engine, payments] = await Promise.all([
+  const [pam, fc, engine, simReport, payments] = await Promise.all([
     probeConfiguredService({
       id: "pam_http",
       label: "PAM / Back-Office (Terminal 3)",
@@ -159,6 +165,16 @@ export async function probeFivePortTopology(): Promise<LocalServiceStatusItem[]>
       checkedAt,
     }),
     probeConfiguredService({
+      id: "sim_report_http",
+      label: "Simulation Report Service (Terminal 2)",
+      defaultPort: 8181,
+      url: cfg.simReport.url,
+      configError: cfg.simReport.configError,
+      paths: ["/readyz", "/healthz"],
+      timeoutMs: cfg.timeoutMs,
+      checkedAt,
+    }),
+    probeConfiguredService({
       id: "payment_simulator_http",
       label: "Payment Simulator (Terminal 4)",
       defaultPort: 8082,
@@ -170,5 +186,5 @@ export async function probeFivePortTopology(): Promise<LocalServiceStatusItem[]>
     }),
   ]);
 
-  return [pam, playerSelf, fc, engine, payments];
+  return [pam, playerSelf, fc, engine, simReport, payments];
 }

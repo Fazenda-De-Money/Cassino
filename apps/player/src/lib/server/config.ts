@@ -11,6 +11,7 @@ export interface PlayerServerConfig {
   financialCoreBaseUrl: string;
   financialCoreConfigError: string | null;
   gameEngine: OptionalLoopbackServiceConfig;
+  simReport: OptionalLoopbackServiceConfig;
   paymentSimulator: OptionalLoopbackServiceConfig;
   timeoutMs: number;
   maxRetries: number;
@@ -69,6 +70,7 @@ export function getPlayerServerConfig(): PlayerServerConfig {
     financialCoreBaseUrl: fcChecked.ok ? fcChecked.url : DEFAULT_FC_URL,
     financialCoreConfigError: fcChecked.ok ? null : fcChecked.error,
     gameEngine: readOptionalUrl(process.env.GAME_ENGINE_BASE_URL),
+    simReport: readOptionalUrl(process.env.SIM_REPORT_BASE_URL),
     paymentSimulator: readOptionalUrl(process.env.PAYMENT_SIMULATOR_BASE_URL),
     timeoutMs: clampInt(process.env.PLAYER_REQUEST_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, 250, 15000),
     maxRetries: clampInt(process.env.PLAYER_MAX_RETRIES, DEFAULT_MAX_RETRIES, 0, 3),
