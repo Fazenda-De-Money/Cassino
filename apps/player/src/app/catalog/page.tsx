@@ -78,21 +78,39 @@ export default function CatalogPage() {
 
                     <dl className="mt-4 grid grid-cols-2 gap-3 rounded-md border border-[var(--border)] bg-[var(--muted)]/40 p-3 text-xs">
                       <div>
-                        <dt className="text-[var(--muted-foreground)]">RTP Teórico</dt>
+                        <dt className="text-[var(--muted-foreground)]">RTP / EV por unidade</dt>
                         <dd className="font-mono font-semibold tabular-nums text-[var(--foreground)]">
-                          {(primaryMode.theoretical_rtp * 100).toFixed(4)}%
+                          {(primaryMode.theoretical_rtp * 100).toFixed(4)}% (edge {(primaryMode.house_edge * 100).toFixed(2)}%)
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[var(--muted-foreground)]">Espaço amostral</dt>
+                        <dt className="text-[var(--muted-foreground)]">Espaço · Variância · σ</dt>
                         <dd className="font-mono font-semibold tabular-nums text-[var(--foreground)]">
-                          {entry.model.outcome_space_size.toLocaleString("pt-BR")}
+                          {entry.model.outcome_space_size.toLocaleString("pt-BR")} · σ={primaryMode.std_dev.toFixed(3)}
                         </dd>
                       </div>
                       <div className="col-span-2">
-                        <dt className="text-[var(--muted-foreground)]">Distribuição</dt>
-                        <dd className="mt-0.5 text-[var(--foreground)]">{entry.model.distribution_summary}</dd>
+                        <dt className="text-[var(--muted-foreground)]">RenderHints · Distribuição</dt>
+                        <dd className="mt-0.5 text-[var(--foreground)]">
+                          <code className="mr-2 rounded bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px]">
+                            {entry.renderHints?.renderer_kind ?? entry.category}
+                          </code>
+                          {entry.model.distribution_summary}
+                        </dd>
                       </div>
+                      {entry.paramSchema?.fields?.length ? (
+                        <div className="col-span-2">
+                          <dt className="text-[var(--muted-foreground)]">ParamSchema de Entrada (T2 09B)</dt>
+                          <dd className="mt-1 flex flex-wrap gap-1.5">
+                            {entry.paramSchema.fields.map((field) => (
+                              <Badge key={field.name} tone="neutral">
+                                {field.name}: {field.type}
+                                {field.enum ? ` [${field.enum.join("|")}]` : ""}
+                              </Badge>
+                            ))}
+                          </dd>
+                        </div>
+                      ) : null}
                       <div className="col-span-2">
                         <dt className="text-[var(--muted-foreground)]">SpecDigest (SHA-256)</dt>
                         <dd className="mt-0.5 truncate font-mono text-[var(--muted-foreground)]">
@@ -123,6 +141,12 @@ export default function CatalogPage() {
                       className="inline-flex min-h-11 items-center rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] hover:opacity-90"
                     >
                       Inspecionar no Simulation Studio
+                    </Link>
+                    <Link
+                      href="/verification"
+                      className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
+                    >
+                      Verificar Commit-Reveal
                     </Link>
                   </div>
                 </Card>

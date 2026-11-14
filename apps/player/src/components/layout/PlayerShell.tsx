@@ -36,17 +36,27 @@ interface AuthMeActor {
   status: string;
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Visão Experimental", icon: Compass },
-  { href: "/catalog", label: "Catálogo de Modelos", icon: BookOpen },
-  { href: "/simulation", label: "Simulation Studio", icon: FlaskConical },
-  { href: "/wallet", label: "Carteira FCRED", icon: Wallet },
-  { href: "/history", label: "Histórico e Extrato", icon: History },
-  { href: "/verification", label: "Verificações Simuladas", icon: UserCheck },
-  { href: "/profile", label: "Perfil da Conta", icon: UserCircle },
-  { href: "/settings", label: "Privacidade e Limites", icon: SlidersHorizontal },
-  { href: "/security", label: "Sessões e Segurança", icon: Shield },
-  { href: "/help", label: "Ajuda e Transparência", icon: HelpCircle },
+const NAV_GROUPS = [
+  {
+    heading: "Laboratório & Transparência",
+    items: [
+      { href: "/", label: "Visão Experimental", icon: Compass },
+      { href: "/catalog", label: "Catálogo de Modelos", icon: BookOpen },
+      { href: "/simulation", label: "Simulation Studio", icon: FlaskConical },
+      { href: "/verification", label: "Verificações & Commit-Reveal", icon: UserCheck },
+    ],
+  },
+  {
+    heading: "Conta PAM & FCRED",
+    items: [
+      { href: "/wallet", label: "Carteira FCRED", icon: Wallet },
+      { href: "/history", label: "Histórico e Extrato", icon: History },
+      { href: "/profile", label: "Perfil da Conta", icon: UserCircle },
+      { href: "/settings", label: "Privacidade e Limites", icon: SlidersHorizontal },
+      { href: "/security", label: "Sessões e Segurança", icon: Shield },
+      { href: "/help", label: "Ajuda e Portas Locais", icon: HelpCircle },
+    ],
+  },
 ];
 
 async function fetchSessionActor(): Promise<AuthMeActor | null> {
@@ -149,28 +159,35 @@ export function PlayerShell({
             </Button>
           </div>
 
-          <nav className="space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileNavOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition-colors duration-150",
-                    active
-                      ? "bg-[var(--primary)]/15 text-[var(--foreground)] underline decoration-[var(--primary)] decoration-2 underline-offset-4"
-                      : "text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]",
-                  )}
-                >
-                  <Icon aria-hidden="true" className={cn("h-4 w-4 shrink-0", active ? "text-[var(--primary)]" : "")} />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
+          <nav className="space-y-4">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.heading} className="space-y-1">
+                <p className="px-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  {group.heading}
+                </p>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileNavOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition-colors duration-150",
+                        active
+                          ? "bg-[var(--primary)]/15 text-[var(--foreground)] underline decoration-[var(--primary)] decoration-2 underline-offset-4"
+                          : "text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]",
+                      )}
+                    >
+                      <Icon aria-hidden="true" className={cn("h-4 w-4 shrink-0", active ? "text-[var(--primary)]" : "")} />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
 
           <div className="mt-6 rounded-lg border border-[var(--border)] bg-[var(--muted)]/50 p-3 text-xs">
