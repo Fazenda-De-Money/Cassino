@@ -6,6 +6,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { PlayerShell } from "@/components/layout/PlayerShell";
+import {
+  EmpiricalCdfChart,
+  QuantilesAndTailRiskPanel,
+} from "@/components/simulation/AdvancedStatCharts";
 import { ConfidenceIntervalChart, ProbabilityDistributionChart } from "@/components/simulation/ReproducibleCharts";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
@@ -17,6 +21,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { playerFetch } from "@/lib/client/api";
 import type { AuthoritativePresentationOutcome } from "@/lib/renderer/types";
 import type { CatalogModelView, EngineAvailability, VerificationRunRecord } from "@/lib/server/game-engine-contracts";
+import type { DataProvenance, ModelDistributionResponse, SimulationReport } from "@/lib/server/t02-contracts";
 import { selectModelDetail } from "@/lib/simulation/types";
 
 const LazyPresentationStage = dynamic(
@@ -39,12 +44,33 @@ export default function SimulationModelDetailPage() {
   const params = useParams<{ model: string }>();
   const modelId = params?.model ?? "dice";
   const [selectedMode, setSelectedMode] = useState<string>("");
+  const [experimentId, setExperimentId] = useState<string>("fixture-09b");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["catalog", modelId],
     queryFn: () => playerFetch<SingleCatalogPayload>(`/api/catalog/${encodeURIComponent(modelId)}`),
     retry: false,
   });
+
+  const { data: distPayload } = useQuery({
+    queryKey: ["model-distribution", modelId],
+    queryFn: () =>
+      playerFetch<{ dataOrigin: DataProvenance; distribution: ModelDistributionResponse }>(
+        `/api/models/${encodeURIComponent(modelId)}/distribution`,
+      ),
+    retry: false,
+  });
+
+  const { data: simPayload } = useQuery({
+    queryKey: ["simulations", "report", experimentId],
+    queryFn: () =>
+      playerFetch<{ dataOrigin: DataProvenance; report: SimulationReport }>(
+        `/api/simulations/${encodeURIComponent(experimentId)}`,
+      ),
+    retry: false,
+  });
+
+  const modelSimResult = simPayload?.report.results.find((r) => r.model_id === modelId);
 
   const item = data?.item;
   const detail = item ? selectModelDetail(item, selectedMode || item.model.default_mode) : null;
@@ -141,6 +167,49 @@ export default function SimulationModelDetailPage() {
                 />
               </Card>
             </div>
+
+            {distPayload && modelSimResult ? (
+              <div className="space-y-6">
+                <Card>
+                  <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                    <div className="w-full max-w-xs">
+                      <Select
+                        label="Escala amostral comparativa"
+                        value={experimentId}
+                        onChange={(e) => setExperimentId(e.target.value)}
+                      >
+                        <option value="fixture-09b-100k">100.000 amostras (09B)</option>
+                        <option value="fixture-09b-1m">1.000.000 amostras (09B)</option>
+                        <option value="fixture-09b">10.000.000 amostras (09B)</option>
+                      </Select>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {(["json", "csv", "jsonl"] as const).map((fmt) => (
+                        <a
+                          key={fmt}
+                          href={`/api/simulations/${encodeURIComponent(experimentId)}/export?format=${fmt}`}
+                          className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
+                        >
+                          Exportar {fmt.toUpperCase()}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                  <EmpiricalCdfChart
+                    distribution={distPayload.distribution}
+                    simulationResult={modelSimResult}
+                    dataOrigin={simPayload?.dataOrigin ?? distPayload.dataOrigin}
+                  />
+                </Card>
+
+                <Card>
+                  <QuantilesAndTailRiskPanel
+                    result={modelSimResult}
+                    dataOrigin={simPayload?.dataOrigin ?? "DOCUMENTED_FIXTURE"}
+                  />
+                </Card>
+              </div>
+            ) : null}
 
             <LazyPresentationStage
               modelId={item.model.id as AuthoritativePresentationOutcome["modelId"]}
