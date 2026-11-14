@@ -13,7 +13,7 @@ export class ApiClientError extends Error {
 
 export function readCsrfToken(): string {
   if (typeof document === "undefined") return "";
-  const match = document.cookie.match(/(?:^|;\s*)igc_csrf=([^;]+)/);
+  const match = document.cookie.match(/(?:^|;\s*)czp_csrf=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : "";
 }
 

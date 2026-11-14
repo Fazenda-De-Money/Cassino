@@ -37,6 +37,17 @@ export async function requireAuthenticatedPlayer(
   }
 
   const actor = envelope.data.actor;
+  if (actor.role !== "PLAYER") {
+    return {
+      ok: false,
+      response: jsonPlayerError(
+        403,
+        "ADMIN_ROLE_FORBIDDEN_IN_PLAYER",
+        "Contas administrativas devem acessar exclusivamente o Back-Office (:3000).",
+      ),
+    };
+  }
+
   if (actor.status !== "ACTIVE") {
     return {
       ok: false,
