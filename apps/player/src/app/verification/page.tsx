@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { PlayerShell } from "@/components/layout/PlayerShell";
+import { MathVerificationPanel } from "@/components/verification/MathVerificationPanel";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -33,6 +34,7 @@ export default function VerificationPage() {
     retry: false,
   });
 
+  const [tab, setTab] = useState<"math" | "pam">("math");
   const [kycSyntheticRef, setKycSyntheticRef] = useState("SYN-KYC-2026-001");
   const [declaredBirthYear, setDeclaredBirthYear] = useState("1995");
   const [regionCode, setRegionCode] = useState("BR-LAB");
@@ -66,15 +68,48 @@ export default function VerificationPage() {
 
   return (
     <PlayerShell
-      title="Verificações Simuladas"
-      subtitle="Interfaces experimentais de elegibilidade, faixa etária e análise de risco sem documentos pessoais reais."
+      title="Verificações & Prova Matemática"
+      subtitle="Auditoria independente pós-rotação (Commit-Reveal T2 09B) e avaliações simuladas de elegibilidade PAM sem documentos reais."
     >
       <div className="space-y-6">
-        <AlertBanner
-          kind="warning"
-          title="Proibido inserir CPF, RG, passaporte ou documentos reais"
-          detail="Use exclusivamente referências sintéticas iniciadas por SYN- (ex.: SYN-KYC-2026-001). O motor de risco simulado avalia idade >= 18 e região."
-        />
+        <div role="tablist" aria-label="Modos de verificação" className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-3">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "math"}
+            onClick={() => setTab("math")}
+            className={`min-h-11 rounded-md px-4 py-2 text-sm font-semibold transition-colors ${
+              tab === "math"
+                ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                : "border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--muted)]"
+            }`}
+          >
+            Verificação Matemática (Commit-Reveal)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "pam"}
+            onClick={() => setTab("pam")}
+            className={`min-h-11 rounded-md px-4 py-2 text-sm font-semibold transition-colors ${
+              tab === "pam"
+                ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                : "border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--muted)]"
+            }`}
+          >
+            Elegibilidade & Risco PAM (Sintético)
+          </button>
+        </div>
+
+        {tab === "math" ? (
+          <MathVerificationPanel />
+        ) : (
+          <div className="space-y-6">
+            <AlertBanner
+              kind="warning"
+              title="Proibido inserir CPF, RG, passaporte ou documentos reais"
+              detail="Use exclusivamente referências sintéticas iniciadas por SYN- (ex.: SYN-KYC-2026-001). O motor de risco simulado avalia idade >= 18 e região."
+            />
 
         {isLoading ? (
           <Skeleton className="h-48" />
@@ -155,6 +190,8 @@ export default function VerificationPage() {
             </Card>
           </div>
         ) : null}
+          </div>
+        )}
       </div>
     </PlayerShell>
   );
