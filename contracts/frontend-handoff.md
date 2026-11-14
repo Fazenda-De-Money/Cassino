@@ -44,6 +44,15 @@ O contrato foi desenhado para verificação automatizada na suíte do Terminal 4
 2. **Zero vazamento de segredos ou estado interno (`STRIP_SECRETS` / Allowlist):** `additionalProperties: false` nos dois schemas proíbe `server_seed`, `revealed_server_seed`, `seed_id`, `params_digest`, `reservation_id`, `token_hash`, `last_error`, saldo de carteira ou PII.
 3. **Âncora criptográfica e de versão:** `model.spec_digest` (SHA-256 de 64 hex) + `authoritative_summary.outcome_integrity_hash` vinculam a exibição visual exatamente à especificação matemática imutável e ao recibo de rodada do T2.
 4. **Anti-tampering no cliente:** como `bet_params` aceita apenas parâmetros em allowlist (`mode`, `choice`, `target`, `number`), o cliente jamais injeta resultados nem altera liquidação em casos de cancelamento pós-`Outcome`.
+5. **Segurança `int64` em JavaScript (`Number.isSafeInteger` + `BigInt`):** T3 e T4 devem validar `Number.isSafeInteger(v)` em `stake_minor`, `payout_minor`, `multiplier_num` e `multiplier_den` e calcular formatação/exibição com `BigInt`. O teto atual dos 4 modelos (`slots_3x1` `800x` sobre `50_000` minor units = `40_000_000`) está muito abaixo de $2^{53}-1$ (`9_007_199_254_740_991`); contratos futuros acima desse limite deverão serializar `int64` como string decimal.
+
+### 3.1 Mapeamento Nominal Explícito `T1 03A <-> T2 03B`
+
+| ID | Campo `event-book-v1.schema.json` (T2 `03B`) | Campo `game-catalog-v1.schema.json` (T1 `03A`) | Regra de Equivalência |
+|---|---|---|---|
+| `R1` | `model.model_version_tag` (`"v1.0.0"`) | `models[].math_version` (`"v1.0.0"`) | Igualdade exata com prefixo `"v"`; `model.math_version` espelha sem `"v"` (`"1.0.0"`) |
+| `R2` | `presentation.scene_profile` / `renderer_kind` / `fallback_renderer` | `render_hints.renderer_kind` / `graphics_metadata.rendering_engine` / `fallback_engine` | `scene_profile == render_hints.renderer_kind`; `renderer_kind == rendering_engine`; `fallback_renderer == fallback_engine` |
+| `R3` | `model.presentation_version` (`"1.0.0"`) | `models[].presentation_version` (`"1.0.0"`) | Mesma versão SemVer visual; recomenda-se popular `renderer_hints_version` em projeção futura (`D5`) |
 
 ---
 
@@ -75,5 +84,6 @@ sequenceDiagram
 
 ## 6. Fontes, Evidências e Limitações
 
-- **Fontes e evidências:** [event-book-v1.schema.json](./event-book-v1.schema.json), [visual-op-v1.schema.json](./visual-op-v1.schema.json), [presentation-validation-report.md](./presentation-validation-report.md), `core-zero-t03-backoffice/apps/player/src/components/renderer/PresentationStage.tsx`, `core-zero-t04-payments/docs/architecture/credit-units-standardization.md` e `core-zero-research/7bet-reference/game-architecture/contracts/game-catalog-v1.md`.
+- **Congelamento formal e validação offline:** consulte [`contracts/presentation-contract-freeze.md`](./presentation-contract-freeze.md) (`VALIDATED_AND_FROZEN_V1`, validado com `uv run --offline --with jsonschema` `4.26.0` e `AJV 8.20.0` `strict: true`, com manifesto SHA-256).
+- **Fontes e evidências:** [event-book-v1.schema.json](./event-book-v1.schema.json), [visual-op-v1.schema.json](./visual-op-v1.schema.json), [presentation-validation-report.md](./presentation-validation-report.md), [presentation-contract-freeze.md](./presentation-contract-freeze.md), `core-zero-t03-backoffice/apps/player/src/components/renderer/PresentationStage.tsx`, `core-zero-t04-payments/docs/architecture/credit-units-standardization.md` e `core-zero-research/7bet-reference/game-architecture/contracts/game-catalog-v1.md`.
 - **Limitações:** `EventBook` operacional ao vivo depende de PR futura para projetar `model.Outcome -> EventBook`; até lá, o Terminal 3 deve consumir as 8 fixtures sintéticas estáticas e os contratos HTTP já ativos do `simservice` (`/v1/models`, `/v1/models/{id}/distribution`, `/v1/verify`).
