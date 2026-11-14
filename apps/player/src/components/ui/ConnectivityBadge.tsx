@@ -12,6 +12,8 @@ export type ConnectivityKind =
   | "MISCONFIGURED"
   | "LIVE_FINANCIAL_CORE"
   | "LIVE_GAME_ENGINE"
+  | "LIVE_SIM_REPORT"
+  | "LIVE_SERVICE"
   | "LIVE_PAM"
   | "DOCUMENTED_FIXTURE"
   | "THEORETICAL"
@@ -23,6 +25,8 @@ const META: Record<ConnectivityKind, { label: string; tone: BadgeTone; kind: "ok
   CONNECTED: { label: "CONECTADO", tone: "success", kind: "ok" },
   LIVE_FINANCIAL_CORE: { label: "LIVE_FINANCIAL_CORE", tone: "success", kind: "db" },
   LIVE_GAME_ENGINE: { label: "LIVE_GAME_ENGINE", tone: "success", kind: "ok" },
+  LIVE_SIM_REPORT: { label: "LIVE_SIM_REPORT", tone: "success", kind: "ok" },
+  LIVE_SERVICE: { label: "LIVE_SERVICE", tone: "success", kind: "ok" },
   LIVE_PAM: { label: "LIVE_PAM", tone: "success", kind: "ok" },
   OBSERVED_LIVE: { label: "OBSERVED_LIVE", tone: "success", kind: "ok" },
   THEORETICAL: { label: "THEORETICAL", tone: "primary", kind: "doc" },
