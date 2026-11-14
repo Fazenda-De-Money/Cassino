@@ -10,6 +10,7 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { ConnectivityBadge } from "@/components/ui/ConnectivityBadge";
 import { DataTable } from "@/components/ui/DataTable";
 import { Select } from "@/components/ui/FormFields";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { playerFetch } from "@/lib/client/api";
 import type { CatalogModelView, CatalogResponsePayload } from "@/lib/server/game-engine-contracts";
 import type { DataProvenance, SimulationReport } from "@/lib/server/t02-contracts";
@@ -99,14 +100,18 @@ export default function SimulationStudioPage() {
 
           {simReport ? (
             <TheoreticalVsObservedChart results={simReport.report.results} dataOrigin={simReport.dataOrigin} />
-          ) : null}
+          ) : (
+            <Skeleton className="h-72" label="Carregando comparativo RTP 09B" />
+          )}
         </Card>
 
         {simReport && highlightedResult ? (
           <Card>
             <QuantilesAndTailRiskPanel result={highlightedResult} dataOrigin={simReport.dataOrigin} />
           </Card>
-        ) : null}
+        ) : (
+          <Skeleton className="h-64" label="Carregando quantis e indicadores CVaR/ETL" />
+        )}
 
         <Card>
           <CardHeader
