@@ -174,6 +174,23 @@ export function buildDocumentedSimulationReport(
   };
 }
 
+const FIXTURE_PARAM_SCHEMAS: Record<string, PublicModelView["param_schema"]["fields"]> = {
+  coinflip: [
+    { name: "choice", type: "string", required: true, enum: ["CARA", "COROA"], description: "Face escolhida." },
+  ],
+  dice: [
+    { name: "mode", type: "string", required: true, enum: ["EXACT", "HIGH", "LOW", "OVER_4"], description: "Modo de aposta D6." },
+    { name: "target", type: "integer", required: false, minimum: 1, maximum: 6, description: "Face alvo para EXACT." },
+  ],
+  roulette_eu: [
+    { name: "bet_type", type: "string", required: true, enum: ["STRAIGHT", "RED", "BLACK", "EVEN", "ODD"], description: "Cobertura na roleta europeia." },
+    { name: "number", type: "integer", required: false, minimum: 0, maximum: 36, description: "Número único (0..36) para STRAIGHT." },
+  ],
+  slots_3x1: [
+    { name: "mode", type: "string", required: true, enum: ["STANDARD"], description: "Configuração fixa 3x1 sobre tiras 32 paradas." },
+  ],
+};
+
 export function adaptFixtureModelToPublicView(model: GameEngineModel): PublicModelView {
   const rendererKind =
     model.id === "coinflip" ? "coin_toss" : model.id === "dice" ? "dice_table" : model.id === "roulette_eu" ? "roulette_wheel" : "slots_reels";
@@ -200,7 +217,7 @@ export function adaptFixtureModelToPublicView(model: GameEngineModel): PublicMod
       expected_value_per_unit: m.theoretical_rtp,
       net_ev_per_unit: Number((m.theoretical_rtp - 1).toFixed(6)),
     })),
-    param_schema: { allow_unknown_keys: false, fields: [] },
+    param_schema: { allow_unknown_keys: false, fields: FIXTURE_PARAM_SCHEMAS[model.id] ?? [] },
     render_hints: {
       renderer_kind: rendererKind,
       experimental_only: true,
