@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { RendererErrorBoundary } from "@/components/renderer/RendererErrorBoundary";
+import { PresentationStage } from "@/components/renderer/PresentationStage";
+import {
+  attachContextLossHandlers,
+  createPixiTeardownController,
+  resetWebGlSupportCacheForTests,
+  resolvePixiRuntimeConfig,
+} from "@/lib/renderer/pixi-lifecycle";
+
+afterEach(() => {
+  cleanup();
+  resetWebGlSupportCacheForTests();
+  vi.restoreAllMocks();
+});
+
+describe("PixiJS v8 Lifecycle, Resolution Cap & Fallback", () => {
+  it("limita resolution em no máximo 2 mesmo em telas retina 3x e aplica maxFps", () => {
+    expect(resolvePixiRuntimeConfig({ devicePixelRatio: 3, maxFps: 60 }).resolution).toBe(2);
+    expect(resolvePixiRuntimeConfig({ devicePixelRatio: 1.5, maxFps: 30 })).toMatchObject({
+      resolution: 1.5,
+      maxFps: 30,
+      preference: "webgl",
+    });
+  });
+
+  it("destrói instância Pixi mesmo se componente desmontar antes de registerApp", () => {
+    const controller = createPixiTeardownController();
+    const destroyMock = vi.fn();
+    const detachMock = vi.fn();
+
+    controller.dispose();
+    const registered = controller.registerApp({ destroy: destroyMock }, detachMock);
+    expect(registered).toBe(false);
+    expect(detachMock).toHaveBeenCalledTimes(1);
+    expect(destroyMock).toHaveBeenCalledWith(
+      { removeView: true },
+      { children: true, texture: true, textureSource: true },
+    );
+  });
+
+  it("aciona callback de fallback ao receber webglcontextlost e remove listener no cleanup", () => {
+    const canvas = document.createElement("canvas");
+    const onLost = vi.fn();
+    const detach = attachContextLossHandlers(canvas, onLost);
+
+    const evt = new Event("webglcontextlost", { cancelable: true });
+    canvas.dispatchEvent(evt);
+    expect(onLost).toHaveBeenCalledTimes(1);
+
+    detach();
+    canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+    expect(onLost).toHaveBeenCalledTimes(1);
+  });
+
+  it("isola erro no RendererErrorBoundary exibindo fallback SVG e botão de recuperação", () => {
+    const BrokenRenderer = () => {
+      throw new Error("Simulated WebGL crash");
+    };
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <RendererErrorBoundary fallback={<div>SVG Fallback OK</div>}>
+        <BrokenRenderer />
+      </RendererErrorBoundary>,
+    );
+    expect(screen.getByTestId("renderer-error-fallback")).toBeTruthy();
+    expect(screen.getByText("SVG Fallback OK")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Recarregar visualizador WebGL/i })).toBeTruthy();
+    errorSpy.mockRestore();
+  });
+
+  it("mantém dice e coinflip estritamente em SVG Acessível sem botões de Pixi WebGL", () => {
+    render(<PresentationStage modelId="coinflip" engineAuthoritative={false} />);
+    expect(screen.getByText("SVG Acessível")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Alternar para SVG/i })).toBeNull();
+  });
+
+  it("exibe controles de fallback SVG/FPS para roulette_eu sem quebrar em ambiente sem WebGL", () => {
+    render(<PresentationStage modelId="roulette_eu" engineAuthoritative={false} />);
+    expect(screen.getByRole("button", { name: /Limite: 60 FPS/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Limite: 60 FPS/i }));
+    expect(screen.getByRole("button", { name: /Limite: 30 FPS/i })).toBeTruthy();
+  });
+});
