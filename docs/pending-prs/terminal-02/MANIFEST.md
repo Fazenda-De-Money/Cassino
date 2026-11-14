@@ -1,4 +1,4 @@
-# Manifesto Consolidado de PRs Pendentes — Terminal 2 (Missões 06C + 07B + 09B/09B.1)
+# Manifesto Consolidado de PRs Pendentes — Terminal 2 (Missões 06C + 07B + 09B/09B.1 + 03B/03B.1)
 
 - **Worktree:** `/home/curto-circuito/Documentos/DEV/core-zero-t02-game-engine`
 - **Base inicial comum (`main`):** `b41235f` (`chore: bootstrap repository and toolchain`)
@@ -42,6 +42,7 @@
 | 31 | `PR-T02-031` | `feat/t02-pr-031-session-registry-and-key-review` (`90c7c26`) | `PR-T02-030` | Pronto | [PR-T02-031.md](./PR-T02-031.md) |
 | 32 | `PR-T02-032` | `perf/t02-pr-032-engine-hotpath-optimization` (`4411534`) | `PR-T02-031` | Pronto | [PR-T02-032.md](./PR-T02-032.md) |
 | 33 | `PR-T02-033` | `docs/t02-pr-033-audit-and-manifests-09b` (`HEAD`) | `PR-T02-032` | Pronto | [PR-T02-033.md](./PR-T02-033.md) |
+| 34 | `PR-T02-034` | `docs/t02-pr-034-visual-event-contracts-03b` (`HEAD`) | `PR-T02-033` | Pronto | [PR-T02-034.md](./PR-T02-034.md) |
 
 ## Artefatos Consolidados Locais
 
