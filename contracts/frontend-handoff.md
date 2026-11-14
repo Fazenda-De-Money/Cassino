@@ -46,12 +46,12 @@ O contrato foi desenhado para verificação automatizada na suíte do Terminal 4
 4. **Anti-tampering no cliente:** como `bet_params` aceita apenas parâmetros em allowlist (`mode`, `choice`, `target`, `number`), o cliente jamais injeta resultados nem altera liquidação em casos de cancelamento pós-`Outcome`.
 5. **Segurança `int64` em JavaScript (`Number.isSafeInteger` + `BigInt`):** T3 e T4 devem validar `Number.isSafeInteger(v)` em `stake_minor`, `payout_minor`, `multiplier_num` e `multiplier_den` e calcular formatação/exibição com `BigInt`. O teto atual dos 4 modelos (`slots_3x1` `800x` sobre `50_000` minor units = `40_000_000`) está muito abaixo de $2^{53}-1$ (`9_007_199_254_740_991`); contratos futuros acima desse limite deverão serializar `int64` como string decimal.
 
-### 3.1 Mapeamento Nominal Explícito `T1 03A <-> T2 03B`
+### 3.1 Mapeamento Nominal Explícito `T1 03A.1 <-> T2 03B` (Convergência 1:1)
 
-| ID | Campo `event-book-v1.schema.json` (T2 `03B`) | Campo `game-catalog-v1.schema.json` (T1 `03A`) | Regra de Equivalência |
+| ID | Campo `event-book-v1.schema.json` (T2 `03B`) | Campo `game-catalog-v1.schema.json` (T1 `03A.1`) | Status / Regra de Equivalência |
 |---|---|---|---|
-| `R1` | `model.model_version_tag` (`"v1.0.0"`) | `models[].math_version` (`"v1.0.0"`) | Igualdade exata com prefixo `"v"`; `model.math_version` espelha sem `"v"` (`"1.0.0"`) |
-| `R2` | `presentation.scene_profile` / `renderer_kind` / `fallback_renderer` | `render_hints.renderer_kind` / `graphics_metadata.rendering_engine` / `fallback_engine` | `scene_profile == render_hints.renderer_kind`; `renderer_kind == rendering_engine`; `fallback_renderer == fallback_engine` |
+| `R1` | `model.math_version` (`"1.0.0"`) / `model.model_version_tag` (`"v1.0.0"`) | `models[].math_version` (`"1.0.0"`) / `models[].model_version_tag` (`"v1.0.0"`) | **Convergido 1:1:** igualdade direta em ambos os contratos (`+ spec_digest` real SHA-256) |
+| `R2` | `presentation.scene_profile` / `renderer_kind` / `fallback_renderer` | `render_hints.scene_profile` / `graphics_metadata.renderer_kind` / `fallback_renderer` | **Convergido 1:1:** mesmos nomes e enums exatos após atualização `03A.1` do T1 |
 | `R3` | `model.presentation_version` (`"1.0.0"`) | `models[].presentation_version` (`"1.0.0"`) | Mesma versão SemVer visual; recomenda-se popular `renderer_hints_version` em projeção futura (`D5`) |
 
 ---
