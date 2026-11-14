@@ -1,0 +1,102 @@
+{
+  "schema_version": "event-book-v1",
+  "book_id": "synth-coinflip-loss-001",
+  "synthetic": true,
+  "real_money_enabled": false,
+  "experimental_only": true,
+  "currency": "FCRED",
+  "currency_decimals": 2,
+  "rounding_policy": "HALF_EVEN",
+  "model": {
+    "model_id": "coinflip",
+    "category": "coinflip",
+    "math_version": "1.0.0",
+    "model_version_tag": "v1.0.0",
+    "presentation_version": "1.0.0",
+    "spec_digest": "19d804a1d37372ac032146c6c1392833ea079db889cfb14173f00b9e78ae01e8",
+    "mode": "STANDARD"
+  },
+  "presentation": {
+    "renderer_kind": "svg_dom",
+    "fallback_renderer": "text_summary",
+    "scene_profile": "coin_toss",
+    "asset_bundle_id": "core-zero-coin-svg-v1",
+    "max_fps_options": [30, 60],
+    "accessibility": {
+      "min_touch_target_px": 44,
+      "prefers_reduced_motion_supported": true,
+      "non_webgl_fallback": "svg_dom",
+      "aria_live_announcement": true,
+      "color_only_meaning_avoided": true,
+      "audio_required": false
+    }
+  },
+  "authoritative_summary": {
+    "round_id": "synth-round-coinflip-loss-001",
+    "won": false,
+    "label": "LOSS",
+    "value": "COROA",
+    "stake_minor": 1000,
+    "payout_minor": 0,
+    "multiplier_num": 0,
+    "multiplier_den": 100,
+    "multiplier_rational": "0/1",
+    "outcome_integrity_hash": "synth-hash-coinflip-loss-001"
+  },
+  "playback": {
+    "allow_skip": true,
+    "reduced_motion_policy": "skip_motion_to_reveal",
+    "max_duration_ms": 2200,
+    "replayable": true,
+    "interruption_policy": "snap_to_authoritative_final",
+    "cancellation_policy": "abort_if_pre_reveal_else_snap_final",
+    "restart_policy": "idempotent_replay_readonly"
+  },
+  "ops": [
+    {
+      "seq": 0,
+      "kind": "stage_prepare",
+      "bet_params": { "mode": "STANDARD", "choice": "CARA" },
+      "initial_phase": "IDLE"
+    },
+    {
+      "seq": 1,
+      "kind": "motion_start",
+      "animation_key": "coin_flip_spin",
+      "target_duration_ms": 900,
+      "skippable": true,
+      "reduced_motion_action": "skip"
+    },
+    {
+      "seq": 2,
+      "kind": "reveal_result",
+      "scene_profile": "coin_toss",
+      "payload": { "face": "COROA", "draw_index": 1 },
+      "accessible_text": "Cara ou Coroa: resultado COROA. Sem prêmio nesta rodada."
+    },
+    {
+      "seq": 3,
+      "kind": "highlight_outcome",
+      "won": false,
+      "rule_id": "LOSS",
+      "multiplier_num": 0,
+      "multiplier_den": 100,
+      "targets": ["face:COROA"]
+    },
+    {
+      "seq": 4,
+      "kind": "payout_banner",
+      "stake_minor": 1000,
+      "payout_minor": 0,
+      "multiplier_rational": "0/1",
+      "tier": "no_win"
+    },
+    {
+      "seq": 5,
+      "kind": "round_complete",
+      "authoritative_hash": "synth-hash-coinflip-loss-001",
+      "final_state": "COMPLETED_DISPLAY",
+      "can_reset_idle": true
+    }
+  ]
+}
