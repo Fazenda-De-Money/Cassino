@@ -391,6 +391,9 @@ func (e *Engine) settlePersistedRound(ctx context.Context, rec *RoundRecord) (*R
 	if rec.Outcome == nil || rec.OutcomeIntegrityHash != ComputeOutcomeIntegrityHash(rec) {
 		return rec, ErrTamperedRecord
 	}
+	if _, err := e.registry.GetPinned(rec.ModelID, rec.ModelVersion, rec.ModelSpecDigest); err != nil {
+		return rec, fmt.Errorf("%w: %v", ErrTamperedRecord, err)
+	}
 	receipt, err := e.wallet.Settle(ctx, wallet.SettleRequest{
 		IdempotencyKey: "settle:" + rec.RoundID,
 		ReservationID:  rec.ReservationID,
