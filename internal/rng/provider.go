@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"math"
 	"math/big"
@@ -82,7 +83,7 @@ type SeedAllocation struct {
 // HMACStream deriva inteiros uniformes a partir de HMAC-SHA256(serverSeed, clientSeed:nonce:cursor)
 // com rejection sampling exato em espaço uint64 para eliminar modulo bias.
 type HMACStream struct {
-	serverSeed []byte
+	serverSeed [32]byte
 	clientSeed string
 	nonce      uint64
 	cursor     uint32
@@ -90,24 +91,30 @@ type HMACStream struct {
 	block      [4]uint64
 	blockReady bool
 	draws      []DrawRecord
+	drawsBuf   [4]DrawRecord
+	macPool    *sync.Pool
 }
 
 // NewHMACStream cria um stream auditável e reproduzível para verificação ou alocação de rodada.
 func NewHMACStream(serverSeed []byte, clientSeed string, nonce uint64) (*HMACStream, error) {
+	return newHMACStream(serverSeed, clientSeed, nonce, nil)
+}
+
+func newHMACStream(serverSeed []byte, clientSeed string, nonce uint64, macPool *sync.Pool) (*HMACStream, error) {
 	if len(serverSeed) != 32 {
 		return nil, ErrInvalidSeedBytes
 	}
 	if len(clientSeed) > MaxClientSeedLen {
 		return nil, ErrClientSeedTooLong
 	}
-	seedCopy := make([]byte, len(serverSeed))
-	copy(seedCopy, serverSeed)
-	return &HMACStream{
-		serverSeed: seedCopy,
+	s := &HMACStream{
 		clientSeed: clientSeed,
 		nonce:      nonce,
-		draws:      make([]DrawRecord, 0, 3),
-	}, nil
+		macPool:    macPool,
+	}
+	copy(s.serverSeed[:], serverSeed)
+	s.draws = s.drawsBuf[:0]
+	return s, nil
 }
 
 func (s *HMACStream) refillBlock() {
@@ -118,10 +125,19 @@ func (s *HMACStream) refillBlock() {
 	msg = append(msg, ':')
 	msg = strconv.AppendUint(msg, uint64(s.cursor), 10)
 
-	mac := hmac.New(sha256.New, s.serverSeed)
+	var mac hash.Hash
+	if s.macPool != nil {
+		mac = s.macPool.Get().(hash.Hash)
+		mac.Reset()
+	} else {
+		mac = hmac.New(sha256.New, s.serverSeed[:])
+	}
 	_, _ = mac.Write(msg)
 	var sumBuf [sha256.Size]byte
 	sum := mac.Sum(sumBuf[:0])
+	if s.macPool != nil {
+		s.macPool.Put(mac)
+	}
 	for i := 0; i < 4; i++ {
 		s.block[i] = binary.BigEndian.Uint64(sum[i*8 : (i+1)*8])
 	}
@@ -255,6 +271,16 @@ type seedPair struct {
 	usedNonces       map[uint64]struct{}
 	createdAtUTC     string
 	revealedAtUTC    string
+	macPool          *sync.Pool
+}
+
+func newSeedMACPool(serverSeed []byte) *sync.Pool {
+	seedCopy := append([]byte(nil), serverSeed...)
+	return &sync.Pool{
+		New: func() any {
+			return hmac.New(sha256.New, seedCopy)
+		},
+	}
 }
 
 func (p *seedPair) commitmentLocked() SeedCommitment {
@@ -330,6 +356,7 @@ func NewCryptoProviderWithStore(wal *SeedWALStore, events []seedWALPayload) (*Cr
 				lastNonce:        0,
 				usedNonces:       make(map[uint64]struct{}),
 				createdAtUTC:     ev.TimestampUTC,
+				macPool:          newSeedMACPool(rawSeed),
 			}
 			if ev.Nonce > 0 {
 				cp.pairs[ev.SeedID].lastNonce = ev.Nonce
@@ -402,6 +429,7 @@ func (cp *CryptoProvider) CreateSeedPair(sessionID string, clientSeed *string) (
 		lastNonce:        0,
 		usedNonces:       make(map[uint64]struct{}),
 		createdAtUTC:     now,
+		macPool:          newSeedMACPool(serverSeed),
 	}
 
 	cp.mu.Lock()
@@ -491,7 +519,7 @@ func (cp *CryptoProvider) AllocateRoundStream(sessionID, seedID string) (*SeedAl
 	p.usedNonces[nonce] = struct{}{}
 	p.lastNonce = nonce
 
-	stream, err := NewHMACStream(p.serverSeed, p.clientSeed, nonce)
+	stream, err := newHMACStream(p.serverSeed, p.clientSeed, nonce, p.macPool)
 	if err != nil {
 		return nil, err
 	}
@@ -540,7 +568,7 @@ func (cp *CryptoProvider) ClaimSpecificNonce(sessionID, seedID string, nonce uin
 	p.usedNonces[nonce] = struct{}{}
 	p.lastNonce = nonce
 
-	stream, err := NewHMACStream(p.serverSeed, p.clientSeed, nonce)
+	stream, err := newHMACStream(p.serverSeed, p.clientSeed, nonce, p.macPool)
 	if err != nil {
 		return nil, err
 	}

@@ -117,7 +117,7 @@ func (s *SlotsModel) Evaluate(stream rng.Stream, params ValidatedParams) (Outcom
 		SpecDigest:    s.meta.SpecDigest,
 		Mode:          "STANDARD",
 		Label:         label,
-		Value:         strings.Join(symbols, "|"),
+		Value:         symbols[0] + "|" + symbols[1] + "|" + symbols[2],
 		Symbols:       symbols,
 		Won:           multNum > 0,
 		MultiplierNum: multNum,
@@ -144,10 +144,14 @@ func evaluateSlotSymbols(a, b, c string) (string, int64) {
 		}
 	}
 	cherries := 0
-	for _, sym := range []string{a, b, c} {
-		if sym == "CHERRY" {
-			cherries++
-		}
+	if a == "CHERRY" {
+		cherries++
+	}
+	if b == "CHERRY" {
+		cherries++
+	}
+	if c == "CHERRY" {
+		cherries++
 	}
 	if cherries == 2 {
 		return "DOUBLE_CHERRY", 125
