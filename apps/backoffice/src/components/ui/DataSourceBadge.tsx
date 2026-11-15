@@ -1,5 +1,3 @@
-"use client";
-
 import { Badge } from "@/components/ui/primitives";
 
 export type DataSourceStatusKind =

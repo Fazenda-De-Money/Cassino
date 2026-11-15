@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 export interface ToastItem {
   id: string;
@@ -17,14 +17,37 @@ const ToastContext = createContext<ToastCtx>({ pushToast: () => {} });
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
-  const pushToast = useCallback((toast: Omit<ToastItem, "id">) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev.slice(-3), { ...toast, id }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4500);
+  useEffect(() => {
+    const map = timersRef.current;
+    return () => {
+      for (const timer of map.values()) clearTimeout(timer);
+      map.clear();
+    };
   }, []);
+
+  const dismiss = useCallback((id: string) => {
+    const timer = timersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const pushToast = useCallback(
+    (toast: Omit<ToastItem, "id">) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((prev) => [...prev.slice(-3), { ...toast, id }]);
+      const timer = setTimeout(() => {
+        timersRef.current.delete(id);
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 4500);
+      timersRef.current.set(id, timer);
+    },
+    [],
+  );
 
   return (
     <ToastContext.Provider value={{ pushToast }}>
@@ -47,7 +70,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 aria-label="Fechar notificação"
-                onClick={() => setToasts((prev) => prev.filter((item) => item.id !== t.id))}
+                onClick={() => dismiss(t.id)}
                 className="min-h-11 min-w-11 -my-2 -mr-2 rounded px-2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
               >
                 Fechar
