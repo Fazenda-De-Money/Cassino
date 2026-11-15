@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"math/big"
 	"strconv"
 	"strings"
@@ -27,6 +28,7 @@ var (
 	ErrSeedSessionMismatch = errors.New("rng: seed pair does not belong to session")
 	ErrClientSeedTooLong   = errors.New("rng: client seed exceeds MaxClientSeedLen")
 	ErrNonceAlreadyUsed    = errors.New("rng: nonce already consumed for this seed pair")
+	ErrNonceExhausted      = errors.New("rng: nonce space exhausted")
 	ErrInvalidSeedBytes    = errors.New("rng: server seed must be 32 bytes (64 hex chars)")
 )
 
@@ -276,6 +278,22 @@ type CryptoProvider struct {
 	pairs          map[string]*seedPair
 	usedSeedHashes map[string]struct{}
 	wal            *SeedWALStore
+	entropy        io.Reader
+}
+
+func (cp *CryptoProvider) readEntropy(n int) ([]byte, error) {
+	if n <= 0 {
+		return nil, errors.New("rng: byte count must be > 0")
+	}
+	src := cp.entropy
+	if src == nil {
+		src = rand.Reader
+	}
+	buf := make([]byte, n)
+	if _, err := io.ReadFull(src, buf); err != nil {
+		return nil, fmt.Errorf("rng: crypto entropy read failed: %w", err)
+	}
+	return buf, nil
 }
 
 // NewCryptoProvider instancia o provedor criptográfico em memória apoiado em crypto/rand.
@@ -346,13 +364,13 @@ func (cp *CryptoProvider) CreateSeedPair(sessionID string, clientSeed *string) (
 	if clientSeed != nil && len(*clientSeed) > MaxClientSeedLen {
 		return SeedCommitment{}, ErrClientSeedTooLong
 	}
-	serverSeed, err := CryptoBytes(32)
+	serverSeed, err := cp.readEntropy(32)
 	if err != nil {
 		return SeedCommitment{}, err
 	}
 	seedHash := HashServerSeed(serverSeed)
 
-	idBytes, err := CryptoBytes(16)
+	idBytes, err := cp.readEntropy(16)
 	if err != nil {
 		return SeedCommitment{}, err
 	}
@@ -361,7 +379,7 @@ func (cp *CryptoProvider) CreateSeedPair(sessionID string, clientSeed *string) (
 	var resolvedClientSeed string
 	var source string
 	if clientSeed == nil {
-		csBytes, err := CryptoBytes(16)
+		csBytes, err := cp.readEntropy(16)
 		if err != nil {
 			return SeedCommitment{}, err
 		}
@@ -451,6 +469,9 @@ func (cp *CryptoProvider) AllocateRoundStream(sessionID, seedID string) (*SeedAl
 	}
 	if p.state != SeedActive {
 		return nil, ErrSeedRetired
+	}
+	if p.lastNonce == math.MaxUint64 {
+		return nil, ErrNonceExhausted
 	}
 	nonce := p.lastNonce + 1
 	if _, dup := p.usedNonces[nonce]; dup {
