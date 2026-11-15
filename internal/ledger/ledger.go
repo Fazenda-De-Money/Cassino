@@ -240,21 +240,19 @@ func (l *Ledger) postLocked(idemKey, txType, refID, pHash string, entries []Entr
 			acc string
 			val int64
 		}
-		var staged [4]accVal
-		nStaged := 0
+		var stagedBuf [4]accVal
+		staged := stagedBuf[:0]
 		for _, e := range entries {
-			idx := -1
-			for i := 0; i < nStaged && i < len(staged); i++ {
+			var found *accVal
+			for i := range staged {
 				if staged[i].acc == e.Account {
-					idx = i
+					found = &staged[i]
 					break
 				}
 			}
-			var cur int64
-			if idx >= 0 && idx < len(staged) {
-				cur = staged[idx].val
-			} else {
-				cur = l.balances[e.Account]
+			cur := l.balances[e.Account]
+			if found != nil {
+				cur = found.val
 			}
 			nv, err := safeAdd(cur, e.Delta)
 			if err != nil {
@@ -263,15 +261,14 @@ func (l *Ledger) postLocked(idemKey, txType, refID, pHash string, entries []Entr
 			if e.Account != SystemMintAccount && e.Account != SystemHouseAccount && nv < 0 {
 				return JournalEntry{}, false, ErrInsufficientFunds
 			}
-			if idx >= 0 && idx < len(staged) {
-				staged[idx].val = nv
-			} else if nStaged < len(staged) {
-				staged[nStaged] = accVal{acc: e.Account, val: nv}
-				nStaged++
+			if found != nil {
+				found.val = nv
+			} else {
+				staged = append(staged, accVal{acc: e.Account, val: nv})
 			}
 		}
-		for i := 0; i < nStaged; i++ {
-			l.balances[staged[i].acc] = staged[i].val
+		for _, item := range staged {
+			l.balances[item.acc] = item.val
 		}
 	} else {
 		nextVals := make(map[string]int64, len(entries))
