@@ -1,4 +1,4 @@
-# Manifesto Consolidado de PRs Pendentes — Terminal 2 (Missões 06C + 07B)
+# Manifesto Consolidado de PRs Pendentes — Terminal 2 (Missões 06C + 07B + 09B/09B.1)
 
 - **Worktree:** `/home/curto-circuito/Documentos/DEV/core-zero-t02-game-engine`
 - **Base inicial comum (`main`):** `b41235f` (`chore: bootstrap repository and toolchain`)
@@ -29,9 +29,22 @@
 | 18 | `PR-T02-018` | `feat/t02-pr-018-service-auth-compatibility` (`8dde70e`) | `PR-T02-017` | Pronto | [PR-T02-018.md](./PR-T02-018.md) |
 | 19 | `PR-T02-019` | `feat/t02-pr-019-runtime-observability-scripts` (`cba7622`) | `PR-T02-018` | Pronto | [PR-T02-019.md](./PR-T02-019.md) |
 | 20 | `PR-T02-020` | `test/t02-pr-020-stability-and-leaks` (`afe7863`) | `PR-T02-019` | Pronto | [PR-T02-020.md](./PR-T02-020.md) |
-| 21 | `PR-T02-021` | `docs/t02-pr-021-readiness-and-audit-07b` (`HEAD`) | `PR-T02-020` | Pronto | [PR-T02-021.md](./PR-T02-021.md) |
+| 21 | `PR-T02-021` | `docs/t02-pr-021-readiness-and-audit-07b` (`da8c975`) | `PR-T02-020` | Pronto | [PR-T02-021.md](./PR-T02-021.md) |
+| 22 | `PR-T02-022` | `docs/t02-pr-022-math-sdk-research` (`9b5bef1`) | `PR-T02-021` | Pronto | [PR-T02-022.md](./PR-T02-022.md) |
+| 23 | `PR-T02-023` | `feat/t02-pr-023-mathematical-sdk-blind-math` (`beaaa72`) | `PR-T02-022` | Pronto | [PR-T02-023.md](./PR-T02-023.md) |
+| 24 | `PR-T02-024` | `sec/t02-pr-024-purity-gate-rng-failclosed` (`d3c900f`) | `PR-T02-023` | Pronto | [PR-T02-024.md](./PR-T02-024.md) |
+| 25 | `PR-T02-025` | `feat/t02-pr-025-versioning-and-wal-replay` (`4061b5e`) | `PR-T02-024` | Pronto | [PR-T02-025.md](./PR-T02-025.md) |
+| 26 | `PR-T02-026` | `sec/t02-pr-026-player-view-strip-secrets` (`58482b6`) | `PR-T02-025` | Pronto | [PR-T02-026.md](./PR-T02-026.md) |
+| 27 | `PR-T02-027` | `feat/t02-pr-027-simulation-studio-python` (`bdaab0c`) | `PR-T02-026` | Pronto | [PR-T02-027.md](./PR-T02-027.md) |
+| 28 | `PR-T02-028` | `test/t02-pr-028-cross-language-verification` (`1e3bfe7`) | `PR-T02-027` | Pronto | [PR-T02-028.md](./PR-T02-028.md) |
+| 29 | `PR-T02-029` | `feat/t02-pr-029-simulation-report-service` (`de8e724`) | `PR-T02-028` | Pronto | [PR-T02-029.md](./PR-T02-029.md) |
+| 30 | `PR-T02-030` | `docs/t02-pr-030-player-frontend-contracts` (`087791f`) | `PR-T02-029` | Pronto | [PR-T02-030.md](./PR-T02-030.md) |
+| 31 | `PR-T02-031` | `feat/t02-pr-031-session-registry-and-key-review` (`90c7c26`) | `PR-T02-030` | Pronto | [PR-T02-031.md](./PR-T02-031.md) |
+| 32 | `PR-T02-032` | `perf/t02-pr-032-engine-hotpath-optimization` (`4411534`) | `PR-T02-031` | Pronto | [PR-T02-032.md](./PR-T02-032.md) |
+| 33 | `PR-T02-033` | `docs/t02-pr-033-audit-and-manifests-09b` (`HEAD`) | `PR-T02-032` | Pronto | [PR-T02-033.md](./PR-T02-033.md) |
 
 ## Artefatos Consolidados Locais
 
 - Backup Missão 06C (preservado intacto): `reports/bundles/terminal-02-mission-06c.bundle`
-- Bundle completo Missão 07B: `reports/bundles/terminal-02-mission-07b.bundle` (ignorado no git, validado via `git bundle verify`)
+- Backup Missão 07B (preservado intacto): `reports/bundles/terminal-02-mission-07b.bundle`
+- Bundle completo Missão 09B + 09B.1: `reports/bundles/terminal-02-mission-09b.bundle` (ignorado no git, validado via `git bundle verify`)
