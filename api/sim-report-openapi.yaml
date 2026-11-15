@@ -1,0 +1,132 @@
+openapi: 3.0.3
+info:
+  title: CORE_ZERO Simulation Report Service (Terminal 2)
+  version: 0.9b.1
+  description: >
+    Serviço HTTP isolado e somente-leitura em loopback (127.0.0.1:8181) para consulta de
+    catálogo matemático, distribuições declaradas, histórico de simulações, exportação
+    CSV/JSON/JSONL e verificação independente sem acesso a sementes ativas ou WAL.
+servers:
+  - url: http://127.0.0.1:8181
+paths:
+  /healthz:
+    get:
+      summary: Health check isolado do serviço de relatórios
+      responses:
+        "200":
+          description: Serviço operacional
+  /readyz:
+    get:
+      summary: Readiness do catálogo matemático e disponibilidade de relatórios
+      responses:
+        "200":
+          description: Pronto para consultas
+  /openapi.yaml:
+    get:
+      summary: Especificação OpenAPI do Simulation Report Service
+      responses:
+        "200":
+          description: YAML OpenAPI
+  /v1/models:
+    get:
+      summary: Lista catálogo público dos 4 modelos matemáticos experimentais (PublicModelView)
+      responses:
+        "200":
+          description: Lista de modelos com SpecDigest, ParamSchema e RenderHints
+  /v1/models/{model_id}:
+    get:
+      summary: Detalhes matemáticos de um modelo experimental
+      parameters:
+        - name: model_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: version
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Contrato público do modelo
+        "404":
+          description: Modelo ou versão não encontrados
+  /v1/models/{model_id}/distribution:
+    get:
+      summary: Distribuição declarada, momentos analíticos e CDF teórica da paytable
+      parameters:
+        - name: model_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: version
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Distribuição teórica e CDF da paytable
+        "404":
+          description: Modelo não encontrado
+  /v1/simulations:
+    get:
+      summary: Lista experimentos de simulação disponíveis no diretório configurado
+      responses:
+        "200":
+          description: Histórico de experimentos disponíveis
+  /v1/simulations/{experiment_id}:
+    get:
+      summary: Relatório estatístico detalhado de um experimento em JSON
+      parameters:
+        - name: experiment_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Relatório JSON com run_metadata e métricas estatísticas
+        "404":
+          description: Experimento não encontrado
+  /v1/simulations/{experiment_id}/export:
+    get:
+      summary: Exporta relatório de experimento em JSON, CSV ou JSONL
+      parameters:
+        - name: experiment_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: format
+          in: query
+          required: false
+          schema: { type: string, enum: [json, csv, jsonl], default: json }
+      responses:
+        "200":
+          description: Arquivo exportado no formato solicitado
+        "400":
+          description: Formato inválido
+        "404":
+          description: Artefato não encontrado
+  /v1/verify:
+    post:
+      summary: Verificação criptográfica e matemática independente pós-rotação
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - server_seed_hex
+                - expected_server_seed_hash
+                - client_seed
+                - nonce
+                - model_id
+                - model_version
+                - expected_spec_digest
+                - stake
+                - expected_outcome
+                - expected_payout
+      responses:
+        "200":
+          description: Resultado detalhado da verificação
+        "400":
+          description: JSON inválido
