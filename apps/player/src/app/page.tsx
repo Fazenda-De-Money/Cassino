@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PlayerShell } from "@/components/layout/PlayerShell";
+import { ServicesHealthPanel } from "@/components/layout/ServicesHealthPanel";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ConnectivityBadge } from "@/components/ui/ConnectivityBadge";
@@ -99,6 +100,8 @@ export default function HomePage() {
             </li>
           </ul>
         </section>
+
+        <ServicesHealthPanel />
       </div>
     </PlayerShell>
   );
