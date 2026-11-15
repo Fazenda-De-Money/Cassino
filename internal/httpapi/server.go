@@ -87,6 +87,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /openapi.yaml", s.handleOpenAPI)
 	s.mux.HandleFunc("GET /v1/models", s.handleListModels)
 	s.mux.HandleFunc("POST /v1/sessions", s.handleCreateSession)
+	s.mux.HandleFunc("DELETE /v1/sessions/{session_id}", s.handleRevokeSession)
 	s.mux.HandleFunc("POST /v1/sessions/{session_id}/rotate-seed", s.handleRotateSeed)
 	s.mux.HandleFunc("POST /v1/rounds", s.handlePlayRound)
 	s.mux.HandleFunc("GET /v1/rounds/{round_id}", s.handleGetRound)

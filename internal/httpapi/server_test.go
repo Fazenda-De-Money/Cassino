@@ -285,6 +285,20 @@ func TestHTTPAPI_SessionsRoundsBOLAAndVerifyFlow(t *testing.T) {
 	if rr := doJSONReq(t, env.handler, http.MethodGet, "/metrics", nil, map[string]string{"X-Admin-Key": env.adminKey}); rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "game_engine_rounds_total") {
 		t.Fatalf("/metrics admin unexpected: %d %s", rr.Code, rr.Body.String())
 	}
+
+	// Revogação explícita de sessão impede reutilização do token sem exigir persistência de token.
+	if rr := doJSONReq(t, env.handler, http.MethodDelete, "/v1/sessions/"+s1, nil, nil); rr.Code != http.StatusUnauthorized {
+		t.Fatalf("DELETE session sem credencial want 401, got %d", rr.Code)
+	}
+	if rr := doJSONReq(t, env.handler, http.MethodDelete, "/v1/sessions/"+s1, nil, map[string]string{"X-Session-Token": t1}); rr.Code != http.StatusOK {
+		t.Fatalf("DELETE session pelo dono want 200, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := doJSONReq(t, env.handler, http.MethodGet, "/v1/rounds/http-r1/player-view", nil, map[string]string{"X-Session-ID": s1, "X-Session-Token": t1}); rr.Code != http.StatusUnauthorized {
+		t.Fatalf("sessão revogada deveria falhar com 401, got %d", rr.Code)
+	}
+	if rr := doJSONReq(t, env.handler, http.MethodDelete, "/v1/sessions/"+s2, nil, map[string]string{"X-Admin-Key": env.adminKey}); rr.Code != http.StatusOK {
+		t.Fatalf("DELETE session admin want 200, got %d: %s", rr.Code, rr.Body.String())
+	}
 }
 
 func TestHTTPAPI_SessionLimitAndGracefulShutdown(t *testing.T) {
