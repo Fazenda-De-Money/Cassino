@@ -126,6 +126,23 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
+  /v1/rounds/{round_id}/player-view:
+    get:
+      summary: Visão filtrada por allowlist (STRIP_SECRETS) segura para exposição ao Player Frontend
+      security:
+        - SessionTokenAuth: []
+        - AdminKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoundID"
+      responses:
+        "200":
+          description: PlayerRoundView sem campos internos ou segredos
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
   /v1/verify:
     post:
       summary: Verificação criptográfica e matemática independente após revelação da semente

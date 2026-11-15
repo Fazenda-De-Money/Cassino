@@ -91,6 +91,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /v1/rounds", s.handlePlayRound)
 	s.mux.HandleFunc("GET /v1/rounds/{round_id}", s.handleGetRound)
 	s.mux.HandleFunc("GET /v1/rounds/{round_id}/result", s.handleGetRoundResult)
+	s.mux.HandleFunc("GET /v1/rounds/{round_id}/player-view", s.handleGetRoundPlayerView)
 	s.mux.HandleFunc("POST /v1/verify", s.handleVerify)
 	s.mux.HandleFunc("GET /v1/recovery/status", s.requireAdmin(s.handleRecoveryStatus))
 	s.mux.HandleFunc("POST /v1/recovery/run", s.requireAdmin(s.handleRecoveryRun))

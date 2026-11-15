@@ -14,6 +14,7 @@ import (
 	"core-zero/internal/model"
 	"core-zero/internal/rng"
 	"core-zero/internal/verifier"
+	"core-zero/internal/view"
 	"core-zero/internal/wallet"
 )
 
@@ -213,6 +214,19 @@ func (s *Server) handleGetRoundResult(w http.ResponseWriter, r *http.Request) {
 		"outcome":                rec.Outcome,
 		"outcome_integrity_hash": rec.OutcomeIntegrityHash,
 	})
+}
+
+func (s *Server) handleGetRoundPlayerView(w http.ResponseWriter, r *http.Request) {
+	rec, ok := s.authorizeAndLoadRound(w, r)
+	if !ok {
+		return
+	}
+	pv, err := view.FromRoundForPlayer(rec, rec.PlayerID, rec.SessionID)
+	if err != nil {
+		writeError(w, http.StatusForbidden, "forbidden", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, pv)
 }
 
 func (s *Server) authorizeAndLoadRound(w http.ResponseWriter, r *http.Request) (*engine.RoundRecord, bool) {
