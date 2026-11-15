@@ -220,6 +220,22 @@ func TestHTTPAPI_SessionsRoundsBOLAAndVerifyFlow(t *testing.T) {
 	if rr := doJSONReq(t, env.handler, http.MethodGet, "/v1/rounds/http-r1/result", nil, map[string]string{"X-Session-ID": s1, "X-Session-Token": t1}); rr.Code != http.StatusOK {
 		t.Fatalf("owner GET result want 200, got %d: %s", rr.Code, rr.Body.String())
 	}
+	rrPV := doJSONReq(t, env.handler, http.MethodGet, "/v1/rounds/http-r1/player-view", nil, map[string]string{"X-Session-ID": s1, "X-Session-Token": t1})
+	if rrPV.Code != http.StatusOK {
+		t.Fatalf("owner GET player-view want 200, got %d: %s", rrPV.Code, rrPV.Body.String())
+	}
+	var pvMap map[string]any
+	if err := json.Unmarshal(rrPV.Body.Bytes(), &pvMap); err != nil {
+		t.Fatal(err)
+	}
+	for _, hidden := range []string{"reservation_id", "params_digest", "seed_id", "last_error"} {
+		if _, leaked := pvMap[hidden]; leaked {
+			t.Fatalf("player-view endpoint leaked internal field %q", hidden)
+		}
+	}
+	if rr := doJSONReq(t, env.handler, http.MethodGet, "/v1/rounds/http-r1/player-view", nil, map[string]string{"X-Session-ID": s2, "X-Session-Token": t2}); rr.Code != http.StatusForbidden {
+		t.Fatalf("cross-session player-view BOLA want 403, got %d", rr.Code)
+	}
 	if rr := doJSONReq(t, env.handler, http.MethodGet, "/v1/rounds/http-r1", nil, map[string]string{"X-Admin-Key": env.adminKey}); rr.Code != http.StatusOK {
 		t.Fatalf("admin GET round want 200, got %d", rr.Code)
 	}
