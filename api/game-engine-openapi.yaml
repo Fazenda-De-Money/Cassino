@@ -67,6 +67,23 @@ paths:
           description: Semente antiga revelada e novo compromisso ativo emitido
         "401":
           $ref: "#/components/responses/ErrorResponse"
+  /v1/sessions/{session_id}:
+    delete:
+      summary: Revoga sessão experimental em memória (portador do token ou X-Admin-Key/PAM)
+      security:
+        - SessionTokenAuth: []
+        - AdminKeyAuth: []
+      parameters:
+        - $ref: "#/components/parameters/SessionID"
+      responses:
+        "200":
+          description: Sessão revogada com sucesso
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
   /v1/rounds:
     post:
       summary: Executa rodada experimental via Financial Core e RNG criptográfico

@@ -86,6 +86,45 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) handleRevokeSession(w http.ResponseWriter, r *http.Request) {
+	sessionID := strings.TrimSpace(r.PathValue("session_id"))
+	if sessionID == "" {
+		writeError(w, http.StatusBadRequest, "invalid_session", "session_id is required")
+		return
+	}
+	var err error
+	actor := "player"
+	if s.isAdminRequest(r) {
+		actor = "admin"
+		err = s.cfg.Sessions.RevokeByAdmin(sessionID)
+	} else {
+		token := strings.TrimSpace(r.Header.Get("X-Session-Token"))
+		err = s.cfg.Sessions.RevokeSession(sessionID, token)
+	}
+	if err != nil {
+		status := http.StatusUnauthorized
+		code := "unauthorized"
+		if errors.Is(err, auth.ErrSessionNotFound) {
+			status = http.StatusNotFound
+			code = "session_not_found"
+		} else if errors.Is(err, auth.ErrSessionRevoked) {
+			status = http.StatusConflict
+			code = "session_already_revoked"
+		}
+		writeError(w, status, code, err.Error())
+		return
+	}
+	s.cfg.Metrics.SetActiveSessions(s.cfg.Sessions.Count())
+	_, _ = s.cfg.Audit.Append("SESSION_REVOKED", "", sessionID, map[string]any{
+		"revoked_by": actor,
+	})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"session_id": sessionID,
+		"revoked":    true,
+		"revoked_by": actor,
+	})
+}
+
 func (s *Server) handleRotateSeed(w http.ResponseWriter, r *http.Request) {
 	sessionID := strings.TrimSpace(r.PathValue("session_id"))
 	token := strings.TrimSpace(r.Header.Get("X-Session-Token"))
