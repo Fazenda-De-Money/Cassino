@@ -12,7 +12,10 @@ echo "=== 1. go vet ==="
 mise exec -- go vet ./...
 
 echo "=== 2. detrng runtime isolation ==="
-if mise exec -- go list -deps ./cmd/engine-cli ./cmd/game-engine-server ./internal/engine ./internal/httpapi | grep -q detrng; then
+if mise exec -- go list -deps \
+  ./cmd/engine-cli ./cmd/game-engine-server ./cmd/sim-report-server \
+  ./internal/engine ./internal/httpapi ./internal/mathsdk ./internal/view ./internal/simservice \
+  | grep -q detrng; then
   echo "FAIL: detrng encontrado em dependências de runtime"
   exit 1
 fi
