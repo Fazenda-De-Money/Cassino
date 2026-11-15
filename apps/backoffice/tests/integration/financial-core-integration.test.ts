@@ -234,9 +234,10 @@ describe("Integração BFF Back-Office + Financial Core (MOCK_FINANCIAL_CORE_OPE
     mock.setMode("unavailable_503");
     const unRes = await adminServicesHealthRoute.GET(makeReq("/api/v1/admin/services/health", { jar: adminJar }));
     const unJson = await unRes.json();
-    expect(unJson.services).toHaveLength(4);
+    expect(unJson.services).toHaveLength(5);
     expect(unJson.services.find((s: { id: string }) => s.id === "financial_core_http").status).toBe("UNAVAILABLE");
     expect(unJson.services.find((s: { id: string }) => s.id === "pam_sqlite").status).toBe("ONLINE");
+    expect(unJson.services.find((s: { id: string }) => s.id === "player_frontend_http").status).toBe("NOT_CONFIGURED");
     expect(unJson.services.find((s: { id: string }) => s.id === "game_engine_http").status).toBe("NOT_CONFIGURED");
     expect(unJson.services.find((s: { id: string }) => s.id === "payment_simulator_http").status).toBe("NOT_CONFIGURED");
 

@@ -89,7 +89,7 @@ function DashboardContent() {
           </Button>
         }
       >
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {(data?.servicesHealth ?? []).map((svc) => (
             <div key={svc.id} className="rounded-lg border bg-[var(--muted)]/40 p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">

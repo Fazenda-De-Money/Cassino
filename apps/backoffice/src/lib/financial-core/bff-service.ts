@@ -44,9 +44,10 @@ function errorDetail(err: unknown, fallback: string): { detail: string; errorCod
 }
 
 async function probeOptionalHttpService(opts: {
-  id: "game_engine_http" | "payment_simulator_http";
+  id: "player_frontend_http" | "game_engine_http" | "payment_simulator_http";
   label: string;
   defaultPort: number;
+  healthPaths: string[];
   conf: { url: string | null; configError: string | null };
   checkedAt: string;
 }): Promise<LocalServiceProbe> {
@@ -76,31 +77,45 @@ async function probeOptionalHttpService(opts: {
   }
   const started = performance.now();
   try {
-    const res = await fetch(`${opts.conf.url}/healthz`, {
-      method: "GET",
-      cache: "no-store",
-      signal: AbortSignal.timeout(800),
-    });
-    const latencyMs = Math.round(performance.now() - started);
-    if (res.ok) {
-      return {
-        id: opts.id,
-        label: opts.label,
-        endpoint: opts.conf.url,
-        status: "ONLINE",
-        latencyMs,
-        detail: "Endpoint /healthz respondeu HTTP 200 OK.",
-        dataOrigin: "SIMULATED_PAM_LOCAL",
-        checkedAt: opts.checkedAt,
-      };
+    for (const healthPath of opts.healthPaths) {
+      const res = await fetch(`${opts.conf.url}${healthPath}`, {
+        method: "GET",
+        cache: "no-store",
+        signal: AbortSignal.timeout(800),
+      });
+      const latencyMs = Math.round(performance.now() - started);
+      if (res.ok) {
+        return {
+          id: opts.id,
+          label: opts.label,
+          endpoint: opts.conf.url,
+          status: "ONLINE",
+          latencyMs,
+          detail: `Endpoint ${healthPath} respondeu HTTP 200 OK.`,
+          dataOrigin: "SIMULATED_PAM_LOCAL",
+          checkedAt: opts.checkedAt,
+        };
+      }
+      if (res.status !== 404 || healthPath === opts.healthPaths[opts.healthPaths.length - 1]) {
+        return {
+          id: opts.id,
+          label: opts.label,
+          endpoint: opts.conf.url,
+          status: res.status >= 500 ? "UNAVAILABLE" : "DEGRADED",
+          latencyMs,
+          detail: `Serviço retornou HTTP ${res.status} em ${healthPath}.`,
+          dataOrigin: "UNAVAILABLE",
+          checkedAt: opts.checkedAt,
+        };
+      }
     }
     return {
       id: opts.id,
       label: opts.label,
       endpoint: opts.conf.url,
-      status: res.status >= 500 ? "UNAVAILABLE" : "DEGRADED",
-      latencyMs,
-      detail: `Serviço retornou HTTP ${res.status} em /healthz.`,
+      status: "UNAVAILABLE",
+      latencyMs: Math.round(performance.now() - started),
+      detail: "Nenhum endpoint de saúde respondeu 200 OK.",
       dataOrigin: "UNAVAILABLE",
       checkedAt: opts.checkedAt,
     };
@@ -198,12 +213,21 @@ export async function probeLocalServicesHealth(): Promise<LocalServiceProbe[]> {
     }
   };
 
-  const [fcProbe, gameProbe, payProbe] = await Promise.all([
+  const [fcProbe, playerProbe, gameProbe, payProbe] = await Promise.all([
     probeFc(),
+    probeOptionalHttpService({
+      id: "player_frontend_http",
+      label: "Player Frontend (Terminal 3 · :3002)",
+      defaultPort: 3002,
+      healthPaths: ["/api/health"],
+      conf: cfg.playerFrontend,
+      checkedAt,
+    }),
     probeOptionalHttpService({
       id: "game_engine_http",
       label: "Game Engine / RNG (Terminal 2)",
       defaultPort: 8081,
+      healthPaths: ["/readyz", "/healthz"],
       conf: cfg.gameEngine,
       checkedAt,
     }),
@@ -211,12 +235,13 @@ export async function probeLocalServicesHealth(): Promise<LocalServiceProbe[]> {
       id: "payment_simulator_http",
       label: "Payment Simulator (Terminal 4)",
       defaultPort: 8082,
+      healthPaths: ["/health"],
       conf: cfg.paymentSimulator,
       checkedAt,
     }),
   ]);
 
-  return [fcProbe, pamProbe, gameProbe, payProbe];
+  return [fcProbe, pamProbe, playerProbe, gameProbe, payProbe];
 }
 
 export async function getPlayerFinancialView(actor: AuthenticatedActor) {
