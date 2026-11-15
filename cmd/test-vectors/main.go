@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -28,8 +29,21 @@ type testVector struct {
 	Payout        int64          `json:"payout"`
 }
 
+type invalidParamCase struct {
+	ModelID   string         `json:"model_id"`
+	BetParams map[string]any `json:"bet_params"`
+	Reason    string         `json:"reason"`
+}
+
+type bundleDocument struct {
+	ModelsMetadata    []model.Metadata   `json:"models_metadata"`
+	Vectors           []testVector       `json:"vectors"`
+	InvalidParamCases []invalidParamCase `json:"invalid_param_cases"`
+}
+
 func main() {
 	outPath := flag.String("out", "reports/stats/go_test_vectors.json", "caminho de saída")
+	format := flag.String("format", "array", "formato: array ou bundle")
 	flag.Parse()
 
 	reg := model.NewDefaultRegistry()
@@ -43,10 +57,18 @@ func main() {
 		{"coinflip", 2, 500, map[string]any{"choice": "COROA"}},
 		{"dice", 3, 500, map[string]any{"mode": "EXACT", "target": 6}},
 		{"dice", 4, 500, map[string]any{"mode": "HIGH"}},
-		{"roulette_eu", 5, 500, map[string]any{"mode": "STRAIGHT", "number": 17}},
-		{"roulette_eu", 6, 500, map[string]any{"mode": "RED"}},
-		{"slots_3x1", 7, 1000, map[string]any{}},
-		{"slots_3x1", 8, 1000, map[string]any{}},
+		{"dice", 5, 500, map[string]any{"mode": "LOW"}},
+		{"dice", 6, 500, map[string]any{"mode": "OVER_4"}},
+		{"roulette_eu", 7, 500, map[string]any{"mode": "STRAIGHT", "number": 17}},
+		{"roulette_eu", 8, 500, map[string]any{"mode": "RED"}},
+		{"roulette_eu", 9, 500, map[string]any{"mode": "BLACK"}},
+		{"roulette_eu", 10, 500, map[string]any{"mode": "EVEN"}},
+		{"roulette_eu", 11, 500, map[string]any{"mode": "ODD"}},
+		{"roulette_eu", 12, 500, map[string]any{"mode": "DOZEN_1"}},
+		{"roulette_eu", 13, 500, map[string]any{"mode": "DOZEN_2"}},
+		{"roulette_eu", 14, 500, map[string]any{"mode": "DOZEN_3"}},
+		{"slots_3x1", 15, 1000, map[string]any{}},
+		{"slots_3x1", 16, 1000, map[string]any{}},
 	}
 
 	vectors := make([]testVector, 0, len(cases))
@@ -85,15 +107,45 @@ func main() {
 		})
 	}
 
+	invalidCases := []invalidParamCase{
+		{ModelID: "coinflip", BetParams: map[string]any{"choice": "SIDE"}, Reason: "invalid choice"},
+		{ModelID: "coinflip", BetParams: map[string]any{"choice": "CARA", "extra": 1}, Reason: "forbidden parameter"},
+		{ModelID: "dice", BetParams: map[string]any{"mode": "EXACT", "target": 7}, Reason: "target out of [1,6]"},
+		{ModelID: "dice", BetParams: map[string]any{"mode": "HIGH", "target": 5}, Reason: "target forbidden for HIGH"},
+		{ModelID: "roulette_eu", BetParams: map[string]any{"mode": "STRAIGHT", "number": 37}, Reason: "number out of [0,36]"},
+		{ModelID: "roulette_eu", BetParams: map[string]any{"mode": "RED", "number": 1}, Reason: "number forbidden for RED"},
+		{ModelID: "slots_3x1", BetParams: map[string]any{"mode": "TURBO"}, Reason: "unsupported slots mode"},
+	}
+
+	var payload any = vectors
+	if *format == "bundle" {
+		payload = bundleDocument{
+			ModelsMetadata:    reg.List(),
+			Vectors:           vectors,
+			InvalidParamCases: invalidCases,
+		}
+	}
+
 	if err := os.MkdirAll(filepath.Dir(*outPath), 0o750); err != nil {
 		panic(err)
 	}
-	raw, err := json.MarshalIndent(vectors, "", "  ")
+	var raw []byte
+	var err error
+	if *format == "bundle" {
+		// Compacta por linha mantendo revisão e tamanho enxuto no git.
+		var buf bytes.Buffer
+		enc := json.NewEncoder(&buf)
+		enc.SetEscapeHTML(false)
+		err = enc.Encode(payload)
+		raw = buf.Bytes()
+	} else {
+		raw, err = json.MarshalIndent(payload, "", "  ")
+	}
 	if err != nil {
 		panic(err)
 	}
 	if err := os.WriteFile(*outPath, raw, 0o600); err != nil {
 		panic(err)
 	}
-	fmt.Printf("Exportados %d vetores determinísticos para %s\n", len(vectors), *outPath)
+	fmt.Printf("Exportados %d vetores determinísticos (%s) para %s\n", len(vectors), *format, *outPath)
 }
