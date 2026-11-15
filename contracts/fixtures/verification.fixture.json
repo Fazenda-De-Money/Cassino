@@ -1,0 +1,8 @@
+{
+  "valid": true,
+  "seed_commitment_match": true,
+  "model_digest_match": true,
+  "draws_match": true,
+  "outcome_match": true,
+  "payout_match": true
+}
