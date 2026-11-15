@@ -20,6 +20,7 @@ var (
 	ErrSeedWALTampered      = errors.New("rng: seed WAL checksum mismatch or mid-file corruption")
 	ErrSeedWALSymlink       = errors.New("rng: seed WAL path or temp file cannot be a symlink")
 	ErrSeedWALInvalidKey    = errors.New("rng: encryption key must be 32 bytes (AES-256-GCM)")
+	ErrSeedWALWeakKey       = errors.New("rng: encryption key cannot be all-zero")
 	ErrSeedWALKeyRequired   = errors.New("rng: encrypted seed WAL requires decryption key")
 	ErrSeedWALDecryptFailed = errors.New("rng: failed to decrypt seed WAL record")
 )
@@ -81,6 +82,9 @@ func OpenSeedWALStoreWithOptions(path string, opts SeedWALOptions) (*SeedWALStor
 	if len(opts.EncryptionKey) > 0 {
 		if len(opts.EncryptionKey) != 32 {
 			return nil, nil, ErrSeedWALInvalidKey
+		}
+		if isAllZeroKey(opts.EncryptionKey) {
+			return nil, nil, ErrSeedWALWeakKey
 		}
 		keyCopy = append([]byte(nil), opts.EncryptionKey...)
 	}
@@ -191,16 +195,28 @@ func (s *SeedWALStore) HealthCheck() error {
 	return nil
 }
 
-// Close fecha o arquivo WAL.
+// Close fecha o arquivo WAL e zera a chave em memória.
 func (s *SeedWALStore) Close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if len(s.encKey) > 0 {
+		clear(s.encKey)
+		s.encKey = nil
+	}
 	if s.file != nil {
 		err := s.file.Close()
 		s.file = nil
 		return err
 	}
 	return nil
+}
+
+func isAllZeroKey(k []byte) bool {
+	var acc byte
+	for _, b := range k {
+		acc |= b
+	}
+	return acc == 0
 }
 
 func frameChecksum(seq uint64, payload []byte) string {
