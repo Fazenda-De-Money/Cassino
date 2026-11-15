@@ -9,6 +9,7 @@ export type ConnectivityKind =
   | "DISCONNECTED"
   | "UNAVAILABLE"
   | "NOT_CONFIGURED"
+  | "MISCONFIGURED"
   | "LIVE_FINANCIAL_CORE"
   | "LIVE_GAME_ENGINE"
   | "LIVE_PAM"
@@ -28,6 +29,7 @@ const META: Record<ConnectivityKind, { label: string; tone: BadgeTone; kind: "ok
   DOCUMENTED_FIXTURE: { label: "DOCUMENTED_FIXTURE", tone: "warning", kind: "doc" },
   DEGRADED: { label: "DEGRADED", tone: "warning", kind: "warn" },
   NOT_CONFIGURED: { label: "NOT_CONFIGURED", tone: "warning", kind: "warn" },
+  MISCONFIGURED: { label: "MISCONFIGURED", tone: "danger", kind: "warn" },
   OFFLINE: { label: "OFFLINE", tone: "danger", kind: "off" },
   DISCONNECTED: { label: "DISCONNECTED", tone: "danger", kind: "off" },
   UNAVAILABLE: { label: "UNAVAILABLE", tone: "danger", kind: "off" },
@@ -44,7 +46,7 @@ function StatusIcon({ kind }: { kind: "ok" | "warn" | "off" | "doc" | "db" }) {
 }
 
 export function ConnectivityBadge({ status, label }: { status: ConnectivityKind; label?: string }) {
-  const entry = META[status];
+  const entry = META[status] ?? { label: String(status), tone: "neutral" as const, kind: "warn" as const };
   return (
     <Badge tone={entry.tone}>
       <StatusIcon kind={entry.kind} />
