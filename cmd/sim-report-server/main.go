@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"flag"
-	"log"
 	"net/http"
 	"os"
 	"os/signal"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"core-zero/internal/model"
+	"core-zero/internal/observability"
 	"core-zero/internal/simservice"
 )
 
@@ -30,8 +30,11 @@ func main() {
 	reportsDir := flag.String("reports-dir", defaultDir, "diretório somente-leitura dos relatórios")
 	flag.Parse()
 
-	if err := simservice.ValidateLoopbackAddr(*addr); err != nil {
-		log.Fatal(err)
+	logger := observability.NewRedactedJSONLogger(os.Stdout)
+	canonAddr, err := simservice.CanonicalLoopbackAddr(*addr)
+	if err != nil {
+		logger.Error("endereco invalido", "error", err)
+		os.Exit(1)
 	}
 
 	svc, err := simservice.NewService(simservice.Config{
@@ -39,11 +42,12 @@ func main() {
 		ReportsDir: *reportsDir,
 	})
 	if err != nil {
-		log.Fatal(err)
+		logger.Error("falha ao inicializar simservice", "error", err)
+		os.Exit(1)
 	}
 
 	srv := &http.Server{
-		Addr:              *addr,
+		Addr:              canonAddr,
 		Handler:           svc.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
@@ -61,8 +65,9 @@ func main() {
 		_ = srv.Shutdown(shutdownCtx)
 	}()
 
-	log.Printf("CORE_ZERO Simulation Report Service (isolated, local-only) listening on http://%s", *addr)
+	logger.Info("simulation_report_service_listening", "addr", canonAddr, "isolated", true)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+		logger.Error("falha no servidor HTTP", "error", err)
+		os.Exit(1)
 	}
 }

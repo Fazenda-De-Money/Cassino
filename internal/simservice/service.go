@@ -2,6 +2,9 @@
 package simservice
 
 import (
+	"bufio"
+	"bytes"
+	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"io"
@@ -10,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"core-zero/api"
@@ -41,14 +45,32 @@ type Service struct {
 
 // ValidateLoopbackAddr garante bind restrito ao loopback (proíbe 0.0.0.0).
 func ValidateLoopbackAddr(addr string) error {
-	host, _, err := net.SplitHostPort(strings.TrimSpace(addr))
+	_, err := CanonicalLoopbackAddr(addr)
+	return err
+}
+
+// CanonicalLoopbackAddr valida e reconstroi o endereço loopback com host e porta canonizados.
+func CanonicalLoopbackAddr(addr string) (string, error) {
+	host, portStr, err := net.SplitHostPort(strings.TrimSpace(addr))
 	if err != nil {
-		return fmtErrInvalidAddr(addr, err)
+		return "", fmtErrInvalidAddr(addr, err)
 	}
-	if host != "127.0.0.1" && host != "localhost" && host != "::1" {
-		return errors.New("simservice: bind proibido fora de loopback (127.0.0.1 / localhost / ::1)")
+	var canonHost string
+	switch host {
+	case "127.0.0.1":
+		canonHost = "127.0.0.1"
+	case "localhost":
+		canonHost = "localhost"
+	case "::1":
+		canonHost = "::1"
+	default:
+		return "", errors.New("simservice: bind proibido fora de loopback (127.0.0.1 / localhost / ::1)")
 	}
-	return nil
+	portNum, err := strconv.Atoi(portStr)
+	if err != nil || portNum < 1 || portNum > 65535 {
+		return "", errors.New("simservice: porta loopback invalida")
+	}
+	return net.JoinHostPort(canonHost, strconv.Itoa(portNum)), nil
 }
 
 func fmtErrInvalidAddr(addr string, err error) error {
@@ -260,15 +282,14 @@ func (s *Service) readExperimentFile(expID, ext string) ([]byte, error) {
 	}
 	expDir := filepath.Join(s.reportsDir, "experiments")
 	fileName := expID + "." + ext
-	fullPath := filepath.Join(expDir, fileName)
-	if info, err := os.Lstat(fullPath); err == nil && info.Mode()&os.ModeSymlink != 0 {
-		return nil, errors.New("simservice: symlink proibido")
-	}
 	root, err := os.OpenRoot(expDir)
 	if err != nil {
 		return nil, err
 	}
 	defer root.Close()
+	if info, err := root.Lstat(fileName); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		return nil, errors.New("simservice: symlink proibido")
+	}
 	return root.ReadFile(fileName)
 }
 
@@ -279,26 +300,25 @@ func (s *Service) handleGetSimulation(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "experiment_not_found", "experimento nao encontrado")
 		return
 	}
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(raw)
+	var parsed map[string]any
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		writeError(w, http.StatusInternalServerError, "invalid_report", "relatorio JSON malformado")
+		return
+	}
+	writeJSON(w, http.StatusOK, parsed)
 }
 
 func (s *Service) handleExportSimulation(w http.ResponseWriter, r *http.Request) {
 	expID := strings.TrimSpace(r.PathValue("experiment_id"))
+	if !validSafeExperimentID(expID) {
+		writeError(w, http.StatusBadRequest, "invalid_experiment_id", "experiment_id invalido")
+		return
+	}
 	format := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("format")))
 	if format == "" {
 		format = "json"
 	}
-	var contentType string
-	switch format {
-	case "json":
-		contentType = "application/json; charset=utf-8"
-	case "csv":
-		contentType = "text/csv; charset=utf-8"
-	case "jsonl":
-		contentType = "application/x-ndjson; charset=utf-8"
-	default:
+	if format != "json" && format != "csv" && format != "jsonl" {
 		writeError(w, http.StatusBadRequest, "invalid_format", "formato suportado: json, csv, jsonl")
 		return
 	}
@@ -307,10 +327,50 @@ func (s *Service) handleExportSimulation(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusNotFound, "export_not_found", "artefato de exportacao nao encontrado")
 		return
 	}
-	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Content-Disposition", "attachment; filename=\""+expID+"."+format+"\"")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(raw)
+	switch format {
+	case "json":
+		var parsed map[string]any
+		if err := json.Unmarshal(raw, &parsed); err != nil {
+			writeError(w, http.StatusInternalServerError, "invalid_report", "relatorio JSON malformado")
+			return
+		}
+		w.Header().Set("Content-Disposition", "attachment; filename=\""+expID+".json\"")
+		writeJSON(w, http.StatusOK, parsed)
+	case "jsonl":
+		var rows []map[string]any
+		sc := bufio.NewScanner(bytes.NewReader(raw))
+		sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+		for sc.Scan() {
+			line := bytes.TrimSpace(sc.Bytes())
+			if len(line) == 0 {
+				continue
+			}
+			var obj map[string]any
+			if err := json.Unmarshal(line, &obj); err != nil {
+				writeError(w, http.StatusInternalServerError, "invalid_report", "linha JSONL malformada")
+				return
+			}
+			rows = append(rows, obj)
+		}
+		w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
+		w.Header().Set("Content-Disposition", "attachment; filename=\""+expID+".jsonl\"")
+		w.WriteHeader(http.StatusOK)
+		enc := json.NewEncoder(w)
+		for _, obj := range rows {
+			_ = enc.Encode(obj)
+		}
+	case "csv":
+		records, err := csv.NewReader(bytes.NewReader(raw)).ReadAll()
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "invalid_report", "CSV malformado")
+			return
+		}
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", "attachment; filename=\""+expID+".csv\"")
+		w.WriteHeader(http.StatusOK)
+		cw := csv.NewWriter(w)
+		_ = cw.WriteAll(records)
+	}
 }
 
 func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
