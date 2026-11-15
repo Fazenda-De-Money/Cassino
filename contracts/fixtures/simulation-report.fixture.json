@@ -1,0 +1,33 @@
+{
+  "run_metadata": {
+    "experiment_id": "fixture-09b",
+    "generated_at_utc": "2026-12-03T22:12:43.992394+00:00",
+    "seed": 20260402,
+    "total_samples_processed": 10000000,
+    "disclaimer": "AVISO: Aprovação em testes estatísticos (qui-quadrado, IC, desvio de distribuição) detecta desvios óbvios de implementação, mas NÃO equivale à certificação formal de segurança criptográfica do RNG."
+  },
+  "results": [
+    {
+      "model_id": "coinflip",
+      "version": "v1.0.0",
+      "mode": "STANDARD(choice=CARA)",
+      "sample_size": 10000000,
+      "theoretical_rtp": 0.98,
+      "observed_rtp": 0.97976,
+      "observed_variance": 0.960399,
+      "observed_std": 0.98,
+      "observed_median": 0.0,
+      "quantiles": { "p05": 0.0, "p50": 0.0, "p95": 1.96, "p99": 1.96, "p99_9": 1.96 },
+      "empirical_cdf": [
+        { "multiplier": 0.0, "count": 5001224, "prob": 0.5001224, "cumulative_prob": 0.5001224 },
+        { "multiplier": 1.96, "count": 4998776, "prob": 0.4998776, "cumulative_prob": 1.0 }
+      ],
+      "tail_risk": { "cvar_top_1pct": 1.96, "cvar_top_0_1pct": 1.96, "etl_40x": 0.0, "max_observed_multiplier": 1.96 },
+      "chisquare": { "statistic": 0.5993, "p_value": 0.4385, "degrees_of_freedom": 1, "cochran_grouped": false, "passed_alpha_0_01": true },
+      "analysis_limitations": [
+        "Simulações Python usam NumPy PCG64 determinístico para auditoria matemática e NÃO o runtime crypto/rand de produção."
+      ],
+      "certification_disclaimer": "AVISO: Aprovação em testes estatísticos NÃO equivale à certificação formal de segurança criptográfica do RNG."
+    }
+  ]
+}

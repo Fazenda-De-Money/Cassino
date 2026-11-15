@@ -1,0 +1,41 @@
+{
+  "currency": "FCRED",
+  "experimental_only": true,
+  "models": [
+    {
+      "model_id": "coinflip",
+      "version": "v1.0.0",
+      "name": "Cara ou Coroa Experimental",
+      "description": "Sorteio uniforme binário entre CARA e COROA com multiplicador 1.96x.",
+      "spec_digest": "19d804a1d37372ac032146c6c1392833ea079db889cfb14173f00b9e78ae01e8",
+      "default_mode": "STANDARD",
+      "declared_distribution": {
+        "summary": "Uniforme discreta em {0, 1} (Bernoulli p = 0.5)",
+        "outcome_space_size": 2,
+        "atom_probability_rational": "1/2",
+        "partitions_space": true,
+        "paytable_sum_rational": "1"
+      },
+      "possible_outcomes": [
+        { "rule_id": "WIN_MATCH", "description": "Acerto da face escolhida", "probability_num": 1, "probability_den": 2, "probability": 0.5, "multiplier_num": 196, "multiplier_den": 100, "multiplier": 1.96 },
+        { "rule_id": "LOSS", "description": "Face oposta sorteada", "probability_num": 1, "probability_den": 2, "probability": 0.5, "multiplier_num": 0, "multiplier_den": 100, "multiplier": 0.0 }
+      ],
+      "modes": [
+        { "mode": "STANDARD", "theoretical_rtp": 0.98, "expected_value_per_unit": 0.98, "net_ev_per_unit": -0.02, "house_edge": 0.02, "variance": 0.9604, "std_dev": 0.98, "hit_frequency": 0.5 }
+      ],
+      "param_schema": {
+        "allow_unknown_keys": false,
+        "fields": [
+          { "name": "choice", "type": "string", "required": true, "enum": ["CARA", "COROA"], "description": "Face escolhida." }
+        ]
+      },
+      "render_hints": {
+        "renderer_kind": "coin_toss",
+        "experimental_only": true,
+        "currency": "FCRED",
+        "animation_hints": { "faces": ["CARA", "COROA"], "outcome_space_size": 2 }
+      },
+      "experimental_only": true
+    }
+  ]
+}

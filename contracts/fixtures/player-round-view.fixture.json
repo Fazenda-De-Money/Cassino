@@ -1,0 +1,30 @@
+{
+  "round_id": "fixture-round-001",
+  "session_id": "sess_synthetic_001",
+  "player_id": "synthetic-player-001",
+  "model_id": "coinflip",
+  "model_version": "v1.0.0",
+  "model_spec_digest": "19d804a1d37372ac032146c6c1392833ea079db889cfb14173f00b9e78ae01e8",
+  "state": "SETTLED",
+  "stake": 500,
+  "payout": 980,
+  "bet_params": { "choice": "CARA" },
+  "server_seed_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "client_seed": "synthetic-client-seed",
+  "nonce": 1,
+  "outcome": {
+    "model_id": "coinflip",
+    "model_version": "v1.0.0",
+    "spec_digest": "19d804a1d37372ac032146c6c1392833ea079db889cfb14173f00b9e78ae01e8",
+    "mode": "STANDARD",
+    "label": "WIN_MATCH",
+    "value": "CARA",
+    "won": true,
+    "multiplier_num": 196,
+    "multiplier_den": 100,
+    "draws": [{ "index": 0, "bound": 2, "value": 0, "cursor": 0, "chunk_index": 0, "rejections": 0 }]
+  },
+  "outcome_integrity_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "created_at_utc": "2026-12-03T00:00:00Z",
+  "updated_at_utc": "2026-12-03T00:00:01Z"
+}
