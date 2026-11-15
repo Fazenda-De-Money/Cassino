@@ -36,7 +36,13 @@ export const AuthCompatibilityModeSchema = z.enum([
 export type AuthCompatibilityMode = z.infer<typeof AuthCompatibilityModeSchema>;
 
 export interface LocalServiceProbe {
-  id: "pam_sqlite" | "financial_core_http" | "game_engine_local" | "game_engine_http" | "payment_simulator_http";
+  id:
+    | "pam_sqlite"
+    | "financial_core_http"
+    | "player_frontend_http"
+    | "game_engine_local"
+    | "game_engine_http"
+    | "payment_simulator_http";
   label: string;
   endpoint: string;
   status: ServiceConnectionStatus | ServiceHealthStatus;

@@ -18,6 +18,7 @@ export interface FinancialCoreConfig {
   timeoutMs: number;
   maxRetries: number;
   configError: string | null;
+  playerFrontend: OptionalLoopbackServiceConfig;
   gameEngine: OptionalLoopbackServiceConfig;
   paymentSimulator: OptionalLoopbackServiceConfig;
 }
@@ -95,6 +96,7 @@ export function getFinancialCoreConfig(): FinancialCoreConfig {
     timeoutMs,
     maxRetries,
     configError: checked.ok ? null : checked.error,
+    playerFrontend: readOptionalServiceUrl(process.env.PLAYER_FRONTEND_BASE_URL),
     gameEngine: readOptionalServiceUrl(process.env.GAME_ENGINE_BASE_URL),
     paymentSimulator: readOptionalServiceUrl(process.env.PAYMENT_SIMULATOR_BASE_URL),
   };
