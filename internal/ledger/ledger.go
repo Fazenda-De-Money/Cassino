@@ -244,14 +244,14 @@ func (l *Ledger) postLocked(idemKey, txType, refID, pHash string, entries []Entr
 		nStaged := 0
 		for _, e := range entries {
 			idx := -1
-			for i := 0; i < nStaged; i++ {
+			for i := 0; i < nStaged && i < len(staged); i++ {
 				if staged[i].acc == e.Account {
 					idx = i
 					break
 				}
 			}
 			var cur int64
-			if idx >= 0 {
+			if idx >= 0 && idx < len(staged) {
 				cur = staged[idx].val
 			} else {
 				cur = l.balances[e.Account]
@@ -263,9 +263,9 @@ func (l *Ledger) postLocked(idemKey, txType, refID, pHash string, entries []Entr
 			if e.Account != SystemMintAccount && e.Account != SystemHouseAccount && nv < 0 {
 				return JournalEntry{}, false, ErrInsufficientFunds
 			}
-			if idx >= 0 {
+			if idx >= 0 && idx < len(staged) {
 				staged[idx].val = nv
-			} else {
+			} else if nStaged < len(staged) {
 				staged[nStaged] = accVal{acc: e.Account, val: nv}
 				nStaged++
 			}
