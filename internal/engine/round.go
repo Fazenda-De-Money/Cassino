@@ -799,7 +799,6 @@ func (s *RoundStore) Save(rec *RoundRecord) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	var cp *RoundRecord
 	if prev, exists := s.records[rec.RoundID]; exists {
 		if prev.ParamsDigest != rec.ParamsDigest || prev.Stake != rec.Stake {
 			return ErrTamperedRecord
@@ -812,7 +811,7 @@ func (s *RoundStore) Save(rec *RoundRecord) error {
 				return ErrImmutableOutcome
 			}
 		}
-		// Reutiliza subestruturas imutáveis já isoladas no primeiro Save para evitar alocações por transição.
+		// Prepara snapshot imutável preservando subestruturas já isoladas para evitar Clone completo.
 		val := *rec
 		val.BetParams = prev.BetParams
 		if prev.Outcome != nil {
@@ -827,51 +826,64 @@ func (s *RoundStore) Save(rec *RoundRecord) error {
 			}
 			val.Outcome = &o
 		}
-		cp = &val
-	} else {
-		s.order = append(s.order, rec.RoundID)
-		cp = rec.Clone()
-	}
-
-	if s.walFile != nil {
-		recBuf := walBufPool.Get().(*bytes.Buffer)
-		recBuf.Reset()
-		recEnc := json.NewEncoder(recBuf)
-		if err := recEnc.Encode(cp); err != nil {
-			walBufPool.Put(recBuf)
-			return err
-		}
-		recBytes := recBuf.Bytes()
-		if len(recBytes) > 0 && recBytes[len(recBytes)-1] == '\n' {
-			recBytes = recBytes[:len(recBytes)-1]
-		}
-		nextSeq := s.nextFrameSeq + 1
-		lineBuf := walBufPool.Get().(*bytes.Buffer)
-		lineBuf.Reset()
-		lineEnc := json.NewEncoder(lineBuf)
-		err := lineEnc.Encode(walFrame{
-			Seq:      nextSeq,
-			Checksum: computeWALFrameChecksum(nextSeq, recBytes),
-			Record:   json.RawMessage(recBytes),
-		})
-		walBufPool.Put(recBuf)
-		if err != nil {
-			walBufPool.Put(lineBuf)
-			return err
-		}
-		_, writeErr := s.walFile.Write(lineBuf.Bytes())
-		walBufPool.Put(lineBuf)
-		if writeErr != nil {
-			return writeErr
-		}
-		if s.syncWAL {
-			if err := s.walFile.Sync(); err != nil {
+		if s.walFile != nil {
+			if err := s.writeWALRecordLocked(&val); err != nil {
 				return err
 			}
 		}
-		s.nextFrameSeq = nextSeq
+		// Atualiza em-place a struct propriedade de s.records (leitores externos recebem Clone sob RLock).
+		*prev = val
+		return nil
 	}
+
+	cp := rec.Clone()
+	if s.walFile != nil {
+		if err := s.writeWALRecordLocked(cp); err != nil {
+			return err
+		}
+	}
+	s.order = append(s.order, rec.RoundID)
 	s.records[rec.RoundID] = cp
+	return nil
+}
+
+func (s *RoundStore) writeWALRecordLocked(cp *RoundRecord) error {
+	recBuf := walBufPool.Get().(*bytes.Buffer)
+	recBuf.Reset()
+	recEnc := json.NewEncoder(recBuf)
+	if err := recEnc.Encode(cp); err != nil {
+		walBufPool.Put(recBuf)
+		return err
+	}
+	recBytes := recBuf.Bytes()
+	if len(recBytes) > 0 && recBytes[len(recBytes)-1] == '\n' {
+		recBytes = recBytes[:len(recBytes)-1]
+	}
+	nextSeq := s.nextFrameSeq + 1
+	lineBuf := walBufPool.Get().(*bytes.Buffer)
+	lineBuf.Reset()
+	lineEnc := json.NewEncoder(lineBuf)
+	err := lineEnc.Encode(walFrame{
+		Seq:      nextSeq,
+		Checksum: computeWALFrameChecksum(nextSeq, recBytes),
+		Record:   json.RawMessage(recBytes),
+	})
+	walBufPool.Put(recBuf)
+	if err != nil {
+		walBufPool.Put(lineBuf)
+		return err
+	}
+	_, writeErr := s.walFile.Write(lineBuf.Bytes())
+	walBufPool.Put(lineBuf)
+	if writeErr != nil {
+		return writeErr
+	}
+	if s.syncWAL {
+		if err := s.walFile.Sync(); err != nil {
+			return err
+		}
+	}
+	s.nextFrameSeq = nextSeq
 	return nil
 }
 
