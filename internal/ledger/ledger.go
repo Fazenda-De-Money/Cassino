@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -98,17 +99,111 @@ func safeAdd(a, b int64) (int64, error) {
 	return a + b, nil
 }
 
-func hashPayload(v any) string {
-	raw, _ := json.Marshal(v)
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:])
+var ledgerHashPool = sync.Pool{
+	New: func() any {
+		b := make([]byte, 0, 256)
+		return &b
+	},
 }
 
-func (l *Ledger) postLocked(idemKey, txType, refID string, payload any, entries []Entry) (JournalEntry, bool, error) {
+func appendLedgerJSONASCII(dst []byte, s string) ([]byte, bool) {
+	dst = append(dst, '"')
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c < 0x20 || c >= 0x7f {
+			return nil, false
+		}
+		switch c {
+		case '"':
+			dst = append(dst, '\\', '"')
+		case '\\':
+			dst = append(dst, '\\', '\\')
+		case '<':
+			dst = append(dst, `\u003c`...)
+		case '>':
+			dst = append(dst, `\u003e`...)
+		case '&':
+			dst = append(dst, `\u0026`...)
+		default:
+			dst = append(dst, c)
+		}
+	}
+	return append(dst, '"'), true
+}
+
+func sha256HexLedger(data []byte) string {
+	sum := sha256.Sum256(data)
+	var out [64]byte
+	hex.Encode(out[:], sum[:])
+	return string(out[:])
+}
+
+func hashPayload(v any) string {
+	raw, _ := json.Marshal(v)
+	return sha256HexLedger(raw)
+}
+
+func hashReservePayload(playerID, roundID string, amount int64) string {
+	bp := ledgerHashPool.Get().(*[]byte)
+	b := (*bp)[:0]
+	var ok bool
+	b = append(b, `{"player_id":`...)
+	if b, ok = appendLedgerJSONASCII(b, playerID); ok {
+		b = append(b, `,"round_id":`...)
+		if b, ok = appendLedgerJSONASCII(b, roundID); ok {
+			b = append(b, `,"amount":`...)
+			b = strconv.AppendInt(b, amount, 10)
+			b = append(b, '}')
+			res := sha256HexLedger(b)
+			*bp = b
+			ledgerHashPool.Put(bp)
+			return res
+		}
+	}
+	ledgerHashPool.Put(bp)
+	return hashPayload(struct {
+		PlayerID string `json:"player_id"`
+		RoundID  string `json:"round_id"`
+		Amount   int64  `json:"amount"`
+	}{playerID, roundID, amount})
+}
+
+func hashSettlePayload(resID, playerID, roundID string, stake, payout int64) string {
+	bp := ledgerHashPool.Get().(*[]byte)
+	b := (*bp)[:0]
+	var ok bool
+	b = append(b, `{"res_id":`...)
+	if b, ok = appendLedgerJSONASCII(b, resID); ok {
+		b = append(b, `,"player_id":`...)
+		if b, ok = appendLedgerJSONASCII(b, playerID); ok {
+			b = append(b, `,"round_id":`...)
+			if b, ok = appendLedgerJSONASCII(b, roundID); ok {
+				b = append(b, `,"stake":`...)
+				b = strconv.AppendInt(b, stake, 10)
+				b = append(b, `,"payout":`...)
+				b = strconv.AppendInt(b, payout, 10)
+				b = append(b, '}')
+				res := sha256HexLedger(b)
+				*bp = b
+				ledgerHashPool.Put(bp)
+				return res
+			}
+		}
+	}
+	ledgerHashPool.Put(bp)
+	return hashPayload(struct {
+		ResID    string `json:"res_id"`
+		PlayerID string `json:"player_id"`
+		RoundID  string `json:"round_id"`
+		Stake    int64  `json:"stake"`
+		Payout   int64  `json:"payout"`
+	}{resID, playerID, roundID, stake, payout})
+}
+
+func (l *Ledger) postLocked(idemKey, txType, refID, pHash string, entries []Entry) (JournalEntry, bool, error) {
 	if idemKey == "" {
 		return JournalEntry{}, false, ErrIdempotencyRequired
 	}
-	pHash := hashPayload(payload)
 	if existing, ok := l.idempotency[idemKey]; ok {
 		if existing.PayloadHash != pHash || existing.TxType != txType {
 			return JournalEntry{}, false, ErrIdempotencyConflict
@@ -129,23 +224,63 @@ func (l *Ledger) postLocked(idemKey, txType, refID string, payload any, entries 
 	}
 
 	// Aplica atomicamente após validar overflow e não-negatividade de contas de jogador.
-	nextVals := make(map[string]int64, len(entries))
-	for _, e := range entries {
-		cur, exists := nextVals[e.Account]
-		if !exists {
-			cur = l.balances[e.Account]
+	if len(entries) <= 4 {
+		type accVal struct {
+			acc string
+			val int64
 		}
-		nv, err := safeAdd(cur, e.Delta)
-		if err != nil {
-			return JournalEntry{}, false, err
+		var staged [4]accVal
+		nStaged := 0
+		for _, e := range entries {
+			idx := -1
+			for i := 0; i < nStaged; i++ {
+				if staged[i].acc == e.Account {
+					idx = i
+					break
+				}
+			}
+			var cur int64
+			if idx >= 0 {
+				cur = staged[idx].val
+			} else {
+				cur = l.balances[e.Account]
+			}
+			nv, err := safeAdd(cur, e.Delta)
+			if err != nil {
+				return JournalEntry{}, false, err
+			}
+			if e.Account != SystemMintAccount && e.Account != SystemHouseAccount && nv < 0 {
+				return JournalEntry{}, false, ErrInsufficientFunds
+			}
+			if idx >= 0 {
+				staged[idx].val = nv
+			} else {
+				staged[nStaged] = accVal{acc: e.Account, val: nv}
+				nStaged++
+			}
 		}
-		if e.Account != SystemMintAccount && e.Account != SystemHouseAccount && nv < 0 {
-			return JournalEntry{}, false, ErrInsufficientFunds
+		for i := 0; i < nStaged; i++ {
+			l.balances[staged[i].acc] = staged[i].val
 		}
-		nextVals[e.Account] = nv
-	}
-	for acc, val := range nextVals {
-		l.balances[acc] = val
+	} else {
+		nextVals := make(map[string]int64, len(entries))
+		for _, e := range entries {
+			cur, exists := nextVals[e.Account]
+			if !exists {
+				cur = l.balances[e.Account]
+			}
+			nv, err := safeAdd(cur, e.Delta)
+			if err != nil {
+				return JournalEntry{}, false, err
+			}
+			if e.Account != SystemMintAccount && e.Account != SystemHouseAccount && nv < 0 {
+				return JournalEntry{}, false, ErrInsufficientFunds
+			}
+			nextVals[e.Account] = nv
+		}
+		for acc, val := range nextVals {
+			l.balances[acc] = val
+		}
 	}
 
 	l.nextSeq++
@@ -178,7 +313,7 @@ func (l *Ledger) GrantCredits(idemKey, targetAccount, refID string, amount int64
 		Amount int64  `json:"amount"`
 	}{targetAccount, refID, amount}
 
-	return l.postLocked(idemKey, "GRANT", refID, payload, []Entry{
+	return l.postLocked(idemKey, "GRANT", refID, hashPayload(payload), []Entry{
 		{Account: SystemMintAccount, Delta: -amount},
 		{Account: targetAccount, Delta: amount},
 	})
@@ -201,15 +336,10 @@ func (l *Ledger) Reserve(idemKey, playerID, roundID string, amount int64) (strin
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	payload := struct {
-		PlayerID string `json:"player_id"`
-		RoundID  string `json:"round_id"`
-		Amount   int64  `json:"amount"`
-	}{playerID, roundID, amount}
-
+	pHash := hashReservePayload(playerID, roundID, amount)
 	resID := "res_" + roundID
 	if existing, ok := l.idempotency[idemKey]; ok {
-		if existing.PayloadHash != hashPayload(payload) || existing.TxType != "RESERVE" {
+		if existing.PayloadHash != pHash || existing.TxType != "RESERVE" {
 			return "", false, ErrIdempotencyConflict
 		}
 		return resID, true, nil
@@ -218,7 +348,7 @@ func (l *Ledger) Reserve(idemKey, playerID, roundID string, amount int64) (strin
 		return "", false, ErrReservationAlreadyExists
 	}
 
-	_, _, err := l.postLocked(idemKey, "RESERVE", roundID, payload, []Entry{
+	_, _, err := l.postLocked(idemKey, "RESERVE", roundID, pHash, []Entry{
 		{Account: PlayerAvailableAccount(playerID), Delta: -amount},
 		{Account: PlayerReservedAccount(playerID), Delta: amount},
 	})
@@ -256,8 +386,9 @@ func (l *Ledger) CancelReserve(idemKey, resID, playerID, roundID string) (bool, 
 		RoundID  string `json:"round_id"`
 	}{resID, playerID, roundID}
 
+	pHash := hashPayload(payload)
 	if existing, ok := l.idempotency[idemKey]; ok {
-		if existing.PayloadHash != hashPayload(payload) || existing.TxType != "RELEASE" {
+		if existing.PayloadHash != pHash || existing.TxType != "RELEASE" {
 			return false, ErrIdempotencyConflict
 		}
 		return true, nil
@@ -274,7 +405,7 @@ func (l *Ledger) CancelReserve(idemKey, resID, playerID, roundID string) (bool, 
 		return false, ErrReservationNotActive
 	}
 
-	_, _, err := l.postLocked(idemKey, "RELEASE", res.RoundID, payload, []Entry{
+	_, _, err := l.postLocked(idemKey, "RELEASE", res.RoundID, pHash, []Entry{
 		{Account: PlayerReservedAccount(res.PlayerID), Delta: -res.Amount},
 		{Account: PlayerAvailableAccount(res.PlayerID), Delta: res.Amount},
 	})
@@ -299,16 +430,9 @@ func (l *Ledger) Settle(idemKey, resID, playerID, roundID string, stake, payout 
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	payload := struct {
-		ResID    string `json:"res_id"`
-		PlayerID string `json:"player_id"`
-		RoundID  string `json:"round_id"`
-		Stake    int64  `json:"stake"`
-		Payout   int64  `json:"payout"`
-	}{resID, playerID, roundID, stake, payout}
-
+	pHash := hashSettlePayload(resID, playerID, roundID, stake, payout)
 	if existing, ok := l.idempotency[idemKey]; ok {
-		if existing.PayloadHash != hashPayload(payload) || existing.TxType != "SETTLE" {
+		if existing.PayloadHash != pHash || existing.TxType != "SETTLE" {
 			return JournalEntry{}, false, ErrIdempotencyConflict
 		}
 		return existing, true, nil
@@ -328,18 +452,22 @@ func (l *Ledger) Settle(idemKey, resID, playerID, roundID string, stake, payout 
 		return JournalEntry{}, false, fmt.Errorf("ledger: stake %d differs from reserved %d", stake, res.Amount)
 	}
 
-	entries := []Entry{
-		{Account: PlayerReservedAccount(playerID), Delta: -stake},
-		{Account: SystemHouseAccount, Delta: stake},
-	}
+	var entries []Entry
 	if payout > 0 {
-		entries = append(entries,
-			Entry{Account: SystemHouseAccount, Delta: -payout},
-			Entry{Account: PlayerAvailableAccount(playerID), Delta: payout},
-		)
+		entries = []Entry{
+			{Account: PlayerReservedAccount(playerID), Delta: -stake},
+			{Account: SystemHouseAccount, Delta: stake},
+			{Account: SystemHouseAccount, Delta: -payout},
+			{Account: PlayerAvailableAccount(playerID), Delta: payout},
+		}
+	} else {
+		entries = []Entry{
+			{Account: PlayerReservedAccount(playerID), Delta: -stake},
+			{Account: SystemHouseAccount, Delta: stake},
+		}
 	}
 
-	je, _, err := l.postLocked(idemKey, "SETTLE", roundID, payload, entries)
+	je, _, err := l.postLocked(idemKey, "SETTLE", roundID, pHash, entries)
 	if err != nil {
 		return JournalEntry{}, false, err
 	}
