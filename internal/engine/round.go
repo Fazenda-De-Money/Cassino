@@ -150,7 +150,8 @@ func NormalizeBetParams(in map[string]any) map[string]any {
 
 var digestBufPool = sync.Pool{
 	New: func() any {
-		return bytes.NewBuffer(make([]byte, 0, 512))
+		b := make([]byte, 0, 1024)
+		return &b
 	},
 }
 
@@ -334,9 +335,8 @@ func sha256HexString(data []byte) string {
 
 // ComputeParamsDigest produz digest determinístico dos parâmetros da rodada para detecção de conflitos.
 func ComputeParamsDigest(sessionID, playerID, modelID, modelVersion, seedID string, stake int64, betParams map[string]any) string {
-	buf := digestBufPool.Get().(*bytes.Buffer)
-	buf.Reset()
-	b := buf.AvailableBuffer()
+	bp := digestBufPool.Get().(*[]byte)
+	b := (*bp)[:0]
 
 	var ok bool
 	b = append(b, `{"session_id":`...)
@@ -355,7 +355,8 @@ func ComputeParamsDigest(sessionID, playerID, modelID, modelVersion, seedID stri
 						if b, ok = appendSortedBetParams(b, betParams); ok {
 							b = append(b, '}')
 							res := sha256HexString(b)
-							digestBufPool.Put(buf)
+							*bp = b
+							digestBufPool.Put(bp)
 							return res
 						}
 					}
@@ -363,7 +364,7 @@ func ComputeParamsDigest(sessionID, playerID, modelID, modelVersion, seedID stri
 			}
 		}
 	}
-	digestBufPool.Put(buf)
+	digestBufPool.Put(bp)
 
 	payload := struct {
 		SessionID    string         `json:"session_id"`
@@ -380,9 +381,8 @@ func ComputeParamsDigest(sessionID, playerID, modelID, modelVersion, seedID stri
 
 // ComputeOutcomeIntegrityHash sela o resultado e o payout gerados para impedir adulteração retroativa.
 func ComputeOutcomeIntegrityHash(r *RoundRecord) string {
-	buf := digestBufPool.Get().(*bytes.Buffer)
-	buf.Reset()
-	b := buf.AvailableBuffer()
+	bp := digestBufPool.Get().(*[]byte)
+	b := (*bp)[:0]
 
 	var ok bool
 	b = append(b, `{"round_id":`...)
@@ -409,7 +409,8 @@ func ComputeOutcomeIntegrityHash(r *RoundRecord) string {
 									b = strconv.AppendInt(b, r.Payout, 10)
 									b = append(b, '}')
 									res := sha256HexString(b)
-									digestBufPool.Put(buf)
+									*bp = b
+									digestBufPool.Put(bp)
 									return res
 								}
 							}
@@ -419,7 +420,7 @@ func ComputeOutcomeIntegrityHash(r *RoundRecord) string {
 			}
 		}
 	}
-	digestBufPool.Put(buf)
+	digestBufPool.Put(bp)
 
 	payload := struct {
 		RoundID         string         `json:"round_id"`

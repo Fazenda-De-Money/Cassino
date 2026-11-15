@@ -2,8 +2,10 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -124,6 +126,110 @@ type (
 		Payout int64  `json:"payout"`
 	}
 )
+
+func appendCreatedAuditPayload(rec *RoundRecord) (json.RawMessage, bool) {
+	bp := auditPayloadPool.Get().(*[]byte)
+	b := (*bp)[:0]
+	var ok bool
+	b = append(b, `{"player_id":`...)
+	if b, ok = appendJSONASCIIString(b, rec.PlayerID); ok {
+		b = append(b, `,"model_id":`...)
+		if b, ok = appendJSONASCIIString(b, rec.ModelID); ok {
+			b = append(b, `,"model_version":`...)
+			if b, ok = appendJSONASCIIString(b, rec.ModelVersion); ok {
+				b = append(b, `,"model_spec_digest":`...)
+				if b, ok = appendJSONASCIIString(b, rec.ModelSpecDigest); ok {
+					b = append(b, `,"stake":`...)
+					b = strconv.AppendInt(b, rec.Stake, 10)
+					b = append(b, `,"seed_id":`...)
+					if b, ok = appendJSONASCIIString(b, rec.SeedID); ok {
+						b = append(b, '}')
+						out := append([]byte(nil), b...)
+						*bp = b
+						auditPayloadPool.Put(bp)
+						return json.RawMessage(out), true
+					}
+				}
+			}
+		}
+	}
+	auditPayloadPool.Put(bp)
+	return nil, false
+}
+
+func appendReservedAuditPayload(resID string, stake int64) (json.RawMessage, bool) {
+	bp := auditPayloadPool.Get().(*[]byte)
+	b := (*bp)[:0]
+	var ok bool
+	b = append(b, `{"reservation_id":`...)
+	if b, ok = appendJSONASCIIString(b, resID); ok {
+		b = append(b, `,"stake":`...)
+		b = strconv.AppendInt(b, stake, 10)
+		b = append(b, '}')
+		out := append([]byte(nil), b...)
+		*bp = b
+		auditPayloadPool.Put(bp)
+		return json.RawMessage(out), true
+	}
+	auditPayloadPool.Put(bp)
+	return nil, false
+}
+
+func appendOutcomeAuditPayload(rec *RoundRecord) (json.RawMessage, bool) {
+	bp := auditPayloadPool.Get().(*[]byte)
+	b := (*bp)[:0]
+	var ok bool
+	b = append(b, `{"server_seed_hash":`...)
+	if b, ok = appendJSONASCIIString(b, rec.ServerSeedHash); ok {
+		b = append(b, `,"client_seed":`...)
+		if b, ok = appendJSONASCIIString(b, rec.ClientSeed); ok {
+			b = append(b, `,"nonce":`...)
+			b = strconv.AppendUint(b, rec.Nonce, 10)
+			b = append(b, `,"outcome":`...)
+			if b, ok = appendOutcomeFast(b, rec.Outcome); ok {
+				b = append(b, `,"payout":`...)
+				b = strconv.AppendInt(b, rec.Payout, 10)
+				b = append(b, `,"outcome_integrity_hash":`...)
+				if b, ok = appendJSONASCIIString(b, rec.OutcomeIntegrityHash); ok {
+					b = append(b, '}')
+					out := append([]byte(nil), b...)
+					*bp = b
+					auditPayloadPool.Put(bp)
+					return json.RawMessage(out), true
+				}
+			}
+		}
+	}
+	auditPayloadPool.Put(bp)
+	return nil, false
+}
+
+func appendSettledAuditPayload(opID string, replayed bool, payout int64) (json.RawMessage, bool) {
+	bp := auditPayloadPool.Get().(*[]byte)
+	b := (*bp)[:0]
+	var ok bool
+	b = append(b, `{"operation_id":`...)
+	if b, ok = appendJSONASCIIString(b, opID); ok {
+		b = append(b, `,"replayed":`...)
+		b = strconv.AppendBool(b, replayed)
+		b = append(b, `,"payout":`...)
+		b = strconv.AppendInt(b, payout, 10)
+		b = append(b, '}')
+		out := append([]byte(nil), b...)
+		*bp = b
+		auditPayloadPool.Put(bp)
+		return json.RawMessage(out), true
+	}
+	auditPayloadPool.Put(bp)
+	return nil, false
+}
+
+var auditPayloadPool = sync.Pool{
+	New: func() any {
+		b := make([]byte, 0, 512)
+		return &b
+	},
+}
 
 func (e *Engine) lockRound(roundID string) func() {
 	var h uint32 = 2166136261
@@ -263,14 +369,20 @@ func (e *Engine) PlayRound(ctx context.Context, req PlayRequest) (*RoundRecord, 
 	if err := e.store.Save(rec); err != nil {
 		return nil, err
 	}
-	if _, err := e.audit.Append("ROUND_CREATED", rec.RoundID, rec.SessionID, auditRoundCreatedPayload{
-		PlayerID:        rec.PlayerID,
-		ModelID:         rec.ModelID,
-		ModelVersion:    rec.ModelVersion,
-		ModelSpecDigest: rec.ModelSpecDigest,
-		Stake:           rec.Stake,
-		SeedID:          rec.SeedID,
-	}); err != nil {
+	var createdPayload any
+	if raw, ok := appendCreatedAuditPayload(rec); ok {
+		createdPayload = raw
+	} else {
+		createdPayload = auditRoundCreatedPayload{
+			PlayerID:        rec.PlayerID,
+			ModelID:         rec.ModelID,
+			ModelVersion:    rec.ModelVersion,
+			ModelSpecDigest: rec.ModelSpecDigest,
+			Stake:           rec.Stake,
+			SeedID:          rec.SeedID,
+		}
+	}
+	if _, err := e.audit.Append("ROUND_CREATED", rec.RoundID, rec.SessionID, createdPayload); err != nil {
 		return rec, err
 	}
 
@@ -303,10 +415,16 @@ func (e *Engine) PlayRound(ctx context.Context, req PlayRequest) (*RoundRecord, 
 		})
 		return rec, err
 	}
-	if _, err := e.audit.Append("ROUND_RESERVED", rec.RoundID, rec.SessionID, auditRoundReservedPayload{
-		ReservationID: rec.ReservationID,
-		Stake:         rec.Stake,
-	}); err != nil {
+	var reservedPayload any
+	if raw, ok := appendReservedAuditPayload(rec.ReservationID, rec.Stake); ok {
+		reservedPayload = raw
+	} else {
+		reservedPayload = auditRoundReservedPayload{
+			ReservationID: rec.ReservationID,
+			Stake:         rec.Stake,
+		}
+	}
+	if _, err := e.audit.Append("ROUND_RESERVED", rec.RoundID, rec.SessionID, reservedPayload); err != nil {
 		return rec, err
 	}
 
@@ -336,14 +454,20 @@ func (e *Engine) PlayRound(ctx context.Context, req PlayRequest) (*RoundRecord, 
 	if err := e.store.Save(rec); err != nil {
 		return rec, err
 	}
-	if _, err := e.audit.Append("ROUND_OUTCOME_GENERATED", rec.RoundID, rec.SessionID, auditRoundOutcomePayload{
-		ServerSeedHash:       rec.ServerSeedHash,
-		ClientSeed:           rec.ClientSeed,
-		Nonce:                rec.Nonce,
-		Outcome:              rec.Outcome,
-		Payout:               rec.Payout,
-		OutcomeIntegrityHash: rec.OutcomeIntegrityHash,
-	}); err != nil {
+	var outcomePayload any
+	if raw, ok := appendOutcomeAuditPayload(rec); ok {
+		outcomePayload = raw
+	} else {
+		outcomePayload = auditRoundOutcomePayload{
+			ServerSeedHash:       rec.ServerSeedHash,
+			ClientSeed:           rec.ClientSeed,
+			Nonce:                rec.Nonce,
+			Outcome:              rec.Outcome,
+			Payout:               rec.Payout,
+			OutcomeIntegrityHash: rec.OutcomeIntegrityHash,
+		}
+	}
+	if _, err := e.audit.Append("ROUND_OUTCOME_GENERATED", rec.RoundID, rec.SessionID, outcomePayload); err != nil {
 		return rec, err
 	}
 
@@ -421,11 +545,17 @@ func (e *Engine) settlePersistedRound(ctx context.Context, rec *RoundRecord) (*R
 	if err := e.store.Save(rec); err != nil {
 		return rec, err
 	}
-	if _, err := e.audit.Append("ROUND_SETTLED", rec.RoundID, rec.SessionID, auditRoundSettledPayload{
-		OperationID: receipt.OperationID,
-		Replayed:    receipt.Replayed,
-		Payout:      rec.Payout,
-	}); err != nil {
+	var settledPayload any
+	if raw, ok := appendSettledAuditPayload(receipt.OperationID, receipt.Replayed, rec.Payout); ok {
+		settledPayload = raw
+	} else {
+		settledPayload = auditRoundSettledPayload{
+			OperationID: receipt.OperationID,
+			Replayed:    receipt.Replayed,
+			Payout:      rec.Payout,
+		}
+	}
+	if _, err := e.audit.Append("ROUND_SETTLED", rec.RoundID, rec.SessionID, settledPayload); err != nil {
 		return rec, err
 	}
 	return rec, nil

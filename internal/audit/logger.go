@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -106,7 +107,74 @@ var hashBufPool = sync.Pool{
 	},
 }
 
+var hashBytesPool = sync.Pool{
+	New: func() any {
+		b := make([]byte, 0, 512)
+		return &b
+	},
+}
+
+func appendJSONASCII(dst []byte, s string) ([]byte, bool) {
+	dst = append(dst, '"')
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c < 0x20 || c >= 0x7f {
+			return nil, false
+		}
+		switch c {
+		case '"':
+			dst = append(dst, '\\', '"')
+		case '\\':
+			dst = append(dst, '\\', '\\')
+		case '<':
+			dst = append(dst, `\u003c`...)
+		case '>':
+			dst = append(dst, `\u003e`...)
+		case '&':
+			dst = append(dst, `\u0026`...)
+		default:
+			dst = append(dst, c)
+		}
+	}
+	return append(dst, '"'), true
+}
+
 func computeEntryHash(seq uint64, ts, eventType, roundID, sessionID string, payload json.RawMessage, prevHash string) string {
+	bp := hashBytesPool.Get().(*[]byte)
+	b := (*bp)[:0]
+	var ok bool
+	b = append(b, `{"seq":`...)
+	b = strconv.AppendUint(b, seq, 10)
+	b = append(b, `,"timestamp_utc":`...)
+	if b, ok = appendJSONASCII(b, ts); ok {
+		b = append(b, `,"event_type":`...)
+		if b, ok = appendJSONASCII(b, eventType); ok {
+			b = append(b, `,"round_id":`...)
+			if b, ok = appendJSONASCII(b, roundID); ok {
+				b = append(b, `,"session_id":`...)
+				if b, ok = appendJSONASCII(b, sessionID); ok {
+					b = append(b, `,"payload":`...)
+					if len(payload) == 0 {
+						b = append(b, "null"...)
+					} else {
+						b = append(b, payload...)
+					}
+					b = append(b, `,"prev_hash":`...)
+					if b, ok = appendJSONASCII(b, prevHash); ok {
+						b = append(b, '}')
+						sum := sha256.Sum256(b)
+						*bp = b
+						hashBytesPool.Put(bp)
+						var out [64]byte
+						hex.Encode(out[:], sum[:])
+						return string(out[:])
+					}
+				}
+			}
+		}
+	}
+	hashBytesPool.Put(bp)
+
 	buf := hashBufPool.Get().(*bytes.Buffer)
 	buf.Reset()
 	enc := json.NewEncoder(buf)
@@ -254,9 +322,15 @@ func containsServerSeedField(v any) bool {
 
 // Append registra um evento auditável encadeado ao hash anterior.
 func (l *Logger) Append(eventType, roundID, sessionID string, payload any) (Event, error) {
-	rawPayload, err := json.Marshal(payload)
-	if err != nil {
-		return Event{}, err
+	var rawPayload []byte
+	if pre, isRaw := payload.(json.RawMessage); isRaw {
+		rawPayload = pre
+	} else {
+		var err error
+		rawPayload, err = json.Marshal(payload)
+		if err != nil {
+			return Event{}, err
+		}
 	}
 	if eventType != "SEED_ROTATED_REVEALED" && jsonHasForbiddenSeedKey(rawPayload) {
 		return Event{}, ErrActiveSeedLeak
