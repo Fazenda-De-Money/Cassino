@@ -1,75 +1,18 @@
-"""CLI de simulação Monte Carlo e validação cruzada de rodadas exportadas do Go."""
+"""CLI de simulação Monte Carlo, exportação reprodutível e validação cruzada de rodadas Go."""
 
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from .models import MODELS, SLOT_TIERS, SimulationRawResult, simulate_model
+from .models import DEFAULT_MODE_BY_MODEL, MODELS, SLOT_TIERS, SimulationRawResult
 from .plots import generate_all_charts
 from .stats import evaluate_simulation
-
-
-def _write_csv_summary(summaries: list[dict[str, Any]], csv_path: Path) -> None:
-    fields = [
-        "model_id",
-        "version",
-        "mode",
-        "rounds",
-        "seed",
-        "theoretical_rtp",
-        "observed_rtp",
-        "rtp_diff",
-        "rtp_z_score",
-        "theoretical_variance",
-        "observed_variance",
-        "theoretical_std",
-        "observed_std",
-        "ci95_low",
-        "ci95_high",
-        "within_95_ci",
-        "within_99_ci",
-        "chi2_statistic",
-        "chi2_p_value",
-        "chi2_df",
-        "cochran_grouped",
-        "total_variation_distance",
-        "max_abs_prob_error",
-    ]
-    with csv_path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fields)
-        writer.writeheader()
-        for s in summaries:
-            writer.writerow({
-                "model_id": s["model_id"],
-                "version": s["version"],
-                "mode": s["mode"],
-                "rounds": s["rounds"],
-                "seed": s["seed"],
-                "theoretical_rtp": f"{s['theoretical_rtp']:.10f}",
-                "observed_rtp": f"{s['observed_rtp']:.10f}",
-                "rtp_diff": f"{s['rtp_diff']:.10f}",
-                "rtp_z_score": f"{s['rtp_z_score']:.6f}",
-                "theoretical_variance": f"{s['theoretical_variance']:.10f}",
-                "observed_variance": f"{s['observed_variance']:.10f}",
-                "theoretical_std": f"{s['theoretical_std']:.10f}",
-                "observed_std": f"{s['observed_std']:.10f}",
-                "ci95_low": f"{s['ci_95_theoretical_band'][0]:.10f}",
-                "ci95_high": f"{s['ci_95_theoretical_band'][1]:.10f}",
-                "within_95_ci": s["within_95_ci"],
-                "within_99_ci": s["within_99_ci"],
-                "chi2_statistic": f"{s['chisquare']['statistic']:.6f}",
-                "chi2_p_value": f"{s['chisquare']['p_value']:.6f}",
-                "chi2_df": s["chisquare"]["degrees_of_freedom"],
-                "cochran_grouped": s["chisquare"]["cochran_grouped"],
-                "total_variation_distance": f"{s['total_variation_distance']:.10f}",
-                "max_abs_prob_error": f"{s['max_abs_prob_error']:.10f}",
-            })
+from .studio import run_experiment
 
 
 def verify_go_draws_jsonl(jsonl_paths: list[Path]) -> list[dict[str, Any]]:
@@ -96,6 +39,7 @@ def verify_go_draws_jsonl(jsonl_paths: list[Path]) -> list[dict[str, Any]]:
         sum_r2 = 0.0
         hits = 0
         seen_nonces: set[int] = set()
+        payout_hist: dict[float, int] = {}
 
         for idx, r in enumerate(rows):
             if r.get("model_id") != model_id:
@@ -106,6 +50,7 @@ def verify_go_draws_jsonl(jsonl_paths: list[Path]) -> list[dict[str, Any]]:
             seen_nonces.add(nonce)
 
             mult = float(r["multiplier_num"]) / float(r["multiplier_den"])
+            payout_hist[mult] = payout_hist.get(mult, 0) + 1
             sum_r += mult
             sum_r2 += mult * mult
             if r["won"]:
@@ -134,6 +79,7 @@ def verify_go_draws_jsonl(jsonl_paths: list[Path]) -> list[dict[str, Any]]:
                     raise ValueError(f"Label slots inválido: {lbl!r}")
                 counts[slot_label_idx[lbl]] += 1
 
+        sorted_mults = sorted(payout_hist.keys())
         raw = SimulationRawResult(
             spec=spec,
             rounds=len(rows),
@@ -144,6 +90,8 @@ def verify_go_draws_jsonl(jsonl_paths: list[Path]) -> list[dict[str, Any]]:
             hits=hits,
             checkpoints_n=np.array([len(rows)], dtype=np.int64),
             checkpoints_rtp=np.array([sum_r / len(rows)], dtype=np.float64),
+            payout_values=np.array(sorted_mults, dtype=np.float64),
+            payout_counts=np.array([payout_hist[m] for m in sorted_mults], dtype=np.int64),
         )
         rep = evaluate_simulation(raw)
         rep["source_file"] = str(path)
@@ -152,10 +100,17 @@ def verify_go_draws_jsonl(jsonl_paths: list[Path]) -> list[dict[str, Any]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Simulador estatístico CORE_ZERO")
+    parser = argparse.ArgumentParser(description="Simulation Studio estatístico CORE_ZERO")
     parser.add_argument("--rounds", default="100000,1000000,10000000", help="Tamanhos separados por vírgula")
     parser.add_argument("--models", default="all", help="all ou lista separada por vírgula")
+    parser.add_argument("--modes", default="default", help="default, all ou lista separada por vírgula")
     parser.add_argument("--seed", type=int, default=20260402, help="Seed base determinística")
+    parser.add_argument("--chunk-size", type=int, default=1_000_000, help="Tamanho máximo de lote vetorizado")
+    parser.add_argument("--workers", type=int, default=1, help="Workers paralelos (limitado ao teto seguro)")
+    parser.add_argument("--max-mem-mb", type=int, default=512, help="Teto aproximado de RAM por worker (MiB)")
+    parser.add_argument("--formats", default="json,csv,jsonl", help="Formatos de exportação: json,csv,jsonl")
+    parser.add_argument("--experiment-id", default="default-experiment", help="Identificador do experimento")
+    parser.add_argument("--skip-charts", action="store_true", help="Pula geração de gráficos PNG")
     parser.add_argument("--out-dir", default="../reports/stats", help="Diretório de saída dos relatórios")
     parser.add_argument("--verify-go-draws", nargs="*", default=[], help="JSONLs exportados pelo Go para validação")
     args = parser.parse_args(argv)
@@ -172,33 +127,41 @@ def main(argv: list[str] | None = None) -> int:
 
     round_sizes = [int(x.strip()) for x in args.rounds.split(",") if x.strip()]
     model_ids = list(MODELS.keys()) if args.models == "all" else [m.strip() for m in args.models.split(",") if m.strip()]
+    modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    formats = tuple(fmt.strip().lower() for fmt in args.formats.split(",") if fmt.strip())
 
-    summaries: list[dict[str, Any]] = []
-    sims_largest: dict[str, SimulationRawResult] = {}
-    max_rounds = max(round_sizes)
-
-    for m_idx, mid in enumerate(model_ids):
-        for r_idx, n in enumerate(round_sizes):
-            run_seed = args.seed + m_idx * 100 + r_idx
-            raw = simulate_model(mid, n, seed=run_seed)
-            rep = evaluate_simulation(raw)
-            summaries.append(rep)
-            if n == max_rounds:
-                sims_largest[mid] = raw
-            print(
-                f"[{mid:11s} | N={n:10,d}] RTP_obs={rep['observed_rtp']*100:.4f}% "
-                f"(theo={rep['theoretical_rtp']*100:.4f}%, z={rep['rtp_z_score']:+.2f}, "
-                f"chi2_p={rep['chisquare']['p_value']:.4f})"
-            )
-
-    (out_dir / "summary_all.json").write_text(
-        json.dumps(summaries, indent=2, ensure_ascii=False),
-        encoding="utf-8",
+    result = run_experiment(
+        model_ids=model_ids,
+        modes=modes,
+        round_sizes=round_sizes,
+        seed=args.seed,
+        out_dir=out_dir,
+        chunk_size=args.chunk_size,
+        workers=args.workers,
+        max_mem_mb=args.max_mem_mb,
+        formats=formats,
+        experiment_id=args.experiment_id,
     )
-    _write_csv_summary(summaries, out_dir / "summary_all.csv")
 
-    if len(sims_largest) == len(MODELS):
-        generate_all_charts(sims_largest, summaries, out_dir / "charts")
+    summaries = result["report"]["results"]
+    for rep in summaries:
+        print(
+            f"[{rep['model_id']:11s} | {rep['mode']:22s} | N={rep['rounds']:10,d}] "
+            f"RTP_obs={rep['observed_rtp']*100:.4f}% (theo={rep['theoretical_rtp']*100:.4f}%, "
+            f"z={rep['rtp_z_score']:+.2f}, chi2_p={rep['chisquare']['p_value']:.4f})"
+        )
+
+    if not args.skip_charts:
+        max_rounds = max(round_sizes)
+        sims_largest = {}
+        raw_by_key = result["raw_by_key"]
+        for mid, default_mode in DEFAULT_MODE_BY_MODEL.items():
+            key = (mid, default_mode, max_rounds)
+            if key in raw_by_key:
+                sims_largest[mid] = raw_by_key[key]
+        if len(sims_largest) == len(MODELS):
+            generate_all_charts(sims_largest, [s for s in summaries if s["model_id"] in sims_largest], out_dir / "charts")
+
     return 0
 
 
