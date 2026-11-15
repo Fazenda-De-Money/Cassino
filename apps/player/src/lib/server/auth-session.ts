@@ -53,3 +53,15 @@ export async function requireAuthenticatedPlayer(
 
   return { ok: true, actor };
 }
+
+export async function forwardAuthenticatedPam(
+  req: NextRequest,
+  pamPath: string,
+  method: "GET" | "POST" | "PATCH" | "DELETE",
+): Promise<NextResponse> {
+  const sp = req.nextUrl.searchParams;
+  const requestedOwnerId = sp.get("userId") || sp.get("owner_id") || sp.get("ownerId") || undefined;
+  const auth = await requireAuthenticatedPlayer(req, { requestedOwnerId });
+  if (!auth.ok) return auth.response;
+  return (await forwardToPam(req, pamPath, { method })).response;
+}
