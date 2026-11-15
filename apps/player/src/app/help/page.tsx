@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PlayerShell } from "@/components/layout/PlayerShell";
+import { ServicesHealthPanel } from "@/components/layout/ServicesHealthPanel";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ConnectivityBadge } from "@/components/ui/ConnectivityBadge";
 
@@ -29,10 +30,11 @@ export default function HelpPage() {
           </p>
         </Card>
 
-        <section id="servicos" aria-labelledby="topology-heading" className="border-t border-[var(--border)] pt-6">
+        <section id="servicos" aria-labelledby="topology-heading" className="border-t border-[var(--border)] pt-6 space-y-4">
           <h2 id="topology-heading" className="text-lg font-semibold text-[var(--foreground)]">
             Topologia Local das 5 Portas (127.0.0.1)
           </h2>
+          <ServicesHealthPanel />
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {TOPOLOGY.map((item) => (
               <Card key={item.port}>
