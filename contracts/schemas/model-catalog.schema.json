@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CORE_ZERO PublicModelCatalog",
+  "type": "object",
+  "required": ["currency", "experimental_only", "models"],
+  "additionalProperties": false,
+  "properties": {
+    "currency": { "type": "string", "const": "FCRED" },
+    "experimental_only": { "type": "boolean", "const": true },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "model_id", "version", "name", "description", "spec_digest",
+          "default_mode", "declared_distribution", "possible_outcomes",
+          "modes", "param_schema", "render_hints", "experimental_only"
+        ],
+        "properties": {
+          "model_id": { "type": "string" },
+          "version": { "type": "string" },
+          "spec_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+          "default_mode": { "type": "string" },
+          "experimental_only": { "type": "boolean", "const": true },
+          "declared_distribution": { "type": "object" },
+          "possible_outcomes": { "type": "array" },
+          "modes": { "type": "array" },
+          "param_schema": { "type": "object" },
+          "render_hints": {
+            "type": "object",
+            "required": ["renderer_kind", "experimental_only", "currency", "animation_hints"]
+          }
+        }
+      }
+    }
+  }
+}

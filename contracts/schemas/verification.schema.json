@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CORE_ZERO IndependentVerificationReport",
+  "type": "object",
+  "required": [
+    "valid", "seed_commitment_match", "model_digest_match",
+    "draws_match", "outcome_match", "payout_match"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "valid": { "type": "boolean" },
+    "seed_commitment_match": { "type": "boolean" },
+    "model_digest_match": { "type": "boolean" },
+    "draws_match": { "type": "boolean" },
+    "outcome_match": { "type": "boolean" },
+    "payout_match": { "type": "boolean" },
+    "error": { "type": "string" }
+  }
+}

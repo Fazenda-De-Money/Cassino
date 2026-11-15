@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CORE_ZERO PlayerRoundView (STRIP_SECRETS)",
+  "type": "object",
+  "required": [
+    "round_id", "session_id", "player_id", "model_id", "model_version",
+    "model_spec_digest", "state", "stake", "payout", "bet_params",
+    "created_at_utc", "updated_at_utc"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "round_id": { "type": "string" },
+    "session_id": { "type": "string" },
+    "player_id": { "type": "string" },
+    "model_id": { "type": "string" },
+    "model_version": { "type": "string" },
+    "model_spec_digest": { "type": "string" },
+    "state": {
+      "type": "string",
+      "enum": ["CREATED", "RESERVED", "OUTCOME_GENERATED", "SETTLED", "CANCELLED", "RECONCILIATION_REQUIRED"]
+    },
+    "stake": { "type": "integer", "minimum": 100 },
+    "payout": { "type": "integer", "minimum": 0 },
+    "bet_params": { "type": "object" },
+    "server_seed_hash": { "type": "string" },
+    "client_seed": { "type": "string" },
+    "nonce": { "type": "integer", "minimum": 1 },
+    "outcome": { "type": "object" },
+    "outcome_integrity_hash": { "type": "string" },
+    "created_at_utc": { "type": "string" },
+    "updated_at_utc": { "type": "string" }
+  }
+}
