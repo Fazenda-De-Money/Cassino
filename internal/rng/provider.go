@@ -92,6 +92,8 @@ type HMACStream struct {
 	blockReady bool
 	draws      []DrawRecord
 	drawsBuf   [4]DrawRecord
+	msgBuf     [256]byte
+	sumBuf     [sha256.Size]byte
 	macPool    *sync.Pool
 }
 
@@ -118,8 +120,7 @@ func newHMACStream(serverSeed []byte, clientSeed string, nonce uint64, macPool *
 }
 
 func (s *HMACStream) refillBlock() {
-	var msgBuf [256]byte
-	msg := append(msgBuf[:0], s.clientSeed...)
+	msg := append(s.msgBuf[:0], s.clientSeed...)
 	msg = append(msg, ':')
 	msg = strconv.AppendUint(msg, s.nonce, 10)
 	msg = append(msg, ':')
@@ -133,8 +134,7 @@ func (s *HMACStream) refillBlock() {
 		mac = hmac.New(sha256.New, s.serverSeed[:])
 	}
 	_, _ = mac.Write(msg)
-	var sumBuf [sha256.Size]byte
-	sum := mac.Sum(sumBuf[:0])
+	sum := mac.Sum(s.sumBuf[:0])
 	if s.macPool != nil {
 		s.macPool.Put(mac)
 	}

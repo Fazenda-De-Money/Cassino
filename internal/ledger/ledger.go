@@ -67,6 +67,7 @@ type Ledger struct {
 	journal      []JournalEntry
 	idempotency  map[string]JournalEntry
 	reservations map[string]*reservation
+	acctCache    map[string][2]string
 	nextSeq      uint64
 }
 
@@ -76,7 +77,17 @@ func New() *Ledger {
 		balances:     make(map[string]int64),
 		idempotency:  make(map[string]JournalEntry),
 		reservations: make(map[string]*reservation),
+		acctCache:    make(map[string][2]string),
 	}
+}
+
+func (l *Ledger) playerAccountsLocked(playerID string) (avail, reserved string) {
+	if pair, ok := l.acctCache[playerID]; ok {
+		return pair[0], pair[1]
+	}
+	pair := [2]string{PlayerAvailableAccount(playerID), PlayerReservedAccount(playerID)}
+	l.acctCache[playerID] = pair
+	return pair[0], pair[1]
 }
 
 func PlayerAvailableAccount(playerID string) string { return "player:" + playerID + PlayerAvailSuffix }
@@ -348,9 +359,10 @@ func (l *Ledger) Reserve(idemKey, playerID, roundID string, amount int64) (strin
 		return "", false, ErrReservationAlreadyExists
 	}
 
+	availAcc, resAcc := l.playerAccountsLocked(playerID)
 	_, _, err := l.postLocked(idemKey, "RESERVE", roundID, pHash, []Entry{
-		{Account: PlayerAvailableAccount(playerID), Delta: -amount},
-		{Account: PlayerReservedAccount(playerID), Delta: amount},
+		{Account: availAcc, Delta: -amount},
+		{Account: resAcc, Delta: amount},
 	})
 	if err != nil {
 		return "", false, err
@@ -452,17 +464,18 @@ func (l *Ledger) Settle(idemKey, resID, playerID, roundID string, stake, payout 
 		return JournalEntry{}, false, fmt.Errorf("ledger: stake %d differs from reserved %d", stake, res.Amount)
 	}
 
+	availAcc, resAcc := l.playerAccountsLocked(playerID)
 	var entries []Entry
 	if payout > 0 {
 		entries = []Entry{
-			{Account: PlayerReservedAccount(playerID), Delta: -stake},
+			{Account: resAcc, Delta: -stake},
 			{Account: SystemHouseAccount, Delta: stake},
 			{Account: SystemHouseAccount, Delta: -payout},
-			{Account: PlayerAvailableAccount(playerID), Delta: payout},
+			{Account: availAcc, Delta: payout},
 		}
 	} else {
 		entries = []Entry{
-			{Account: PlayerReservedAccount(playerID), Delta: -stake},
+			{Account: resAcc, Delta: -stake},
 			{Account: SystemHouseAccount, Delta: stake},
 		}
 	}
