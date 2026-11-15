@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -14,8 +15,17 @@ import { DataTable } from "@/components/ui/DataTable";
 import { Select } from "@/components/ui/FormFields";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { playerFetch } from "@/lib/client/api";
+import type { AuthoritativePresentationOutcome } from "@/lib/renderer/types";
 import type { CatalogModelView, EngineAvailability, VerificationRunRecord } from "@/lib/server/game-engine-contracts";
 import { selectModelDetail } from "@/lib/simulation/types";
+
+const LazyPresentationStage = dynamic(
+  () => import("@/components/renderer/PresentationStage").then((m) => m.PresentationStage),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-64" label="Carregando módulo visual desacoplado" />,
+  },
+);
 
 interface SingleCatalogPayload {
   currency: "FCRED";
@@ -131,6 +141,11 @@ export default function SimulationModelDetailPage() {
                 />
               </Card>
             </div>
+
+            <LazyPresentationStage
+              modelId={item.model.id as AuthoritativePresentationOutcome["modelId"]}
+              engineAuthoritative={item.authoritative}
+            />
 
             <Card>
               <CardHeader
