@@ -14,18 +14,38 @@ import (
 )
 
 const (
-	DefaultMaxSessions = 10_000
-	DefaultSessionTTL  = 24 * time.Hour
+	DefaultMaxSessions          = 10_000
+	DefaultMaxSessionsPerPlayer = 16
+	DefaultSessionTTL           = 24 * time.Hour
 )
 
 var (
-	ErrSessionNotFound     = errors.New("auth: session not found")
-	ErrSessionExpired      = errors.New("auth: session expired")
-	ErrUnauthorizedToken   = errors.New("auth: invalid session token")
-	ErrSessionOwnerInvalid = errors.New("auth: synthetic player_id invalid or system prefix forbidden")
-	ErrTooManySessions     = errors.New("auth: max active sessions reached")
-	ErrSeedOwnership       = errors.New("auth: seed does not belong to session")
+	ErrSessionNotFound       = errors.New("auth: session not found")
+	ErrSessionExpired        = errors.New("auth: session expired")
+	ErrSessionRevoked        = errors.New("auth: session revoked")
+	ErrUnauthorizedToken     = errors.New("auth: invalid session token")
+	ErrSessionOwnerInvalid   = errors.New("auth: synthetic player_id invalid or system prefix forbidden")
+	ErrTooManySessions       = errors.New("auth: max active sessions reached")
+	ErrTooManyPlayerSessions = errors.New("auth: max active sessions per player reached")
+	ErrSeedOwnership         = errors.New("auth: seed does not belong to session")
 )
+
+// SessionPolicy define limites de memória, TTL absoluto e expiração por inatividade.
+type SessionPolicy struct {
+	MaxSessions  int
+	MaxPerPlayer int
+	TTL          time.Duration
+	IdleTTL      time.Duration
+}
+
+// SessionStats resume métricas de ciclo de vida sem expor tokens ou hashes.
+type SessionStats struct {
+	ActiveSessions int    `json:"active_sessions"`
+	MaxSessions    int    `json:"max_sessions"`
+	MaxPerPlayer   int    `json:"max_per_player"`
+	UniquePlayers  int    `json:"unique_players"`
+	RevokedTotal   uint64 `json:"revoked_total"`
+}
 
 // Session representa uma sessão experimental autenticada e vinculada exclusivamente a um playerID e seed ativa.
 type Session struct {
@@ -34,6 +54,7 @@ type Session struct {
 	ActiveSeedID string    `json:"active_seed_id"`
 	SeedIDs      []string  `json:"seed_ids"`
 	CreatedAt    time.Time `json:"created_at"`
+	LastActiveAt time.Time `json:"last_active_at"`
 	ExpiresAt    time.Time `json:"expires_at"`
 	tokenHash    [32]byte
 }
@@ -44,28 +65,49 @@ type SessionIssueResult struct {
 	SessionToken string  `json:"session_token"`
 }
 
-// SessionRegistry gerencia sessões sintéticas com TTL, limite anti-DoS de memória e validação constante.
+// SessionRegistry gerencia sessões sintéticas efêmeras em memória (subordinadas ao PAM como IdP único).
 type SessionRegistry struct {
-	mu          sync.RWMutex
-	sessions    map[string]*Session
-	maxSessions int
-	ttl         time.Duration
-	nowFn       func() time.Time
+	mu           sync.RWMutex
+	sessions     map[string]*Session
+	revoked      map[string]time.Time
+	maxSessions  int
+	maxPerPlayer int
+	ttl          time.Duration
+	idleTTL      time.Duration
+	revokedTotal uint64
+	nowFn        func() time.Time
 }
 
-// NewSessionRegistry cria um registro de sessões seguro.
+// NewSessionRegistry cria um registro de sessões seguro compatível com o contrato padrão.
 func NewSessionRegistry(maxSessions int, ttl time.Duration) *SessionRegistry {
-	if maxSessions <= 0 {
-		maxSessions = DefaultMaxSessions
+	return NewSessionRegistryWithPolicy(SessionPolicy{
+		MaxSessions: maxSessions,
+		TTL:         ttl,
+	})
+}
+
+// NewSessionRegistryWithPolicy cria o registro de sessões aplicando limites por jogador e idle TTL opcional.
+func NewSessionRegistryWithPolicy(policy SessionPolicy) *SessionRegistry {
+	if policy.MaxSessions <= 0 {
+		policy.MaxSessions = DefaultMaxSessions
 	}
-	if ttl <= 0 {
-		ttl = DefaultSessionTTL
+	if policy.TTL <= 0 {
+		policy.TTL = DefaultSessionTTL
+	}
+	if policy.MaxPerPlayer < 0 {
+		policy.MaxPerPlayer = 0
+	}
+	if policy.IdleTTL < 0 {
+		policy.IdleTTL = 0
 	}
 	return &SessionRegistry{
-		sessions:    make(map[string]*Session),
-		maxSessions: maxSessions,
-		ttl:         ttl,
-		nowFn:       func() time.Time { return time.Now().UTC() },
+		sessions:     make(map[string]*Session),
+		revoked:      make(map[string]time.Time),
+		maxSessions:  policy.MaxSessions,
+		maxPerPlayer: policy.MaxPerPlayer,
+		ttl:          policy.TTL,
+		idleTTL:      policy.IdleTTL,
+		nowFn:        func() time.Time { return time.Now().UTC() },
 	}
 }
 
@@ -116,8 +158,22 @@ func (r *SessionRegistry) CreateSessionWithID(sessionID, playerID, seedID string
 	if _, exists := r.sessions[sessionID]; exists {
 		return SessionIssueResult{}, errors.New("auth: duplicate session_id")
 	}
+	if _, wasRevoked := r.revoked[sessionID]; wasRevoked {
+		return SessionIssueResult{}, ErrSessionRevoked
+	}
 	if len(r.sessions) >= r.maxSessions {
 		return SessionIssueResult{}, ErrTooManySessions
+	}
+	if r.maxPerPlayer > 0 {
+		playerCount := 0
+		for _, existing := range r.sessions {
+			if existing.PlayerID == playerID {
+				playerCount++
+			}
+		}
+		if playerCount >= r.maxPerPlayer {
+			return SessionIssueResult{}, ErrTooManyPlayerSessions
+		}
 	}
 
 	sess := &Session{
@@ -126,6 +182,7 @@ func (r *SessionRegistry) CreateSessionWithID(sessionID, playerID, seedID string
 		ActiveSeedID: seedID,
 		SeedIDs:      []string{seedID},
 		CreatedAt:    now,
+		LastActiveAt: now,
 		ExpiresAt:    now.Add(r.ttl),
 		tokenHash:    tokHash,
 	}
@@ -137,7 +194,17 @@ func (r *SessionRegistry) CreateSessionWithID(sessionID, playerID, seedID string
 	}, nil
 }
 
-// Authenticate valida sessionID + token em tempo constante e verifica expiração.
+func (r *SessionRegistry) isExpiredLocked(s *Session, now time.Time) bool {
+	if !now.Before(s.ExpiresAt) {
+		return true
+	}
+	if r.idleTTL > 0 && !now.Before(s.LastActiveAt.Add(r.idleTTL)) {
+		return true
+	}
+	return false
+}
+
+// Authenticate valida sessionID + token em tempo constante e verifica expiração/revogação.
 func (r *SessionRegistry) Authenticate(sessionID, token string) (Session, error) {
 	if sessionID == "" || token == "" {
 		return Session{}, ErrUnauthorizedToken
@@ -145,23 +212,26 @@ func (r *SessionRegistry) Authenticate(sessionID, token string) (Session, error)
 	providedHash := sha256.Sum256([]byte(token))
 	now := r.nowFn()
 
-	r.mu.RLock()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if expAt, rev := r.revoked[sessionID]; rev {
+		if now.Before(expAt) {
+			return Session{}, ErrSessionRevoked
+		}
+		delete(r.revoked, sessionID)
+	}
 	sess, ok := r.sessions[sessionID]
 	if !ok {
-		r.mu.RUnlock()
 		return Session{}, ErrSessionNotFound
 	}
-	if !now.Before(sess.ExpiresAt) {
-		r.mu.RUnlock()
+	if r.isExpiredLocked(sess, now) {
 		return Session{}, ErrSessionExpired
 	}
 	if subtle.ConstantTimeCompare(providedHash[:], sess.tokenHash[:]) != 1 {
-		r.mu.RUnlock()
 		return Session{}, ErrUnauthorizedToken
 	}
-	cp := cloneSession(sess)
-	r.mu.RUnlock()
-	return cp, nil
+	sess.LastActiveAt = now
+	return cloneSession(sess), nil
 }
 
 // BindRotatedSeed atualiza a semente ativa da sessão preservando histórico para verificação pós-rotação.
@@ -174,11 +244,14 @@ func (r *SessionRegistry) BindRotatedSeed(sessionID, token, oldSeedID, newSeedID
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if _, rev := r.revoked[sessionID]; rev {
+		return Session{}, ErrSessionRevoked
+	}
 	sess, ok := r.sessions[sessionID]
 	if !ok {
 		return Session{}, ErrSessionNotFound
 	}
-	if !now.Before(sess.ExpiresAt) {
+	if r.isExpiredLocked(sess, now) {
 		return Session{}, ErrSessionExpired
 	}
 	if subtle.ConstantTimeCompare(providedHash[:], sess.tokenHash[:]) != 1 {
@@ -187,9 +260,76 @@ func (r *SessionRegistry) BindRotatedSeed(sessionID, token, oldSeedID, newSeedID
 	if sess.ActiveSeedID != oldSeedID {
 		return Session{}, ErrSeedOwnership
 	}
+	sess.LastActiveAt = now
 	sess.ActiveSeedID = newSeedID
 	sess.SeedIDs = append(sess.SeedIDs, newSeedID)
 	return cloneSession(sess), nil
+}
+
+// RevokeSession permite auto-revogação pelo portador do token de sessão.
+func (r *SessionRegistry) RevokeSession(sessionID, token string) error {
+	if sessionID == "" || token == "" {
+		return ErrUnauthorizedToken
+	}
+	providedHash := sha256.Sum256([]byte(token))
+	now := r.nowFn()
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	sess, ok := r.sessions[sessionID]
+	if !ok {
+		if _, rev := r.revoked[sessionID]; rev {
+			return ErrSessionRevoked
+		}
+		return ErrSessionNotFound
+	}
+	if subtle.ConstantTimeCompare(providedHash[:], sess.tokenHash[:]) != 1 {
+		return ErrUnauthorizedToken
+	}
+	r.revokeLocked(sessionID, sess, now)
+	return nil
+}
+
+// RevokeByAdmin revoga imediatamente uma sessão sem exigir o token do jogador (comando PAM/administrativo).
+func (r *SessionRegistry) RevokeByAdmin(sessionID string) error {
+	now := r.nowFn()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	sess, ok := r.sessions[sessionID]
+	if !ok {
+		if _, rev := r.revoked[sessionID]; rev {
+			return ErrSessionRevoked
+		}
+		return ErrSessionNotFound
+	}
+	r.revokeLocked(sessionID, sess, now)
+	return nil
+}
+
+// RevokePlayerSessions revoga todas as sessões ativas pertencentes a um playerID (ex.: logout global PAM).
+func (r *SessionRegistry) RevokePlayerSessions(playerID string) int {
+	now := r.nowFn()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	count := 0
+	for id, sess := range r.sessions {
+		if sess.PlayerID == playerID {
+			r.revokeLocked(id, sess, now)
+			count++
+		}
+	}
+	return count
+}
+
+func (r *SessionRegistry) revokeLocked(sessionID string, sess *Session, now time.Time) {
+	clear(sess.tokenHash[:])
+	exp := sess.ExpiresAt
+	if exp.Before(now) {
+		exp = now.Add(time.Minute)
+	}
+	delete(r.sessions, sessionID)
+	r.revoked[sessionID] = exp
+	r.revokedTotal++
 }
 
 // Get retorna cópia pública da sessão se existente e ativa.
@@ -197,11 +337,14 @@ func (r *SessionRegistry) Get(sessionID string) (Session, error) {
 	now := r.nowFn()
 	r.mu.RLock()
 	defer r.mu.RUnlock()
+	if _, rev := r.revoked[sessionID]; rev {
+		return Session{}, ErrSessionRevoked
+	}
 	sess, ok := r.sessions[sessionID]
 	if !ok {
 		return Session{}, ErrSessionNotFound
 	}
-	if !now.Before(sess.ExpiresAt) {
+	if r.isExpiredLocked(sess, now) {
 		return Session{}, ErrSessionExpired
 	}
 	return cloneSession(sess), nil
@@ -214,7 +357,24 @@ func (r *SessionRegistry) Count() int {
 	return len(r.sessions)
 }
 
-// PruneExpired remove sessões vencidas e retorna quantas foram liberadas.
+// Stats retorna contadores operacionais sem expor tokens nem segredos.
+func (r *SessionRegistry) Stats() SessionStats {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	players := make(map[string]struct{}, len(r.sessions))
+	for _, s := range r.sessions {
+		players[s.PlayerID] = struct{}{}
+	}
+	return SessionStats{
+		ActiveSessions: len(r.sessions),
+		MaxSessions:    r.maxSessions,
+		MaxPerPlayer:   r.maxPerPlayer,
+		UniquePlayers:  len(players),
+		RevokedTotal:   r.revokedTotal,
+	}
+}
+
+// PruneExpired remove sessões vencidas e marcações antigas de revogação.
 func (r *SessionRegistry) PruneExpired() int {
 	now := r.nowFn()
 	r.mu.Lock()
@@ -249,8 +409,13 @@ func (r *SessionRegistry) StartPruner(ctx context.Context, interval time.Duratio
 
 func (r *SessionRegistry) pruneExpiredLocked(now time.Time) {
 	for id, s := range r.sessions {
-		if !now.Before(s.ExpiresAt) {
+		if r.isExpiredLocked(s, now) {
 			delete(r.sessions, id)
+		}
+	}
+	for id, exp := range r.revoked {
+		if !now.Before(exp) {
+			delete(r.revoked, id)
 		}
 	}
 }
