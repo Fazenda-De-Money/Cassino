@@ -148,8 +148,223 @@ func NormalizeBetParams(in map[string]any) map[string]any {
 	return out
 }
 
+var digestBufPool = sync.Pool{
+	New: func() any {
+		return bytes.NewBuffer(make([]byte, 0, 512))
+	},
+}
+
+func appendJSONASCIIString(dst []byte, s string) ([]byte, bool) {
+	dst = append(dst, '"')
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c < 0x20 || c >= 0x7f {
+			return nil, false
+		}
+		switch c {
+		case '"':
+			dst = append(dst, '\\', '"')
+		case '\\':
+			dst = append(dst, '\\', '\\')
+		case '<':
+			dst = append(dst, `\u003c`...)
+		case '>':
+			dst = append(dst, `\u003e`...)
+		case '&':
+			dst = append(dst, `\u0026`...)
+		default:
+			dst = append(dst, c)
+		}
+	}
+	dst = append(dst, '"')
+	return dst, true
+}
+
+func appendJSONValueFast(dst []byte, v any) ([]byte, bool) {
+	switch val := v.(type) {
+	case string:
+		return appendJSONASCIIString(dst, val)
+	case int:
+		return strconv.AppendInt(dst, int64(val), 10), true
+	case int64:
+		return strconv.AppendInt(dst, val, 10), true
+	case uint64:
+		return strconv.AppendUint(dst, val, 10), true
+	case bool:
+		return strconv.AppendBool(dst, val), true
+	default:
+		return nil, false
+	}
+}
+
+func appendSortedBetParams(dst []byte, bp map[string]any) ([]byte, bool) {
+	n := len(bp)
+	if n == 0 {
+		return append(dst, '{', '}'), true
+	}
+	if n == 1 {
+		for k, v := range bp {
+			dst = append(dst, '{')
+			var ok bool
+			if dst, ok = appendJSONASCIIString(dst, k); !ok {
+				return nil, false
+			}
+			dst = append(dst, ':')
+			if dst, ok = appendJSONValueFast(dst, v); !ok {
+				return nil, false
+			}
+			return append(dst, '}'), true
+		}
+	}
+	if n > 4 {
+		return nil, false
+	}
+	type kv struct {
+		k string
+		v any
+	}
+	var pairs [4]kv
+	i := 0
+	for k, v := range bp {
+		pairs[i] = kv{k, v}
+		i++
+	}
+	// Insertion sort para até 4 chaves sem alocar.
+	for a := 1; a < n; a++ {
+		for b := a; b > 0 && pairs[b-1].k > pairs[b].k; b-- {
+			pairs[b-1], pairs[b] = pairs[b], pairs[b-1]
+		}
+	}
+	dst = append(dst, '{')
+	for idx := 0; idx < n; idx++ {
+		if idx > 0 {
+			dst = append(dst, ',')
+		}
+		var ok bool
+		if dst, ok = appendJSONASCIIString(dst, pairs[idx].k); !ok {
+			return nil, false
+		}
+		dst = append(dst, ':')
+		if dst, ok = appendJSONValueFast(dst, pairs[idx].v); !ok {
+			return nil, false
+		}
+	}
+	return append(dst, '}'), true
+}
+
+func appendOutcomeFast(dst []byte, o *model.Outcome) ([]byte, bool) {
+	if o == nil {
+		return append(dst, "null"...), true
+	}
+	var ok bool
+	dst = append(dst, `{"model_id":`...)
+	if dst, ok = appendJSONASCIIString(dst, o.ModelID); !ok {
+		return nil, false
+	}
+	dst = append(dst, `,"model_version":`...)
+	if dst, ok = appendJSONASCIIString(dst, o.ModelVersion); !ok {
+		return nil, false
+	}
+	dst = append(dst, `,"spec_digest":`...)
+	if dst, ok = appendJSONASCIIString(dst, o.SpecDigest); !ok {
+		return nil, false
+	}
+	dst = append(dst, `,"mode":`...)
+	if dst, ok = appendJSONASCIIString(dst, o.Mode); !ok {
+		return nil, false
+	}
+	dst = append(dst, `,"label":`...)
+	if dst, ok = appendJSONASCIIString(dst, o.Label); !ok {
+		return nil, false
+	}
+	dst = append(dst, `,"value":`...)
+	if dst, ok = appendJSONASCIIString(dst, o.Value); !ok {
+		return nil, false
+	}
+	if len(o.Symbols) > 0 {
+		dst = append(dst, `,"symbols":[`...)
+		for i, sym := range o.Symbols {
+			if i > 0 {
+				dst = append(dst, ',')
+			}
+			if dst, ok = appendJSONASCIIString(dst, sym); !ok {
+				return nil, false
+			}
+		}
+		dst = append(dst, ']')
+	}
+	dst = append(dst, `,"won":`...)
+	dst = strconv.AppendBool(dst, o.Won)
+	dst = append(dst, `,"multiplier_num":`...)
+	dst = strconv.AppendInt(dst, o.MultiplierNum, 10)
+	dst = append(dst, `,"multiplier_den":`...)
+	dst = strconv.AppendInt(dst, o.MultiplierDen, 10)
+	if o.Draws == nil {
+		dst = append(dst, `,"draws":null}`...)
+		return dst, true
+	}
+	dst = append(dst, `,"draws":[`...)
+	for i, d := range o.Draws {
+		if i > 0 {
+			dst = append(dst, ',')
+		}
+		dst = append(dst, `{"index":`...)
+		dst = strconv.AppendInt(dst, int64(d.Index), 10)
+		dst = append(dst, `,"bound":`...)
+		dst = strconv.AppendUint(dst, d.Bound, 10)
+		dst = append(dst, `,"value":`...)
+		dst = strconv.AppendUint(dst, d.Value, 10)
+		dst = append(dst, `,"cursor":`...)
+		dst = strconv.AppendUint(dst, uint64(d.Cursor), 10)
+		dst = append(dst, `,"chunk_index":`...)
+		dst = strconv.AppendUint(dst, uint64(d.ChunkIndex), 10)
+		dst = append(dst, `,"rejections":`...)
+		dst = strconv.AppendUint(dst, uint64(d.Rejections), 10)
+		dst = append(dst, '}')
+	}
+	return append(dst, `]}`...), true
+}
+
+func sha256HexString(data []byte) string {
+	sum := sha256.Sum256(data)
+	var out [64]byte
+	hex.Encode(out[:], sum[:])
+	return string(out[:])
+}
+
 // ComputeParamsDigest produz digest determinístico dos parâmetros da rodada para detecção de conflitos.
 func ComputeParamsDigest(sessionID, playerID, modelID, modelVersion, seedID string, stake int64, betParams map[string]any) string {
+	buf := digestBufPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	b := buf.AvailableBuffer()
+
+	var ok bool
+	b = append(b, `{"session_id":`...)
+	if b, ok = appendJSONASCIIString(b, sessionID); ok {
+		b = append(b, `,"player_id":`...)
+		if b, ok = appendJSONASCIIString(b, playerID); ok {
+			b = append(b, `,"model_id":`...)
+			if b, ok = appendJSONASCIIString(b, modelID); ok {
+				b = append(b, `,"model_version":`...)
+				if b, ok = appendJSONASCIIString(b, modelVersion); ok {
+					b = append(b, `,"seed_id":`...)
+					if b, ok = appendJSONASCIIString(b, seedID); ok {
+						b = append(b, `,"stake":`...)
+						b = strconv.AppendInt(b, stake, 10)
+						b = append(b, `,"bet_params":`...)
+						if b, ok = appendSortedBetParams(b, betParams); ok {
+							b = append(b, '}')
+							res := sha256HexString(b)
+							digestBufPool.Put(buf)
+							return res
+						}
+					}
+				}
+			}
+		}
+	}
+	digestBufPool.Put(buf)
+
 	payload := struct {
 		SessionID    string         `json:"session_id"`
 		PlayerID     string         `json:"player_id"`
@@ -160,12 +375,52 @@ func ComputeParamsDigest(sessionID, playerID, modelID, modelVersion, seedID stri
 		BetParams    map[string]any `json:"bet_params"`
 	}{sessionID, playerID, modelID, modelVersion, seedID, stake, NormalizeBetParams(betParams)}
 	raw, _ := json.Marshal(payload)
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:])
+	return sha256HexString(raw)
 }
 
 // ComputeOutcomeIntegrityHash sela o resultado e o payout gerados para impedir adulteração retroativa.
 func ComputeOutcomeIntegrityHash(r *RoundRecord) string {
+	buf := digestBufPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	b := buf.AvailableBuffer()
+
+	var ok bool
+	b = append(b, `{"round_id":`...)
+	if b, ok = appendJSONASCIIString(b, r.RoundID); ok {
+		b = append(b, `,"model_id":`...)
+		if b, ok = appendJSONASCIIString(b, r.ModelID); ok {
+			b = append(b, `,"model_version":`...)
+			if b, ok = appendJSONASCIIString(b, r.ModelVersion); ok {
+				b = append(b, `,"model_spec_digest":`...)
+				if b, ok = appendJSONASCIIString(b, r.ModelSpecDigest); ok {
+					b = append(b, `,"stake":`...)
+					b = strconv.AppendInt(b, r.Stake, 10)
+					b = append(b, `,"seed_id":`...)
+					if b, ok = appendJSONASCIIString(b, r.SeedID); ok {
+						b = append(b, `,"server_seed_hash":`...)
+						if b, ok = appendJSONASCIIString(b, r.ServerSeedHash); ok {
+							b = append(b, `,"client_seed":`...)
+							if b, ok = appendJSONASCIIString(b, r.ClientSeed); ok {
+								b = append(b, `,"nonce":`...)
+								b = strconv.AppendUint(b, r.Nonce, 10)
+								b = append(b, `,"outcome":`...)
+								if b, ok = appendOutcomeFast(b, r.Outcome); ok {
+									b = append(b, `,"payout":`...)
+									b = strconv.AppendInt(b, r.Payout, 10)
+									b = append(b, '}')
+									res := sha256HexString(b)
+									digestBufPool.Put(buf)
+									return res
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	digestBufPool.Put(buf)
+
 	payload := struct {
 		RoundID         string         `json:"round_id"`
 		ModelID         string         `json:"model_id"`
@@ -192,8 +447,7 @@ func ComputeOutcomeIntegrityHash(r *RoundRecord) string {
 		Payout:          r.Payout,
 	}
 	raw, _ := json.Marshal(payload)
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:])
+	return sha256HexString(raw)
 }
 
 func validateRecordInvariants(rec *RoundRecord) error {
@@ -544,6 +798,7 @@ func (s *RoundStore) Save(rec *RoundRecord) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	var cp *RoundRecord
 	if prev, exists := s.records[rec.RoundID]; exists {
 		if prev.ParamsDigest != rec.ParamsDigest || prev.Stake != rec.Stake {
 			return ErrTamperedRecord
@@ -556,11 +811,27 @@ func (s *RoundStore) Save(rec *RoundRecord) error {
 				return ErrImmutableOutcome
 			}
 		}
+		// Reutiliza subestruturas imutáveis já isoladas no primeiro Save para evitar alocações por transição.
+		val := *rec
+		val.BetParams = prev.BetParams
+		if prev.Outcome != nil {
+			val.Outcome = prev.Outcome
+		} else if rec.Outcome != nil {
+			o := *rec.Outcome
+			if rec.Outcome.Symbols != nil {
+				o.Symbols = append([]string(nil), rec.Outcome.Symbols...)
+			}
+			if rec.Outcome.Draws != nil {
+				o.Draws = append([]rng.DrawRecord(nil), rec.Outcome.Draws...)
+			}
+			val.Outcome = &o
+		}
+		cp = &val
 	} else {
 		s.order = append(s.order, rec.RoundID)
+		cp = rec.Clone()
 	}
 
-	cp := rec.Clone()
 	if s.walFile != nil {
 		recBuf := walBufPool.Get().(*bytes.Buffer)
 		recBuf.Reset()
