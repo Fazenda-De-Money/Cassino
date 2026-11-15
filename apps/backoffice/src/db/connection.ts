@@ -52,6 +52,7 @@ export function getDb(): DatabaseSync {
   }
   db.exec("PRAGMA foreign_keys = ON;");
   db.exec("PRAGMA busy_timeout = 5000;");
+  db.exec("PRAGMA cache_size = -4096;");
   db.exec(SCHEMA_SQL);
 
   cachedDb = db;
