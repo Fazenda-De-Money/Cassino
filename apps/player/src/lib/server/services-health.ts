@@ -134,7 +134,7 @@ export async function probeFivePortTopology(): Promise<LocalServiceStatusItem[]>
       defaultPort: 3000,
       url: cfg.pamConfigError ? null : cfg.pamBaseUrl,
       configError: cfg.pamConfigError,
-      paths: ["/api/v1/auth/csrf"],
+      paths: ["/login"],
       timeoutMs: cfg.timeoutMs,
       checkedAt,
     }),
