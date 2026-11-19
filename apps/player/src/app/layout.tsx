@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import "./globals.css";
 
@@ -6,6 +6,12 @@ export const metadata: Metadata = {
   title: "CORE_ZERO Player — Laboratório Experimental FCRED",
   description:
     "Interface experimental não monetária do CORE_ZERO para catálogo matemático, carteira FCRED, Simulation Studio e controles PAM.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
