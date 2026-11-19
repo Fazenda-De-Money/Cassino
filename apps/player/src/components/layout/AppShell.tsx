@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef } from "react";
 import { DesktopHeader } from "@/components/layout/DesktopHeader";
 import { DesktopNavigation } from "@/components/layout/DesktopNavigation";
+import { EmeraldFooter } from "@/components/layout/EmeraldFooter";
 import { InformativeBanner } from "@/components/layout/InformativeBanner";
 import { ResponsiveContainer } from "@/components/layout/ResponsiveContainer";
 import {
@@ -54,14 +55,14 @@ function FallbackMobileHeader({
           >
             <Menu aria-hidden="true" className="h-4 w-4" />
           </Button>
-          <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--foreground)]">
+          <Link href="/" aria-label="corezero início" className="inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--foreground)]">
             <span
               aria-hidden="true"
               className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary)] font-mono text-xs font-semibold text-[var(--primary-foreground)]"
             >
-              C0
+              ◆
             </span>
-            <span className="hidden text-sm sm:inline">CORE_ZERO Player</span>
+            <span className="hidden text-sm sm:inline">corezero.</span>
           </Link>
         </div>
         <div className="flex items-center gap-2">
@@ -190,6 +191,8 @@ export function AppShell({
   title,
   subtitle,
   showInformativeBanner = false,
+  heroSlot,
+  showFooter = false,
   pathname,
   actor,
   servicesSummary,
@@ -231,21 +234,32 @@ export function AppShell({
           onLogout={onLogout}
         />
 
-        <ResponsiveContainer as="main" id="main-content" tabIndex={-1} className="py-5 min-[1180px]:py-6">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="text-xl font-semibold text-[var(--foreground)] md:text-2xl">{title}</h1>
-              {subtitle ? <p className="mt-1 text-sm text-[var(--muted-foreground)]">{subtitle}</p> : null}
-            </div>
-            {actor ? (
-              <div className="lg:hidden">
-                <ConnectivityBadge status="ONLINE" label={actor.displayName} />
+        {heroSlot ? (
+          <main id="main-content" tabIndex={-1}>
+            {heroSlot}
+            <ResponsiveContainer className="pb-11 pt-5">
+              <ErrorBoundary>{children}</ErrorBoundary>
+            </ResponsiveContainer>
+          </main>
+        ) : (
+          <ResponsiveContainer as="main" id="main-content" tabIndex={-1} className="py-5 min-[1180px]:py-6">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h1 className="text-xl font-semibold text-[var(--foreground)] md:text-2xl">{title}</h1>
+                {subtitle ? <p className="mt-1 text-sm text-[var(--muted-foreground)]">{subtitle}</p> : null}
               </div>
-            ) : null}
-          </div>
-          {showInformativeBanner ? <InformativeBanner className="mb-5" /> : null}
-          <ErrorBoundary>{children}</ErrorBoundary>
-        </ResponsiveContainer>
+              {actor ? (
+                <div className="lg:hidden">
+                  <ConnectivityBadge status="ONLINE" label={actor.displayName} />
+                </div>
+              ) : null}
+            </div>
+            {showInformativeBanner ? <InformativeBanner className="mb-5" /> : null}
+            <ErrorBoundary>{children}</ErrorBoundary>
+          </ResponsiveContainer>
+        )}
+
+        {showFooter ? <EmeraldFooter /> : null}
       </div>
       <MobileDrawerSlot
         render={renderMobileDrawer}
