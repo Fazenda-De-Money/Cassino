@@ -9,7 +9,7 @@
       "required": ["seq", "kind", "bet_params", "initial_phase"],
       "additionalProperties": false,
       "properties": {
-        "seq": { "type": "integer", "minimum": 0 },
+        "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
         "kind": { "const": "stage_prepare" },
         "bet_params": {
           "type": "object",
@@ -32,7 +32,7 @@
       "required": ["seq", "kind", "animation_key", "target_duration_ms", "skippable", "reduced_motion_action"],
       "additionalProperties": false,
       "properties": {
-        "seq": { "type": "integer", "minimum": 0 },
+        "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
         "kind": { "const": "motion_start" },
         "animation_key": { "type": "string", "minLength": 1 },
         "target_duration_ms": { "type": "integer", "minimum": 1, "maximum": 5000 },
@@ -45,7 +45,7 @@
       "required": ["seq", "kind", "scene_profile", "payload", "accessible_text"],
       "additionalProperties": false,
       "properties": {
-        "seq": { "type": "integer", "minimum": 0 },
+        "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
         "kind": { "const": "reveal_result" },
         "scene_profile": {
           "type": "string",
@@ -59,7 +59,7 @@
               "additionalProperties": false,
               "properties": {
                 "face": { "type": "string", "enum": ["CARA", "COROA"] },
-                "draw_index": { "type": "integer", "minimum": 0 }
+                "draw_index": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
               }
             },
             {
@@ -111,12 +111,12 @@
       "required": ["seq", "kind", "won", "rule_id", "multiplier_num", "multiplier_den", "targets"],
       "additionalProperties": false,
       "properties": {
-        "seq": { "type": "integer", "minimum": 0 },
+        "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
         "kind": { "const": "highlight_outcome" },
         "won": { "type": "boolean" },
         "rule_id": { "type": "string", "minLength": 1 },
-        "multiplier_num": { "type": "integer", "minimum": 0 },
-        "multiplier_den": { "type": "integer", "minimum": 1 },
+        "multiplier_num": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "multiplier_den": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
         "targets": {
           "type": "array",
           "items": { "type": "string", "minLength": 1 }
@@ -128,11 +128,11 @@
       "required": ["seq", "kind", "stake_minor", "payout_minor", "multiplier_rational", "tier"],
       "additionalProperties": false,
       "properties": {
-        "seq": { "type": "integer", "minimum": 0 },
+        "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
         "kind": { "const": "payout_banner" },
-        "stake_minor": { "type": "integer", "minimum": 100, "multipleOf": 100 },
-        "payout_minor": { "type": "integer", "minimum": 0 },
-        "multiplier_rational": { "type": "string", "pattern": "^[0-9]+/[1-9][0-9]*$" },
+        "stake_minor": { "type": "integer", "minimum": 100, "maximum": 100000000, "multipleOf": 100 },
+        "payout_minor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "multiplier_rational": { "type": "string", "pattern": "^(0|[1-9][0-9]*)/[1-9][0-9]*$" },
         "tier": { "type": "string", "enum": ["no_win", "standard_win", "high_win"] }
       }
     },
@@ -141,7 +141,7 @@
       "required": ["seq", "kind", "authoritative_hash", "final_state", "can_reset_idle"],
       "additionalProperties": false,
       "properties": {
-        "seq": { "type": "integer", "minimum": 0 },
+        "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
         "kind": { "const": "round_complete" },
         "authoritative_hash": { "type": "string", "minLength": 16 },
         "final_state": {
