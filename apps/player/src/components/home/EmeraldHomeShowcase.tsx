@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, Search } from "lucide-react";
+import { Coins, Dices, Disc, LayoutGrid, Play, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -225,27 +225,31 @@ export function EmeraldHomeShowcase() {
         <div id="categorias" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Categorias">
           <Link
             href="/simulation/roulette_eu"
-            className="flex min-h-12 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
           >
-            ● Roleta Europeia
+            <Disc aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
+            <span>Roleta Europeia</span>
           </Link>
           <Link
             href="/simulation/slots_3x1"
-            className="flex min-h-12 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
           >
-            ◈ Cilindros 3×1
+            <LayoutGrid aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
+            <span>Cilindros 3×1</span>
           </Link>
           <Link
             href="/simulation/dice"
-            className="flex min-h-12 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
           >
-            ⚅ Dado D6
+            <Dices aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
+            <span>Dado D6</span>
           </Link>
           <Link
             href="/simulation/coinflip"
-            className="flex min-h-12 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
           >
-            ◐ Cara ou Coroa
+            <Coins aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
+            <span>Cara ou Coroa</span>
           </Link>
         </div>
       </section>
