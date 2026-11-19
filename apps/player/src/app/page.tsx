@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { PlayerShell } from "@/components/layout/PlayerShell";
 import { ServicesHealthPanel } from "@/components/layout/ServicesHealthPanel";
-import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ConnectivityBadge } from "@/components/ui/ConnectivityBadge";
 
@@ -45,13 +44,9 @@ export default function HomePage() {
     <PlayerShell
       title="Visão Experimental do Participante"
       subtitle="Laboratório local isolado para validação de transparência matemática, saldo virtual FCRED e governança PAM."
+      showInformativeBanner
     >
       <div className="space-y-6">
-        <AlertBanner
-          kind="info"
-          title="Ambiente estritamente experimental e não monetário"
-          detail="Todas as contas são sintéticas, todos os saldos usam créditos virtuais fictícios FCRED sem valor financeiro e nenhum serviço está exposto fora de 127.0.0.1."
-        />
 
         <section aria-labelledby="quick-areas-heading">
           <div className="mb-4 flex items-center justify-between gap-2">
