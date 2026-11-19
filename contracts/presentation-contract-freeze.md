@@ -1,86 +1,75 @@
-# Congelamento Formal de Contratos de Apresentação (`EventBook` v1 / `VisualOp` v1)
+# Ata Técnica de Patch e Validação Pós-`D9`–`D11` (`EventBook` v1 / `VisualOp` v1)
 
-> **Status:** `VALIDATED_AND_FROZEN_V1` · **Investigação:** `03B.1` (`Terminal 2`) · **Política:** `LOCAL_ONLY = TRUE` · `REAL_MONEY_ENABLED = FALSE` · `REMOTE_PUBLICATION_ALLOWED = FALSE`.
-> Validação definitiva executada localmente offline por **dois validadores Draft 2020-12 independentes** (`Python jsonschema 4.26.0` e `AJV 8.20.0` `strict: true`), sem modificar o Game Engine, RNG, ledger, modelos ou worktree do Terminal 1.
+> **Status:** `AWAITING_T1_CROSS_CONFIRMATION` · **Missão:** `03B.2` (`Terminal 2`) · **Política:** `LOCAL_ONLY = TRUE` · `REAL_MONEY_ENABLED = FALSE` · `REMOTE_PUBLICATION_ALLOWED = FALSE`.
+> **Aviso:** Este documento **não** declara congelamento definitivo; aguarda confirmação cruzada do Terminal 1 sobre os novos hashes pós-patch `D9`–`D11`. Nenhum código de projetor, Game Engine, RNG, ledger, modelos ou frontend foi alterado.
 
 ---
 
-## 1. Disponibilidade e Reuso de Validadores Locais (Tarefas 1 e 2)
+## 1. Correções Aplicadas (`D9`, `D10`, `D11`)
 
-| Ferramenta | Disponibilidade Offline | Origem / Versão Observada | Uso Executado |
+| Divergência | Arquivo(s) Patchados | Alteração Implementada |
+|---|---|---|
+| **`D9` (Accessibility)** | `event-book-v1.schema.json` | `aria_live_announcement` endurecido de `type: "boolean"` para `const: true` (`aria_live_outcome_announcements` mantido como nota nominal para `v2`). |
+| **`D10` (Numeric Safety)** | `event-book-v1.schema.json`, `visual-op-v1.schema.json` | Adicionado `"maximum": 9007199254740991` (`Number.MAX_SAFE_INTEGER`) em todos os inteiros sem teto (`payout_minor`, `multiplier_num`, `multiplier_den`, `min_touch_target_px`, `seq`, `draw_index`) e `"maximum": 100000000` (`model.MaxStake`) em `stake_minor`; varredura programática confirmou `0` inteiros sem teto. |
+| **`D11` (Schema Strictness)** | `event-book-v1.schema.json`, `visual-op-v1.schema.json` | Substituído `[0-9]+` por `(0\|[1-9][0-9]*)` em `math_version`, `model_version_tag`, `presentation_version` e `multiplier_rational`; incluído `"required": ["renderer_kind"]` no bloco `if` de `presentation`; formalizada a fronteira entre **Camada A (Sintática)** e **Camada B (Semântica)**. |
+
+---
+
+## 2. Separação Sintática (`Camada A`) vs Semântica (`Camada B`) e Resultados
+
+- **Camada A (Estrutural/Sintática — `Python jsonschema 4.26.0` Draft 2020-12 & `AJV 8.20.0` `strict: true`):** valida tipos estritos (`int` vs `float`), `additionalProperties: false`, tetos `<= 9007199254740991` e `stake_minor <= 100000000`, `aria_live_announcement: true`, regex SemVer/racionais sem zeros à esquerda, `spec_digest` 64-hex e condicional `if` com `required: ["renderer_kind"]`.
+- **Camada B (Semântica — consumidor / testes de contrato):** valida `seq` contíguo (`0..N-1`), `payout_minor == (stake_minor // multiplier_den) * multiplier_num`, `gcd(num, den) == 1` nos racionais e teto específico por modelo do catálogo T1 (`100_000` em `coinflip`/`dice`/`roulette_eu`; `50_000` em `slots_3x1`).
+
+| Suíte Executada Offline | `jsonschema 4.26.0` | `AJV 8.20.0` (`strict`) | Cobertura / Resultado |
 |---|---|---|---|
-| **`uv` / `uvx`** | Disponível (`/home/curto-circuito/.local/bin/uv`) | Cache local `~/.cache/uv` | `uv run --offline --with jsonschema python ...` (reuso 100% offline sem tocar a worktree do T1) |
-| **Python `jsonschema`** | Disponível offline no cache `uv` | `jsonschema 4.26.0`, `referencing 0.37.0`, `jsonschema-specifications 2025.9.1` | `Draft202012Validator.check_schema` + validação completa com `$ref` (`Registry`) |
-| **`AJV` (JavaScript)** | Disponível offline em cache local `.pnpm` | `ajv 8.20.0` (`core-zero/node_modules/.pnpm/ajv@8.20.0/node_modules/ajv/dist/2020`) sob Node.js 24 | `new Ajv2020({ strict: true, allErrors: true })` |
+| Meta-schemas (`check_schema` / `compile`) + `0` inteiros sem teto | **PASS** | **PASS** | Draft 2020-12 válido; `UNBOUNDED_INTEGERS_CHECK: 0` |
+| **8 fixtures positivas preservadas** (SHA-256 inalterado) | **8 / 8 PASS** | **8 / 8 PASS** | Camada A + Camada B + `CROSS_T1_T2_OK` (`03A.1`) |
+| **6 casos negativos anteriores** (`03B` / `03B.1`) | **6 / 6 REJECTED** | **6 / 6 REJECTED** | `4` Camada A + `2` Camada B (`out_of_order_seq`, `payout_mismatch`) |
+| **Novos negativos `D9`** (`aria_live: false` / `"polite"`) | **2 / 2 REJECTED** | **REJECTED** (`false`) | Camada A (`const: true`) |
+| **Novos negativos `D10`** (`payout` / `mult > 2^53-1`, `stake > 10^8`, `slots > 50k`) | **6 / 6 REJECTED** | **REJECTED** (`payout`/`stake`) | `5` Camada A + `1` Camada B (`slots_3x1` `60000 > 50000`) |
+| **Novos negativos `D11`** (zeros à esquerda SemVer/racional, `if` sem `renderer_kind`, `200/100`) | **7 / 7 REJECTED** | **REJECTED** (`SemVer`/`rat`/`if`) | `6` Camada A (`presentation` sem `renderer_kind` falha só em `required`) + `1` Camada B (`gcd != 1`) |
 
 ---
 
-## 2. Validação Formal Draft 2020-12 (Tarefas 3 e 4)
+## 3. Precisão JavaScript, Regressão T2 e Scanners Locais
 
-| Alvo | Python `jsonschema 4.26.0` | `AJV 8.20.0` (`strict: true`) | Camada de Cobertura |
-|---|---|---|---|
-| `visual-op-v1.schema.json` (meta-schema) | `check_schema`: **OK** | `addSchema` (strict): **OK** | Draft 2020-12 + `additionalProperties: false` |
-| `event-book-v1.schema.json` (meta-schema) | `check_schema`: **OK** | `compile` (strict): **OK** | Draft 2020-12 + `$ref` + `if/then` |
-| **8 fixtures positivas** (`coinflip`, `dice`, `roulette_eu`, `slots_3x1` — win/loss) | **8 / 8 PASS** (`0` erros) | **8 / 8 PASS** (`0` erros) | Estrutural + Semântica (`8/8 PASS`) |
-| `secret_leak` (`server_seed` injetado) | **REJECTED** (`Additional properties`) | **REJECTED** (`must NOT have additional properties`) | Camada A (`JSON_SCHEMA`) |
-| `bare_float` (`stake_minor = 10.5`) | **REJECTED** (`3` erros: not `'integer'`) | **REJECTED** (`must be integer`) | Camada A (`JSON_SCHEMA`) |
-| `pixi_without_svg_fallback` | **REJECTED** (`'svg_dom' was expected`) | **REJECTED** (`must be equal to constant`) | Camada A (`JSON_SCHEMA`) |
-| `real_currency_rejected` (`"USD"`) | **REJECTED** (`'FCRED' was expected`) | **REJECTED** (`must be equal to constant`) | Camada A (`JSON_SCHEMA`) |
-| `out_of_order_seq` (`seq = 99`) | Requer Camada B (`AssertionError`) | Requer Camada B (`SEMANTIC_ONLY`) | Camada B (`SEMANTIC` obrigatória no consumidor) |
-| `payout_mismatch` (`payout_minor = 9999`) | Requer Camada B (`AssertionError`) | Requer Camada B (`SEMANTIC_ONLY`) | Camada B (`SEMANTIC` obrigatória no consumidor) |
+- **JavaScript (Node.js 24):** `8/8` fixtures passam `Number.isSafeInteger` e `BigInt`; `Number.isSafeInteger(9007199254740991) === true`, `Number.isSafeInteger(9007199254740992) === false`; `JSON.parse('{"v":9007199254740993}').v` corrompe para `9007199254740992` (provando necessidade do teto `D10`).
+- **Regressão T2:** `go test -race -count=1 ./internal/simservice ./internal/model ./internal/mathsdk` **PASS**; `sim/.venv/bin/pytest -q sim/tests/test_contracts.py` (`1 passed`).
+- **Scanners locais (`./scripts/t02/security-scan.sh`):** `go vet` **OK**, `NO_DETRNG` **OK**, `govulncheck` (`0` vulnerabilidades), `gosec` (`0` achados), `semgrep` (`0` achados em 41 alvos / 11 regras), `bandit` (`0` achados em 1.333 linhas), `codeql` CLI ausente localmente (limitação registrada).
 
 ---
 
-## 3. Compatibilidade JavaScript e Segurança `int64` (Tarefa 5)
+## 4. Novos Hashes `SHA-256` (`sha256sum`)
 
-Executado diretamente em Node.js 24 (`JSON.parse` + `Number.isSafeInteger` + `BigInt`):
-- **`8 / 8` fixtures positivas:** `Number.isSafeInteger === true` em todos os campos inteiros (`stake_minor`, `payout_minor`, `multiplier_num`, `multiplier_den`, `max_duration_ms`, `min_touch_target_px`) e paridade exata `(BigInt(stake_minor) / BigInt(multiplier_den)) * BigInt(multiplier_num) === BigInt(payout_minor)`.
-- **Margem de segurança nos 4 modelos v1:** maior pagamento possível pelos limites do catálogo T1 (`slots_3x1`, aposta máxima `50_000` minor units × `800x`) = `40_000_000` minor units (`400.000,00 FCRED`), mais de `225 milhões` de vezes abaixo de `Number.MAX_SAFE_INTEGER` (`9007199254740991`, $2^{53}-1$).
-- **Limite de precisão comprovado acima de $2^{53}-1$:** o teste `JSON.parse('{"payout_minor": 9007199254740993}').payout_minor` retornou `9007199254740992` (perda de 1 unidade). Por política normativa, qualquer contrato futuro acima de $2^{53}-1$ deverá adotar strings decimais ou `BigInt` serializado; nos contratos `v1`, T3 e T4 devem impor `Number.isSafeInteger(v)` como guarda de entrada.
+### 4.1 Artefatos do Terminal 2 (`contracts/`)
 
----
+| Arquivo | Status em `03B.2` | SHA-256 |
+|---|---|---|
+| `contracts/event-book-v1.schema.json` | **Atualizado (`D9`–`D11`)** | `2d99f5c57212ec85771e8539203cda5756b7e5e391f36d115979f4c38e2f2498` |
+| `contracts/visual-op-v1.schema.json` | **Atualizado (`D10`–`D11`)** | `0b3d96c5f37e9129bd82d6470f753b21135575d6df594d3cfca590201b8b58d1` |
+| `contracts/frontend-handoff.md` | **Atualizado (`D9`–`D11`)** | `b3569a7ed65f024b6e6d7164dbe120cbe11b5a5993a5d6f28a46aeae23617e08` |
+| `contracts/presentation-validation-report.md` | Preservado | `84fe9a74a3440c1b490ae5b42a59887e88c67ecd8ac48ab6de532bb75eeebfa3` |
+| `contracts/presentation-fixtures/coinflip-loss.fixture.json` | Preservado | `78ce045ffc012cbdc3d114cde7888c12116d1180c1833dda6487cdf55d6aea1c` |
+| `contracts/presentation-fixtures/coinflip-win.fixture.json` | Preservado | `695ed739af65427d76f60875863dd436a90c226ad879511a54dea1c21ded927d` |
+| `contracts/presentation-fixtures/dice-exact-win.fixture.json` | Preservado | `d02dcd349b9ae7893c402d2dc2d017fb11af0dbe85854735ef38535d7525aa6c` |
+| `contracts/presentation-fixtures/dice-high-loss.fixture.json` | Preservado | `fbd683619fd4328c2f2c9edcfe39c0ee0929592ae2d94f3520023dafd4b87189` |
+| `contracts/presentation-fixtures/roulette-red-win.fixture.json` | Preservado | `660d414efba090e61c5a604341b8cc7014d8bf2b8220bc5d8311b3c67e69c159` |
+| `contracts/presentation-fixtures/roulette-zero-loss.fixture.json` | Preservado | `69f55a0b359fa8037a48433028aab203db7c39ca13ebb0b8c7194bf4d42fa4d6` |
+| `contracts/presentation-fixtures/slots-double-cherry-win.fixture.json` | Preservado | `721b5869b5df7203371b22d94437bf2fd7b073948c2c5091414a22fec6600810` |
+| `contracts/presentation-fixtures/slots-no-win-loss.fixture.json` | Preservado | `8241b19304af86747aedbbed8be2221ea7ea78735ae4a23b1b40a6e3f3874817` |
 
-## 4. Correspondência com Contratos e Fixtures do Terminal 1 (`03A.1`) (Tarefa 6)
-
-Validação cruzada automatizada entre as **8 fixtures** em `contracts/presentation-fixtures/` e `catalog-all-4-models.valid.json` (`03A.1` do T1): **`8 / 8 EXACT_1_TO_1_T1_T2_OK`**.
-
-- Paridade integral 1:1 verificada em: `currency` (`FCRED`), `currency_decimals` (`2`), `rounding_policy` (`HALF_EVEN`), `real_money_enabled` (`false`), `experimental_only` (`true`), `category`, `math_version` (`1.0.0`), `model_version_tag` (`v1.0.0`), `spec_digest` SHA-256 exato dos modelos T2, `presentation_version` (`1.0.0`), `scene_profile` (`render_hints.scene_profile`), `renderer_kind` (`graphics_metadata.renderer_kind`), `fallback_renderer` (`graphics_metadata.fallback_renderer`), `asset_bundle_id`, `max_fps_options`, `stake_limits_minor_units`, `modes_stats`, `outcome_labels` / multiplicadores, `default_animation_key`, `reduced_motion_policy`, `max_duration_ms` e requisitos `accessibility` (detalhes em [`frontend-handoff.md`](./frontend-handoff.md#L49-L55)).
-
----
-
-## 5. Manifesto de Hashes SHA-256 (Tarefa 7)
-
-### 5.1 Artefatos Congelados do Terminal 2 (`contracts/`)
-
-| Arquivo | SHA-256 |
-|---|---|
-| `contracts/event-book-v1.schema.json` | `3c01e0ec3fbc6cd9601801ec6ae7b47ec303d303a6795777ad81f62f7139e1f3` |
-| `contracts/visual-op-v1.schema.json` | `8f267499d50f5e33d6677bd2f78dbc70eb7b20750f9701d37e5b3dfed0c047cc` |
-| `contracts/presentation-fixtures/coinflip-loss.fixture.json` | `78ce045ffc012cbdc3d114cde7888c12116d1180c1833dda6487cdf55d6aea1c` |
-| `contracts/presentation-fixtures/coinflip-win.fixture.json` | `695ed739af65427d76f60875863dd436a90c226ad879511a54dea1c21ded927d` |
-| `contracts/presentation-fixtures/dice-exact-win.fixture.json` | `d02dcd349b9ae7893c402d2dc2d017fb11af0dbe85854735ef38535d7525aa6c` |
-| `contracts/presentation-fixtures/dice-high-loss.fixture.json` | `fbd683619fd4328c2f2c9edcfe39c0ee0929592ae2d94f3520023dafd4b87189` |
-| `contracts/presentation-fixtures/roulette-red-win.fixture.json` | `660d414efba090e61c5a604341b8cc7014d8bf2b8220bc5d8311b3c67e69c159` |
-| `contracts/presentation-fixtures/roulette-zero-loss.fixture.json` | `69f55a0b359fa8037a48433028aab203db7c39ca13ebb0b8c7194bf4d42fa4d6` |
-| `contracts/presentation-fixtures/slots-double-cherry-win.fixture.json` | `721b5869b5df7203371b22d94437bf2fd7b073948c2c5091414a22fec6600810` |
-| `contracts/presentation-fixtures/slots-no-win-loss.fixture.json` | `8241b19304af86747aedbbed8be2221ea7ea78735ae4a23b1b40a6e3f3874817` |
-| `contracts/presentation-validation-report.md` | `84fe9a74a3440c1b490ae5b42a59887e88c67ecd8ac48ab6de532bb75eeebfa3` |
-| `contracts/frontend-handoff.md` | `7680699381cab598bd18a8bf5dc9d2229ac09a24b78718a38570418d52a651c2` |
-
-### 5.2 Referências Consultadas do Terminal 1 (`03A.1` — Somente Leitura)
+### 4.2 Referências Consultadas do Terminal 1 (`03A.1` — Somente Leitura)
 
 | Arquivo (`core-zero-research/7bet-reference/game-architecture/contracts/`) | SHA-256 |
 |---|---|
 | `game-catalog-v1.schema.json` | `09d39cd2acb4e5a23373280db6089f8a0f49f75e37c917a378b4066ed8f7fdbc` |
 | `catalog-fixtures/valid/catalog-all-4-models.valid.json` | `d825c70662c7417df20a965aabfa75b68cdf2ae521e629360c1a0c5ca31bbb74` |
 | `t1-t2-compatibility.md` | `ba5477baea15b92d1a451e4a3b26e11fed05caadb6eef6b8b743f720eedd0669` |
+| `catalog-contract-freeze.md` | `0bb498df01bdb86863226aced5d07c7c02e91bd13579048b5dd731b437c881ed` |
 
 ---
 
-## 6. Comandos Reproduzíveis Offline e Limitações
+## 5. Limitações e Próximo Marco
 
-- **Revalidação offline:**
-  - `uv run --offline --with jsonschema python ...` (Meta-schema Draft 2020-12 + `$ref` sobre as 8 fixtures e 6 negativos).
-  - `node` com `ajv@8.20.0` (`ajv/dist/2020`, `strict: true`) + verificação `Number.isSafeInteger` / `BigInt`.
-  - Regressão T2 preservada: `go test -race -count=1 ./internal/simservice ./internal/model ./internal/mathsdk` e `sim/.venv/bin/pytest -q sim/tests/test_contracts.py`.
-- **Limitações explícitas:** `jsonschema` e `AJV` confirmam 100% da Camada A (`JSON_SCHEMA`), enquanto ordenação contígua (`out_of_order_seq`) e aritmética exata (`payout_mismatch`) exigem execução conjunta da Camada B semântica pelo consumidor (`EventBookSequencer` / testes de contrato). Nenhum projetor operacional ou mudança de runtime foi implementado.
+- **Sem congelamento unilateral:** status mantido em `AWAITING_T1_CROSS_CONFIRMATION` até que o Terminal 1 valide os novos hashes de `event-book-v1.schema.json` e `visual-op-v1.schema.json`.
+- **Ferramenta indisponível:** `codeql` CLI não instalada neste host (`security-scan.sh`).
