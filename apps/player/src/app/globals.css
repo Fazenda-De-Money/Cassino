@@ -3,6 +3,7 @@
 :root {
   color-scheme: dark;
   --background: oklch(0.15 0.01 250);
+  --surface: oklch(0.165 0.011 250);
   --card: oklch(0.18 0.012 250);
   --popover: oklch(0.19 0.012 250);
   --muted: oklch(0.22 0.012 250);
@@ -17,9 +18,25 @@
   --destructive-foreground: oklch(0.98 0 0);
   --success: oklch(0.72 0.15 150);
   --warning: oklch(0.8 0.14 80);
+  --regulatory-bar-bg: oklch(0.2 0.014 250);
+  --regulatory-bar-fg: oklch(0.92 0.01 250);
   --elev-0: none;
   --elev-1: 0 1px 2px 0 oklch(0 0 0 / 0.28);
   --elev-2: 0 12px 32px -8px oklch(0 0 0 / 0.55);
+  --z-base: 0;
+  --z-content: 1;
+  --z-card-overlay: 10;
+  --z-subnav: 20;
+  --z-header: 30;
+  --z-dropdown: 40;
+  --z-drawer-backdrop: 50;
+  --z-drawer-panel: 55;
+  --z-modal: 60;
+  --z-toast: 70;
+  --container-max: 1120px;
+  --regulatory-height: 36px;
+  --header-height-desktop: 64px;
+  --nav-height-desktop: 48px;
   --font-display: "IBM Plex Sans", "Noto Sans", system-ui, -apple-system, sans-serif;
   --font-sans: "IBM Plex Sans", "Liberation Sans", "Noto Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "IBM Plex Mono", "Liberation Mono", ui-monospace, monospace;
@@ -28,6 +45,7 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --background: oklch(0.985 0.004 250);
+  --surface: oklch(0.97 0.004 250);
   --card: oklch(1 0 0);
   --popover: oklch(1 0 0);
   --muted: oklch(0.94 0.006 250);
@@ -42,6 +60,8 @@
   --destructive-foreground: oklch(0.99 0 0);
   --success: oklch(0.45 0.14 150);
   --warning: oklch(0.52 0.14 75);
+  --regulatory-bar-bg: oklch(0.95 0.008 250);
+  --regulatory-bar-fg: oklch(0.18 0.012 250);
   --elev-1: 0 1px 2px 0 oklch(0.18 0.01 250 / 0.08);
   --elev-2: 0 12px 28px -8px oklch(0.18 0.01 250 / 0.16);
 }
