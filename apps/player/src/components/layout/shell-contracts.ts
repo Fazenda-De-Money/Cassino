@@ -30,6 +30,10 @@ export interface ShellNavItem {
     | "/"
     | "/catalog"
     | "/simulation"
+    | "/simulation/roulette_eu"
+    | "/simulation/slots_3x1"
+    | "/simulation/dice"
+    | "/simulation/coinflip"
     | "/verification"
     | "/wallet"
     | "/history"
@@ -154,6 +158,8 @@ export interface AppShellProps {
   title: string;
   subtitle?: string;
   showInformativeBanner?: boolean;
+  heroSlot?: ReactNode;
+  showFooter?: boolean;
   pathname: string;
   actor: ShellSessionActor | null;
   servicesSummary: ShellServicesSummary | null;

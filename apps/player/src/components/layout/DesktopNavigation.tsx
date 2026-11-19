@@ -6,7 +6,7 @@ import { ResponsiveContainer } from "@/components/layout/ResponsiveContainer";
 import type { DesktopNavigationProps } from "@/components/layout/shell-contracts";
 import { cn } from "@/lib/cn";
 
-/** Barra horizontal de navegação principal (>= 1024 px, 48 px, linha única, sem sidebar/rail). */
+/** Barra horizontal centrada Esmeralda Clássica (>= 1024 px, 48 px, sem sidebar/rail). */
 export function DesktopNavigation({
   items,
   pathname,
@@ -35,7 +35,7 @@ export function DesktopNavigation({
       className="relative z-[var(--z-subnav)] hidden h-12 border-b border-[var(--border)] bg-[var(--surface)] lg:block"
     >
       <ResponsiveContainer className="flex h-full items-center">
-        <ul className="flex h-12 w-full flex-nowrap items-center gap-1 min-[1180px]:gap-2">
+        <ul className="flex h-12 w-full flex-nowrap items-center justify-center gap-1 min-[1180px]:gap-1.5">
           {items.map((item, index) => {
             const active =
               pathname === item.href ||
@@ -51,10 +51,10 @@ export function DesktopNavigation({
                   aria-current={active ? "page" : undefined}
                   onKeyDown={(e) => handleKeyDown(index, e)}
                   className={cn(
-                    "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-md px-2.5 text-[13px] font-semibold transition-colors duration-150 min-[1180px]:px-3.5 min-[1180px]:text-sm",
+                    "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-md px-3 text-xs font-bold uppercase tracking-[0.03em] transition-colors duration-150 min-[1180px]:px-4 min-[1180px]:text-[13px]",
                     active
-                      ? "bg-[var(--card)] text-[var(--foreground)] shadow-[inset_0_-2px_0_var(--primary)]"
-                      : "text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]",
+                      ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                      : "text-[var(--muted-foreground)] hover:bg-[var(--popover)] hover:text-[var(--foreground)]",
                   )}
                 >
                   {hasDistinctCompactLabel ? (
