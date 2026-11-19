@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "meta": {
+    "system": "CORE_ZERO Player — Esmeralda Clássica (Proposta A Aprovada)",
+    "version": "1.0.0-emerald",
+    "owners": ["terminal-3-desktop", "terminal-4-mobile"],
+    "experimentalOnly": true,
+    "realMoneyEnabled": false,
+    "currency": "FCRED"
+  },
+  "palette": {
+    "darkDefault": {
+      "--background": "#181a22",
+      "--surface": "#1f222e",
+      "--card": "#222532",
+      "--popover": "#2b2f40",
+      "--muted": "#2b2f40",
+      "--foreground": "#f7f8fa",
+      "--muted-foreground": "#b4bcd0",
+      "--border": "#363c52",
+      "--input": "#363c52",
+      "--primary": "#16b364",
+      "--primary-hover": "#129a55",
+      "--primary-foreground": "#07190f",
+      "--accent-gold": "#e5b54d",
+      "--ring": "#16b364",
+      "--regulatory-bar-bg": "#f3f5f8",
+      "--regulatory-bar-fg": "#1c1f28"
+    },
+    "lightTheme": {
+      "--background": "#f6f8fb",
+      "--surface": "#edf1f7",
+      "--card": "#ffffff",
+      "--popover": "#ffffff",
+      "--muted": "#e4e9f2",
+      "--foreground": "#151822",
+      "--muted-foreground": "#4a5368",
+      "--border": "#cbd3e1",
+      "--input": "#b7c2d4",
+      "--primary": "#0c7c43",
+      "--primary-hover": "#096436",
+      "--primary-foreground": "#ffffff",
+      "--accent-gold": "#8c5e08",
+      "--ring": "#0c7c43",
+      "--regulatory-bar-bg": "#181a22",
+      "--regulatory-bar-fg": "#f3f5f8"
+    }
+  },
+  "typography": {
+    "display": "\"Ubuntu Sans\", \"Noto Sans\", system-ui, sans-serif",
+    "sans": "\"Ubuntu Sans\", \"Noto Sans\", \"Liberation Sans\", system-ui, sans-serif",
+    "mono": "\"Ubuntu Sans Mono\", \"JetBrains Mono\", ui-monospace, monospace",
+    "sizesPx": {
+      "noticeBar": 12,
+      "navItem": 13,
+      "control": 14,
+      "inputSafe": 16,
+      "sectionH2": 20,
+      "heroTitle": 40
+    },
+    "weights": [400, 500, 600, 700]
+  },
+  "originalImages": {
+    "publicBase": "/art/emerald",
+    "heroBanner": "/art/emerald/hero-emerald.jpg",
+    "models": {
+      "roulette_eu": "/art/emerald/model-roulette.jpg",
+      "slots_3x1": "/art/emerald/model-slots.jpg",
+      "dice": "/art/emerald/model-dice.jpg",
+      "coinflip": "/art/emerald/model-coin.jpg"
+    }
+  },
+  "spacingPx": [4, 8, 12, 16, 20, 24, 32, 48, 64],
+  "radiiPx": {
+    "control": 6,
+    "card": 10,
+    "pill": 9999
+  },
+  "breakpoints": {
+    "mobile": { "minPx": 320, "maxPx": 767 },
+    "tablet": { "minPx": 768, "maxPx": 1023 },
+    "desktopCompact": { "minPx": 1024, "maxPx": 1179 },
+    "desktopFull": { "minPx": 1180 }
+  },
+  "layoutRules": {
+    "fixedSidebarAllowed": false,
+    "fixedLateralRailAllowed": false,
+    "globalMobileBottomNavAllowed": false,
+    "horizontalNavMinWidthPx": 1024,
+    "containerMaxWidthPx": 1120,
+    "headerDesktopHeightPx": 64,
+    "navDesktopHeightPx": 48,
+    "minInteractiveTargetPx": 44,
+    "zIndexScale": {
+      "base": 0,
+      "content": 1,
+      "cardOverlay": 10,
+      "subnav": 20,
+      "header": 30,
+      "dropdown": 40,
+      "drawerBackdrop": 50,
+      "drawerPanel": 55,
+      "modal": 60,
+      "toast": 70
+    }
+  }
+}
