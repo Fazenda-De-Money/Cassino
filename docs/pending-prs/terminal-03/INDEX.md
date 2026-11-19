@@ -1,10 +1,11 @@
-# Índice de Futuras PRs — Terminal 3 (`CORE_ZERO — MISSIONS 06B / 07A / 08A`)
+# Índice de Futuras PRs — Terminal 3 (`CORE_ZERO — MISSIONS 06B / 07A / 08A / 09C / 04A / 04A.2`)
 
 - **Política:** Trabalho 100% local (`REMOTE_PUSH_COUNT = 0`, `REMOTE_PR_COUNT = 0`, `REMOTE_DEPLOY_COUNT = 0`, histórico linear sem squash/rebase/amend).
 - **Branch Baseline:** `feat/t03-00-pam-baseline` (`b8fdb37`) — subdivide arquivos da Missão 03/Auditoria em commits `<= 499` linhas a partir de `main` (`b41235f`).
 - **Bundles de recuperação locais:**
   - Missões 06B/07A (preservado intacto): `/home/curto-circuito/Documentos/DEV/core-zero-t03-backup.bundle`
   - Missão 08A (versionado): `/home/curto-circuito/Documentos/DEV/core-zero-t03-backup-08a.bundle`
+  - Missões 04A / 04A.2 Esmeralda Clássica (versionado): `/home/curto-circuito/Documentos/DEV/core-zero-t03-backup-04a2.bundle`
 
 | Ordem | Identificador | Título | Branch Base (`SHA`) | Branch Implementação (`SHA`) | Status Local |
 | :---: | :--- | :--- | :--- | :--- | :--- |
@@ -39,3 +40,16 @@
 | 28 | [PR-T03-028](./PR-T03-028.md) | Investigação RSS, otimizações Back-Office e benchmarks separados | `feat/t03-27-services-integration` (`3a06218`) | `feat/t03-28-performance-rss` (`7ccd218`) | Pronto |
 | 29 | [PR-T03-029](./PR-T03-029.md) | Suíte Playwright E2E, teste de segredos no bundle e screenshots | `feat/t03-28-performance-rss` (`7ccd218`) | `feat/t03-29-tests-e2e` (`4f7f695`) | Pronto |
 | 30 | [PR-T03-030](./PR-T03-030.md) | Auditoria 08A, Semgrep, ledger final e novo bundle versionado | `feat/t03-29-tests-e2e` (`4f7f695`) | `feat/t03-30-audit-docs-ledger` (`HEAD`) | Pronto |
+| 31–40 | — | Missão 09C (Simulation Studio, PixiJS v8, cross-app isolation, `axe-core`) | `feat/t03-30-audit-docs-ledger` | `feat/t03-31..40` (`2d380ba`) | Preservado (`git log`) |
+| 41 | [PR-T03-041](./PR-T03-041.md) | Tokens compartilhados e contratos congelados para Terminal 4 | `feat/t03-40-integrated-e2e-tests` (`2d380ba`) | `feat/t03-41-shared-design-tokens` (`d2c6761`) | Pronto |
+| 42 | [PR-T03-042](./PR-T03-042.md) | `ResponsiveContainer` centralizado até `1120 px` | `feat/t03-41-shared-design-tokens` (`d2c6761`) | `feat/t03-42-responsive-container` (`7575fff`) | Pronto |
+| 43 | [PR-T03-043](./PR-T03-043.md) | `DesktopHeader` sticky `64 px` | `feat/t03-42-responsive-container` (`7575fff`) | `feat/t03-43-desktop-header` (`c716348`) | Pronto |
+| 44 | [PR-T03-044](./PR-T03-044.md) | `DesktopNavigation` horizontal `48 px` | `feat/t03-43-desktop-header` (`c716348`) | `feat/t03-44-desktop-navigation` (`149c930`) | Pronto |
+| 45 | [PR-T03-045](./PR-T03-045.md) | `InformativeBanner` estático (`04A`) | `feat/t03-44-desktop-navigation` (`149c930`) | `feat/t03-45-informative-banner` (`a1b2bcb`) | Pronto |
+| 46 | [PR-T03-046](./PR-T03-046.md) | `AppShell` compartilhado e fachada `PlayerShell` | `feat/t03-45-informative-banner` (`a1b2bcb`) | `feat/t03-46-shared-appshell` (`931750f`) | Pronto |
+| 47 | [PR-T03-047](./PR-T03-047.md) | Suíte unitária inicial do shell compartilhado | `feat/t03-46-shared-appshell` (`931750f`) | `feat/t03-47-desktop-shell-tests-audit` (`90e5999`) | Pronto |
+| 48 | [PR-T03-048](./PR-T03-048.md) | Tokens Esmeralda Clássica, artes originais e handoff T4 (`cc9a292`) | `feat/t03-47-desktop-shell-tests-audit` (`90e5999`) | `feat/t03-48-emerald-tokens-assets` (`cc9a292`) | Pronto |
+| 49 | [PR-T03-049](./PR-T03-049.md) | Header, Navegação Horizontal, Rodapé e `AppShell` Esmeralda | `feat/t03-48-emerald-tokens-assets` (`cc9a292`) | `feat/t03-49-emerald-header-nav-shell` (`d067c98`) | Pronto |
+| 50 | [PR-T03-050](./PR-T03-050.md) | Banner panorâmico `EmeraldHeroBanner` | `feat/t03-49-emerald-header-nav-shell` (`d067c98`) | `feat/t03-50-emerald-hero-banner` (`fb98606`) | Pronto |
+| 51 | [PR-T03-051](./PR-T03-051.md) | Busca, filtros, cards ilustrados e home Esmeralda (`/`) | `feat/t03-50-emerald-hero-banner` (`fb98606`) | `feat/t03-51-emerald-home-showcase` (`f04d2ec`) | Pronto |
+| 52 | [PR-T03-052](./PR-T03-052.md) | Testes desktop `1024..1920 px`, screenshots, auditoria e bundle | `feat/t03-51-emerald-home-showcase` (`f04d2ec`) | `feat/t03-52-emerald-tests-audit-bundle` (`HEAD`) | Pronto |
