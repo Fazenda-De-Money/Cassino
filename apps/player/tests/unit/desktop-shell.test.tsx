@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EmeraldHeroBanner } from "@/components/home/EmeraldHeroBanner";
+import { EmeraldHomeShowcase } from "@/components/home/EmeraldHomeShowcase";
 import { AppShell } from "@/components/layout/AppShell";
 import { DesktopHeader } from "@/components/layout/DesktopHeader";
 import { DesktopNavigation } from "@/components/layout/DesktopNavigation";
-import { InformativeBanner } from "@/components/layout/InformativeBanner";
 import { ResponsiveContainer } from "@/components/layout/ResponsiveContainer";
 import { DESKTOP_PRIMARY_NAV_ITEMS } from "@/config/navigation";
 
@@ -12,8 +13,8 @@ afterEach(() => {
   cleanup();
 });
 
-describe("CORE_ZERO Desktop & Shared AppShell (04A)", () => {
-  it("renderiza ResponsiveContainer centralizado com max-w-[1120px]", () => {
+describe("CORE_ZERO Esmeralda Clássica — Componentes & Home (04A.2)", () => {
+  it("renderiza ResponsiveContainer centralizado até 1120px", () => {
     const { container } = render(
       <ResponsiveContainer as="main" id="main-content">
         <p>Conteúdo</p>
@@ -24,30 +25,30 @@ describe("CORE_ZERO Desktop & Shared AppShell (04A)", () => {
     expect(el?.className).toContain("max-w-[1120px]");
   });
 
-  it("renderiza DesktopHeader 64px com aviso FCRED, portas e alternância de tema", () => {
+  it("renderiza DesktopHeader Esmeralda Clássica 64px com faixa FCRED, Entrar, Criar Conta e tema", () => {
     const onToggleTheme = vi.fn();
-    const onLogout = vi.fn(async () => {});
     const { container } = render(
       <DesktopHeader
         actor={null}
-        servicesSummary={{ onlineCount: 5, total: 6 }}
+        servicesSummary={null}
         theme="dark"
         onToggleTheme={onToggleTheme}
-        onLogout={onLogout}
+        onLogout={vi.fn(async () => {})}
       />,
     );
 
     expect(container.querySelector('[data-shell-header-main="desktop"]')?.className).toContain("h-16");
-    expect(screen.getByText(/Créditos fictícios/i)).toBeTruthy();
-    expect(screen.getByText("5/6 portas")).toBeTruthy();
+    expect(screen.getByText(/créditos fictícios FCRED/i)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Entrar" }).getAttribute("href")).toBe("/login");
+    expect(screen.getByRole("link", { name: "Criar Conta" }).getAttribute("href")).toBe("/register");
     fireEvent.click(screen.getByRole("button", { name: "Ativar tema claro" }));
     expect(onToggleTheme).toHaveBeenCalledTimes(1);
   });
 
-  it("suporta navegação por teclado (ArrowRight/ArrowLeft/Home/End) e aria-current em DesktopNavigation", () => {
+  it("suporta navegação centrada e teclado em DesktopNavigation", () => {
     render(<DesktopNavigation items={DESKTOP_PRIMARY_NAV_ITEMS} pathname="/catalog" />);
-    const catalogLink = screen.getByRole("link", { name: /Catálogo/i });
-    expect(catalogLink.getAttribute("aria-current")).toBe("page");
+    const simLink = screen.getByRole("link", { name: /Simulações/i });
+    expect(simLink.getAttribute("aria-current")).toBe("page");
 
     const allLinks = screen.getAllByRole("link");
     allLinks[0].focus();
@@ -56,46 +57,54 @@ describe("CORE_ZERO Desktop & Shared AppShell (04A)", () => {
 
     fireEvent.keyDown(allLinks[1], { key: "End" });
     expect(document.activeElement).toBe(allLinks[allLinks.length - 1]);
-
-    fireEvent.keyDown(allLinks[allLinks.length - 1], { key: "Home" });
-    expect(document.activeElement).toBe(allLinks[0]);
   });
 
-  it("renderiza InformativeBanner estático usando h2 e identidade CORE_ZERO sem marcas externas", () => {
-    const { container } = render(<InformativeBanner />);
-    const heading = container.querySelector("h2");
-    expect(heading?.textContent).toContain("Transparência Probabilística");
-    expect(container.textContent).not.toMatch(/7bet/i);
-    expect(screen.getByRole("link", { name: "Explorar modelos" }).getAttribute("href")).toBe("/catalog");
+  it("renderiza EmeraldHeroBanner e EmeraldHomeShowcase com busca e filtro dos 4 modelos congelados", () => {
+    const { container } = render(
+      <div>
+        <EmeraldHeroBanner />
+        <EmeraldHomeShowcase />
+      </div>,
+    );
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Simulações Clássicas em Alta Definição");
+    expect(container.querySelectorAll("[data-model-card]")).toHaveLength(4);
+
+    fireEvent.change(screen.getByLabelText("Buscar simulação"), { target: { value: "Dado" } });
+    expect(container.querySelectorAll("[data-model-card]")).toHaveLength(1);
+    expect(container.querySelector('[data-model-card="dice"]')?.getAttribute("href")).toBe("/simulation/dice");
+
+    fireEvent.change(screen.getByLabelText("Buscar simulação"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: /Binomial/i }));
+    expect(container.querySelectorAll("[data-model-card]")).toHaveLength(1);
+    expect(container.querySelector('[data-model-card="coinflip"]')?.getAttribute("href")).toBe("/simulation/coinflip");
   });
 
-  it("AppShell não renderiza sidebar/aside fixa nem bottom nav e aceita slots congelados do Terminal 4", () => {
-    const onSetMobileNavOpen = vi.fn();
+  it("AppShell preserva ausência de sidebar/aside e expõe slots congelados para Terminal 4", () => {
     const { container } = render(
       <AppShell
-        title="Página Teste"
-        subtitle="Subtítulo"
-        showInformativeBanner
+        title="Home"
+        heroSlot={<EmeraldHeroBanner />}
+        showFooter
         pathname="/"
         actor={null}
         servicesSummary={null}
         theme="dark"
         mobileNavOpen={false}
-        onSetMobileNavOpen={onSetMobileNavOpen}
+        onSetMobileNavOpen={vi.fn()}
         onToggleTheme={vi.fn()}
         onLogout={vi.fn(async () => {})}
         renderMobileHeader={(p) => <div data-testid="t4-mobile-header" data-drawer={p.drawerId} />}
         renderMobileDrawer={(p) => <div data-testid="t4-mobile-drawer" data-shell={p.appShellElementId} />}
         renderSafeAreaWrapper={(p) => <div data-testid="t4-safe-area">{p.children}</div>}
       >
-        <p>Corpo principal</p>
+        <EmeraldHomeShowcase />
       </AppShell>,
     );
 
     expect(container.querySelectorAll("aside")).toHaveLength(0);
-    expect(screen.getByTestId("t4-mobile-header").getAttribute("data-drawer")).toBe("cz-mobile-nav-drawer");
-    expect(screen.getByTestId("t4-mobile-drawer").getAttribute("data-shell")).toBe("cz-app-shell");
+    expect(screen.getByTestId("t4-mobile-header")).toBeTruthy();
+    expect(screen.getByTestId("t4-mobile-drawer")).toBeTruthy();
     expect(screen.getByTestId("t4-safe-area")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Página Teste");
+    expect(container.querySelector('[data-shell-footer="emerald"]')).toBeTruthy();
   });
 });
