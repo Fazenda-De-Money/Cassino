@@ -36,6 +36,8 @@ export interface PlayerShellComponentProps {
   title: string;
   subtitle?: string;
   showInformativeBanner?: boolean;
+  heroSlot?: ReactNode;
+  showFooter?: boolean;
   renderMobileHeader?: (props: MobileHeaderProps) => ReactNode;
   renderMobileDrawer?: (props: MobileDrawerProps) => ReactNode;
   renderSafeAreaWrapper?: (props: MobileSafeAreaProps) => ReactNode;
@@ -47,6 +49,8 @@ export function PlayerShell({
   title,
   subtitle,
   showInformativeBanner = false,
+  heroSlot,
+  showFooter = false,
   renderMobileHeader,
   renderMobileDrawer,
   renderSafeAreaWrapper,
@@ -91,6 +95,8 @@ export function PlayerShell({
       title={title}
       subtitle={subtitle}
       showInformativeBanner={showInformativeBanner}
+      heroSlot={heroSlot}
+      showFooter={showFooter}
       pathname={pathname}
       actor={actor}
       servicesSummary={svcSummary}
