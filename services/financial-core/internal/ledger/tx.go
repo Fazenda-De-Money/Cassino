@@ -2,10 +2,11 @@ package ledger
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/rand/v2"
 	"strings"
 	"time"
 
@@ -17,10 +18,39 @@ import (
 )
 
 const (
-	maxTxRetries     = 4
-	retryBaseBackoff = 5 * time.Millisecond
-	retryMaxBackoff  = 100 * time.Millisecond
+	maxTxRetries        = 4
+	retryBaseBackoff    = 5 * time.Millisecond
+	retryMaxBackoff     = 100 * time.Millisecond
+	maxIdempotencyBytes = 255
 )
+
+func cryptoRandInt64N(max int64) int64 {
+	if max <= 1 {
+		return 0
+	}
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return max / 2
+	}
+	v := binary.LittleEndian.Uint64(b[:]) & ((1 << 63) - 1)
+	return int64(v % uint64(max))
+}
+
+func validateIdempotencyKey(raw string) (string, error) {
+	key := strings.TrimSpace(raw)
+	if key == "" {
+		return "", domain.ErrIdempotencyKeyRequired
+	}
+	if len(key) > maxIdempotencyBytes {
+		return "", fmt.Errorf("%w: idempotency key exceeds %d bytes", domain.ErrInvalidInput, maxIdempotencyBytes)
+	}
+	for i := 0; i < len(key); i++ {
+		if key[i] < 0x20 || key[i] == 0x7f {
+			return "", fmt.Errorf("%w: idempotency key contains control characters", domain.ErrInvalidInput)
+		}
+	}
+	return key, nil
+}
 
 // withTx executa fn em READ COMMITTED com retry por full jitter apenas para 40001 e 40P01.
 func (s *Service) withTx(ctx context.Context, opts pgx.TxOptions, fn func(ctx context.Context, q *db.Queries) error) error {
@@ -52,12 +82,12 @@ func (s *Service) withTx(ctx context.Context, opts pgx.TxOptions, fn func(ctx co
 			return mapPgError(err)
 		}
 
-		// Full jitter respeitando deadline do contexto.
+		// Full jitter criptográfico respeitando deadline do contexto.
 		exp := retryBaseBackoff << attempt
 		if exp > retryMaxBackoff {
 			exp = retryMaxBackoff
 		}
-		sleepDur := time.Duration(rand.Int64N(int64(exp) + 1))
+		sleepDur := time.Duration(cryptoRandInt64N(int64(exp) + 1))
 		timer := time.NewTimer(sleepDur)
 		select {
 		case <-ctx.Done():
@@ -109,9 +139,9 @@ func executeIdempotent[T any](
 	fn func(ctx context.Context, q *db.Queries) (T, uuid.UUID, error),
 ) (IdempotentResult[T], error) {
 	var zero IdempotentResult[T]
-	key := strings.TrimSpace(idempotencyKey)
-	if key == "" {
-		return zero, domain.ErrIdempotencyKeyRequired
+	key, err := validateIdempotencyKey(idempotencyKey)
+	if err != nil {
+		return zero, err
 	}
 
 	reqHash, err := domain.CanonicalRequestHash(canonicalReq)
@@ -141,14 +171,15 @@ func executeIdempotent[T any](
 			if existing.RequestHash != reqHash {
 				return domain.ErrIdempotencyConflict
 			}
-			if existing.Status == "COMPLETED" {
-				var cached T
-				if uErr := json.Unmarshal(existing.ResponseBody, &cached); uErr != nil {
-					return fmt.Errorf("unmarshal idempotent response: %w", uErr)
-				}
-				out = IdempotentResult[T]{Value: cached, Replayed: true}
-				return nil
+			if existing.Status != "COMPLETED" {
+				return domain.ErrIdempotencyInProgress
 			}
+			var cached T
+			if uErr := json.Unmarshal(existing.ResponseBody, &cached); uErr != nil {
+				return fmt.Errorf("unmarshal idempotent response: %w", uErr)
+			}
+			out = IdempotentResult[T]{Value: cached, Replayed: true}
+			return nil
 		}
 
 		res, resourceID, opErr := fn(ctx, q)

@@ -39,8 +39,7 @@ type Telemetry struct {
 func New(serviceName string, pool *pgxpool.Pool) (*Telemetry, error) {
 	res, err := resource.Merge(
 		resource.Default(),
-		resource.NewWithAttributes(
-			semconv.SchemaURL,
+		resource.NewSchemaless(
 			semconv.ServiceName(serviceName),
 		),
 	)

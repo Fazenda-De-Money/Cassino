@@ -104,12 +104,13 @@ func (s *Service) RunReconciliation(ctx context.Context, actor Actor) (Reconcili
 				Detail:     "reserved_balance != sum(pending reservations)",
 			})
 		}
-		if w.AvailableBalance != w.PostedBalance-w.ReservedBalance {
+		expectedAvail, sErr := domain.SafeSub(w.PostedBalance, w.ReservedBalance)
+		if sErr != nil || w.AvailableBalance != expectedAvail {
 			discrepancies = append(discrepancies, Discrepancy{
 				Kind:       "wallet_available_invariant_mismatch",
 				EntityType: "wallet",
 				EntityID:   w.WalletID.String(),
-				Expected:   w.PostedBalance - w.ReservedBalance,
+				Expected:   expectedAvail,
 				Actual:     w.AvailableBalance,
 				Detail:     "available_balance != posted_balance - reserved_balance",
 			})

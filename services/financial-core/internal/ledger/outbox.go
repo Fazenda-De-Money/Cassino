@@ -2,11 +2,15 @@ package ledger
 
 import (
 	"context"
-	"math/rand/v2"
 	"time"
 
 	"github.com/core-zero/financial-core/internal/db"
 	"github.com/jackc/pgx/v5"
+)
+
+const (
+	maxOutboxBatchSize   = 500
+	outboxPublishTimeout = 5 * time.Second
 )
 
 // EventPublisher define o destino de publicação dos eventos do Transactional Outbox.
@@ -21,9 +25,9 @@ func (f PublisherFunc) Publish(ctx context.Context, evt OutboxEventDTO) error {
 }
 
 type OutboxRelay struct {
-	svc        *Service
-	publisher  EventPublisher
-	batchSize  int32
+	svc         *Service
+	publisher   EventPublisher
+	batchSize   int32
 	baseBackoff time.Duration
 	maxBackoff  time.Duration
 }
@@ -31,6 +35,9 @@ type OutboxRelay struct {
 func NewOutboxRelay(svc *Service, publisher EventPublisher, batchSize int32) *OutboxRelay {
 	if batchSize <= 0 {
 		batchSize = 100
+	}
+	if batchSize > maxOutboxBatchSize {
+		batchSize = maxOutboxBatchSize
 	}
 	return &OutboxRelay{
 		svc:         svc,
@@ -50,7 +57,10 @@ func (r *OutboxRelay) DispatchOnce(ctx context.Context) (published int, failed i
 		}
 		for _, row := range batch {
 			dto := outboxToDTO(row)
-			if pErr := r.publisher.Publish(ctx, dto); pErr != nil {
+			pubCtx, cancel := context.WithTimeout(ctx, outboxPublishTimeout)
+			pErr := r.publisher.Publish(pubCtx, dto)
+			cancel()
+			if pErr != nil {
 				nextAt := time.Now().UTC().Add(r.backoffWithJitter(int(row.Attempts)))
 				if _, mErr := q.MarkOutboxFailed(ctx, db.MarkOutboxFailedParams{
 					ID:            row.ID,
@@ -83,7 +93,7 @@ func (r *OutboxRelay) backoffWithJitter(attempt int) time.Duration {
 	if capDur > r.maxBackoff {
 		capDur = r.maxBackoff
 	}
-	return time.Duration(rand.Int64N(int64(capDur) + 1))
+	return time.Duration(cryptoRandInt64N(int64(capDur) + 1))
 }
 
 // ReplayEvents reprocessa eventos imutáveis em ordem monotônica estrita (id ASC).
