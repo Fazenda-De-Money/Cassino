@@ -34,6 +34,9 @@ func main() {
 	}
 	poolCfg.MaxConns = 64
 	poolCfg.MinConns = 4
+	poolCfg.MaxConnLifetime = 30 * time.Minute
+	poolCfg.MaxConnIdleTime = 5 * time.Minute
+	poolCfg.HealthCheckPeriod = 30 * time.Second
 
 	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {

@@ -62,6 +62,9 @@ func StartEnv(ctx context.Context, maxConns int32) (*Env, error) {
 	}
 	cfg.MaxConns = maxConns
 	cfg.MinConns = 2
+	cfg.MaxConnLifetime = 30 * time.Minute
+	cfg.MaxConnIdleTime = 5 * time.Minute
+	cfg.HealthCheckPeriod = 30 * time.Second
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

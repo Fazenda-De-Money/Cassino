@@ -198,7 +198,7 @@ func executeIdempotent[T any](
 			return fmt.Errorf("marshal idempotent response: %w", mErr)
 		}
 
-		if _, cErr := q.CompleteIdempotencyKey(ctx, db.CompleteIdempotencyKeyParams{
+		if cErr := q.CompleteIdempotencyKeyExec(ctx, db.CompleteIdempotencyKeyExecParams{
 			Operation:      operation,
 			Key:            key,
 			ResponseStatus: int32(statusCode),
