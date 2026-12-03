@@ -92,6 +92,21 @@ func main() {
 	}
 
 	svc := ledger.NewService(env.Pool, cc, tel)
+	if os.Getenv("CORE_ZERO_HOT_BATCH_ENABLED") == "true" {
+		cfg := ledger.DefaultHotBatchConfig()
+		cfg.Enabled = true
+		if v, pErr := strconv.Atoi(os.Getenv("CORE_ZERO_HOT_BATCH_MAX_SIZE")); pErr == nil && v > 0 {
+			cfg.MaxBatchSize = v
+		}
+		if v, pErr := strconv.Atoi(os.Getenv("CORE_ZERO_HOT_BATCH_WINDOW_US")); pErr == nil && v > 0 {
+			cfg.MaxWindow = time.Duration(v) * time.Microsecond
+		}
+		if v, pErr := strconv.Atoi(os.Getenv("CORE_ZERO_HOT_BATCH_MAX_QUEUE")); pErr == nil && v > 0 {
+			cfg.MaxQueuePerWallet = v
+		}
+		svc.SetHotBatchConfig(cfg)
+		defer func() { _ = svc.Close(context.Background()) }()
+	}
 	if err := svc.SeedSystemAccounts(ctx); err != nil {
 		panic(err)
 	}
