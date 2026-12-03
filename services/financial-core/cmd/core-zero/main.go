@@ -9,6 +9,7 @@ import (
 	"net/http/pprof"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -70,6 +71,7 @@ func main() {
 	}
 
 	svc := ledger.NewService(pool, cacheClient, tel)
+	svc.SetHotBatchConfig(hotBatchConfigFromEnv())
 	if err := svc.SeedSystemAccounts(ctx); err != nil {
 		logger.Error("failed to seed system accounts", "error", err)
 		os.Exit(1)
@@ -151,6 +153,9 @@ func main() {
 	if pprofServer != nil {
 		_ = pprofServer.Shutdown(shutdownCtx)
 	}
+	if err := svc.Close(shutdownCtx); err != nil {
+		logger.Warn("hot batcher drain incomplete on shutdown", "error", err)
+	}
 	logger.Info("core-zero shutdown complete")
 }
 
@@ -185,4 +190,25 @@ func envOrDefault(key, def string) string {
 		return v
 	}
 	return def
+}
+
+func envIntOrDefault(key string, def int) int {
+	if raw := os.Getenv(key); raw != "" {
+		if v, err := strconv.Atoi(raw); err == nil && v > 0 {
+			return v
+		}
+	}
+	return def
+}
+
+func hotBatchConfigFromEnv() ledger.HotBatchConfig {
+	cfg := ledger.DefaultHotBatchConfig()
+	cfg.Enabled = os.Getenv("CORE_ZERO_HOT_BATCH_ENABLED") == "true"
+	cfg.MaxBatchSize = envIntOrDefault("CORE_ZERO_HOT_BATCH_MAX_SIZE", cfg.MaxBatchSize)
+	if ms := envIntOrDefault("CORE_ZERO_HOT_BATCH_WINDOW_MS", 0); ms > 0 {
+		cfg.MaxWindow = time.Duration(ms) * time.Millisecond
+	}
+	cfg.MaxQueuePerWallet = envIntOrDefault("CORE_ZERO_HOT_BATCH_MAX_QUEUE", cfg.MaxQueuePerWallet)
+	cfg.MaxLanes = envIntOrDefault("CORE_ZERO_HOT_BATCH_MAX_LANES", cfg.MaxLanes)
+	return cfg
 }
