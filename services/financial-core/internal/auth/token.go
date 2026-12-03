@@ -13,9 +13,10 @@ import (
 )
 
 const (
-	RolePlayer  = "player"
-	RoleService = "service"
-	RoleAdmin   = "admin"
+	RolePlayer        = "player"
+	RoleService       = "service"
+	RolePayoutService = "payout_service"
+	RoleAdmin         = "admin"
 
 	DefaultIssuer   = "core-zero-pam"
 	DefaultAudience = "core-zero-financial-core"
@@ -55,28 +56,66 @@ type Claims struct {
 
 type Verifier struct {
 	secret   []byte
+	keys     map[string][]byte
 	issuer   string
 	audience string
 	nowFn    func() time.Time
 }
 
 func NewVerifier(secret, issuer, audience string) *Verifier {
+	return NewVerifierWithKeys(nil, secret, issuer, audience)
+}
+
+func NewVerifierWithKeys(keys map[string]string, defaultSecret, issuer, audience string) *Verifier {
 	if issuer == "" {
 		issuer = DefaultIssuer
 	}
 	if audience == "" {
 		audience = DefaultAudience
 	}
+	keyBytes := make(map[string][]byte, len(keys))
+	for k, s := range keys {
+		if k != "" && s != "" {
+			keyBytes[k] = []byte(s)
+		}
+	}
 	return &Verifier{
-		secret:   []byte(secret),
+		secret:   []byte(defaultSecret),
+		keys:     keyBytes,
 		issuer:   issuer,
 		audience: audience,
 		nowFn:    time.Now,
 	}
 }
 
+// ParseKeySet decodifica pares "kid1=segredo1,kid2=segredo2" para rotação sem downtime.
+func ParseKeySet(raw string) (map[string]string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
+	}
+	out := make(map[string]string)
+	for _, entry := range strings.Split(raw, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		kid, sec, ok := strings.Cut(entry, "=")
+		kid = strings.TrimSpace(kid)
+		sec = strings.TrimSpace(sec)
+		if !ok || kid == "" || sec == "" {
+			return nil, fmt.Errorf("%w: invalid key entry", ErrInvalidToken)
+		}
+		if _, dup := out[kid]; dup {
+			return nil, fmt.Errorf("%w: duplicate kid %q", ErrInvalidToken, kid)
+		}
+		out[kid] = sec
+	}
+	return out, nil
+}
+
 func (v *Verifier) Enabled() bool {
-	return v != nil && len(v.secret) > 0
+	return v != nil && (len(v.secret) > 0 || len(v.keys) > 0)
 }
 
 // Verify valida JWT HS256 estrito emitido pelo PAM ou gateway interno.
@@ -96,8 +135,20 @@ func (v *Verifier) Verify(token string) (Principal, error) {
 	var hdr struct {
 		Alg string `json:"alg"`
 		Typ string `json:"typ"`
+		Kid string `json:"kid,omitempty"`
 	}
 	if err := json.Unmarshal(hdrBytes, &hdr); err != nil || hdr.Alg != "HS256" {
+		return Principal{}, ErrInvalidToken
+	}
+
+	verifySecret := v.secret
+	if hdr.Kid != "" {
+		ksec, ok := v.keys[hdr.Kid]
+		if !ok || len(ksec) == 0 {
+			return Principal{}, ErrInvalidToken
+		}
+		verifySecret = ksec
+	} else if len(verifySecret) == 0 {
 		return Principal{}, ErrInvalidToken
 	}
 
@@ -107,7 +158,7 @@ func (v *Verifier) Verify(token string) (Principal, error) {
 	}
 
 	signingInput := parts[0] + "." + parts[1]
-	mac := hmac.New(sha256.New, v.secret)
+	mac := hmac.New(sha256.New, verifySecret)
 	_, _ = mac.Write([]byte(signingInput))
 	expectedSig := mac.Sum(nil)
 	if subtle.ConstantTimeCompare(sigBytes, expectedSig) != 1 {
@@ -137,7 +188,7 @@ func (v *Verifier) Verify(token string) (Principal, error) {
 		return Principal{}, ErrInvalidToken
 	}
 	switch claims.Role {
-	case RolePlayer, RoleService, RoleAdmin:
+	case RolePlayer, RoleService, RolePayoutService, RoleAdmin:
 	default:
 		return Principal{}, ErrInvalidToken
 	}
@@ -153,6 +204,11 @@ func (v *Verifier) Verify(token string) (Principal, error) {
 
 // SignHS256 assina um token JWT HS256 determinístico para testes, fixtures e scripts locais.
 func SignHS256(secret string, claims Claims) (string, error) {
+	return SignHS256WithKid("", secret, claims)
+}
+
+// SignHS256WithKid assina JWT HS256 incluindo opcionalmente o cabeçalho kid para rotação.
+func SignHS256WithKid(kid, secret string, claims Claims) (string, error) {
 	if secret == "" {
 		return "", errors.New("empty signing secret")
 	}
@@ -162,7 +218,15 @@ func SignHS256(secret string, claims Claims) (string, error) {
 	if claims.Audience == "" {
 		claims.Audience = DefaultAudience
 	}
-	hdrJSON := []byte(`{"alg":"HS256","typ":"JWT"}`)
+	hdrObj := struct {
+		Alg string `json:"alg"`
+		Typ string `json:"typ"`
+		Kid string `json:"kid,omitempty"`
+	}{Alg: "HS256", Typ: "JWT", Kid: kid}
+	hdrJSON, err := json.Marshal(hdrObj)
+	if err != nil {
+		return "", fmt.Errorf("marshal header: %w", err)
+	}
 	payloadJSON, err := json.Marshal(claims)
 	if err != nil {
 		return "", fmt.Errorf("marshal claims: %w", err)

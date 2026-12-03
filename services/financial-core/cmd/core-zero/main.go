@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/core-zero/financial-core/internal/api"
+	"github.com/core-zero/financial-core/internal/auth"
 	"github.com/core-zero/financial-core/internal/cache"
 	"github.com/core-zero/financial-core/internal/ledger"
 	"github.com/core-zero/financial-core/internal/telemetry"
@@ -89,16 +90,23 @@ func main() {
 
 	go runBackgroundWorkers(ctx, logger, svc, relay)
 
+	tokenKeys, keyErr := auth.ParseKeySet(os.Getenv("CORE_ZERO_TOKEN_KEYS"))
+	if keyErr != nil {
+		logger.Error("invalid CORE_ZERO_TOKEN_KEYS", "error", keyErr)
+		os.Exit(1)
+	}
 	authCfg := api.AuthConfig{
 		ClientAPIKey:     os.Getenv("CORE_ZERO_CLIENT_API_KEY"),
+		PayoutAPIKey:     os.Getenv("CORE_ZERO_PAYOUT_API_KEY"),
 		AdminAPIKey:      os.Getenv("CORE_ZERO_ADMIN_API_KEY"),
 		TokenSecret:      os.Getenv("CORE_ZERO_TOKEN_SECRET"),
+		TokenKeys:        tokenKeys,
 		TokenIssuer:      os.Getenv("CORE_ZERO_TOKEN_ISSUER"),
 		TokenAudience:    os.Getenv("CORE_ZERO_TOKEN_AUDIENCE"),
 		AllowInsecureDev: os.Getenv("CORE_ZERO_ALLOW_INSECURE_DEV") == "true",
 	}
-	if !authCfg.AllowInsecureDev && (authCfg.AdminAPIKey == "" || (authCfg.ClientAPIKey == "" && authCfg.TokenSecret == "")) {
-		logger.Error("missing auth credentials: set CORE_ZERO_ADMIN_API_KEY and CORE_ZERO_CLIENT_API_KEY or CORE_ZERO_TOKEN_SECRET (or CORE_ZERO_ALLOW_INSECURE_DEV=true)")
+	if !authCfg.AllowInsecureDev && (authCfg.AdminAPIKey == "" || (authCfg.ClientAPIKey == "" && authCfg.TokenSecret == "" && len(authCfg.TokenKeys) == 0)) {
+		logger.Error("missing auth credentials: set CORE_ZERO_ADMIN_API_KEY and CORE_ZERO_CLIENT_API_KEY or CORE_ZERO_TOKEN_SECRET/CORE_ZERO_TOKEN_KEYS (or CORE_ZERO_ALLOW_INSECURE_DEV=true)")
 		os.Exit(1)
 	}
 

@@ -32,8 +32,10 @@ const (
 
 type AuthConfig struct {
 	ClientAPIKey     string
+	PayoutAPIKey     string
 	AdminAPIKey      string
 	TokenSecret      string
+	TokenKeys        map[string]string
 	TokenIssuer      string
 	TokenAudience    string
 	AllowInsecureDev bool
@@ -65,7 +67,7 @@ func NewServer(svc *ledger.Service, pool *pgxpool.Pool, cacheClient *cache.Clien
 		tel:      tel,
 		logger:   logger,
 		authCfg:  authCfg,
-		verifier: auth.NewVerifier(authCfg.TokenSecret, authCfg.TokenIssuer, authCfg.TokenAudience),
+		verifier: auth.NewVerifierWithKeys(authCfg.TokenKeys, authCfg.TokenSecret, authCfg.TokenIssuer, authCfg.TokenAudience),
 		mux:      http.NewServeMux(),
 	}
 	s.registerRoutes()
@@ -129,6 +131,10 @@ func (s *Server) requireRole(required string, next http.HandlerFunc) http.Handle
 			writeError(w, http.StatusForbidden, "forbidden", "admin privileges required")
 			return
 		}
+		if principal.Role == auth.RolePayoutService && !(r.Method == http.MethodPost && r.URL.Path == "/v1/transfers") {
+			writeError(w, http.StatusForbidden, "forbidden", "payout_service is restricted to POST /v1/transfers")
+			return
+		}
 
 		ctx := context.WithValue(r.Context(), principalContextKey, principal)
 		next(w, r.WithContext(ctx))
@@ -158,6 +164,9 @@ func (s *Server) authenticateRequest(r *http.Request) (auth.Principal, bool) {
 func (s *Server) matchAPIKey(candidate string) (auth.Principal, bool) {
 	if s.authCfg.AdminAPIKey != "" && constantTimeEquals(candidate, s.authCfg.AdminAPIKey) {
 		return auth.Principal{Role: auth.RoleAdmin, Subject: "admin-api-key"}, true
+	}
+	if s.authCfg.PayoutAPIKey != "" && constantTimeEquals(candidate, s.authCfg.PayoutAPIKey) {
+		return auth.Principal{Role: auth.RolePayoutService, Subject: "payout-api-key"}, true
 	}
 	if s.authCfg.ClientAPIKey != "" && constantTimeEquals(candidate, s.authCfg.ClientAPIKey) {
 		return auth.Principal{Role: auth.RoleService, Subject: "client-api-key"}, true
