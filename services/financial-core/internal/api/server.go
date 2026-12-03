@@ -307,6 +307,10 @@ func (s *Server) handleGetWallet(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleGetWalletByOwner(w http.ResponseWriter, r *http.Request) {
 	ownerID := r.PathValue("owner_id")
+	if vals, ok := r.URL.Query()["currency"]; ok && len(vals) != 1 {
+		writeError(w, http.StatusBadRequest, "invalid_currency", "currency must not repeat")
+		return
+	}
 	currency := r.URL.Query().Get("currency")
 	if !validateHTTPInputs(w, r, ownerID, currency, "", "", nil) {
 		return
@@ -326,15 +330,22 @@ func (s *Server) handleListWalletEntries(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	var cursor *int64
-	if raw := r.URL.Query().Get("cursor"); raw != "" {
-		v, err := strconv.ParseInt(raw, 10, 64)
+	if vals, ok := r.URL.Query()["cursor"]; ok {
+		if len(vals) != 1 || vals[0] == "" {
+			writeError(w, http.StatusBadRequest, "invalid_cursor", "cursor must be a single positive integer")
+			return
+		}
+		v, err := strconv.ParseInt(vals[0], 10, 64)
 		if err != nil || v <= 0 {
 			writeError(w, http.StatusBadRequest, "invalid_cursor", "cursor must be a positive integer")
 			return
 		}
 		cursor = &v
 	}
-	limit := parseLimit(r, 50, maxQueryLimit)
+	limit, ok := parseLimitStrict(w, r, 50, maxQueryLimit)
+	if !ok {
+		return
+	}
 	page, err := s.svc.ListWalletEntriesForActor(r.Context(), id, cursor, limit, actorFromRequest(r))
 	if err != nil {
 		writeDomainError(w, err)
@@ -523,7 +534,11 @@ func (s *Server) handleReleaseReservation(w http.ResponseWriter, r *http.Request
 }
 
 func (s *Server) handleExpireReservations(w http.ResponseWriter, r *http.Request) {
-	n, err := s.svc.ExpireReservations(r.Context(), parseLimit(r, 100, maxExpireLimit))
+	limit, ok := parseLimitStrict(w, r, 100, maxExpireLimit)
+	if !ok {
+		return
+	}
+	n, err := s.svc.ExpireReservations(r.Context(), limit)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -586,7 +601,11 @@ func (s *Server) handleRunReconciliation(w http.ResponseWriter, r *http.Request)
 }
 
 func (s *Server) handleListReconciliations(w http.ResponseWriter, r *http.Request) {
-	runs, err := s.svc.ListReconciliationRuns(r.Context(), parseLimit(r, 20, maxQueryLimit))
+	limit, ok := parseLimitStrict(w, r, 20, maxQueryLimit)
+	if !ok {
+		return
+	}
+	runs, err := s.svc.ListReconciliationRuns(r.Context(), limit)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -609,7 +628,25 @@ func (s *Server) handleGetReconciliation(w http.ResponseWriter, r *http.Request)
 }
 
 func (s *Server) handleListAuditEvents(w http.ResponseWriter, r *http.Request) {
-	items, err := s.svc.ListAuditEvents(r.Context(), r.URL.Query().Get("entity_id"), parseLimit(r, 50, maxQueryLimit))
+	var entityID string
+	if vals, exists := r.URL.Query()["entity_id"]; exists {
+		if len(vals) != 1 {
+			writeError(w, http.StatusBadRequest, "invalid_input", "entity_id must not repeat")
+			return
+		}
+		entityID = vals[0]
+		if entityID != "" {
+			if err := validateCleanString("entity_id", entityID, maxIdentifierRunes, false); err != nil {
+				writeError(w, http.StatusBadRequest, "invalid_input", err.Error())
+				return
+			}
+		}
+	}
+	limit, ok := parseLimitStrict(w, r, 50, maxQueryLimit)
+	if !ok {
+		return
+	}
+	items, err := s.svc.ListAuditEvents(r.Context(), entityID, limit)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -618,7 +655,11 @@ func (s *Server) handleListAuditEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListOutboxEvents(w http.ResponseWriter, r *http.Request) {
-	items, err := s.svc.ListOutboxEvents(r.Context(), parseLimit(r, 50, maxQueryLimit))
+	limit, ok := parseLimitStrict(w, r, 50, maxQueryLimit)
+	if !ok {
+		return
+	}
+	items, err := s.svc.ListOutboxEvents(r.Context(), limit)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -660,19 +701,21 @@ func parseUUIDParam(r *http.Request, name string) (uuid.UUID, error) {
 	return uuid.Parse(strings.TrimSpace(r.PathValue(name)))
 }
 
-func parseLimit(r *http.Request, def, maxVal int32) int32 {
-	raw := r.URL.Query().Get("limit")
-	if raw == "" {
-		return def
+func parseLimitStrict(w http.ResponseWriter, r *http.Request, def, maxVal int32) (int32, bool) {
+	vals, exists := r.URL.Query()["limit"]
+	if !exists {
+		return def, true
 	}
-	v, err := strconv.ParseInt(raw, 10, 32)
-	if err != nil || v <= 0 {
-		return def
+	if len(vals) != 1 || strings.TrimSpace(vals[0]) == "" {
+		writeError(w, http.StatusBadRequest, "invalid_limit", "limit must be a single positive integer")
+		return 0, false
 	}
-	if int32(v) > maxVal {
-		return maxVal
+	v, err := strconv.ParseInt(vals[0], 10, 32)
+	if err != nil || v < 1 || int32(v) > maxVal {
+		writeError(w, http.StatusBadRequest, "invalid_limit", "limit must be an integer between 1 and "+strconv.Itoa(int(maxVal)))
+		return 0, false
 	}
-	return int32(v)
+	return int32(v), true
 }
 
 func actorFromRequest(r *http.Request) ledger.Actor {

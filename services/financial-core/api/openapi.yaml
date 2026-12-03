@@ -331,6 +331,8 @@ paths:
       responses:
         "200":
           description: Contagem de reservas expiradas
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
         "401":
           $ref: "#/components/responses/ErrorResponse"
         "403":
@@ -407,6 +409,8 @@ paths:
       responses:
         "200":
           description: Lista de relatórios
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
         "401":
           $ref: "#/components/responses/ErrorResponse"
         "403":
@@ -441,15 +445,24 @@ paths:
           required: false
           schema:
             type: string
+            maxLength: 128
         - name: limit
           in: query
           required: false
           schema:
             type: integer
+            minimum: 1
+            maximum: 200
             default: 50
       responses:
         "200":
           description: Lista de eventos de auditoria
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
   /v1/outbox-events:
     get:
       summary: Consulta eventos recentes do Transactional Outbox
@@ -459,10 +472,18 @@ paths:
           required: false
           schema:
             type: integer
+            minimum: 1
+            maximum: 200
             default: 50
       responses:
         "200":
           description: Lista de eventos outbox
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
 
 components:
   securitySchemes:
