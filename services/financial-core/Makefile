@@ -1,4 +1,4 @@
-.PHONY: sqlc build test fuzz bench up down dev-local local-start local-stop local-status local-health local-logs profile k6-load
+.PHONY: sqlc build test fuzz bench up down dev-local local-start local-stop local-status local-health local-logs profile k6-load contract-qa
 
 sqlc:
 	mise exec -- sqlc generate
@@ -52,3 +52,6 @@ profile:
 
 k6-load:
 	mise exec -- k6 run scripts/bench/k6-wallet-load.js
+
+contract-qa:
+	./scripts/nextgen/contract-qa.sh

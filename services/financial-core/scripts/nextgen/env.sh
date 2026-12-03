@@ -16,7 +16,7 @@ export PGDATABASE="${PGDATABASE:-corezero_nextgen}"
 export REDIS_HOST="${REDIS_HOST:-127.0.0.1}"
 export REDIS_PORT="${REDIS_PORT:-6380}"
 
-export RUNTIME_DIR="${CORE_ZERO_ROOT}/.runtime-nextgen"
+export RUNTIME_DIR="${RUNTIME_DIR:-${CORE_ZERO_ROOT}/.runtime-nextgen}"
 export PGDATA="${RUNTIME_DIR}/pgdata"
 export REDIS_DIR="${RUNTIME_DIR}/redis"
 export LOG_DIR="${RUNTIME_DIR}/logs"
