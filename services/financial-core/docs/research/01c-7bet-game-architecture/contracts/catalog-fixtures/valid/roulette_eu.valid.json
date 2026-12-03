@@ -1,0 +1,87 @@
+{
+  "contract_id": "game-catalog-v1",
+  "schema_version": "1.0.0",
+  "experimental_only": true,
+  "real_money_enabled": false,
+  "synthetic": true,
+  "currency": "FCRED",
+  "currency_decimals": 2,
+  "rounding_policy": "HALF_EVEN",
+  "generated_at_utc": "2026-12-03T23:40:00Z",
+  "models": [
+    {
+      "model_id": "roulette_eu",
+      "category": "roulette",
+      "name": "Roleta Europeia Experimental",
+      "description": "Roleta single-zero uniforme em 37 casas (0..36) com RTP exato 36/37 e 8 modos suportados.",
+      "math_version": "v1.0.0",
+      "spec_digest": "synthetic-spec-digest-roulette-v1",
+      "presentation_version": "1.0.0",
+      "availability": {
+        "catalog_status": "ACTIVE",
+        "educational_demo_enabled": true,
+        "live_simulation_enabled": true,
+        "visibility": "PUBLIC_LAB",
+        "deprecated_reason": null,
+        "stake_limits_minor_units": { "min": 100, "max": 100000, "step": 100 }
+      },
+      "render_hints": {
+        "renderer_kind": "european_roulette",
+        "default_animation_key": "roulette_wheel_spin",
+        "reduced_motion_policy": "skip_motion_to_reveal",
+        "max_duration_ms": 3800,
+        "animation_hints": { "pockets": 37, "colors": ["GREEN", "RED", "BLACK"] }
+      },
+      "graphics_metadata": {
+        "rendering_engine": "pixi_webgl",
+        "fallback_engine": "svg_dom",
+        "asset_bundle_id": "core-zero-roulette-pixi-v1",
+        "max_fps_options": [30, 60],
+        "dpr_cap": 2,
+        "aspect_ratio": "1:1",
+        "visual_tokens": { "pockets": 37, "colors": ["GREEN", "RED", "BLACK"] }
+      },
+      "param_schema": {
+        "allow_unknown_keys": false,
+        "fields": [
+          { "name": "mode", "type": "string", "required": true, "enum": ["STRAIGHT", "RED", "BLACK", "EVEN", "ODD", "DOZEN_1", "DOZEN_2", "DOZEN_3"] },
+          { "name": "number", "type": "integer", "required": false, "required_for": ["STRAIGHT"], "min_int": 0, "max_int": 36 }
+        ]
+      },
+      "documented_distributions": {
+        "family": "DISCRETE_UNIFORM",
+        "summary": "Uniforme discreta em {0..36} (18 RED, 18 BLACK, 1 GREEN).",
+        "outcome_space_size": 37,
+        "atom_probability_rational": "1/37",
+        "paytable_scope": "PER_MODE_WIN_RULES",
+        "paytable_sum_rational": null,
+        "default_mode": "STRAIGHT",
+        "possible_outcomes": [
+          { "rule_id": "STRAIGHT", "outcome_labels": ["WIN_STRAIGHT"], "probability_rational": "1/37", "multiplier_num": 3600, "multiplier_den": 100 },
+          { "rule_id": "EVEN_MONEY", "outcome_labels": ["WIN_RED", "WIN_BLACK", "WIN_EVEN", "WIN_ODD"], "probability_rational": "18/37", "multiplier_num": 200, "multiplier_den": 100 },
+          { "rule_id": "DOZEN", "outcome_labels": ["WIN_DOZEN_1", "WIN_DOZEN_2", "WIN_DOZEN_3"], "probability_rational": "12/37", "multiplier_num": 300, "multiplier_den": 100 }
+        ],
+        "modes_stats": [
+          { "mode": "STRAIGHT", "rtp_rational": "36/37", "rtp_ppm": 972973, "rtp_bps": 9730, "house_edge_rational": "1/37", "house_edge_ppm": 27027, "hit_frequency_rational": "1/37", "hit_frequency_ppm": 27027, "variance_rational": "46656/1369", "variance_e6": 34080351, "std_dev_e6": 5837838 },
+          { "mode": "RED", "rtp_rational": "36/37", "rtp_ppm": 972973, "rtp_bps": 9730, "house_edge_rational": "1/37", "house_edge_ppm": 27027, "hit_frequency_rational": "18/37", "hit_frequency_ppm": 486486, "variance_rational": "1368/1369", "variance_e6": 999270, "std_dev_e6": 999635 },
+          { "mode": "BLACK", "rtp_rational": "36/37", "rtp_ppm": 972973, "rtp_bps": 9730, "house_edge_rational": "1/37", "house_edge_ppm": 27027, "hit_frequency_rational": "18/37", "hit_frequency_ppm": 486486, "variance_rational": "1368/1369", "variance_e6": 999270, "std_dev_e6": 999635 },
+          { "mode": "EVEN", "rtp_rational": "36/37", "rtp_ppm": 972973, "rtp_bps": 9730, "house_edge_rational": "1/37", "house_edge_ppm": 27027, "hit_frequency_rational": "18/37", "hit_frequency_ppm": 486486, "variance_rational": "1368/1369", "variance_e6": 999270, "std_dev_e6": 999635 },
+          { "mode": "ODD", "rtp_rational": "36/37", "rtp_ppm": 972973, "rtp_bps": 9730, "house_edge_rational": "1/37", "house_edge_ppm": 27027, "hit_frequency_rational": "18/37", "hit_frequency_ppm": 486486, "variance_rational": "1368/1369", "variance_e6": 999270, "std_dev_e6": 999635 },
+          { "mode": "DOZEN_1", "rtp_rational": "36/37", "rtp_ppm": 972973, "rtp_bps": 9730, "house_edge_rational": "1/37", "house_edge_ppm": 27027, "hit_frequency_rational": "12/37", "hit_frequency_ppm": 324324, "variance_rational": "2700/1369", "variance_e6": 1972243, "std_dev_e6": 1404366 },
+          { "mode": "DOZEN_2", "rtp_rational": "36/37", "rtp_ppm": 972973, "rtp_bps": 9730, "house_edge_rational": "1/37", "house_edge_ppm": 27027, "hit_frequency_rational": "12/37", "hit_frequency_ppm": 324324, "variance_rational": "2700/1369", "variance_e6": 1972243, "std_dev_e6": 1404366 },
+          { "mode": "DOZEN_3", "rtp_rational": "36/37", "rtp_ppm": 972973, "rtp_bps": 9730, "house_edge_rational": "1/37", "house_edge_ppm": 27027, "hit_frequency_rational": "12/37", "hit_frequency_ppm": 324324, "variance_rational": "2700/1369", "variance_e6": 1972243, "std_dev_e6": 1404366 }
+        ]
+      },
+      "accessibility": {
+        "min_touch_target_px": 44,
+        "prefers_reduced_motion_supported": true,
+        "non_webgl_fallback": "svg_dom",
+        "keyboard_operable": true,
+        "aria_live_outcome_announcements": true,
+        "high_contrast_compatible": true,
+        "color_only_meaning_avoided": true,
+        "audio_required": false
+      }
+    }
+  ]
+}
