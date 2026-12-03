@@ -1,16 +1,21 @@
 package ledger
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"time"
 
 	"github.com/core-zero/financial-core/internal/db"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
 const (
-	maxOutboxBatchSize   = 500
-	outboxPublishTimeout = 5 * time.Second
+	maxOutboxBatchSize      = 500
+	outboxPublishTimeout    = 5 * time.Second
+	defaultOutboxLease      = 30 * time.Second
+	defaultOutboxMaxAttempt = 10
 )
 
 // EventPublisher define o destino de publicação dos eventos do Transactional Outbox.
@@ -25,11 +30,13 @@ func (f PublisherFunc) Publish(ctx context.Context, evt OutboxEventDTO) error {
 }
 
 type OutboxRelay struct {
-	svc         *Service
-	publisher   EventPublisher
-	batchSize   int32
-	baseBackoff time.Duration
-	maxBackoff  time.Duration
+	svc           *Service
+	publisher     EventPublisher
+	batchSize     int32
+	baseBackoff   time.Duration
+	maxBackoff    time.Duration
+	leaseDuration time.Duration
+	maxAttempts   int32
 }
 
 func NewOutboxRelay(svc *Service, publisher EventPublisher, batchSize int32) *OutboxRelay {
@@ -40,42 +47,97 @@ func NewOutboxRelay(svc *Service, publisher EventPublisher, batchSize int32) *Ou
 		batchSize = maxOutboxBatchSize
 	}
 	return &OutboxRelay{
-		svc:         svc,
-		publisher:   publisher,
-		batchSize:   batchSize,
-		baseBackoff: 100 * time.Millisecond,
-		maxBackoff:  30 * time.Second,
+		svc:           svc,
+		publisher:     publisher,
+		batchSize:     batchSize,
+		baseBackoff:   100 * time.Millisecond,
+		maxBackoff:    30 * time.Second,
+		leaseDuration: defaultOutboxLease,
+		maxAttempts:   defaultOutboxMaxAttempt,
 	}
 }
 
-// DispatchOnce processa até batchSize eventos pendentes usando FOR UPDATE SKIP LOCKED.
+func (r *OutboxRelay) SetLeaseDuration(d time.Duration) {
+	if d > 0 {
+		r.leaseDuration = d
+	}
+}
+
+func (r *OutboxRelay) SetMaxAttempts(n int32) {
+	if n > 0 {
+		r.maxAttempts = n
+	}
+}
+
+// DispatchOnce executa Claim -> Publish (sem transação aberta) -> Mark com fencing token.
 func (r *OutboxRelay) DispatchOnce(ctx context.Context) (published int, failed int, err error) {
+	claimID := uuid.New()
+	leaseExpiresAt := time.Now().UTC().Add(r.leaseDuration)
+
+	var claimed []db.OutboxEvent
 	err = r.svc.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
-		batch, qErr := q.ClaimOutboxBatch(ctx, r.batchSize)
+		batch, qErr := q.ClaimOutboxBatchWithLease(ctx, db.ClaimOutboxBatchWithLeaseParams{
+			Limit:          r.batchSize,
+			ClaimID:        &claimID,
+			LeaseExpiresAt: &leaseExpiresAt,
+		})
 		if qErr != nil {
 			return qErr
 		}
-		for _, row := range batch {
-			dto := outboxToDTO(row)
-			pubCtx, cancel := context.WithTimeout(ctx, outboxPublishTimeout)
-			pErr := r.publisher.Publish(pubCtx, dto)
-			cancel()
-			if pErr != nil {
-				nextAt := time.Now().UTC().Add(r.backoffWithJitter(int(row.Attempts)))
-				if _, mErr := q.MarkOutboxFailed(ctx, db.MarkOutboxFailedParams{
-					ID:            row.ID,
-					NextAttemptAt: nextAt,
-					LastError:     pErr.Error(),
-				}); mErr != nil {
+		claimed = batch
+		return nil
+	})
+	if err != nil || len(claimed) == 0 {
+		return 0, 0, err
+	}
+
+	slices.SortFunc(claimed, func(a, b db.OutboxEvent) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
+
+	type outcome struct {
+		row    db.OutboxEvent
+		pubErr error
+	}
+	outcomes := make([]outcome, 0, len(claimed))
+	for _, row := range claimed {
+		dto := outboxToDTO(row)
+		pubCtx, cancel := context.WithTimeout(ctx, outboxPublishTimeout)
+		pErr := r.publisher.Publish(pubCtx, dto)
+		cancel()
+		outcomes = append(outcomes, outcome{row: row, pubErr: pErr})
+	}
+
+	err = r.svc.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+		for _, out := range outcomes {
+			if out.pubErr == nil {
+				affected, mErr := q.MarkOutboxPublishedWithFencing(ctx, db.MarkOutboxPublishedWithFencingParams{
+					ID:      out.row.ID,
+					ClaimID: &claimID,
+				})
+				if mErr != nil {
 					return mErr
 				}
-				failed++
+				if affected > 0 {
+					published++
+				}
 				continue
 			}
-			if _, mErr := q.MarkOutboxPublished(ctx, row.ID); mErr != nil {
+
+			nextAt := time.Now().UTC().Add(r.backoffWithJitter(int(out.row.Attempts)))
+			affected, mErr := q.MarkOutboxFailedWithFencing(ctx, db.MarkOutboxFailedWithFencingParams{
+				ID:            out.row.ID,
+				ClaimID:       &claimID,
+				NextAttemptAt: nextAt,
+				LastError:     out.pubErr.Error(),
+				Attempts:      r.maxAttempts,
+			})
+			if mErr != nil {
 				return mErr
 			}
-			published++
+			if affected > 0 {
+				failed++
+			}
 		}
 		return nil
 	})
@@ -94,6 +156,18 @@ func (r *OutboxRelay) backoffWithJitter(attempt int) time.Duration {
 		capDur = r.maxBackoff
 	}
 	return time.Duration(cryptoRandInt64N(int64(capDur) + 1))
+}
+
+func (s *Service) CountOutboxBacklog(ctx context.Context) (map[string]int64, error) {
+	rows, err := s.queries.CountOutboxBacklogByStatus(ctx)
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[string]int64, len(rows))
+	for _, r := range rows {
+		counts[r.Status] = r.Total
+	}
+	return counts, nil
 }
 
 // ReplayEvents reprocessa eventos imutáveis em ordem monotônica estrita (id ASC).
