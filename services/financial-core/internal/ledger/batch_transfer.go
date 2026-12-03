@@ -116,6 +116,7 @@ func (s *Service) executeTransferBatch(ctx context.Context, reqs []TransferReque
 			outcomes[item.idx] = BatchTransferOutcome{Err: err}
 		}
 		resolveBatchDuplicates(outcomes, reqs, dupLinks, candidates)
+		s.tel.ObserveHotBatchTx(ctx, "error", int64(len(reqs)))
 		return outcomes
 	}
 
@@ -123,6 +124,17 @@ func (s *Service) executeTransferBatch(ctx context.Context, reqs []TransferReque
 		outcomes[item.idx] = txOutcomes[item.idx]
 	}
 	resolveBatchDuplicates(outcomes, reqs, dupLinks, candidates)
+
+	var okCount, errCount int64
+	for _, out := range outcomes {
+		if out.Err == nil {
+			okCount++
+		} else {
+			errCount++
+		}
+	}
+	s.tel.ObserveHotBatchTx(ctx, "ok", okCount)
+	s.tel.ObserveHotBatchTx(ctx, "error", errCount)
 	return outcomes
 }
 

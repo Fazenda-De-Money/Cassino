@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/core-zero/financial-core/internal/domain"
@@ -30,10 +31,21 @@ type Telemetry struct {
 	MeterProvider  *sdkmetric.MeterProvider
 	MetricsHandler http.Handler
 
-	latencyHist   metric.Float64Histogram
-	trafficCount  metric.Int64Counter
-	errorCount    metric.Int64Counter
-	poolSatReg    metric.Registration
+	latencyHist         metric.Float64Histogram
+	trafficCount        metric.Int64Counter
+	errorCount          metric.Int64Counter
+	hotBatchSizeHist    metric.Int64Histogram
+	hotBatchWaitHist    metric.Float64Histogram
+	hotBatchTxCount     metric.Int64Counter
+	hotBatchRejectCount metric.Int64Counter
+	outboxDispatchCount metric.Int64Counter
+	reconDiscCount      metric.Int64Counter
+	idempPrunedCount    metric.Int64Counter
+	poolSatReg          metric.Registration
+	outboxBacklogReg    metric.Registration
+
+	outboxBacklogMu sync.RWMutex
+	outboxBacklog   map[string]int64
 }
 
 func New(serviceName string, pool *pgxpool.Pool) (*Telemetry, error) {
@@ -94,6 +106,58 @@ func New(serviceName string, pool *pgxpool.Pool) (*Telemetry, error) {
 		return nil, err
 	}
 
+	hotBatchSizeHist, err := meter.Int64Histogram(
+		"corezero_hot_batch_size",
+		metric.WithDescription("Number of transfers executed per hot-lane microbatch"),
+		metric.WithExplicitBucketBoundaries(1, 2, 4, 8, 16, 32, 64),
+	)
+	if err != nil {
+		return nil, err
+	}
+	hotBatchWaitHist, err := meter.Float64Histogram(
+		"corezero_hot_batch_wait_ms",
+		metric.WithDescription("Hot-lane microbatch queue wait plus execution duration in ms"),
+		metric.WithUnit("ms"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	hotBatchTxCount, err := meter.Int64Counter(
+		"corezero_hot_batch_tx_total",
+		metric.WithDescription("Total transfers processed via hot-lane microbatcher by result"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	hotBatchRejectCount, err := meter.Int64Counter(
+		"corezero_hot_batch_rejected_total",
+		metric.WithDescription("Total hot-lane submissions rejected or bypassed by reason"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	outboxDispatchCount, err := meter.Int64Counter(
+		"corezero_outbox_dispatch_total",
+		metric.WithDescription("Total outbox dispatch attempts by outcome"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	reconDiscCount, err := meter.Int64Counter(
+		"corezero_reconciliation_discrepancies_total",
+		metric.WithDescription("Total discrepancies detected during accounting reconciliation"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	idempPrunedCount, err := meter.Int64Counter(
+		"corezero_idempotency_pruned_total",
+		metric.WithDescription("Total expired idempotency keys pruned by retention worker"),
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	var poolReg metric.Registration
 	if pool != nil {
 		gauge, err := meter.Float64ObservableGauge(
@@ -119,16 +183,43 @@ func New(serviceName string, pool *pgxpool.Pool) (*Telemetry, error) {
 		}
 	}
 
-	return &Telemetry{
-		Tracer:         tp.Tracer(serviceName),
-		TracerProvider: tp,
-		MeterProvider:  mp,
-		MetricsHandler: promhttp.HandlerFor(reg, promhttp.HandlerOpts{}),
-		latencyHist:    latencyHist,
-		trafficCount:   trafficCount,
-		errorCount:     errorCount,
-		poolSatReg:     poolReg,
-	}, nil
+	t := &Telemetry{
+		Tracer:              tp.Tracer(serviceName),
+		TracerProvider:      tp,
+		MeterProvider:       mp,
+		MetricsHandler:      promhttp.HandlerFor(reg, promhttp.HandlerOpts{}),
+		latencyHist:         latencyHist,
+		trafficCount:        trafficCount,
+		errorCount:          errorCount,
+		hotBatchSizeHist:    hotBatchSizeHist,
+		hotBatchWaitHist:    hotBatchWaitHist,
+		hotBatchTxCount:     hotBatchTxCount,
+		hotBatchRejectCount: hotBatchRejectCount,
+		outboxDispatchCount: outboxDispatchCount,
+		reconDiscCount:      reconDiscCount,
+		idempPrunedCount:    idempPrunedCount,
+		poolSatReg:          poolReg,
+		outboxBacklog:       make(map[string]int64),
+	}
+	backlogGauge, err := meter.Int64ObservableGauge(
+		"corezero_outbox_backlog",
+		metric.WithDescription("Latest observed outbox backlog grouped by status"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	t.outboxBacklogReg, err = meter.RegisterCallback(func(_ context.Context, obs metric.Observer) error {
+		t.outboxBacklogMu.RLock()
+		defer t.outboxBacklogMu.RUnlock()
+		for status, total := range t.outboxBacklog {
+			obs.ObserveInt64(backlogGauge, total, metric.WithAttributes(attribute.String("status", status)))
+		}
+		return nil
+	}, backlogGauge)
+	if err != nil {
+		return nil, err
+	}
+	return t, nil
 }
 
 // Observe registra tráfego, latência separada por success/error e erro tipado para um span.
@@ -196,12 +287,72 @@ func InjectHeaders(ctx context.Context) map[string]string {
 	return map[string]string(carrier)
 }
 
+func (t *Telemetry) ObserveHotBatch(ctx context.Context, batchSize int, queueWait time.Duration) {
+	if t == nil {
+		return
+	}
+	t.hotBatchSizeHist.Record(ctx, int64(batchSize))
+	t.hotBatchWaitHist.Record(ctx, float64(queueWait.Nanoseconds())/1e6)
+}
+
+func (t *Telemetry) ObserveHotBatchTx(ctx context.Context, result string, count int64) {
+	if t == nil || count <= 0 {
+		return
+	}
+	t.hotBatchTxCount.Add(ctx, count, metric.WithAttributes(attribute.String("result", result)))
+}
+
+func (t *Telemetry) ObserveHotBatchRejected(ctx context.Context, reason string) {
+	if t == nil {
+		return
+	}
+	t.hotBatchRejectCount.Add(ctx, 1, metric.WithAttributes(attribute.String("reason", reason)))
+}
+
+func (t *Telemetry) ObserveOutboxDispatch(ctx context.Context, outcome string, count int64) {
+	if t == nil || count <= 0 {
+		return
+	}
+	t.outboxDispatchCount.Add(ctx, count, metric.WithAttributes(attribute.String("outcome", outcome)))
+}
+
+func (t *Telemetry) SetOutboxBacklog(counts map[string]int64) {
+	if t == nil {
+		return
+	}
+	t.outboxBacklogMu.Lock()
+	defer t.outboxBacklogMu.Unlock()
+	for k := range t.outboxBacklog {
+		delete(t.outboxBacklog, k)
+	}
+	for k, v := range counts {
+		t.outboxBacklog[k] = v
+	}
+}
+
+func (t *Telemetry) ObserveReconciliationDiscrepancies(ctx context.Context, count int64) {
+	if t == nil || count < 0 {
+		return
+	}
+	t.reconDiscCount.Add(ctx, count)
+}
+
+func (t *Telemetry) ObserveIdempotencyPruned(ctx context.Context, count int64) {
+	if t == nil || count <= 0 {
+		return
+	}
+	t.idempPrunedCount.Add(ctx, count)
+}
+
 func (t *Telemetry) Shutdown(ctx context.Context) error {
 	if t == nil {
 		return nil
 	}
 	if t.poolSatReg != nil {
 		_ = t.poolSatReg.Unregister()
+	}
+	if t.outboxBacklogReg != nil {
+		_ = t.outboxBacklogReg.Unregister()
 	}
 	var firstErr error
 	if err := t.MeterProvider.Shutdown(ctx); err != nil {

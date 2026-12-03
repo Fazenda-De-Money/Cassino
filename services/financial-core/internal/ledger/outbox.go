@@ -108,7 +108,9 @@ func (r *OutboxRelay) DispatchOnce(ctx context.Context) (published int, failed i
 		outcomes = append(outcomes, outcome{row: row, pubErr: pErr})
 	}
 
+	var retried, deadLettered, fenced int64
 	err = r.svc.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+		published, failed, retried, deadLettered, fenced = 0, 0, 0, 0, 0
 		for _, out := range outcomes {
 			if out.pubErr == nil {
 				affected, mErr := q.MarkOutboxPublishedWithFencing(ctx, db.MarkOutboxPublishedWithFencingParams{
@@ -120,6 +122,8 @@ func (r *OutboxRelay) DispatchOnce(ctx context.Context) (published int, failed i
 				}
 				if affected > 0 {
 					published++
+				} else {
+					fenced++
 				}
 				continue
 			}
@@ -137,10 +141,23 @@ func (r *OutboxRelay) DispatchOnce(ctx context.Context) (published int, failed i
 			}
 			if affected > 0 {
 				failed++
+				if out.row.Attempts+1 >= r.maxAttempts {
+					deadLettered++
+				} else {
+					retried++
+				}
+			} else {
+				fenced++
 			}
 		}
 		return nil
 	})
+	if err == nil {
+		r.svc.tel.ObserveOutboxDispatch(ctx, "published", int64(published))
+		r.svc.tel.ObserveOutboxDispatch(ctx, "retry", retried)
+		r.svc.tel.ObserveOutboxDispatch(ctx, "dead_letter", deadLettered)
+		r.svc.tel.ObserveOutboxDispatch(ctx, "fenced", fenced)
+	}
 	return published, failed, err
 }
 
@@ -167,6 +184,7 @@ func (s *Service) CountOutboxBacklog(ctx context.Context) (map[string]int64, err
 	for _, r := range rows {
 		counts[r.Status] = r.Total
 	}
+	s.tel.SetOutboxBacklog(counts)
 	return counts, nil
 }
 
