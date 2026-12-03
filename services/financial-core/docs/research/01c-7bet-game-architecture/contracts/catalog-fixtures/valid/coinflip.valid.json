@@ -1,0 +1,79 @@
+{
+  "contract_id": "game-catalog-v1",
+  "schema_version": "1.0.0",
+  "experimental_only": true,
+  "real_money_enabled": false,
+  "synthetic": true,
+  "currency": "FCRED",
+  "currency_decimals": 2,
+  "rounding_policy": "HALF_EVEN",
+  "generated_at_utc": "2026-12-03T23:40:00Z",
+  "models": [
+    {
+      "model_id": "coinflip",
+      "category": "coinflip",
+      "name": "Cara ou Coroa Experimental",
+      "description": "Sorteio uniforme binário entre CARA e COROA com multiplicador 1.96x.",
+      "math_version": "v1.0.0",
+      "spec_digest": "synthetic-spec-digest-coinflip-v1",
+      "presentation_version": "1.0.0",
+      "availability": {
+        "catalog_status": "ACTIVE",
+        "educational_demo_enabled": true,
+        "live_simulation_enabled": true,
+        "visibility": "PUBLIC_LAB",
+        "deprecated_reason": null,
+        "stake_limits_minor_units": { "min": 100, "max": 100000, "step": 100 }
+      },
+      "render_hints": {
+        "renderer_kind": "coin_toss",
+        "default_animation_key": "coin_flip_spin",
+        "reduced_motion_policy": "skip_motion_to_reveal",
+        "max_duration_ms": 2200,
+        "animation_hints": { "faces": ["CARA", "COROA"] }
+      },
+      "graphics_metadata": {
+        "rendering_engine": "svg_dom",
+        "fallback_engine": "text_summary",
+        "asset_bundle_id": "core-zero-coin-svg-v1",
+        "max_fps_options": [30, 60],
+        "dpr_cap": 2,
+        "aspect_ratio": "16:9",
+        "visual_tokens": { "faces": ["CARA", "COROA"] }
+      },
+      "param_schema": {
+        "allow_unknown_keys": false,
+        "fields": [
+          { "name": "mode", "type": "string", "required": false, "enum": ["STANDARD"] },
+          { "name": "choice", "type": "string", "required": true, "enum": ["CARA", "COROA"] }
+        ]
+      },
+      "documented_distributions": {
+        "family": "DISCRETE_UNIFORM_BERNOULLI",
+        "summary": "Uniforme discreta em {CARA, COROA}; p = 1/2 por face.",
+        "outcome_space_size": 2,
+        "atom_probability_rational": "1/2",
+        "paytable_scope": "FULL_SPACE_PARTITION",
+        "paytable_sum_rational": "1/1",
+        "default_mode": "STANDARD",
+        "possible_outcomes": [
+          { "rule_id": "WIN_MATCH", "outcome_labels": ["WIN_MATCH"], "probability_rational": "1/2", "multiplier_num": 196, "multiplier_den": 100 },
+          { "rule_id": "LOSS", "outcome_labels": ["LOSS"], "probability_rational": "1/2", "multiplier_num": 0, "multiplier_den": 100 }
+        ],
+        "modes_stats": [
+          { "mode": "STANDARD", "rtp_rational": "49/50", "rtp_ppm": 980000, "rtp_bps": 9800, "house_edge_rational": "1/50", "house_edge_ppm": 20000, "hit_frequency_rational": "1/2", "hit_frequency_ppm": 500000, "variance_rational": "2401/2500", "variance_e6": 960400, "std_dev_e6": 980000 }
+        ]
+      },
+      "accessibility": {
+        "min_touch_target_px": 44,
+        "prefers_reduced_motion_supported": true,
+        "non_webgl_fallback": "svg_dom",
+        "keyboard_operable": true,
+        "aria_live_outcome_announcements": true,
+        "high_contrast_compatible": true,
+        "color_only_meaning_avoided": true,
+        "audio_required": false
+      }
+    }
+  ]
+}
