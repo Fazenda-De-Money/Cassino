@@ -72,9 +72,11 @@ paths:
                 $ref: "#/components/schemas/Wallet"
         "404":
           $ref: "#/components/responses/ErrorResponse"
-  /v1/wallets/by-owner/{owner_id}:
+  /v1/owners/{owner_id}/wallet:
     get:
       summary: Consulta carteira por owner_id e currency opcional
+      security:
+        - ApiKeyAuth: []
       parameters:
         - name: owner_id
           in: path
@@ -366,6 +368,11 @@ paths:
           description: Lista de eventos outbox
 
 components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
   parameters:
     IdempotencyKey:
       name: Idempotency-Key

@@ -81,7 +81,17 @@ func main() {
 
 	go runBackgroundWorkers(ctx, logger, svc, relay)
 
-	srv := api.NewServer(svc, pool, cacheClient, tel, logger)
+	authCfg := api.AuthConfig{
+		ClientAPIKey:     os.Getenv("CORE_ZERO_CLIENT_API_KEY"),
+		AdminAPIKey:      os.Getenv("CORE_ZERO_ADMIN_API_KEY"),
+		AllowInsecureDev: os.Getenv("CORE_ZERO_ALLOW_INSECURE_DEV") == "true",
+	}
+	if !authCfg.AllowInsecureDev && (authCfg.ClientAPIKey == "" || authCfg.AdminAPIKey == "") {
+		logger.Error("missing API keys: set CORE_ZERO_CLIENT_API_KEY and CORE_ZERO_ADMIN_API_KEY or CORE_ZERO_ALLOW_INSECURE_DEV=true")
+		os.Exit(1)
+	}
+
+	srv := api.NewServer(svc, pool, cacheClient, tel, logger, authCfg)
 	httpServer := &http.Server{
 		Addr:              httpAddr,
 		Handler:           srv.Handler(),
