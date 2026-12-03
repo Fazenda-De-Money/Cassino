@@ -1,10 +1,12 @@
 package ledger
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -964,18 +966,19 @@ func (s *Service) ExpireReservations(ctx context.Context, limit int32) (int, err
 			if err != nil {
 				return err
 			}
-			updated, err := q.UpdateWalletBalances(ctx, db.UpdateWalletBalancesParams{
-				ID:               src.ID,
-				AvailableBalance: newAvail,
-				ReservedBalance:  newRes,
-			})
+			src.AvailableBalance = newAvail
+			src.ReservedBalance = newRes
+			src.PostedBalance, err = domain.SafeAdd(newAvail, newRes)
 			if err != nil {
 				return err
 			}
-			src.AvailableBalance = updated.AvailableBalance
-			src.ReservedBalance = updated.ReservedBalance
 			wallets[src.ID] = src
+		}
+		if err := updateWalletsBatch(ctx, q, walletIDs, wallets); err != nil {
+			return err
+		}
 
+		for _, rRow := range expiredRows {
 			expRow, err := q.MarkReservationExpired(ctx, rRow.ID)
 			if err != nil {
 				return err
@@ -1583,24 +1586,16 @@ func lockWalletsMap(ctx context.Context, q *db.Queries, ids []uuid.UUID) (map[uu
 }
 
 func sortedUniqueUUIDs(ids []uuid.UUID) []uuid.UUID {
-	seen := make(map[uuid.UUID]struct{}, len(ids))
-	unique := make([]uuid.UUID, 0, len(ids))
-	for _, id := range ids {
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		unique = append(unique, id)
+	if len(ids) == 0 {
+		return nil
 	}
-	// Ordenação lexicográfica idêntica ao ORDER BY w.id ASC do PostgreSQL.
-	for i := 0; i < len(unique); i++ {
-		for j := i + 1; j < len(unique); j++ {
-			if unique[j].String() < unique[i].String() {
-				unique[i], unique[j] = unique[j], unique[i]
-			}
-		}
-	}
-	return unique
+	unique := make([]uuid.UUID, len(ids))
+	copy(unique, ids)
+	// bytes.Compare em [16]byte equivale exatamente à ordem UUID do PostgreSQL sem alocar strings.
+	slices.SortFunc(unique, func(a, b uuid.UUID) int {
+		return bytes.Compare(a[:], b[:])
+	})
+	return slices.Compact(unique)
 }
 
 func validateActiveWallet(w db.LockWalletsByIDsRow, expectedCurrency string) error {
