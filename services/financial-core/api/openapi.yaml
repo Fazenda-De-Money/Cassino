@@ -7,8 +7,11 @@ info:
     Opera exclusivamente com créditos fictícios inteiros (`int64`, sem floats e sem valor monetário).
     Não existem endpoints administrativos para alteração direta de saldo; toda movimentação exige transação contábil balanceada.
 servers:
-  - url: http://localhost:8080
-    description: Ambiente local
+  - url: http://127.0.0.1:8080
+    description: Ambiente local (localhost-only)
+security:
+  - ApiKeyAuth: []
+  - BearerJWTAuth: []
 paths:
   /healthz:
     get:
@@ -373,6 +376,15 @@ components:
       type: apiKey
       in: header
       name: X-API-Key
+      description: Chave estática (admin ou service/client) para integrações internas e testes.
+    BearerJWTAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token HS256 emitido pelo PAM (iss=core-zero-pam, aud=core-zero-financial-core).
+        Regras de BOLA/IDOR: tokens com role=player só acessam carteiras cujo owner_id == sub.
+        Cabeçalhos X-Actor-ID são ignorados; a identidade deriva exclusivamente do token verificado.
   parameters:
     IdempotencyKey:
       name: Idempotency-Key

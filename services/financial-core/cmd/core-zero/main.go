@@ -87,10 +87,13 @@ func main() {
 	authCfg := api.AuthConfig{
 		ClientAPIKey:     os.Getenv("CORE_ZERO_CLIENT_API_KEY"),
 		AdminAPIKey:      os.Getenv("CORE_ZERO_ADMIN_API_KEY"),
+		TokenSecret:      os.Getenv("CORE_ZERO_TOKEN_SECRET"),
+		TokenIssuer:      os.Getenv("CORE_ZERO_TOKEN_ISSUER"),
+		TokenAudience:    os.Getenv("CORE_ZERO_TOKEN_AUDIENCE"),
 		AllowInsecureDev: os.Getenv("CORE_ZERO_ALLOW_INSECURE_DEV") == "true",
 	}
-	if !authCfg.AllowInsecureDev && (authCfg.ClientAPIKey == "" || authCfg.AdminAPIKey == "") {
-		logger.Error("missing API keys: set CORE_ZERO_CLIENT_API_KEY and CORE_ZERO_ADMIN_API_KEY or CORE_ZERO_ALLOW_INSECURE_DEV=true")
+	if !authCfg.AllowInsecureDev && (authCfg.AdminAPIKey == "" || (authCfg.ClientAPIKey == "" && authCfg.TokenSecret == "")) {
+		logger.Error("missing auth credentials: set CORE_ZERO_ADMIN_API_KEY and CORE_ZERO_CLIENT_API_KEY or CORE_ZERO_TOKEN_SECRET (or CORE_ZERO_ALLOW_INSECURE_DEV=true)")
 		os.Exit(1)
 	}
 
