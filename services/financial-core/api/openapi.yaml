@@ -59,6 +59,10 @@ paths:
                 $ref: "#/components/schemas/Wallet"
         "400":
           $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
         "409":
           $ref: "#/components/responses/ErrorResponse"
   /v1/wallets/{wallet_id}:
@@ -73,24 +77,31 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Wallet"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
   /v1/owners/{owner_id}/wallet:
     get:
       summary: Consulta carteira por owner_id e currency opcional
-      security:
-        - ApiKeyAuth: []
       parameters:
         - name: owner_id
           in: path
           required: true
           schema:
             type: string
+            minLength: 1
+            maxLength: 128
         - name: currency
           in: query
           required: false
           schema:
             type: string
+            pattern: "^[A-Za-z0-9_-]{2,16}$"
             default: FCRED
       responses:
         "200":
@@ -99,6 +110,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Wallet"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
   /v1/wallets/{wallet_id}/entries:
@@ -112,11 +129,14 @@ paths:
           schema:
             type: integer
             format: int64
+            minimum: 1
         - name: limit
           in: query
           required: false
           schema:
             type: integer
+            minimum: 1
+            maximum: 200
             default: 50
       responses:
         "200":
@@ -125,6 +145,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EntryHistoryPage"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
   /v1/grants:
@@ -147,9 +173,15 @@ paths:
                 $ref: "#/components/schemas/Transaction"
         "400":
           $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
         "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
           $ref: "#/components/responses/ErrorResponse"
   /v1/transfers:
     post:
@@ -170,6 +202,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/Transaction"
         "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
           $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
@@ -197,6 +233,12 @@ paths:
                 $ref: "#/components/schemas/Reservation"
         "400":
           $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
         "409":
           $ref: "#/components/responses/ErrorResponse"
         "422":
@@ -213,6 +255,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Reservation"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
   /v1/reservations/{reservation_id}/capture:
@@ -236,9 +284,15 @@ paths:
                 $ref: "#/components/schemas/Reservation"
         "400":
           $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
         "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
           $ref: "#/components/responses/ErrorResponse"
   /v1/reservations/{reservation_id}/release:
     post:
@@ -259,9 +313,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Reservation"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
         "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
           $ref: "#/components/responses/ErrorResponse"
   /v1/reservations/expire:
     post:
@@ -269,6 +331,12 @@ paths:
       responses:
         "200":
           description: Contagem de reservas expiradas
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
   /v1/transactions/{transaction_id}:
     get:
       summary: Consulta transação e seus lançamentos contábeis
@@ -281,6 +349,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
   /v1/transactions/{transaction_id}/reverse:
@@ -302,6 +376,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
         "409":
@@ -318,11 +398,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReconciliationReport"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
     get:
       summary: Lista execuções recentes de reconciliação
       responses:
         "200":
           description: Lista de relatórios
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
   /v1/reconciliations/{run_id}:
     get:
       summary: Consulta relatório de uma execução de reconciliação
@@ -336,6 +424,12 @@ paths:
       responses:
         "200":
           description: Relatório encontrado
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
   /v1/audit-events:
@@ -433,8 +527,11 @@ components:
       properties:
         owner_id:
           type: string
+          minLength: 1
+          maxLength: 128
         currency:
           type: string
+          pattern: "^[A-Za-z0-9_-]{2,16}$"
           default: FCRED
         metadata:
           type: object
@@ -452,8 +549,11 @@ components:
           minimum: 1
         reference_id:
           type: string
+          minLength: 1
+          maxLength: 128
         description:
           type: string
+          maxLength: 512
         metadata:
           type: object
     TransferRequest:
@@ -473,11 +573,15 @@ components:
           minimum: 1
         currency:
           type: string
+          pattern: "^[A-Za-z0-9_-]{2,16}$"
           default: FCRED
         reference_id:
           type: string
+          minLength: 1
+          maxLength: 128
         description:
           type: string
+          maxLength: 512
         metadata:
           type: object
     ReserveRequest:
@@ -497,12 +601,17 @@ components:
           minimum: 1
         currency:
           type: string
+          pattern: "^[A-Za-z0-9_-]{2,16}$"
           default: FCRED
         reference_id:
           type: string
+          minLength: 1
+          maxLength: 128
         ttl_seconds:
           type: integer
           format: int64
+          minimum: 0
+          maximum: 86400
           default: 300
         metadata:
           type: object
@@ -569,7 +678,7 @@ components:
         transaction_type: { type: string }
         reference_id: { type: string }
         idempotency_key: { type: string }
-        reversed_transaction_id: { type: string, format: uuid, nullable: true }
+        reversed_transaction_id: { type: ["string", "null"], format: uuid }
         description: { type: string }
         created_at: { type: string, format: date-time }
         entries:
@@ -588,9 +697,9 @@ components:
         status: { type: string, enum: [PENDING, CAPTURED, RELEASED, EXPIRED] }
         reference_id: { type: string }
         idempotency_key: { type: string }
-        ledger_transaction_id: { type: string, format: uuid, nullable: true }
+        ledger_transaction_id: { type: ["string", "null"], format: uuid }
         expires_at: { type: string, format: date-time }
-        resolved_at: { type: string, format: date-time, nullable: true }
+        resolved_at: { type: ["string", "null"], format: date-time }
     EntryHistoryPage:
       type: object
       properties:
@@ -599,9 +708,8 @@ components:
           items:
             type: object
         next_cursor:
-          type: integer
+          type: ["integer", "null"]
           format: int64
-          nullable: true
         has_more:
           type: boolean
     ReconciliationReport:

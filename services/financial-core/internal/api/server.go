@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"encoding/json"
@@ -264,6 +265,9 @@ func (s *Server) handleCreateWallet(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_json", "invalid JSON request body")
 		return
 	}
+	if !validateHTTPInputs(w, r, body.OwnerID, body.Currency, "", "", body.Metadata) {
+		return
+	}
 	res, err := s.svc.CreateWallet(r.Context(), ledger.CreateWalletRequest{
 		OwnerID:        body.OwnerID,
 		Currency:       body.Currency,
@@ -295,6 +299,9 @@ func (s *Server) handleGetWallet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleGetWalletByOwner(w http.ResponseWriter, r *http.Request) {
 	ownerID := r.PathValue("owner_id")
 	currency := r.URL.Query().Get("currency")
+	if !validateHTTPInputs(w, r, ownerID, currency, "", "", nil) {
+		return
+	}
 	wallet, err := s.svc.GetWalletByOwnerForActor(r.Context(), ownerID, currency, actorFromRequest(r))
 	if err != nil {
 		writeDomainError(w, err)
@@ -339,6 +346,9 @@ func (s *Server) handleGrantCredits(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_json", "invalid JSON request body")
 		return
 	}
+	if !validateHTTPInputs(w, r, "", "", body.ReferenceID, body.Description, body.Metadata) {
+		return
+	}
 	res, err := s.svc.GrantCredits(r.Context(), ledger.GrantCreditsRequest{
 		WalletID:       body.WalletID,
 		Amount:         body.Amount,
@@ -367,6 +377,9 @@ func (s *Server) handleTransfer(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := decodeStrictJSON(w, r, &body, false); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_json", "invalid JSON request body")
+		return
+	}
+	if !validateHTTPInputs(w, r, "", body.Currency, body.ReferenceID, body.Description, body.Metadata) {
 		return
 	}
 	res, err := s.svc.Transfer(r.Context(), ledger.TransferRequest{
@@ -399,6 +412,9 @@ func (s *Server) handleReserve(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := decodeStrictJSON(w, r, &body, false); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_json", "invalid JSON request body")
+		return
+	}
+	if !validateHTTPInputs(w, r, "", body.Currency, body.ReferenceID, "", body.Metadata) {
 		return
 	}
 	res, err := s.svc.Reserve(r.Context(), ledger.ReserveRequest{
@@ -448,6 +464,9 @@ func (s *Server) handleCaptureReservation(w http.ResponseWriter, r *http.Request
 		writeError(w, http.StatusBadRequest, "invalid_json", "invalid JSON request body")
 		return
 	}
+	if !validateHTTPInputs(w, r, "", "", "", body.Description, body.Metadata) {
+		return
+	}
 	res, err := s.svc.CaptureReservation(r.Context(), ledger.CaptureReservationRequest{
 		ReservationID:  id,
 		Amount:         body.Amount,
@@ -475,6 +494,9 @@ func (s *Server) handleReleaseReservation(w http.ResponseWriter, r *http.Request
 	}
 	if err := decodeStrictJSON(w, r, &body, true); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_json", "invalid JSON request body")
+		return
+	}
+	if !validateHTTPInputs(w, r, "", "", "", body.Reason, body.Metadata) {
 		return
 	}
 	res, err := s.svc.ReleaseReservation(r.Context(), ledger.ReleaseReservationRequest{
@@ -526,6 +548,9 @@ func (s *Server) handleReverseTransaction(w http.ResponseWriter, r *http.Request
 	}
 	if err := decodeStrictJSON(w, r, &body, true); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_json", "invalid JSON request body")
+		return
+	}
+	if !validateHTTPInputs(w, r, "", "", "", body.Reason, body.Metadata) {
 		return
 	}
 	res, err := s.svc.ReverseTransaction(r.Context(), ledger.ReverseTransactionRequest{
@@ -594,12 +619,22 @@ func (s *Server) handleListOutboxEvents(w http.ResponseWriter, r *http.Request) 
 
 func decodeStrictJSON(w http.ResponseWriter, r *http.Request, dst any, allowEmpty bool) error {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(dst); err != nil {
-		if allowEmpty && errors.Is(err, io.EOF) {
+	raw, err := io.ReadAll(r.Body)
+	if err != nil {
+		return err
+	}
+	if len(bytes.TrimSpace(raw)) == 0 {
+		if allowEmpty {
 			return nil
 		}
+		return errors.New("empty JSON body")
+	}
+	if err := rejectMalformedJSONText(raw); err != nil {
+		return err
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
 		return err
 	}
 	if dec.More() {
