@@ -1,0 +1,140 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/core-zero/financial-core/internal/api"
+	"github.com/core-zero/financial-core/internal/cache"
+	"github.com/core-zero/financial-core/internal/ledger"
+	"github.com/core-zero/financial-core/internal/telemetry"
+	"github.com/core-zero/financial-core/migrations"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	dsn := envOrDefault("DATABASE_URL", "postgres://corezero:corezero@localhost:5432/corezero?sslmode=disable")
+	redisAddr := os.Getenv("REDIS_ADDR")
+	httpAddr := envOrDefault("HTTP_ADDR", ":8080")
+
+	poolCfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		logger.Error("invalid DATABASE_URL", "error", err)
+		os.Exit(1)
+	}
+	poolCfg.MaxConns = 64
+	poolCfg.MinConns = 4
+
+	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
+	if err != nil {
+		logger.Error("failed to connect postgres", "error", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	if err := migrations.Apply(ctx, pool); err != nil {
+		logger.Error("failed to apply migrations", "error", err)
+		os.Exit(1)
+	}
+
+	tel, err := telemetry.New("core-zero-financial-core", pool)
+	if err != nil {
+		logger.Error("failed to initialize telemetry", "error", err)
+		os.Exit(1)
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = tel.Shutdown(shutdownCtx)
+	}()
+
+	cacheClient := cache.New(redisAddr, 5*time.Minute)
+	if cacheClient != nil {
+		defer func() { _ = cacheClient.Close() }()
+	}
+
+	svc := ledger.NewService(pool, cacheClient, tel)
+	if err := svc.SeedSystemAccounts(ctx); err != nil {
+		logger.Error("failed to seed system accounts", "error", err)
+		os.Exit(1)
+	}
+
+	relay := ledger.NewOutboxRelay(svc, ledger.PublisherFunc(func(ctx context.Context, evt ledger.OutboxEventDTO) error {
+		logger.InfoContext(ctx, "outbox_event_published",
+			"event_id", evt.ID,
+			"event_uid", evt.EventUID,
+			"event_type", evt.EventType,
+			"aggregate_id", evt.AggregateID,
+		)
+		return nil
+	}), 100)
+
+	go runBackgroundWorkers(ctx, logger, svc, relay)
+
+	srv := api.NewServer(svc, pool, cacheClient, tel, logger)
+	httpServer := &http.Server{
+		Addr:              httpAddr,
+		Handler:           srv.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	go func() {
+		logger.Info("core-zero api listening", "addr", httpAddr)
+		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("http server error", "error", err)
+			stop()
+		}
+	}()
+
+	<-ctx.Done()
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_ = httpServer.Shutdown(shutdownCtx)
+	logger.Info("core-zero shutdown complete")
+}
+
+func runBackgroundWorkers(ctx context.Context, logger *slog.Logger, svc *ledger.Service, relay *ledger.OutboxRelay) {
+	outboxTicker := time.NewTicker(500 * time.Millisecond)
+	expiryTicker := time.NewTicker(2 * time.Second)
+	defer outboxTicker.Stop()
+	defer expiryTicker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-outboxTicker.C:
+			if _, failed, err := relay.DispatchOnce(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				logger.Warn("outbox dispatch error", "error", err)
+			} else if failed > 0 {
+				logger.Warn("outbox dispatch partial failure", "failed", failed)
+			}
+		case <-expiryTicker.C:
+			if n, err := svc.ExpireReservations(ctx, 100); err != nil && !errors.Is(err, context.Canceled) {
+				logger.Warn("reservation expiry error", "error", err)
+			} else if n > 0 {
+				logger.Info("expired pending reservations", "count", n)
+			}
+		}
+	}
+}
+
+func envOrDefault(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}

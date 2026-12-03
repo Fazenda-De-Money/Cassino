@@ -1,0 +1,1464 @@
+package ledger
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/core-zero/financial-core/internal/cache"
+	"github.com/core-zero/financial-core/internal/db"
+	"github.com/core-zero/financial-core/internal/domain"
+	"github.com/core-zero/financial-core/internal/telemetry"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"go.opentelemetry.io/otel/trace"
+)
+
+type PreCommitHook func(ctx context.Context, operation string) error
+
+type Service struct {
+	pool    *pgxpool.Pool
+	queries *db.Queries
+	cache   *cache.Client
+	tel     *telemetry.Telemetry
+
+	hookMu        sync.RWMutex
+	preCommitHook PreCommitHook
+}
+
+func NewService(pool *pgxpool.Pool, cacheClient *cache.Client, tel *telemetry.Telemetry) *Service {
+	return &Service{
+		pool:    pool,
+		queries: db.New(pool),
+		cache:   cacheClient,
+		tel:     tel,
+	}
+}
+
+// SetPreCommitHook permite injetar falhas determinísticas antes do commit em testes de rollback.
+func (s *Service) SetPreCommitHook(hook PreCommitHook) {
+	s.hookMu.Lock()
+	defer s.hookMu.Unlock()
+	s.preCommitHook = hook
+}
+
+func (s *Service) getPreCommitHook() PreCommitHook {
+	s.hookMu.RLock()
+	defer s.hookMu.RUnlock()
+	return s.preCommitHook
+}
+
+func (s *Service) observe(ctx context.Context, op string) (context.Context, func(error)) {
+	start := time.Now()
+	var span trace.Span
+	if s.tel != nil && s.tel.Tracer != nil {
+		ctx, span = s.tel.Tracer.Start(ctx, "ledger."+op)
+	}
+	return ctx, func(err error) {
+		if s.tel != nil {
+			s.tel.Observe(ctx, op, start, err)
+		}
+		if span != nil {
+			span.End()
+		}
+	}
+}
+
+// SeedSystemAccounts garante idempotentemente as contas e carteiras de sistema obrigatórias.
+func (s *Service) SeedSystemAccounts(ctx context.Context) error {
+	specs := []struct {
+		code          string
+		name          string
+		accountType   domain.AccountType
+		allowNegative bool
+		ownerID       string
+	}{
+		{SystemMintOwnerID, "System Credit Mint", domain.AccountAsset, true, SystemMintOwnerID},
+		{SystemHouseOwnerID, "System House Bankroll", domain.AccountRevenue, true, SystemHouseOwnerID},
+		{SystemFeesOwnerID, "System Platform Fees", domain.AccountRevenue, false, SystemFeesOwnerID},
+	}
+
+	return s.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+		for _, sp := range specs {
+			_, err := q.GetAccountByCode(ctx, sp.code)
+			if err == nil {
+				continue
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			accID := uuid.New()
+			acc, err := q.CreateAccount(ctx, db.CreateAccountParams{
+				ID:            accID,
+				Code:          sp.code,
+				Name:          sp.name,
+				AccountType:   string(sp.accountType),
+				Currency:      domain.DefaultCurrency,
+				AllowNegative: sp.allowNegative,
+				Status:        "ACTIVE",
+				Metadata:      []byte(`{"system":true}`),
+			})
+			if err != nil {
+				return err
+			}
+			if _, err := q.CreateWallet(ctx, db.CreateWalletParams{
+				ID:        uuid.New(),
+				AccountID: acc.ID,
+				OwnerID:   sp.ownerID,
+				OwnerType: string(domain.OwnerSystem),
+				Currency:  domain.DefaultCurrency,
+				Status:    "ACTIVE",
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (s *Service) CreateWallet(ctx context.Context, req CreateWalletRequest) (IdempotentResult[WalletDTO], error) {
+	ctx, finish := s.observe(ctx, "create_wallet")
+	var retErr error
+	defer func() { finish(retErr) }()
+
+	ownerID := strings.TrimSpace(req.OwnerID)
+	if ownerID == "" || strings.HasPrefix(ownerID, "system:") {
+		retErr = fmt.Errorf("%w: valid player owner_id required", domain.ErrInvalidInput)
+		return IdempotentResult[WalletDTO]{}, retErr
+	}
+	currency := normalizeCurrency(req.Currency)
+	meta := normalizeMetadata(req.Metadata)
+	actor := normalizeActor(req.Actor)
+
+	canonical := struct {
+		OwnerID  string         `json:"owner_id"`
+		Currency string         `json:"currency"`
+		Metadata map[string]any `json:"metadata"`
+	}{ownerID, currency, meta}
+
+	res, err := executeIdempotent(ctx, s, "create_wallet", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (WalletDTO, uuid.UUID, error) {
+		metaBytes := mustJSON(meta)
+		acc, err := q.CreateAccount(ctx, db.CreateAccountParams{
+			ID:            uuid.New(),
+			Code:          fmt.Sprintf("player:%s:%s", ownerID, currency),
+			Name:          fmt.Sprintf("Player Wallet %s (%s)", ownerID, currency),
+			AccountType:   string(domain.AccountLiability),
+			Currency:      currency,
+			AllowNegative: false,
+			Status:        "ACTIVE",
+			Metadata:      metaBytes,
+		})
+		if err != nil {
+			var pgErr interface{ SQLState() string }
+			if errors.As(err, &pgErr) && pgErr.SQLState() == "23505" {
+				return WalletDTO{}, uuid.Nil, domain.ErrWalletAlreadyExists
+			}
+			return WalletDTO{}, uuid.Nil, err
+		}
+
+		w, err := q.CreateWallet(ctx, db.CreateWalletParams{
+			ID:        uuid.New(),
+			AccountID: acc.ID,
+			OwnerID:   ownerID,
+			OwnerType: string(domain.OwnerPlayer),
+			Currency:  currency,
+			Status:    "ACTIVE",
+		})
+		if err != nil {
+			return WalletDTO{}, uuid.Nil, err
+		}
+
+		dto := walletToDTO(w)
+		if err := insertOutboxAndAudit(ctx, q, outboxAuditInput{
+			AggregateType:  "wallet",
+			AggregateID:    dto.ID,
+			EventType:      "wallet.created",
+			Payload:        dto,
+			Actor:          actor,
+			Action:         "wallet.created",
+			EntityType:     "wallet",
+			EntityID:       dto.ID.String(),
+			IdempotencyKey: req.IdempotencyKey,
+			BeforeState:    nil,
+			AfterState:     dto,
+			Metadata:       meta,
+		}); err != nil {
+			return WalletDTO{}, uuid.Nil, err
+		}
+
+		return dto, dto.ID, nil
+	})
+	if err != nil {
+		retErr = err
+		return res, err
+	}
+
+	if s.cache != nil {
+		s.cache.SetWalletMetadata(ctx, cache.WalletMetadata{
+			ID:          res.Value.ID,
+			AccountID:   res.Value.AccountID,
+			OwnerID:     res.Value.OwnerID,
+			OwnerType:   res.Value.OwnerType,
+			Currency:    res.Value.Currency,
+			AccountType: string(domain.AccountLiability),
+			Status:      res.Value.Status,
+		})
+	}
+	return res, nil
+}
+
+func (s *Service) GrantCredits(ctx context.Context, req GrantCreditsRequest) (IdempotentResult[TransactionDTO], error) {
+	ctx, finish := s.observe(ctx, "grant_credits")
+	var retErr error
+	defer func() { finish(retErr) }()
+
+	if req.WalletID == uuid.Nil || strings.TrimSpace(req.ReferenceID) == "" {
+		retErr = fmt.Errorf("%w: wallet_id and reference_id are required", domain.ErrInvalidInput)
+		return IdempotentResult[TransactionDTO]{}, retErr
+	}
+	if req.Amount <= 0 {
+		retErr = domain.ErrInvalidAmount
+		return IdempotentResult[TransactionDTO]{}, retErr
+	}
+
+	meta := normalizeMetadata(req.Metadata)
+	actor := normalizeActor(req.Actor)
+	canonical := struct {
+		WalletID    uuid.UUID      `json:"wallet_id"`
+		Amount      int64          `json:"amount"`
+		ReferenceID string         `json:"reference_id"`
+		Description string         `json:"description"`
+		Metadata    map[string]any `json:"metadata"`
+	}{req.WalletID, req.Amount, strings.TrimSpace(req.ReferenceID), strings.TrimSpace(req.Description), meta}
+
+	res, err := executeIdempotent(ctx, s, "grant_credits", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
+		target, err := q.GetWalletWithAccountByID(ctx, req.WalletID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return TransactionDTO{}, uuid.Nil, domain.ErrWalletNotFound
+			}
+			return TransactionDTO{}, uuid.Nil, err
+		}
+
+		mint, err := q.GetWalletWithAccountByOwner(ctx, db.GetWalletWithAccountByOwnerParams{
+			OwnerID:  SystemMintOwnerID,
+			Currency: target.Currency,
+		})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return TransactionDTO{}, uuid.Nil, domain.ErrSystemAccountMissing
+			}
+			return TransactionDTO{}, uuid.Nil, err
+		}
+
+		dto, err := postDoubleEntry(ctx, q, doubleEntryInput{
+			TransactionType: "CREDIT_GRANT",
+			ReferenceID:     canonical.ReferenceID,
+			IdempotencyKey:  req.IdempotencyKey,
+			Description:     canonical.Description,
+			Metadata:        meta,
+			Actor:           actor,
+			Legs: []legSpec{
+				{WalletID: mint.ID, Direction: domain.DirectionDebit, Amount: req.Amount},
+				{WalletID: target.ID, Direction: domain.DirectionCredit, Amount: req.Amount},
+			},
+		})
+		if err != nil {
+			return TransactionDTO{}, uuid.Nil, err
+		}
+		return dto, dto.ID, nil
+	})
+	retErr = err
+	return res, err
+}
+
+func (s *Service) Transfer(ctx context.Context, req TransferRequest) (IdempotentResult[TransactionDTO], error) {
+	ctx, finish := s.observe(ctx, "transfer")
+	var retErr error
+	defer func() { finish(retErr) }()
+
+	if req.FromWalletID == uuid.Nil || req.ToWalletID == uuid.Nil || strings.TrimSpace(req.ReferenceID) == "" {
+		retErr = fmt.Errorf("%w: from_wallet_id, to_wallet_id and reference_id are required", domain.ErrInvalidInput)
+		return IdempotentResult[TransactionDTO]{}, retErr
+	}
+	if req.FromWalletID == req.ToWalletID {
+		retErr = domain.ErrSameWallet
+		return IdempotentResult[TransactionDTO]{}, retErr
+	}
+	if req.Amount <= 0 {
+		retErr = domain.ErrInvalidAmount
+		return IdempotentResult[TransactionDTO]{}, retErr
+	}
+
+	currency := normalizeCurrency(req.Currency)
+	meta := normalizeMetadata(req.Metadata)
+	actor := normalizeActor(req.Actor)
+	canonical := struct {
+		FromWalletID uuid.UUID      `json:"from_wallet_id"`
+		ToWalletID   uuid.UUID      `json:"to_wallet_id"`
+		Amount       int64          `json:"amount"`
+		Currency     string         `json:"currency"`
+		ReferenceID  string         `json:"reference_id"`
+		Description  string         `json:"description"`
+		Metadata     map[string]any `json:"metadata"`
+	}{req.FromWalletID, req.ToWalletID, req.Amount, currency, strings.TrimSpace(req.ReferenceID), strings.TrimSpace(req.Description), meta}
+
+	res, err := executeIdempotent(ctx, s, "transfer", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
+		dto, err := postDoubleEntry(ctx, q, doubleEntryInput{
+			TransactionType:  "TRANSFER",
+			ExpectedCurrency: currency,
+			ReferenceID:      canonical.ReferenceID,
+			IdempotencyKey:   req.IdempotencyKey,
+			Description:      canonical.Description,
+			Metadata:         meta,
+			Actor:            actor,
+			Legs: []legSpec{
+				{WalletID: req.FromWalletID, Direction: domain.DirectionDebit, Amount: req.Amount},
+				{WalletID: req.ToWalletID, Direction: domain.DirectionCredit, Amount: req.Amount},
+			},
+		})
+		if err != nil {
+			return TransactionDTO{}, uuid.Nil, err
+		}
+		return dto, dto.ID, nil
+	})
+	retErr = err
+	return res, err
+}
+
+func (s *Service) Reserve(ctx context.Context, req ReserveRequest) (IdempotentResult[ReservationDTO], error) {
+	ctx, finish := s.observe(ctx, "reserve")
+	var retErr error
+	defer func() { finish(retErr) }()
+
+	if req.SourceWalletID == uuid.Nil || req.DestinationWalletID == uuid.Nil || strings.TrimSpace(req.ReferenceID) == "" {
+		retErr = fmt.Errorf("%w: source_wallet_id, destination_wallet_id and reference_id are required", domain.ErrInvalidInput)
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
+	if req.SourceWalletID == req.DestinationWalletID {
+		retErr = domain.ErrSameWallet
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
+	if req.Amount <= 0 {
+		retErr = domain.ErrInvalidAmount
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
+
+	ttl := req.TTLSeconds
+	if ttl <= 0 {
+		ttl = 300
+	}
+	currency := normalizeCurrency(req.Currency)
+	meta := normalizeMetadata(req.Metadata)
+	actor := normalizeActor(req.Actor)
+	canonical := struct {
+		SourceWalletID      uuid.UUID      `json:"source_wallet_id"`
+		DestinationWalletID uuid.UUID      `json:"destination_wallet_id"`
+		Amount              int64          `json:"amount"`
+		Currency            string         `json:"currency"`
+		ReferenceID         string         `json:"reference_id"`
+		TTLSeconds          int64          `json:"ttl_seconds"`
+		Metadata            map[string]any `json:"metadata"`
+	}{req.SourceWalletID, req.DestinationWalletID, req.Amount, currency, strings.TrimSpace(req.ReferenceID), ttl, meta}
+
+	res, err := executeIdempotent(ctx, s, "reserve", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
+		wallets, err := lockWalletsMap(ctx, q, []uuid.UUID{req.SourceWalletID, req.DestinationWalletID})
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		src := wallets[req.SourceWalletID]
+		dst := wallets[req.DestinationWalletID]
+
+		if err := validateActiveWallet(src, currency); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		if err := validateActiveWallet(dst, currency); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		if src.OwnerType == string(domain.OwnerPlayer) && src.AvailableBalance < req.Amount {
+			return ReservationDTO{}, uuid.Nil, domain.ErrInsufficientFunds
+		}
+
+		newAvail, err := domain.SafeSub(src.AvailableBalance, req.Amount)
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		newRes, err := domain.SafeAdd(src.ReservedBalance, req.Amount)
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		if src.OwnerType == string(domain.OwnerPlayer) && newAvail < 0 {
+			return ReservationDTO{}, uuid.Nil, domain.ErrInsufficientFunds
+		}
+
+		updatedSrc, err := q.UpdateWalletBalances(ctx, db.UpdateWalletBalancesParams{
+			ID:               src.ID,
+			AvailableBalance: newAvail,
+			ReservedBalance:  newRes,
+		})
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		rRow, err := q.InsertWalletReservation(ctx, db.InsertWalletReservationParams{
+			ID:                  uuid.New(),
+			SourceWalletID:      req.SourceWalletID,
+			DestinationWalletID: req.DestinationWalletID,
+			Amount:              req.Amount,
+			Currency:            currency,
+			ReferenceID:         canonical.ReferenceID,
+			IdempotencyKey:      req.IdempotencyKey,
+			ExpiresAt:           time.Now().UTC().Add(time.Duration(ttl) * time.Second),
+			Metadata:            mustJSON(meta),
+		})
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		dto := reservationToDTO(rRow)
+		if err := insertOutboxAndAudit(ctx, q, outboxAuditInput{
+			AggregateType:  "wallet_reservation",
+			AggregateID:    dto.ID,
+			EventType:      "wallet.reservation.created",
+			Payload:        dto,
+			Actor:          actor,
+			Action:         "wallet.reservation.created",
+			EntityType:     "wallet_reservation",
+			EntityID:       dto.ID.String(),
+			IdempotencyKey: req.IdempotencyKey,
+			BeforeState:    walletLockToDTO(src),
+			AfterState: map[string]any{
+				"reservation":   dto,
+				"source_wallet": walletToDTO(updatedSrc),
+			},
+			Metadata: meta,
+		}); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		return dto, dto.ID, nil
+	})
+	retErr = err
+	return res, err
+}
+
+func (s *Service) CaptureReservation(ctx context.Context, req CaptureReservationRequest) (IdempotentResult[ReservationDTO], error) {
+	ctx, finish := s.observe(ctx, "capture_reservation")
+	var retErr error
+	defer func() { finish(retErr) }()
+
+	if req.ReservationID == uuid.Nil {
+		retErr = fmt.Errorf("%w: reservation_id required", domain.ErrInvalidInput)
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
+	if req.Amount != nil && *req.Amount <= 0 {
+		retErr = domain.ErrInvalidAmount
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
+
+	meta := normalizeMetadata(req.Metadata)
+	actor := normalizeActor(req.Actor)
+	canonical := struct {
+		ReservationID uuid.UUID      `json:"reservation_id"`
+		Amount        *int64         `json:"amount,omitempty"`
+		Description   string         `json:"description"`
+		Metadata      map[string]any `json:"metadata"`
+	}{req.ReservationID, req.Amount, strings.TrimSpace(req.Description), meta}
+
+	res, err := executeIdempotent(ctx, s, "capture_reservation", req.IdempotencyKey, canonical, 200, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
+		rRow, err := q.LockWalletReservationByID(ctx, req.ReservationID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ReservationDTO{}, uuid.Nil, domain.ErrReservationNotFound
+			}
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		if rRow.Status != "PENDING" {
+			return ReservationDTO{}, uuid.Nil, domain.ErrReservationNotPending
+		}
+		if !time.Now().UTC().Before(rRow.ExpiresAt) {
+			return ReservationDTO{}, uuid.Nil, domain.ErrReservationExpired
+		}
+
+		captureAmt := rRow.Amount
+		if req.Amount != nil {
+			captureAmt = *req.Amount
+		}
+		if captureAmt <= 0 {
+			return ReservationDTO{}, uuid.Nil, domain.ErrInvalidAmount
+		}
+		if captureAmt > rRow.Amount {
+			return ReservationDTO{}, uuid.Nil, domain.ErrCaptureExceedsReserve
+		}
+
+		wallets, err := lockWalletsMap(ctx, q, []uuid.UUID{rRow.SourceWalletID, rRow.DestinationWalletID})
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		src := wallets[rRow.SourceWalletID]
+		dst := wallets[rRow.DestinationWalletID]
+
+		if err := validateActiveWallet(src, rRow.Currency); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		if err := validateActiveWallet(dst, rRow.Currency); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		if src.ReservedBalance < rRow.Amount {
+			return ReservationDTO{}, uuid.Nil, domain.ErrInsufficientFunds
+		}
+
+		// Libera reserva completa; eventual sobra em captura parcial retorna ao available_balance.
+		refund := rRow.Amount - captureAmt
+		srcNewAvail, err := domain.SafeAdd(src.AvailableBalance, refund)
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		srcNewRes, err := domain.SafeSub(src.ReservedBalance, rRow.Amount)
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		dstDelta, err := domain.SignedDelta(domain.AccountType(dst.AccountType), domain.DirectionCredit, captureAmt)
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		dstNewAvail, err := domain.SafeAdd(dst.AvailableBalance, dstDelta)
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		if dst.OwnerType == string(domain.OwnerPlayer) && dstNewAvail < 0 {
+			return ReservationDTO{}, uuid.Nil, domain.ErrInsufficientFunds
+		}
+
+		// Verifica conservação pelo motor de partidas dobradas.
+		entries := []domain.EntrySpec{
+			{
+				AccountID:   src.AccountID,
+				AccountType: domain.AccountType(src.AccountType),
+				WalletID:    src.ID,
+				Direction:   domain.DirectionDebit,
+				Amount:      captureAmt,
+				Currency:    rRow.Currency,
+			},
+			{
+				AccountID:   dst.AccountID,
+				AccountType: domain.AccountType(dst.AccountType),
+				WalletID:    dst.ID,
+				Direction:   domain.DirectionCredit,
+				Amount:      captureAmt,
+				Currency:    rRow.Currency,
+			},
+		}
+		if err := domain.ValidateBalancedEntries(entries); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		updatedSrc, err := q.UpdateWalletBalances(ctx, db.UpdateWalletBalancesParams{
+			ID:               src.ID,
+			AvailableBalance: srcNewAvail,
+			ReservedBalance:  srcNewRes,
+		})
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		updatedDst, err := q.UpdateWalletBalances(ctx, db.UpdateWalletBalancesParams{
+			ID:               dst.ID,
+			AvailableBalance: dstNewAvail,
+			ReservedBalance:  dst.ReservedBalance,
+		})
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		txID := uuid.New()
+		_, err = q.InsertLedgerTransaction(ctx, db.InsertLedgerTransactionParams{
+			ID:                    txID,
+			TransactionType:       "RESERVATION_CAPTURE",
+			ReferenceID:           rRow.ReferenceID,
+			IdempotencyKey:        req.IdempotencyKey,
+			ReversedTransactionID: nil,
+			Description:           canonical.Description,
+			Metadata:              mustJSON(meta),
+		})
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		postBalByWallet := map[uuid.UUID]int64{
+			src.ID: updatedSrc.PostedBalance,
+			dst.ID: updatedDst.PostedBalance,
+		}
+		for _, es := range entries {
+			if _, err := q.InsertLedgerEntry(ctx, db.InsertLedgerEntryParams{
+				EntryUid:      uuid.New(),
+				TransactionID: txID,
+				AccountID:     es.AccountID,
+				WalletID:      es.WalletID,
+				Direction:     string(es.Direction),
+				Amount:        es.Amount,
+				Currency:      es.Currency,
+				BalanceAfter:  postBalByWallet[es.WalletID],
+			}); err != nil {
+				return ReservationDTO{}, uuid.Nil, err
+			}
+		}
+
+		captured, err := q.MarkReservationCaptured(ctx, db.MarkReservationCapturedParams{
+			ID:                  rRow.ID,
+			CapturedAmount:      captureAmt,
+			LedgerTransactionID: &txID,
+		})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ReservationDTO{}, uuid.Nil, domain.ErrReservationNotPending
+			}
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		dto := reservationToDTO(captured)
+		if err := insertOutboxAndAudit(ctx, q, outboxAuditInput{
+			AggregateType:  "wallet_reservation",
+			AggregateID:    dto.ID,
+			EventType:      "wallet.reservation.captured",
+			Payload:        dto,
+			Actor:          actor,
+			Action:         "wallet.reservation.captured",
+			EntityType:     "wallet_reservation",
+			EntityID:       dto.ID.String(),
+			IdempotencyKey: req.IdempotencyKey,
+			BeforeState:    reservationToDTO(rRow),
+			AfterState:     dto,
+			Metadata:       meta,
+		}); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		return dto, dto.ID, nil
+	})
+	retErr = err
+	return res, err
+}
+
+func (s *Service) ReleaseReservation(ctx context.Context, req ReleaseReservationRequest) (IdempotentResult[ReservationDTO], error) {
+	ctx, finish := s.observe(ctx, "release_reservation")
+	var retErr error
+	defer func() { finish(retErr) }()
+
+	if req.ReservationID == uuid.Nil {
+		retErr = fmt.Errorf("%w: reservation_id required", domain.ErrInvalidInput)
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
+
+	meta := normalizeMetadata(req.Metadata)
+	actor := normalizeActor(req.Actor)
+	canonical := struct {
+		ReservationID uuid.UUID      `json:"reservation_id"`
+		Reason        string         `json:"reason"`
+		Metadata      map[string]any `json:"metadata"`
+	}{req.ReservationID, strings.TrimSpace(req.Reason), meta}
+
+	res, err := executeIdempotent(ctx, s, "release_reservation", req.IdempotencyKey, canonical, 200, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
+		rRow, err := q.LockWalletReservationByID(ctx, req.ReservationID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ReservationDTO{}, uuid.Nil, domain.ErrReservationNotFound
+			}
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		if rRow.Status != "PENDING" {
+			return ReservationDTO{}, uuid.Nil, domain.ErrReservationNotPending
+		}
+
+		wallets, err := lockWalletsMap(ctx, q, []uuid.UUID{rRow.SourceWalletID})
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		src := wallets[rRow.SourceWalletID]
+		if src.ReservedBalance < rRow.Amount {
+			return ReservationDTO{}, uuid.Nil, domain.ErrInsufficientFunds
+		}
+
+		newAvail, err := domain.SafeAdd(src.AvailableBalance, rRow.Amount)
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+		newRes, err := domain.SafeSub(src.ReservedBalance, rRow.Amount)
+		if err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		if _, err := q.UpdateWalletBalances(ctx, db.UpdateWalletBalancesParams{
+			ID:               src.ID,
+			AvailableBalance: newAvail,
+			ReservedBalance:  newRes,
+		}); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		released, err := q.MarkReservationReleased(ctx, rRow.ID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ReservationDTO{}, uuid.Nil, domain.ErrReservationNotPending
+			}
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		dto := reservationToDTO(released)
+		if err := insertOutboxAndAudit(ctx, q, outboxAuditInput{
+			AggregateType:  "wallet_reservation",
+			AggregateID:    dto.ID,
+			EventType:      "wallet.reservation.released",
+			Payload:        dto,
+			Actor:          actor,
+			Action:         "wallet.reservation.released",
+			EntityType:     "wallet_reservation",
+			EntityID:       dto.ID.String(),
+			IdempotencyKey: req.IdempotencyKey,
+			BeforeState:    reservationToDTO(rRow),
+			AfterState:     dto,
+			Metadata:       meta,
+		}); err != nil {
+			return ReservationDTO{}, uuid.Nil, err
+		}
+
+		return dto, dto.ID, nil
+	})
+	retErr = err
+	return res, err
+}
+
+// ExpireReservations devolve reservas pendentes expiradas para o saldo disponível usando SKIP LOCKED.
+func (s *Service) ExpireReservations(ctx context.Context, limit int32) (int, error) {
+	ctx, finish := s.observe(ctx, "expire_reservations")
+	var retErr error
+	defer func() { finish(retErr) }()
+
+	if limit <= 0 {
+		limit = 100
+	}
+
+	var count int
+	retErr = s.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+		expiredRows, err := q.LockExpiredPendingReservations(ctx, limit)
+		if err != nil {
+			return err
+		}
+		if len(expiredRows) == 0 {
+			return nil
+		}
+
+		walletIDs := make([]uuid.UUID, 0, len(expiredRows))
+		for _, r := range expiredRows {
+			walletIDs = append(walletIDs, r.SourceWalletID)
+		}
+		wallets, err := lockWalletsMap(ctx, q, walletIDs)
+		if err != nil {
+			return err
+		}
+
+		for _, rRow := range expiredRows {
+			src := wallets[rRow.SourceWalletID]
+			newAvail, err := domain.SafeAdd(src.AvailableBalance, rRow.Amount)
+			if err != nil {
+				return err
+			}
+			newRes, err := domain.SafeSub(src.ReservedBalance, rRow.Amount)
+			if err != nil {
+				return err
+			}
+			updated, err := q.UpdateWalletBalances(ctx, db.UpdateWalletBalancesParams{
+				ID:               src.ID,
+				AvailableBalance: newAvail,
+				ReservedBalance:  newRes,
+			})
+			if err != nil {
+				return err
+			}
+			src.AvailableBalance = updated.AvailableBalance
+			src.ReservedBalance = updated.ReservedBalance
+			wallets[src.ID] = src
+
+			expRow, err := q.MarkReservationExpired(ctx, rRow.ID)
+			if err != nil {
+				return err
+			}
+			dto := reservationToDTO(expRow)
+			if err := insertOutboxAndAudit(ctx, q, outboxAuditInput{
+				AggregateType: "wallet_reservation",
+				AggregateID:   dto.ID,
+				EventType:     "wallet.reservation.expired",
+				Payload:       dto,
+				Actor:         Actor{Type: "worker", ID: "reservation-expiry"},
+				Action:        "wallet.reservation.expired",
+				EntityType:    "wallet_reservation",
+				EntityID:      dto.ID.String(),
+				BeforeState:   reservationToDTO(rRow),
+				AfterState:    dto,
+				Metadata:      map[string]any{"expired_automatically": true},
+			}); err != nil {
+				return err
+			}
+			count++
+		}
+		return nil
+	})
+	return count, retErr
+}
+
+func (s *Service) ReverseTransaction(ctx context.Context, req ReverseTransactionRequest) (IdempotentResult[TransactionDTO], error) {
+	ctx, finish := s.observe(ctx, "reverse_transaction")
+	var retErr error
+	defer func() { finish(retErr) }()
+
+	if req.TransactionID == uuid.Nil {
+		retErr = fmt.Errorf("%w: transaction_id required", domain.ErrInvalidInput)
+		return IdempotentResult[TransactionDTO]{}, retErr
+	}
+
+	meta := normalizeMetadata(req.Metadata)
+	actor := normalizeActor(req.Actor)
+	canonical := struct {
+		TransactionID uuid.UUID      `json:"transaction_id"`
+		Reason        string         `json:"reason"`
+		Metadata      map[string]any `json:"metadata"`
+	}{req.TransactionID, strings.TrimSpace(req.Reason), meta}
+
+	res, err := executeIdempotent(ctx, s, "reverse_transaction", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
+		origTx, err := q.GetLedgerTransactionByID(ctx, req.TransactionID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return TransactionDTO{}, uuid.Nil, domain.ErrTransactionNotFound
+			}
+			return TransactionDTO{}, uuid.Nil, err
+		}
+
+		if _, err := q.GetReversalForTransaction(ctx, &origTx.ID); err == nil {
+			return TransactionDTO{}, uuid.Nil, domain.ErrAlreadyReversed
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return TransactionDTO{}, uuid.Nil, err
+		}
+
+		origEntries, err := q.ListLedgerEntriesByTransaction(ctx, origTx.ID)
+		if err != nil {
+			return TransactionDTO{}, uuid.Nil, err
+		}
+		if len(origEntries) < 2 {
+			return TransactionDTO{}, uuid.Nil, domain.ErrUnbalancedEntries
+		}
+
+		legs := make([]legSpec, 0, len(origEntries))
+		for _, e := range origEntries {
+			invDir, err := domain.InvertDirection(domain.EntryDirection(e.Direction))
+			if err != nil {
+				return TransactionDTO{}, uuid.Nil, err
+			}
+			legs = append(legs, legSpec{
+				WalletID:  e.WalletID,
+				Direction: invDir,
+				Amount:    e.Amount,
+			})
+		}
+
+		dto, err := postDoubleEntry(ctx, q, doubleEntryInput{
+			TransactionType:       "REVERSAL",
+			ReferenceID:           fmt.Sprintf("reversal:%s", origTx.ReferenceID),
+			IdempotencyKey:        req.IdempotencyKey,
+			ReversedTransactionID: &origTx.ID,
+			Description:           canonical.Reason,
+			Metadata:              meta,
+			Actor:                 actor,
+			Legs:                  legs,
+		})
+		if err != nil {
+			return TransactionDTO{}, uuid.Nil, err
+		}
+		return dto, dto.ID, nil
+	})
+	retErr = err
+	return res, err
+}
+
+func (s *Service) GetWallet(ctx context.Context, walletID uuid.UUID) (WalletDTO, error) {
+	ctx, finish := s.observe(ctx, "get_wallet")
+	var retErr error
+	defer func() { finish(retErr) }()
+
+	// Redis guarda apenas metadados não financeiros; saldo é sempre lido do PostgreSQL.
+	if s.cache != nil {
+		_, _ = s.cache.GetWalletMetadata(ctx, walletID)
+	}
+
+	w, err := s.queries.GetWalletWithAccountByID(ctx, walletID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			retErr = domain.ErrWalletNotFound
+			return WalletDTO{}, retErr
+		}
+		retErr = err
+		return WalletDTO{}, err
+	}
+	dto := walletLockToDTO(db.LockWalletsByIDsRow(w))
+	if s.cache != nil {
+		s.cache.SetWalletMetadata(ctx, cache.WalletMetadata{
+			ID:          dto.ID,
+			AccountID:   dto.AccountID,
+			OwnerID:     dto.OwnerID,
+			OwnerType:   dto.OwnerType,
+			Currency:    dto.Currency,
+			AccountType: w.AccountType,
+			Status:      dto.Status,
+		})
+	}
+	return dto, nil
+}
+
+func (s *Service) GetWalletByOwner(ctx context.Context, ownerID, currency string) (WalletDTO, error) {
+	w, err := s.queries.GetWalletWithAccountByOwner(ctx, db.GetWalletWithAccountByOwnerParams{
+		OwnerID:  strings.TrimSpace(ownerID),
+		Currency: normalizeCurrency(currency),
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return WalletDTO{}, domain.ErrWalletNotFound
+		}
+		return WalletDTO{}, err
+	}
+	return walletLockToDTO(db.LockWalletsByIDsRow(w)), nil
+}
+
+func (s *Service) GetTransaction(ctx context.Context, txID uuid.UUID) (TransactionDTO, error) {
+	txRow, err := s.queries.GetLedgerTransactionByID(ctx, txID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return TransactionDTO{}, domain.ErrTransactionNotFound
+		}
+		return TransactionDTO{}, err
+	}
+	entries, err := s.queries.ListLedgerEntriesByTransaction(ctx, txID)
+	if err != nil {
+		return TransactionDTO{}, err
+	}
+	return transactionToDTO(txRow, entries), nil
+}
+
+func (s *Service) GetReservation(ctx context.Context, reservationID uuid.UUID) (ReservationDTO, error) {
+	row, err := s.queries.GetWalletReservationByID(ctx, reservationID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ReservationDTO{}, domain.ErrReservationNotFound
+		}
+		return ReservationDTO{}, err
+	}
+	return reservationToDTO(row), nil
+}
+
+func (s *Service) ListWalletEntries(ctx context.Context, walletID uuid.UUID, cursor *int64, limit int32) (EntryHistoryPage, error) {
+	if _, err := s.GetWallet(ctx, walletID); err != nil {
+		return EntryHistoryPage{}, err
+	}
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	fetchLimit := limit + 1
+
+	var items []WalletHistoryItem
+	if cursor == nil {
+		rows, err := s.queries.ListWalletEntriesFirstPage(ctx, db.ListWalletEntriesFirstPageParams{
+			WalletID: walletID,
+			Limit:    fetchLimit,
+		})
+		if err != nil {
+			return EntryHistoryPage{}, err
+		}
+		for _, r := range rows {
+			items = append(items, WalletHistoryItem{
+				ID:              r.ID,
+				EntryUID:        r.EntryUid,
+				TransactionID:   r.TransactionID,
+				TransactionType: r.TransactionType,
+				ReferenceID:     r.ReferenceID,
+				Description:     r.Description,
+				Direction:       r.Direction,
+				Amount:          r.Amount,
+				Currency:        r.Currency,
+				BalanceAfter:    r.BalanceAfter,
+				CreatedAt:       r.CreatedAt,
+			})
+		}
+	} else {
+		rows, err := s.queries.ListWalletEntriesBeforeCursor(ctx, db.ListWalletEntriesBeforeCursorParams{
+			WalletID: walletID,
+			ID:       *cursor,
+			Limit:    fetchLimit,
+		})
+		if err != nil {
+			return EntryHistoryPage{}, err
+		}
+		for _, r := range rows {
+			items = append(items, WalletHistoryItem{
+				ID:              r.ID,
+				EntryUID:        r.EntryUid,
+				TransactionID:   r.TransactionID,
+				TransactionType: r.TransactionType,
+				ReferenceID:     r.ReferenceID,
+				Description:     r.Description,
+				Direction:       r.Direction,
+				Amount:          r.Amount,
+				Currency:        r.Currency,
+				BalanceAfter:    r.BalanceAfter,
+				CreatedAt:       r.CreatedAt,
+			})
+		}
+	}
+
+	page := EntryHistoryPage{Items: items}
+	if int32(len(items)) > limit {
+		page.HasMore = true
+		page.Items = items[:limit]
+		lastID := page.Items[len(page.Items)-1].ID
+		page.NextCursor = &lastID
+	}
+	if page.Items == nil {
+		page.Items = []WalletHistoryItem{}
+	}
+	return page, nil
+}
+
+func (s *Service) ListAuditEvents(ctx context.Context, entityID string, limit int32) ([]AuditEventDTO, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	var rows []db.AuditEvent
+	var err error
+	if strings.TrimSpace(entityID) != "" {
+		rows, err = s.queries.ListAuditEventsByEntity(ctx, db.ListAuditEventsByEntityParams{
+			EntityID: strings.TrimSpace(entityID),
+			Limit:    limit,
+		})
+	} else {
+		rows, err = s.queries.ListRecentAuditEvents(ctx, limit)
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := make([]AuditEventDTO, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, AuditEventDTO{
+			ID:             r.ID,
+			EventUID:       r.EventUid,
+			ActorType:      r.ActorType,
+			ActorID:        r.ActorID,
+			Action:         r.Action,
+			EntityType:     r.EntityType,
+			EntityID:       r.EntityID,
+			IdempotencyKey: r.IdempotencyKey,
+			TraceID:        r.TraceID,
+			BeforeState:    r.BeforeState,
+			AfterState:     r.AfterState,
+			Metadata:       r.Metadata,
+			CreatedAt:      r.CreatedAt,
+		})
+	}
+	return out, nil
+}
+
+func (s *Service) ListOutboxEvents(ctx context.Context, limit int32) ([]OutboxEventDTO, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	rows, err := s.queries.ListRecentOutboxEvents(ctx, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]OutboxEventDTO, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, outboxToDTO(r))
+	}
+	return out, nil
+}
+
+// --- Helpers internos compartilhados (sem duplicação) ---
+
+type legSpec struct {
+	WalletID  uuid.UUID
+	Direction domain.EntryDirection
+	Amount    int64
+}
+
+type doubleEntryInput struct {
+	TransactionType       string
+	ExpectedCurrency      string
+	ReferenceID           string
+	IdempotencyKey        string
+	ReversedTransactionID *uuid.UUID
+	Description           string
+	Metadata              map[string]any
+	Actor                 Actor
+	Legs                  []legSpec
+}
+
+func postDoubleEntry(ctx context.Context, q *db.Queries, in doubleEntryInput) (TransactionDTO, error) {
+	walletIDs := make([]uuid.UUID, 0, len(in.Legs))
+	for _, l := range in.Legs {
+		walletIDs = append(walletIDs, l.WalletID)
+	}
+
+	wallets, err := lockWalletsMap(ctx, q, walletIDs)
+	if err != nil {
+		return TransactionDTO{}, err
+	}
+
+	currency := in.ExpectedCurrency
+	entriesSpec := make([]domain.EntrySpec, 0, len(in.Legs))
+	for _, l := range in.Legs {
+		w := wallets[l.WalletID]
+		if currency == "" {
+			currency = w.Currency
+		}
+		if err := validateActiveWallet(w, currency); err != nil {
+			return TransactionDTO{}, err
+		}
+		entriesSpec = append(entriesSpec, domain.EntrySpec{
+			AccountID:   w.AccountID,
+			AccountType: domain.AccountType(w.AccountType),
+			WalletID:    w.ID,
+			Direction:   l.Direction,
+			Amount:      l.Amount,
+			Currency:    w.Currency,
+		})
+	}
+
+	if err := domain.ValidateBalancedEntries(entriesSpec); err != nil {
+		return TransactionDTO{}, err
+	}
+
+	beforeSnapshots := make(map[uuid.UUID]WalletDTO, len(wallets))
+	for id, w := range wallets {
+		beforeSnapshots[id] = walletLockToDTO(w)
+	}
+
+	// Atualiza os saldos das carteiras na ordem determinística do UUID e guarda balance_after por lançamento.
+	balanceAfterEntry := make([]int64, len(entriesSpec))
+	for i, es := range entriesSpec {
+		w := wallets[es.WalletID]
+		delta, err := domain.SignedDelta(es.AccountType, es.Direction, es.Amount)
+		if err != nil {
+			return TransactionDTO{}, err
+		}
+		newAvail, err := domain.SafeAdd(w.AvailableBalance, delta)
+		if err != nil {
+			return TransactionDTO{}, err
+		}
+		if (w.OwnerType == string(domain.OwnerPlayer) || !w.AllowNegative) && newAvail < 0 {
+			return TransactionDTO{}, domain.ErrInsufficientFunds
+		}
+		w.AvailableBalance = newAvail
+		w.PostedBalance, err = domain.SafeAdd(newAvail, w.ReservedBalance)
+		if err != nil {
+			return TransactionDTO{}, err
+		}
+		wallets[w.ID] = w
+		balanceAfterEntry[i] = w.PostedBalance
+	}
+
+	for _, id := range sortedUniqueUUIDs(walletIDs) {
+		w := wallets[id]
+		updated, err := q.UpdateWalletBalances(ctx, db.UpdateWalletBalancesParams{
+			ID:               w.ID,
+			AvailableBalance: w.AvailableBalance,
+			ReservedBalance:  w.ReservedBalance,
+		})
+		if err != nil {
+			return TransactionDTO{}, err
+		}
+		w.Version = updated.Version
+		w.PostedBalance = updated.PostedBalance
+		wallets[w.ID] = w
+	}
+
+	txRow, err := q.InsertLedgerTransaction(ctx, db.InsertLedgerTransactionParams{
+		ID:                    uuid.New(),
+		TransactionType:       in.TransactionType,
+		ReferenceID:           in.ReferenceID,
+		IdempotencyKey:        in.IdempotencyKey,
+		ReversedTransactionID: in.ReversedTransactionID,
+		Description:           in.Description,
+		Metadata:              mustJSON(in.Metadata),
+	})
+	if err != nil {
+		return TransactionDTO{}, err
+	}
+
+	insertedEntries := make([]db.LedgerEntry, 0, len(entriesSpec))
+	for i, es := range entriesSpec {
+		entryRow, err := q.InsertLedgerEntry(ctx, db.InsertLedgerEntryParams{
+			EntryUid:      uuid.New(),
+			TransactionID: txRow.ID,
+			AccountID:     es.AccountID,
+			WalletID:      es.WalletID,
+			Direction:     string(es.Direction),
+			Amount:        es.Amount,
+			Currency:      es.Currency,
+			BalanceAfter:  balanceAfterEntry[i],
+		})
+		if err != nil {
+			return TransactionDTO{}, err
+		}
+		insertedEntries = append(insertedEntries, entryRow)
+	}
+
+	dto := transactionToDTO(txRow, insertedEntries)
+	if err := insertOutboxAndAudit(ctx, q, outboxAuditInput{
+		AggregateType:  "ledger_transaction",
+		AggregateID:    dto.ID,
+		EventType:      "ledger.transaction.posted",
+		Payload:        dto,
+		Actor:          in.Actor,
+		Action:         "ledger.transaction." + strings.ToLower(in.TransactionType),
+		EntityType:     "ledger_transaction",
+		EntityID:       dto.ID.String(),
+		IdempotencyKey: in.IdempotencyKey,
+		BeforeState:    beforeSnapshots,
+		AfterState:     dto,
+		Metadata:       in.Metadata,
+	}); err != nil {
+		return TransactionDTO{}, err
+	}
+
+	return dto, nil
+}
+
+func lockWalletsMap(ctx context.Context, q *db.Queries, ids []uuid.UUID) (map[uuid.UUID]db.LockWalletsByIDsRow, error) {
+	unique := sortedUniqueUUIDs(ids)
+	rows, err := q.LockWalletsByIDs(ctx, unique)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) != len(unique) {
+		return nil, domain.ErrWalletNotFound
+	}
+	res := make(map[uuid.UUID]db.LockWalletsByIDsRow, len(rows))
+	for _, r := range rows {
+		res[r.ID] = r
+	}
+	return res, nil
+}
+
+func sortedUniqueUUIDs(ids []uuid.UUID) []uuid.UUID {
+	seen := make(map[uuid.UUID]struct{}, len(ids))
+	unique := make([]uuid.UUID, 0, len(ids))
+	for _, id := range ids {
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		unique = append(unique, id)
+	}
+	// Ordenação lexicográfica idêntica ao ORDER BY w.id ASC do PostgreSQL.
+	for i := 0; i < len(unique); i++ {
+		for j := i + 1; j < len(unique); j++ {
+			if unique[j].String() < unique[i].String() {
+				unique[i], unique[j] = unique[j], unique[i]
+			}
+		}
+	}
+	return unique
+}
+
+func validateActiveWallet(w db.LockWalletsByIDsRow, expectedCurrency string) error {
+	if w.Status != "ACTIVE" || w.AccountStatus != "ACTIVE" {
+		return domain.ErrAccountFrozen
+	}
+	if expectedCurrency != "" && w.Currency != expectedCurrency {
+		return domain.ErrCurrencyMismatch
+	}
+	return nil
+}
+
+type outboxAuditInput struct {
+	AggregateType  string
+	AggregateID    uuid.UUID
+	EventType      string
+	Payload        any
+	Actor          Actor
+	Action         string
+	EntityType     string
+	EntityID       string
+	IdempotencyKey string
+	BeforeState    any
+	AfterState     any
+	Metadata       map[string]any
+}
+
+func insertOutboxAndAudit(ctx context.Context, q *db.Queries, in outboxAuditInput) error {
+	headers := telemetry.InjectHeaders(ctx)
+	if _, err := q.InsertOutboxEvent(ctx, db.InsertOutboxEventParams{
+		EventUid:      uuid.New(),
+		AggregateType: in.AggregateType,
+		AggregateID:   in.AggregateID,
+		EventType:     in.EventType,
+		Payload:       mustJSON(in.Payload),
+		Headers:       mustJSON(headers),
+	}); err != nil {
+		return err
+	}
+
+	var beforeBytes []byte
+	if in.BeforeState != nil {
+		beforeBytes = mustJSON(in.BeforeState)
+	}
+
+	traceID := ""
+	if sc := trace.SpanFromContext(ctx).SpanContext(); sc.IsValid() {
+		traceID = sc.TraceID().String()
+	}
+
+	_, err := q.InsertAuditEvent(ctx, db.InsertAuditEventParams{
+		EventUid:       uuid.New(),
+		ActorType:      in.Actor.Type,
+		ActorID:        in.Actor.ID,
+		Action:         in.Action,
+		EntityType:     in.EntityType,
+		EntityID:       in.EntityID,
+		IdempotencyKey: in.IdempotencyKey,
+		TraceID:        traceID,
+		BeforeState:    beforeBytes,
+		AfterState:     mustJSON(in.AfterState),
+		Metadata:       mustJSON(in.Metadata),
+	})
+	return err
+}
+
+func normalizeCurrency(c string) string {
+	c = strings.TrimSpace(strings.ToUpper(c))
+	if c == "" {
+		return domain.DefaultCurrency
+	}
+	return c
+}
+
+func normalizeMetadata(m map[string]any) map[string]any {
+	if m == nil {
+		return map[string]any{}
+	}
+	return m
+}
+
+func mustJSON(v any) []byte {
+	if v == nil {
+		return []byte("{}")
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return []byte("{}")
+	}
+	return b
+}
+
+func walletToDTO(w db.Wallet) WalletDTO {
+	return WalletDTO{
+		ID:               w.ID,
+		AccountID:        w.AccountID,
+		OwnerID:          w.OwnerID,
+		OwnerType:        w.OwnerType,
+		Currency:         w.Currency,
+		AvailableBalance: w.AvailableBalance,
+		ReservedBalance:  w.ReservedBalance,
+		PostedBalance:    w.PostedBalance,
+		Version:          w.Version,
+		Status:           w.Status,
+		CreatedAt:        w.CreatedAt,
+		UpdatedAt:        w.UpdatedAt,
+	}
+}
+
+func walletLockToDTO(w db.LockWalletsByIDsRow) WalletDTO {
+	return WalletDTO{
+		ID:               w.ID,
+		AccountID:        w.AccountID,
+		OwnerID:          w.OwnerID,
+		OwnerType:        w.OwnerType,
+		Currency:         w.Currency,
+		AvailableBalance: w.AvailableBalance,
+		ReservedBalance:  w.ReservedBalance,
+		PostedBalance:    w.PostedBalance,
+		Version:          w.Version,
+		Status:           w.Status,
+		CreatedAt:        w.CreatedAt,
+		UpdatedAt:        w.UpdatedAt,
+	}
+}
+
+func transactionToDTO(tx db.LedgerTransaction, entries []db.LedgerEntry) TransactionDTO {
+	entryDTOs := make([]EntryDTO, 0, len(entries))
+	for _, e := range entries {
+		entryDTOs = append(entryDTOs, EntryDTO{
+			ID:            e.ID,
+			EntryUID:      e.EntryUid,
+			TransactionID: e.TransactionID,
+			AccountID:     e.AccountID,
+			WalletID:      e.WalletID,
+			Direction:     e.Direction,
+			Amount:        e.Amount,
+			Currency:      e.Currency,
+			BalanceAfter:  e.BalanceAfter,
+			CreatedAt:     e.CreatedAt,
+		})
+	}
+	return TransactionDTO{
+		ID:                    tx.ID,
+		TransactionType:       tx.TransactionType,
+		ReferenceID:           tx.ReferenceID,
+		IdempotencyKey:        tx.IdempotencyKey,
+		ReversedTransactionID: tx.ReversedTransactionID,
+		Description:           tx.Description,
+		Metadata:              tx.Metadata,
+		CreatedAt:             tx.CreatedAt,
+		Entries:               entryDTOs,
+	}
+}
+
+func reservationToDTO(r db.WalletReservation) ReservationDTO {
+	return ReservationDTO{
+		ID:                  r.ID,
+		SourceWalletID:      r.SourceWalletID,
+		DestinationWalletID: r.DestinationWalletID,
+		Amount:              r.Amount,
+		CapturedAmount:      r.CapturedAmount,
+		Currency:            r.Currency,
+		Status:              r.Status,
+		ReferenceID:         r.ReferenceID,
+		IdempotencyKey:      r.IdempotencyKey,
+		LedgerTransactionID: r.LedgerTransactionID,
+		ExpiresAt:           r.ExpiresAt,
+		ResolvedAt:          r.ResolvedAt,
+		Metadata:            r.Metadata,
+		CreatedAt:           r.CreatedAt,
+		UpdatedAt:           r.UpdatedAt,
+	}
+}
+
+func outboxToDTO(r db.OutboxEvent) OutboxEventDTO {
+	return OutboxEventDTO{
+		ID:            r.ID,
+		EventUID:      r.EventUid,
+		AggregateType: r.AggregateType,
+		AggregateID:   r.AggregateID,
+		EventType:     r.EventType,
+		Payload:       r.Payload,
+		Headers:       r.Headers,
+		Status:        r.Status,
+		Attempts:      r.Attempts,
+		NextAttemptAt: r.NextAttemptAt,
+		PublishedAt:   r.PublishedAt,
+		LastError:     r.LastError,
+		CreatedAt:     r.CreatedAt,
+	}
+}
