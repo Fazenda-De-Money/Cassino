@@ -182,7 +182,13 @@ func (b *HotLaneBatcher) Submit(ctx context.Context, req TransferRequest) (Idemp
 		return IdempotentResult[TransactionDTO]{}, ctx.Err()
 	}
 
-	lane, bypass := b.acquireOrCreateLane(req)
+	env := &batchEnvelope{
+		req:      req,
+		enqueued: time.Now(),
+		done:     make(chan BatchTransferOutcome, 1),
+	}
+
+	accepted, bypass, reason := b.enqueueToLane(req, env)
 	if bypass {
 		if b.fallback == nil {
 			return IdempotentResult[TransactionDTO]{}, domain.ErrBackpressure
@@ -192,21 +198,12 @@ func (b *HotLaneBatcher) Submit(ctx context.Context, req TransferRequest) (Idemp
 		}
 		return b.fallback(ctx, req)
 	}
-	if lane == nil {
+	if !accepted {
 		if b.hooks.OnRejected != nil {
-			b.hooks.OnRejected("closing")
+			b.hooks.OnRejected(reason)
 		}
-		return IdempotentResult[TransactionDTO]{}, fmt.Errorf("%w: batcher shutting down", domain.ErrBackpressure)
-	}
-
-	env := &batchEnvelope{
-		req:      req,
-		enqueued: time.Now(),
-		done:     make(chan BatchTransferOutcome, 1),
-	}
-	if !lane.enqueue(env, b.cfg.MaxQueuePerWallet) {
-		if b.hooks.OnRejected != nil {
-			b.hooks.OnRejected("queue_full")
+		if reason == "closing" {
+			return IdempotentResult[TransactionDTO]{}, fmt.Errorf("%w: batcher shutting down", domain.ErrBackpressure)
 		}
 		return IdempotentResult[TransactionDTO]{}, domain.ErrBackpressure
 	}
@@ -220,30 +217,33 @@ func (b *HotLaneBatcher) Submit(ctx context.Context, req TransferRequest) (Idemp
 	}
 }
 
-func (b *HotLaneBatcher) acquireOrCreateLane(req TransferRequest) (lane *hotLane, bypass bool) {
+func (b *HotLaneBatcher) enqueueToLane(req TransferRequest, env *batchEnvelope) (accepted bool, bypass bool, reason string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.closing || b.closed {
-		return nil, false
+		return false, false, "closing"
 	}
-	if existing := b.lanes[req.FromWalletID]; existing != nil {
-		return existing, false
+	lane := b.lanes[req.FromWalletID]
+	if lane == nil {
+		lane = b.lanes[req.ToWalletID]
 	}
-	if existing := b.lanes[req.ToWalletID]; existing != nil {
-		return existing, false
+	if lane == nil {
+		if len(b.lanes) >= b.cfg.MaxLanes {
+			return false, true, "max_lanes_fallback"
+		}
+		key := req.ToWalletID
+		if key == uuid.Nil {
+			key = req.FromWalletID
+		}
+		lane = newHotLane()
+		b.lanes[key] = lane
+		b.wg.Add(1)
+		go b.runLane(key, lane)
 	}
-	if len(b.lanes) >= b.cfg.MaxLanes {
-		return nil, true
+	if !lane.enqueue(env, b.cfg.MaxQueuePerWallet) {
+		return false, false, "queue_full"
 	}
-	key := req.ToWalletID
-	if key == uuid.Nil {
-		key = req.FromWalletID
-	}
-	created := newHotLane()
-	b.lanes[key] = created
-	b.wg.Add(1)
-	go b.runLane(key, created)
-	return created, false
+	return true, false, ""
 }
 
 func (b *HotLaneBatcher) runLane(key uuid.UUID, lane *hotLane) {
