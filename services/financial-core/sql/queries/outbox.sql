@@ -6,6 +6,13 @@ INSERT INTO outbox_events (
 )
 RETURNING id, event_uid, aggregate_type, aggregate_id, event_type, payload, headers, status, attempts, next_attempt_at, published_at, last_error, created_at;
 
+-- name: InsertOutboxEventExec :exec
+INSERT INTO outbox_events (
+    event_uid, aggregate_type, aggregate_id, event_type, payload, headers
+) VALUES (
+    $1, $2, $3, $4, $5, $6
+);
+
 -- name: ClaimOutboxBatch :many
 SELECT id, event_uid, aggregate_type, aggregate_id, event_type, payload, headers, status, attempts, next_attempt_at, published_at, last_error, created_at
 FROM outbox_events

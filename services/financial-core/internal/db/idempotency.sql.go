@@ -55,6 +55,36 @@ func (q *Queries) CompleteIdempotencyKey(ctx context.Context, arg CompleteIdempo
 	return i, err
 }
 
+const completeIdempotencyKeyExec = `-- name: CompleteIdempotencyKeyExec :exec
+UPDATE idempotency_keys
+SET
+    status = 'COMPLETED',
+    response_status = $3,
+    response_body = $4,
+    resource_id = $5,
+    updated_at = now()
+WHERE operation = $1 AND key = $2
+`
+
+type CompleteIdempotencyKeyExecParams struct {
+	Operation      string     `json:"operation"`
+	Key            string     `json:"key"`
+	ResponseStatus int32      `json:"response_status"`
+	ResponseBody   []byte     `json:"response_body"`
+	ResourceID     *uuid.UUID `json:"resource_id"`
+}
+
+func (q *Queries) CompleteIdempotencyKeyExec(ctx context.Context, arg CompleteIdempotencyKeyExecParams) error {
+	_, err := q.db.Exec(ctx, completeIdempotencyKeyExec,
+		arg.Operation,
+		arg.Key,
+		arg.ResponseStatus,
+		arg.ResponseBody,
+		arg.ResourceID,
+	)
+	return err
+}
+
 const getIdempotencyKeyForUpdate = `-- name: GetIdempotencyKeyForUpdate :one
 SELECT operation, key, request_hash, status, response_status, response_body, resource_id, created_at, updated_at, expires_at
 FROM idempotency_keys

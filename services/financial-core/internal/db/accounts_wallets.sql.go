@@ -251,7 +251,7 @@ FROM wallets w
 JOIN accounts a ON a.id = w.account_id
 WHERE w.id = ANY($1::uuid[])
 ORDER BY w.id ASC
-FOR UPDATE OF w
+FOR NO KEY UPDATE OF w
 `
 
 type LockWalletsByIDsRow struct {

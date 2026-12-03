@@ -49,7 +49,7 @@ FROM wallets w
 JOIN accounts a ON a.id = w.account_id
 WHERE w.id = ANY($1::uuid[])
 ORDER BY w.id ASC
-FOR UPDATE OF w;
+FOR NO KEY UPDATE OF w;
 
 -- name: UpdateWalletBalances :one
 UPDATE wallets
@@ -60,3 +60,13 @@ SET
     updated_at = now()
 WHERE id = $1
 RETURNING id, account_id, owner_id, owner_type, currency, available_balance, reserved_balance, posted_balance, version, status, created_at, updated_at;
+
+-- name: UpdateWalletBalancesBatch :batchone
+UPDATE wallets
+SET
+    available_balance = $2,
+    reserved_balance = $3,
+    version = version + 1,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, posted_balance, version;
