@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/http/pprof"
 	"os"
 	"os/signal"
 	"syscall"
@@ -25,7 +27,8 @@ func main() {
 
 	dsn := envOrDefault("DATABASE_URL", "postgres://corezero:corezero@localhost:5432/corezero?sslmode=disable")
 	redisAddr := os.Getenv("REDIS_ADDR")
-	httpAddr := envOrDefault("HTTP_ADDR", ":8080")
+	httpAddr := envOrDefault("HTTP_ADDR", "127.0.0.1:8080")
+	pprofAddr := os.Getenv("PPROF_ADDR")
 
 	poolCfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
@@ -115,10 +118,39 @@ func main() {
 		}
 	}()
 
+	var pprofServer *http.Server
+	if pprofAddr != "" {
+		host, _, splitErr := net.SplitHostPort(pprofAddr)
+		if splitErr != nil || (host != "127.0.0.1" && host != "localhost" && host != "::1") {
+			logger.Error("invalid PPROF_ADDR: loopback host (127.0.0.1, localhost, ::1) required", "addr", pprofAddr)
+			os.Exit(1)
+		}
+		pprofMux := http.NewServeMux()
+		pprofMux.HandleFunc("/debug/pprof/", pprof.Index)
+		pprofMux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+		pprofMux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+		pprofMux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+		pprofMux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+		pprofServer = &http.Server{
+			Addr:              pprofAddr,
+			Handler:           pprofMux,
+			ReadHeaderTimeout: 5 * time.Second,
+		}
+		go func() {
+			logger.Info("core-zero pprof listening", "addr", pprofAddr)
+			if err := pprofServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				logger.Warn("pprof server error", "error", err)
+			}
+		}()
+	}
+
 	<-ctx.Done()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = httpServer.Shutdown(shutdownCtx)
+	if pprofServer != nil {
+		_ = pprofServer.Shutdown(shutdownCtx)
+	}
 	logger.Info("core-zero shutdown complete")
 }
 
