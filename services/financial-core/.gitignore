@@ -9,6 +9,7 @@ coverage.html
 # Dados locais de desenvolvimento / testes
 .pgdata/
 .redisdata/
+.runtime/
 *.log
 
 # Ambiente e IDE
