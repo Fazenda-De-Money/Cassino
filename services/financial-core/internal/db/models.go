@@ -78,19 +78,22 @@ type LedgerTransaction struct {
 }
 
 type OutboxEvent struct {
-	ID            int64      `json:"id"`
-	EventUid      uuid.UUID  `json:"event_uid"`
-	AggregateType string     `json:"aggregate_type"`
-	AggregateID   uuid.UUID  `json:"aggregate_id"`
-	EventType     string     `json:"event_type"`
-	Payload       []byte     `json:"payload"`
-	Headers       []byte     `json:"headers"`
-	Status        string     `json:"status"`
-	Attempts      int32      `json:"attempts"`
-	NextAttemptAt time.Time  `json:"next_attempt_at"`
-	PublishedAt   *time.Time `json:"published_at"`
-	LastError     string     `json:"last_error"`
-	CreatedAt     time.Time  `json:"created_at"`
+	ID             int64      `json:"id"`
+	EventUid       uuid.UUID  `json:"event_uid"`
+	AggregateType  string     `json:"aggregate_type"`
+	AggregateID    uuid.UUID  `json:"aggregate_id"`
+	EventType      string     `json:"event_type"`
+	Payload        []byte     `json:"payload"`
+	Headers        []byte     `json:"headers"`
+	Status         string     `json:"status"`
+	Attempts       int32      `json:"attempts"`
+	NextAttemptAt  time.Time  `json:"next_attempt_at"`
+	PublishedAt    *time.Time `json:"published_at"`
+	LastError      string     `json:"last_error"`
+	CreatedAt      time.Time  `json:"created_at"`
+	ClaimID        *uuid.UUID `json:"claim_id"`
+	ClaimedAt      *time.Time `json:"claimed_at"`
+	LeaseExpiresAt *time.Time `json:"lease_expires_at"`
 }
 
 type ReconciliationRun struct {
