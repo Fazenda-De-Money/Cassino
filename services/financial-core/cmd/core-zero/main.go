@@ -170,8 +170,10 @@ func main() {
 func runBackgroundWorkers(ctx context.Context, logger *slog.Logger, svc *ledger.Service, relay *ledger.OutboxRelay) {
 	outboxTicker := time.NewTicker(500 * time.Millisecond)
 	expiryTicker := time.NewTicker(2 * time.Second)
+	pruneTicker := time.NewTicker(1 * time.Minute)
 	defer outboxTicker.Stop()
 	defer expiryTicker.Stop()
+	defer pruneTicker.Stop()
 
 	for {
 		select {
@@ -188,6 +190,12 @@ func runBackgroundWorkers(ctx context.Context, logger *slog.Logger, svc *ledger.
 				logger.Warn("reservation expiry error", "error", err)
 			} else if n > 0 {
 				logger.Info("expired pending reservations", "count", n)
+			}
+		case <-pruneTicker.C:
+			if n, err := svc.PruneExpiredIdempotencyKeys(ctx, 1000); err != nil && !errors.Is(err, context.Canceled) {
+				logger.Warn("idempotency prune error", "error", err)
+			} else if n > 0 {
+				logger.Info("pruned expired idempotency keys", "count", n)
 			}
 		}
 	}
