@@ -41,7 +41,7 @@ O cabeçalho `X-Actor-ID` é **sempre ignorado** para autenticação, autorizaç
 
 - `alg`: estritamente `HS256` (`alg=none` ou outros algoritmos são rejeitados com `401`).
 - `iss`: deve corresponder exatamente a `CORE_ZERO_TOKEN_ISSUER` (padrão `core-zero-pam`).
-- `aud`: string ou array de strings contendo `CORE_ZERO_TOKEN_AUDIENCE` (padrão `core-zero-financial-core`).
+- `aud`: string idêntica a `CORE_ZERO_TOKEN_AUDIENCE` (padrão `core-zero-financial-core`).
 - `sub`: obrigatório; em `role=player`, deve ser idêntico ao `owner_id` da carteira operada.
 - `role`: exatamente `"player"`, `"service"` ou `"admin"`.
 - `exp` / `iat`: obrigatórios; tolerância de relógio de `30s`.
@@ -77,7 +77,7 @@ Regras anti-replay BOLA:
 ### Ciclo de Vida da Carteira (PAM -> Core)
 1. **Criar carteira**: `POST /v1/wallets` (`Idempotency-Key` obrigatório) -> `201 Wallet`
    ```json
-   { "owner_id": "player-1001", "currency": "FUN", "metadata": { "source": "pam" } }
+   { "owner_id": "player-1001", "currency": "FCRED", "metadata": { "source": "pam" } }
    ```
    - `409 wallet_already_exists` se `(owner_id, currency)` já existir; `403 forbidden` se `role=player` e `owner_id != sub`.
 2. **Conceder créditos iniciais/faucet (Admin)**: `POST /v1/grants` (`AdminAPIKey` ou JWT `admin`) -> `201 Transaction`
@@ -87,7 +87,7 @@ Regras anti-replay BOLA:
    - Debita `system:mint` (ASSET credit/debit conforme contabilidade) e credita a carteira do jogador em transação dupla balanceada.
 3. **Consultar carteira**:
    - `GET /v1/wallets/{wallet_id}` -> `200 Wallet` (`403` para outro `player`, `404` se inexistente)
-   - `GET /v1/owners/{owner_id}/wallet?currency=FUN` -> `200 Wallet`
+   - `GET /v1/owners/{owner_id}/wallet?currency=FCRED` -> `200 Wallet`
 4. **Histórico paginado**:
    - `GET /v1/wallets/{wallet_id}/entries?cursor=<int64>&limit=<1..200>` -> `200 {"items":[...],"next_cursor":...,"has_more":bool}`
 
@@ -98,7 +98,7 @@ Regras anti-replay BOLA:
      "source_wallet_id": "<player-wallet-uuid>",
      "destination_wallet_id": "<house-wallet-uuid>",
      "amount": 500,
-     "currency": "FUN",
+     "currency": "FCRED",
      "reference_id": "bet-round-9001",
      "ttl_seconds": 300
    }

@@ -13,7 +13,7 @@
         "source_wallet_id": "<player_wallet_id>",
         "destination_wallet_id": "<house_wallet_id>",
         "amount": 500,
-        "currency": "FUN",
+        "currency": "FCRED",
         "reference_id": "round-9001-bet-01",
         "ttl_seconds": 300,
         "metadata": {
