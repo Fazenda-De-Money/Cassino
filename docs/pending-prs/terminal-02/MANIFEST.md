@@ -1,4 +1,4 @@
-# Manifesto Consolidado de PRs Pendentes — Terminal 2 (Missões 06C + 07B + 09B/09B.1 + 03B/03B.1/03B.2 + 05A + 05A.1)
+# Manifesto Consolidado de PRs Pendentes — Terminal 2 (Missões 06C + 07B + 09B/09B.1 + 03B/03B.1/03B.2 + 05A + 05A.1 + 06B)
 
 - **Worktree:** `/home/curto-circuito/Documentos/DEV/core-zero-t02-game-engine`
 - **Base inicial comum (`main`):** `b41235f` (`chore: bootstrap repository and toolchain`)
@@ -65,7 +65,13 @@
 | 54 | `PR-T02-054` | `test/t02-pr-054-property-and-race-tests` (`1de88a2`) | `PR-T02-053` | Pronto | [PR-T02-054.md](./PR-T02-054.md) |
 | 55 | `PR-T02-055` | `feat/t02-pr-055-studio-readonly-contract` (`4678f99`) | `PR-T02-054` | Pronto | [PR-T02-055.md](./PR-T02-055.md) |
 | 56 | `PR-T02-056` | `docs/t02-pr-056-frontend-handoff` (`fb30aca`) | `PR-T02-055` | Pronto | [PR-T02-056.md](./PR-T02-056.md) |
-| 57 | `PR-T02-057` | `sec/t02-pr-057-final-audit-and-recovery` (`HEAD`) | `PR-T02-056` | Pronto | [PR-T02-057.md](./PR-T02-057.md) |
+| 57 | `PR-T02-057` | `sec/t02-pr-057-final-audit-and-recovery` (`9e17b14`) | `PR-T02-056` | Pronto | [PR-T02-057.md](./PR-T02-057.md) |
+| 58 | `PR-T02-058` | `sec/t02-pr-058-jwt-audience-and-scopes` (`df96166`) | `PR-T02-057` | Pronto | [PR-T02-058.md](./PR-T02-058.md) |
+| 59 | `PR-T02-059` | `sec/t02-pr-059-httpapi-auth-hardening` (`ac231e3`) | `PR-T02-058` | Pronto | [PR-T02-059.md](./PR-T02-059.md) |
+| 60 | `PR-T02-060` | `feat/t02-pr-060-unified-stage-bridge` (`427acfd`) | `PR-T02-059` | Pronto | [PR-T02-060.md](./PR-T02-060.md) |
+| 61 | `PR-T02-061` | `feat/t02-pr-061-consumer-sdk-local-package` (`bf94402`) | `PR-T02-060` | Pronto | [PR-T02-061.md](./PR-T02-061.md) |
+| 62 | `PR-T02-062` | `docs/t02-pr-062-mission-06b-handoffs` (`5c9c4d5`) | `PR-T02-061` | Pronto | [PR-T02-062.md](./PR-T02-062.md) |
+| 63 | `PR-T02-063` | `sec/t02-pr-063-security-audit-and-manifests` (`HEAD`) | `PR-T02-062` | Pronto | [PR-T02-063.md](./PR-T02-063.md) |
 
 ## Artefatos Consolidados Locais
 
@@ -75,3 +81,5 @@
 - Bundle completo Missão 03B.2: `reports/bundles/terminal-02-mission-03b2.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 05A: `reports/bundles/terminal-02-mission-05a.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 05A.1: `reports/bundles/terminal-02-mission-05a1.bundle` (ignorado no git, validado via `git bundle verify`)
+- Bundle completo Missão 06B: `reports/bundles/terminal-02-mission-06b.bundle` (ignorado no git, validado via `git bundle verify`)
+- Release offline SDK: `reports/releases/core-zero-consumer-lab-0.2.0.tgz` (ignorado no git, gerado por `./scripts/t02/build-consumer-sdk-release.sh`)
