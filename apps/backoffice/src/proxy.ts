@@ -4,17 +4,18 @@ import { NextRequest, NextResponse } from "next/server";
 // Toda verificação real de autenticação, sessão, RBAC/ABAC e ownership ocorre nos Route Handlers / DAL.
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const hasSessionCookie = Boolean(req.cookies.get("igc_access")?.value);
+  const hasSessionCookie = Boolean(req.cookies.get("cz_admin_access")?.value);
 
-  if ((pathname.startsWith("/backoffice") || pathname.startsWith("/player")) && !hasSessionCookie) {
+  if (pathname.startsWith("/backoffice") && !hasSessionCookie) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", pathname);
+    url.searchParams.set("reason", "session_expired");
     return NextResponse.redirect(url);
   }
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/backoffice/:path*", "/player/:path*"],
+  matcher: ["/backoffice/:path*"],
 };

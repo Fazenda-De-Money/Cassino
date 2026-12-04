@@ -25,7 +25,7 @@ export async function apiFetch<T>(url: string, init: RequestInit = {}, retryOn40
     headers.set("content-type", "application/json");
   }
   if (method !== "GET" && method !== "HEAD") {
-    const csrf = readCookie("igc_csrf");
+    const csrf = readCookie("cz_admin_csrf");
     if (csrf) headers.set("x-csrf-token", csrf);
   }
 
