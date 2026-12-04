@@ -52,4 +52,15 @@
 | 49 | [PR-T03-049](./PR-T03-049.md) | Header, Navegação Horizontal, Rodapé e `AppShell` Esmeralda | `feat/t03-48-emerald-tokens-assets` (`cc9a292`) | `feat/t03-49-emerald-header-nav-shell` (`d067c98`) | Pronto |
 | 50 | [PR-T03-050](./PR-T03-050.md) | Banner panorâmico `EmeraldHeroBanner` | `feat/t03-49-emerald-header-nav-shell` (`d067c98`) | `feat/t03-50-emerald-hero-banner` (`fb98606`) | Pronto |
 | 51 | [PR-T03-051](./PR-T03-051.md) | Busca, filtros, cards ilustrados e home Esmeralda (`/`) | `feat/t03-50-emerald-hero-banner` (`fb98606`) | `feat/t03-51-emerald-home-showcase` (`f04d2ec`) | Pronto |
-| 52 | [PR-T03-052](./PR-T03-052.md) | Testes desktop `1024..1920 px`, screenshots, auditoria e bundle | `feat/t03-51-emerald-home-showcase` (`f04d2ec`) | `feat/t03-52-emerald-tests-audit-bundle` (`HEAD`) | Pronto |
+| 52 | [PR-T03-052](./PR-T03-052.md) | Testes desktop `1024..1920 px`, screenshots, auditoria e bundle | `feat/t03-51-emerald-home-showcase` (`f04d2ec`) | `feat/t03-52-emerald-tests-audit-bundle` (`33ab6d6`) | Pronto |
+| 53 | [PR-T03-053](./PR-T03-053.md) | Auditoria 05C, `Avatar` e header autenticado Esmeralda | `feat/t03-52-emerald-tests-audit-bundle` (`33ab6d6`) | `feat/t03-53-emerald-audit-consolidation` (`206482c`) | Pronto |
+| 54 | [PR-T03-054](./PR-T03-054.md) | Navegação ativa e catálogo Esmeralda (`/catalog`) | `feat/t03-53-emerald-audit-consolidation` (`206482c`) | `feat/t03-54-emerald-nav-catalog` (`407def0`) | Pronto |
+| 55 | [PR-T03-055](./PR-T03-055.md) | `PasswordInput`, `CheckboxField`, `Tabs` e `AuthLayout` | `feat/t03-54-emerald-nav-catalog` (`407def0`) | `feat/t03-55-emerald-form-primitives` (`0fea50b`) | Pronto |
+| 56 | [PR-T03-056](./PR-T03-056.md) | Login Esmeralda (`/login`) com 9 estados e MFA | `feat/t03-55-emerald-form-primitives` (`0fea50b`) | `feat/t03-56-emerald-login-ux` (`74f370e`) | Pronto |
+| 57 | [PR-T03-057](./PR-T03-057.md) | Cadastro sintético (`/register`) com termos e confirmação local | `feat/t03-56-emerald-login-ux` (`74f370e`) | `feat/t03-57-emerald-register-ux` (`3a0b510`) | Pronto |
+| 58 | [PR-T03-058](./PR-T03-058.md) | Recuperação de acesso (`/recover`) com 6 estados e MFA | `feat/t03-57-emerald-register-ux` (`3a0b510`) | `feat/t03-58-emerald-recovery-ux` (`2f682c1`) | Pronto |
+| 59 | [PR-T03-059](./PR-T03-059.md) | `AccountShell`, Perfil, Preferências, Idioma e Limites | `feat/t03-58-emerald-recovery-ux` (`2f682c1`) | `feat/t03-59-emerald-account-profile` (`48bb060`) | Pronto |
+| 60 | [PR-T03-060](./PR-T03-060.md) | Segurança da conta (`/security`), TOTP e sessões ativas | `feat/t03-59-emerald-account-profile` (`48bb060`) | `feat/t03-60-emerald-account-security` (`3e9e810`) | Pronto |
+| 61 | [PR-T03-061](./PR-T03-061.md) | Storybook local (`/storybook`) com 11 componentes e estados | `feat/t03-60-emerald-account-security` (`3e9e810`) | `feat/t03-61-emerald-storybook` (`1a2cce2`) | Pronto |
+| 62 | [PR-T03-062](./PR-T03-062.md) | Auditoria read-only e proposta visual independente do Backoffice | `feat/t03-61-emerald-storybook` (`1a2cce2`) | `feat/t03-62-backoffice-audit-proposal` (`31b6efc`) | Pronto |
+| 63 | [PR-T03-063](./PR-T03-063.md) | Testes 05C, `axe-core`, capturas `1024..1920`, vídeo e bundle | `feat/t03-62-backoffice-audit-proposal` (`31b6efc`) | `feat/t03-63-05c-tests-evidence-bundle` (`HEAD`) | Pronto |
