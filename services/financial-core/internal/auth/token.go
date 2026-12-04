@@ -16,6 +16,8 @@ const (
 	RolePlayer        = "player"
 	RoleService       = "service"
 	RolePayoutService = "payout_service"
+	RoleAuditor       = "auditor"
+	RoleReconciler    = "reconciler"
 	RoleAdmin         = "admin"
 
 	DefaultIssuer   = "core-zero-pam"
@@ -24,8 +26,10 @@ const (
 )
 
 var (
-	ErrMissingToken = errors.New("missing bearer token")
-	ErrInvalidToken = errors.New("invalid or expired token")
+	ErrMissingToken     = errors.New("missing bearer token")
+	ErrInvalidToken     = errors.New("invalid or expired token")
+	ErrTokenNotYetValid = errors.New("token not yet valid (nbf)")
+	ErrMissingJTI       = errors.New("missing jti claim")
 )
 
 type Principal struct {
@@ -51,15 +55,17 @@ type Claims struct {
 	Scopes    []string `json:"scopes,omitempty"`
 	TokenID   string   `json:"jti,omitempty"`
 	IssuedAt  int64    `json:"iat"`
+	NotBefore int64    `json:"nbf,omitempty"`
 	ExpiresAt int64    `json:"exp"`
 }
 
 type Verifier struct {
-	secret   []byte
-	keys     map[string][]byte
-	issuer   string
-	audience string
-	nowFn    func() time.Time
+	secret     []byte
+	keys       map[string][]byte
+	issuer     string
+	audience   string
+	requireJTI bool
+	nowFn      func() time.Time
 }
 
 func NewVerifier(secret, issuer, audience string) *Verifier {
@@ -116,6 +122,13 @@ func ParseKeySet(raw string) (map[string]string, error) {
 
 func (v *Verifier) Enabled() bool {
 	return v != nil && (len(v.secret) > 0 || len(v.keys) > 0)
+}
+
+// SetRequireJTI ativa a obrigatoriedade do claim jti em todos os JWTs verificados.
+func (v *Verifier) SetRequireJTI(required bool) {
+	if v != nil {
+		v.requireJTI = required
+	}
 }
 
 // Verify valida JWT HS256 estrito emitido pelo PAM ou gateway interno.
@@ -175,20 +188,26 @@ func (v *Verifier) Verify(token string) (Principal, error) {
 	}
 
 	now := v.nowFn().UTC()
-	if claims.Issuer != v.issuer || claims.Audience != v.audience {
+	if claims.Issuer != v.issuer || claims.Audience != v.audience || claims.Audience == AudienceGameEngine {
 		return Principal{}, ErrInvalidToken
 	}
 	if claims.ExpiresAt <= 0 || now.Unix() > claims.ExpiresAt+int64(maxClockSkew.Seconds()) {
 		return Principal{}, ErrInvalidToken
 	}
+	if claims.NotBefore < 0 || (claims.NotBefore > 0 && now.Unix()+int64(maxClockSkew.Seconds()) < claims.NotBefore) {
+		return Principal{}, fmt.Errorf("%w: %w", ErrInvalidToken, ErrTokenNotYetValid)
+	}
 	if claims.IssuedAt > now.Unix()+int64(maxClockSkew.Seconds()) {
 		return Principal{}, ErrInvalidToken
+	}
+	if v.requireJTI && strings.TrimSpace(claims.TokenID) == "" {
+		return Principal{}, fmt.Errorf("%w: %w", ErrInvalidToken, ErrMissingJTI)
 	}
 	if !isValidSubject(claims.Subject) {
 		return Principal{}, ErrInvalidToken
 	}
 	switch claims.Role {
-	case RolePlayer, RoleService, RolePayoutService, RoleAdmin:
+	case RolePlayer, RoleService, RolePayoutService, RoleAuditor, RoleReconciler, RoleAdmin:
 	default:
 		return Principal{}, ErrInvalidToken
 	}
