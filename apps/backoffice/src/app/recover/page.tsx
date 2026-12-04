@@ -48,9 +48,14 @@ export default function RecoverPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-6 px-4 py-10 sm:px-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Recuperação Segura de Senha</h1>
-        <Link href="/login" className="text-sm underline">Voltar ao login</Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-mono text-xs font-semibold tracking-wider text-[var(--muted-foreground)]">
+            CORE_ZERO · ADMINISTRAÇÃO
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold">Recuperação Controlada de Senha</h1>
+        </div>
+        <Link href="/login" className="text-sm font-medium underline">Voltar ao login administrativo</Link>
       </div>
 
       {statusMsg ? <AlertBanner kind="info" title="Estado" detail={statusMsg} /> : null}

@@ -58,7 +58,7 @@ export function Badge({
     neutral: "bg-[var(--muted)] text-[var(--foreground)]",
     success: "bg-[var(--muted)] text-[var(--success)] border",
     warning: "bg-[var(--muted)] text-[var(--warning)] border",
-    danger: "bg-[var(--muted)] text-[var(--destructive)] border",
+    danger: "bg-[var(--muted)] text-[var(--destructive-text,var(--destructive))] border",
     info: "bg-[var(--muted)] text-[var(--info)] border",
   }[tone];
 
@@ -127,7 +127,7 @@ export function AlertBanner({
 }) {
   const toneText =
     kind === "error"
-      ? "text-[var(--destructive)]"
+      ? "text-[var(--destructive-text,var(--destructive))]"
       : kind === "warning"
         ? "text-[var(--warning)]"
         : "text-[var(--info)]";
