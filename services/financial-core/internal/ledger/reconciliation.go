@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/core-zero/financial-core/internal/db"
@@ -151,6 +152,13 @@ func (s *Service) RunReconciliation(ctx context.Context, actor Actor) (Reconcili
 		return ReconciliationReport{}, err
 	}
 
+	var discCount int32
+	for range discrepancies {
+		if discCount == math.MaxInt32 {
+			break
+		}
+		discCount++
+	}
 	runID := uuid.New()
 	var report ReconciliationReport
 	retErr = s.withTx(WithDBActor(ctx, Actor{Type: "reconciler", ID: actor.ID}), pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
@@ -162,7 +170,7 @@ func (s *Service) RunReconciliation(ctx context.Context, actor Actor) (Reconcili
 			ReservationsChecked: reservations,
 			TotalDebits:         totals.TotalDebits,
 			TotalCredits:        totals.TotalCredits,
-			DiscrepancyCount:    int32(len(discrepancies)),
+			DiscrepancyCount:    discCount,
 			Discrepancies:       discBytes,
 			DurationMs:          durationMs,
 			StartedAt:           startedAt,

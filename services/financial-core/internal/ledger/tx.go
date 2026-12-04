@@ -3,10 +3,10 @@ package ledger
 import (
 	"context"
 	"crypto/rand"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/big"
 	"strings"
 	"time"
 
@@ -28,12 +28,11 @@ func cryptoRandInt64N(max int64) int64 {
 	if max <= 1 {
 		return 0
 	}
-	var b [8]byte
-	if _, err := rand.Read(b[:]); err != nil {
+	v, err := rand.Int(rand.Reader, big.NewInt(max))
+	if err != nil {
 		return max / 2
 	}
-	v := binary.LittleEndian.Uint64(b[:]) & ((1 << 63) - 1)
-	return int64(v % uint64(max))
+	return v.Int64()
 }
 
 func validateIdempotencyKey(raw string) (string, error) {
@@ -164,7 +163,7 @@ func executeIdempotent[T any](
 	operation string,
 	idempotencyKey string,
 	canonicalReq any,
-	statusCode int,
+	statusCode int32,
 	fn func(ctx context.Context, q *db.Queries) (T, uuid.UUID, error),
 ) (IdempotentResult[T], error) {
 	return executeIdempotentWithPreCheck(ctx, s, operation, idempotencyKey, canonicalReq, statusCode, nil, fn)
@@ -176,7 +175,7 @@ func executeIdempotentWithPreCheck[T any](
 	operation string,
 	idempotencyKey string,
 	canonicalReq any,
-	statusCode int,
+	statusCode int32,
 	preCheck func(ctx context.Context, q *db.Queries) error,
 	fn func(ctx context.Context, q *db.Queries) (T, uuid.UUID, error),
 ) (IdempotentResult[T], error) {
@@ -248,7 +247,7 @@ func executeIdempotentWithPreCheck[T any](
 		if cErr := q.CompleteIdempotencyKeyExec(ctx, db.CompleteIdempotencyKeyExecParams{
 			Operation:      operation,
 			Key:            key,
-			ResponseStatus: int32(statusCode),
+			ResponseStatus: statusCode,
 			ResponseBody:   bodyBytes,
 			ResourceID:     &resourceID,
 		}); cErr != nil {

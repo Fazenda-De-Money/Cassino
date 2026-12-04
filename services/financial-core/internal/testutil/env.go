@@ -111,7 +111,7 @@ func (e *Env) startLocalBinaries(ctx context.Context) error {
 	}
 	pgData := filepath.Join(tmpDir, "pgdata")
 	pgSock := filepath.Join(tmpDir, "pgsock")
-	if err := os.MkdirAll(pgSock, 0o755); err != nil {
+	if err := os.MkdirAll(pgSock, 0o750); err != nil {
 		return err
 	}
 
@@ -126,9 +126,13 @@ func (e *Env) startLocalBinaries(ctx context.Context) error {
 		return fmt.Errorf("initdb failed: %w: %s", err, string(out))
 	}
 
-	pgConf := filepath.Join(pgData, "postgresql.conf")
 	extraConf := fmt.Sprintf("\nport = %d\nunix_socket_directories = '%s'\nmax_connections = 250\nsynchronous_commit = on\nshared_buffers = 128MB\n", pgPort, pgSock)
-	f, err := os.OpenFile(pgConf, os.O_APPEND|os.O_WRONLY, 0o644)
+	pgRoot, rErr := os.OpenRoot(pgData)
+	if rErr != nil {
+		return rErr
+	}
+	f, err := pgRoot.OpenFile("postgresql.conf", os.O_APPEND|os.O_WRONLY, 0o600)
+	_ = pgRoot.Close()
 	if err != nil {
 		return err
 	}
@@ -161,7 +165,7 @@ func (e *Env) startLocalBinaries(ctx context.Context) error {
 			return err
 		}
 		rDir := filepath.Join(tmpDir, "redis")
-		if err := os.MkdirAll(rDir, 0o755); err != nil {
+		if err := os.MkdirAll(rDir, 0o750); err != nil {
 			return err
 		}
 		rCmd := exec.Command("redis-server",
