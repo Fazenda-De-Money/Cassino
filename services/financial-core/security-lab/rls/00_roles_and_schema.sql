@@ -41,7 +41,7 @@ REVOKE ALL ON SCHEMA sec_lab FROM PUBLIC;
 GRANT USAGE ON SCHEMA sec_app TO cz_app_runtime, cz_ledger_writer, cz_auditor_ro, cz_support_ro, cz_lab_owner_probe;
 GRANT USAGE ON SCHEMA sec_lab TO cz_app_runtime, cz_ledger_writer, cz_auditor_ro, cz_support_ro, cz_backup_ro, cz_lab_owner_probe;
 
-SET LOCAL ROLE cz_owner;
+SET ROLE cz_owner;
 
 CREATE TABLE sec_lab.player_profiles (
     id UUID PRIMARY KEY,

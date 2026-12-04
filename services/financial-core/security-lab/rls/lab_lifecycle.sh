@@ -62,7 +62,7 @@ cmd_restore_verify() {
   psql_lab_admin postgres -c "DROP DATABASE IF EXISTS ${SEC_LAB_RESTORE_DB} WITH (FORCE);" >/dev/null
   psql_lab_admin postgres -c "CREATE DATABASE ${SEC_LAB_RESTORE_DB} ENCODING 'UTF8';" >/dev/null
   pg_mise pg_restore -h "${SEC_LAB_SOCKET_DIR}" -p "${SEC_LAB_PGPORT}" -U "${SEC_LAB_SUPERUSER}" \
-    --no-owner=false -d "${SEC_LAB_RESTORE_DB}" "${dump_file}"
+    -d "${SEC_LAB_RESTORE_DB}" "${dump_file}"
 
   local rls_count
   rls_count="$(psql_lab_admin "${SEC_LAB_RESTORE_DB}" -At -c \
