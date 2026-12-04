@@ -87,6 +87,11 @@ func TestIntegration_ServiceAuthHS256TwoUsersAndPG17(t *testing.T) {
 	}
 	sessions := auth.NewSessionRegistry(100, 15*time.Minute)
 	geAdminKey := "ge-admin-07b-jwt"
+	geTokenSecret := "ge-hs256-isolated-secret-06b-32b"
+	geVerifier, err := auth.NewStrictGameEngineJWTVerifier(geTokenSecret, auth.DefaultIssuer, auth.DefaultAudience)
+	if err != nil {
+		t.Fatal(err)
+	}
 	srv, err := httpapi.NewServer(httpapi.ServerConfig{
 		Engine:           eng,
 		RNG:              rngProv,
@@ -95,7 +100,7 @@ func TestIntegration_ServiceAuthHS256TwoUsersAndPG17(t *testing.T) {
 		Sessions:         sessions,
 		Audit:            auditLog,
 		Metrics:          observability.NewMetrics(),
-		JWTVerifier:      auth.NewJWTVerifier(fc.tokenSecret, auth.DefaultIssuer, auth.DefaultAudience),
+		JWTVerifier:      geVerifier,
 		RequirePlayerJWT: true,
 		AdminKey:         geAdminKey,
 	})
@@ -105,38 +110,66 @@ func TestIntegration_ServiceAuthHS256TwoUsersAndPG17(t *testing.T) {
 	h := srv.Handler()
 
 	now := time.Now().UTC()
-	aliceJWT, _ := auth.SignHS256(fc.tokenSecret, auth.JWTClaims{
-		Subject: "player-alice", Role: auth.RolePlayer, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	playerScopes := []string{auth.ScopeSessionWrite, auth.ScopeRoundPlay, auth.ScopeRoundRead}
+	aliceJWT, _ := auth.SignHS256(geTokenSecret, auth.JWTClaims{
+		Subject: "player-alice", Audience: auth.DefaultAudience, Role: auth.RolePlayer, Scopes: playerScopes, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
 	})
-	bobJWT, _ := auth.SignHS256(fc.tokenSecret, auth.JWTClaims{
-		Subject: "player-bob", Role: auth.RolePlayer, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	bobJWT, _ := auth.SignHS256(geTokenSecret, auth.JWTClaims{
+		Subject: "player-bob", Audience: auth.DefaultAudience, Role: auth.RolePlayer, Scopes: playerScopes, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
 	})
-	expiredJWT, _ := auth.SignHS256(fc.tokenSecret, auth.JWTClaims{
-		Subject: "player-alice", Role: auth.RolePlayer, IssuedAt: now.Add(-10 * time.Minute).Unix(), ExpiresAt: now.Add(-2 * time.Minute).Unix(),
+	expiredJWT, _ := auth.SignHS256(geTokenSecret, auth.JWTClaims{
+		Subject: "player-alice", Audience: auth.DefaultAudience, Role: auth.RolePlayer, Scopes: playerScopes, IssuedAt: now.Add(-10 * time.Minute).Unix(), ExpiresAt: now.Add(-2 * time.Minute).Unix(),
 	})
-	wrongAudJWT, _ := auth.SignHS256(fc.tokenSecret, auth.JWTClaims{
-		Subject: "player-alice", Audience: "wrong-aud", Role: auth.RolePlayer, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	fcAudienceJWT, _ := auth.SignHS256(geTokenSecret, auth.JWTClaims{
+		Subject: "player-alice", Audience: auth.ForbiddenFinancialCoreAudience, Role: auth.RolePlayer, Scopes: playerScopes, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	backofficeJWT, _ := auth.SignHS256(geTokenSecret, auth.JWTClaims{
+		Subject: "player-alice", Audience: auth.ForbiddenBackofficeAudience, Role: auth.RolePlayer, Scopes: playerScopes, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	fcSignedWithFCSecret, _ := auth.SignHS256(fc.tokenSecret, auth.JWTClaims{
+		Subject: "player-alice", Audience: auth.ForbiddenFinancialCoreAudience, Role: auth.RolePlayer, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
 	})
 	parts := strings.Split(aliceJWT, ".")
 	algNoneJWT := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"none","typ":"JWT"}`)) + "." + parts[1] + "." + parts[2]
 
-	// 1. Tokens inválidos -> 401 no Game Engine e no Financial Core
-	for name, badTok := range map[string]string{"expired": expiredJWT, "wrong_aud": wrongAudJWT, "alg_none": algNoneJWT} {
+	// 1. Tokens inválidos ou de audience cruzada -> 401 no Game Engine
+	for name, badTok := range map[string]string{
+		"expired":         expiredJWT,
+		"fc_aud":          fcAudienceJWT,
+		"backoffice_aud":  backofficeJWT,
+		"fc_signed_token": fcSignedWithFCSecret,
+		"alg_none":        algNoneJWT,
+	} {
 		if rr := geJSON(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-alice"}, map[string]string{"Authorization": "Bearer " + badTok}); rr.Code != http.StatusUnauthorized {
 			t.Fatalf("%s JWT want 401, got %d", name, rr.Code)
 		}
 	}
 
-	// 2. Ownership direto no Financial Core: JWT da Alice tentando ler carteira do Bob -> 403
+	// 2. Isolamento de audience no sentido inverso: token do Game Engine rejeitado pelo Financial Core (401),
+	//    e token do Financial Core da Alice bloqueado de ler carteira do Bob (403)
+	reqGEOnFC, _ := http.NewRequest(http.MethodGet, fc.fcURL+"/v1/owners/player-alice/wallet?currency=FCRED", nil)
+	reqGEOnFC.Header.Set("Authorization", "Bearer "+aliceJWT)
+	respGEOnFC, err := fc.httpCli.Do(reqGEOnFC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = respGEOnFC.Body.Close()
+	if respGEOnFC.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("Game Engine JWT used directly on Financial Core want 401, got %d", respGEOnFC.StatusCode)
+	}
+
+	aliceFCJWT, _ := auth.SignHS256(fc.tokenSecret, auth.JWTClaims{
+		Subject: "player-alice", Audience: auth.ForbiddenFinancialCoreAudience, Role: auth.RolePlayer, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
 	reqDirect, _ := http.NewRequest(http.MethodGet, fc.fcURL+"/v1/owners/player-bob/wallet?currency=FCRED", nil)
-	reqDirect.Header.Set("Authorization", "Bearer "+aliceJWT)
+	reqDirect.Header.Set("Authorization", "Bearer "+aliceFCJWT)
 	respDirect, err := fc.httpCli.Do(reqDirect)
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = respDirect.Body.Close()
 	if respDirect.StatusCode != http.StatusForbidden {
-		t.Fatalf("alice JWT reading bob wallet directly on FC want 403, got %d", respDirect.StatusCode)
+		t.Fatalf("alice FC JWT reading bob wallet directly on FC want 403, got %d", respDirect.StatusCode)
 	}
 
 	// 3. Alice e Bob criam sessões e executam rodadas independentes com propagação JWT HS256

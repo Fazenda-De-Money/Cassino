@@ -22,9 +22,12 @@ fi
 export HTTP_ADDR="${HTTP_ADDR:-127.0.0.1:8081}"
 export DATA_DIR="${DATA_DIR:-$RUNTIME_DIR/data}"
 export FINANCIAL_CORE_URL="${FINANCIAL_CORE_URL:-http://127.0.0.1:8080}"
+export GAME_ENGINE_TOKEN_AUDIENCE="core-zero-game-engine"
+export GAME_ENGINE_REQUIRE_PLAYER_JWT="true"
 
-if [ -z "${FINANCIAL_CORE_API_KEY:-}" ] || [ -z "${GAME_ENGINE_ADMIN_KEY:-}" ]; then
-  echo "erro: defina FINANCIAL_CORE_API_KEY e GAME_ENGINE_ADMIN_KEY antes de iniciar" >&2
+TOKEN_SECRET="${GAME_ENGINE_TOKEN_SECRET:-${CORE_ZERO_TOKEN_SECRET:-}}"
+if [ -z "${FINANCIAL_CORE_API_KEY:-}" ] || [ -z "${GAME_ENGINE_ADMIN_KEY:-}" ] || [ -z "$TOKEN_SECRET" ]; then
+  echo "erro: defina FINANCIAL_CORE_API_KEY, GAME_ENGINE_ADMIN_KEY e GAME_ENGINE_TOKEN_SECRET antes de iniciar" >&2
   exit 1
 fi
 
