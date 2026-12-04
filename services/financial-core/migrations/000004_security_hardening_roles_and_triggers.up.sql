@@ -256,7 +256,7 @@ GRANT SELECT, INSERT ON public.wallet_reservations TO cz_fc_runtime;
 GRANT UPDATE (captured_amount, status, ledger_transaction_id, resolved_at, metadata, updated_at) ON public.wallet_reservations TO cz_fc_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.idempotency_keys TO cz_fc_runtime;
 GRANT SELECT, INSERT, UPDATE ON public.outbox_events TO cz_fc_runtime;
-GRANT SELECT, INSERT, DELETE ON public.revoked_tokens TO cz_fc_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.revoked_tokens TO cz_fc_runtime;
 GRANT USAGE, SELECT ON SEQUENCE public.ledger_entries_id_seq, public.outbox_events_id_seq, public.audit_events_id_seq TO cz_fc_runtime;
 
 -- Auditor (somente leitura)

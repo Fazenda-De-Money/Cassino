@@ -115,7 +115,7 @@ CREATE POLICY fc_outbox_select_runtime ON public.outbox_events FOR SELECT TO cz_
 CREATE POLICY fc_outbox_select_auditor ON public.outbox_events FOR SELECT TO cz_fc_auditor
     USING ((SELECT fc_sec.current_actor_role()) IN ('auditor', 'service', 'admin', 'system'));
 CREATE POLICY fc_outbox_insert_svc ON public.outbox_events FOR INSERT TO cz_fc_runtime
-    WITH CHECK ((SELECT fc_sec.current_actor_role()) IN ('service', 'payout_service', 'admin', 'system'));
+    WITH CHECK ((SELECT fc_sec.current_actor_role()) IN ('service', 'payout_service', 'admin', 'reconciler', 'system'));
 CREATE POLICY fc_outbox_update_svc ON public.outbox_events FOR UPDATE TO cz_fc_runtime
     USING ((SELECT fc_sec.current_actor_role()) IN ('service', 'payout_service', 'admin', 'system'))
     WITH CHECK ((SELECT fc_sec.current_actor_role()) IN ('service', 'payout_service', 'admin', 'system'));
@@ -128,7 +128,7 @@ CREATE POLICY fc_audit_select_runtime ON public.audit_events FOR SELECT TO cz_fc
 CREATE POLICY fc_audit_select_auditor ON public.audit_events FOR SELECT TO cz_fc_auditor
     USING ((SELECT fc_sec.current_actor_role()) IN ('auditor', 'admin', 'service', 'system'));
 CREATE POLICY fc_audit_insert_svc ON public.audit_events FOR INSERT TO cz_fc_runtime
-    WITH CHECK ((SELECT fc_sec.current_actor_role()) IN ('service', 'payout_service', 'admin', 'system'));
+    WITH CHECK ((SELECT fc_sec.current_actor_role()) IN ('service', 'payout_service', 'admin', 'reconciler', 'system'));
 CREATE POLICY fc_audit_insert_reconciler ON public.audit_events FOR INSERT TO cz_fc_reconciler
     WITH CHECK ((SELECT fc_sec.current_actor_role()) = 'reconciler');
 
@@ -148,6 +148,9 @@ CREATE POLICY fc_revoked_select_runtime ON public.revoked_tokens FOR SELECT TO c
 CREATE POLICY fc_revoked_select_auditor ON public.revoked_tokens FOR SELECT TO cz_fc_auditor
     USING ((SELECT fc_sec.current_actor_role()) IN ('auditor', 'admin', 'service', 'system'));
 CREATE POLICY fc_revoked_insert_svc ON public.revoked_tokens FOR INSERT TO cz_fc_runtime
+    WITH CHECK ((SELECT fc_sec.current_actor_role()) IN ('admin', 'service', 'system'));
+CREATE POLICY fc_revoked_update_svc ON public.revoked_tokens FOR UPDATE TO cz_fc_runtime
+    USING ((SELECT fc_sec.current_actor_role()) IN ('admin', 'service', 'system'))
     WITH CHECK ((SELECT fc_sec.current_actor_role()) IN ('admin', 'service', 'system'));
 CREATE POLICY fc_revoked_delete_svc ON public.revoked_tokens FOR DELETE TO cz_fc_runtime
     USING ((SELECT fc_sec.current_actor_role()) IN ('admin', 'service', 'system'));
