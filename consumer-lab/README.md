@@ -20,18 +20,15 @@ SyntheticOutcome -> EventBook Projector (Go) -> JSON Schema (AJV Draft 2020-12 s
 ## Comandos Locais
 
 ```bash
-# Typecheck offline (TSC 5.9.3 local)
-/home/curto-circuito/Documentos/DEV/core-zero/node_modules/.bin/tsc \
-  -p consumer-lab/tsconfig.json \
-  --typeRoots /home/curto-circuito/Documentos/DEV/core-zero/node_modules/.pnpm/@types+node@24.19.4/node_modules/@types
+# Validação completa offline do pacote e distribuição local (Terminal 2)
+./scripts/t02/validate-consumer-lab.sh
 
-# Testes completos TypeScript (unitários, cenários, PBT, concorrência, Go/TS, estúdio)
-AJV2020_PATH=/home/curto-circuito/Documentos/DEV/core-zero/node_modules/.pnpm/ajv@8.20.0/node_modules/ajv/dist/2020.js \
-  node --test consumer-lab/tests/*.test.ts
+# Empacotamento local versionado (.tgz + SHA-256) e teste em consumidor isolado
+./scripts/t02/build-consumer-sdk-release.sh
+./scripts/t02/test-consumer-sdk-install.sh
 
-# Demonstrações executáveis
-AJV2020_PATH=/home/curto-circuito/Documentos/DEV/core-zero/node_modules/.pnpm/ajv@8.20.0/node_modules/ajv/dist/2020.js \
-  node consumer-lab/examples/demo-presentation.ts
-
+# Execução manual direta em Node 24
+AJV2020_PATH="${AJV2020_PATH:-./node_modules/ajv/dist/2020.js}" node --test consumer-lab/tests/*.test.ts
+AJV2020_PATH="${AJV2020_PATH:-./node_modules/ajv/dist/2020.js}" node consumer-lab/examples/demo-presentation.ts
 node consumer-lab/examples/demo-studio-verification.ts
 ```
