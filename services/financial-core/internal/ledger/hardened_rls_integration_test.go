@@ -251,7 +251,10 @@ func TestHardenedMigrationRollbackAndBackupRestore(t *testing.T) {
 		t.Fatalf("restored wallet balance mismatch: %+v err=%v", gotW, err)
 	}
 
-	// 2. Rollback reversível 000005 -> 000004 e reaplicação limpa
+	// 2. Rollback reversível 000006 -> 000005 -> 000004 e reaplicação limpa
+	if err := migrations.RollbackVersion(ctx, env.MigratorPool, "000006_optimize_rls_policies_and_indexes.up.sql"); err != nil {
+		t.Fatalf("rollback 000006: %v", err)
+	}
 	if err := migrations.RollbackVersion(ctx, env.MigratorPool, "000005_enable_force_rls_policies.up.sql"); err != nil {
 		t.Fatalf("rollback 000005: %v", err)
 	}
