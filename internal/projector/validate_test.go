@@ -158,6 +158,11 @@ func TestValidateRawEventBookJSON_RejectedInputs(t *testing.T) {
 			payload: []byte(strings.Repeat(`{"a":`, 20) + `1` + strings.Repeat(`}`, 20)),
 			wantErr: ErrSchemaViolation,
 		},
+		{
+			name:    "null literal smuggling in bet_params rejected",
+			payload: bytes.Replace(baseCoin, []byte(`"choice": "CARA"`), []byte(`"choice": "CARA", "target": null`), 1),
+			wantErr: ErrSchemaViolation,
+		},
 	}
 
 	for _, tc := range cases {
@@ -207,5 +212,15 @@ func TestProjectRejectsInvalidInputsAndPreservesImmutability(t *testing.T) {
 	}
 	if _, err := Project(tamperedPayout, ProjectOptions{}); !errors.Is(err, ErrPayoutMismatch) {
 		t.Fatalf("expected ErrPayoutMismatch, got %v", err)
+	}
+
+	replayDisabled := false
+	coin := SyntheticOutcome{
+		RoundID: "r-replay-opt", ModelID: "coinflip", Mode: "STANDARD",
+		Label: "WIN_MATCH", Value: "CARA", Won: true, StakeMinor: 1000, PayoutMinor: 1960,
+		MultiplierNum: 196, MultiplierDen: 100, BetParams: BetParams{Mode: "STANDARD", Choice: "CARA"},
+	}
+	if _, err := Project(coin, ProjectOptions{Mode: PresentationReplay, Replayable: &replayDisabled}); !errors.Is(err, ErrInvalidOption) {
+		t.Fatalf("expected ErrInvalidOption when replay disabled in replay mode, got %v", err)
 	}
 }
