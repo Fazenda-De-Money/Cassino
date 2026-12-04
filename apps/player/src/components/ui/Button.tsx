@@ -12,13 +12,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-[var(--primary)] text-[var(--primary-foreground)] border border-transparent hover:opacity-90",
+    "bg-[var(--primary)] text-[var(--primary-foreground)] border border-transparent hover:bg-[var(--primary-hover)] active:scale-[0.98] motion-reduce:active:scale-100",
   secondary:
-    "bg-[var(--muted)] text-[var(--foreground)] border border-[var(--border)] hover:bg-[var(--card)]",
+    "bg-[var(--muted)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)] hover:bg-[var(--card)] active:scale-[0.98] motion-reduce:active:scale-100",
   ghost:
-    "bg-transparent text-[var(--foreground)] border border-transparent hover:bg-[var(--muted)]",
+    "bg-transparent text-[var(--foreground)] border border-transparent hover:bg-[var(--muted)] active:scale-[0.98] motion-reduce:active:scale-100",
   destructive:
-    "bg-[var(--destructive)] text-[var(--destructive-foreground)] border border-transparent hover:opacity-90",
+    "bg-[var(--destructive)] text-[var(--destructive-foreground)] border border-transparent hover:opacity-90 active:scale-[0.98] motion-reduce:active:scale-100",
 };
 
 /** Accessible button with mandatory >=44px hit area and visible focus ring. */
