@@ -59,6 +59,14 @@ func (s *Service) withTx(ctx context.Context, opts pgx.TxOptions, fn func(ctx co
 	})
 }
 
+// withActorReadTx executa consulta somente leitura com contexto RLS do ator no PostgreSQL.
+func (s *Service) withActorReadTx(ctx context.Context, actor Actor, fn func(ctx context.Context, q *db.Queries) error) error {
+	return s.withTx(WithDBActor(ctx, actor), pgx.TxOptions{
+		IsoLevel:   pgx.ReadCommitted,
+		AccessMode: pgx.ReadOnly,
+	}, fn)
+}
+
 func (s *Service) withRawTx(
 	ctx context.Context,
 	opts pgx.TxOptions,
@@ -74,6 +82,11 @@ func (s *Service) withRawTx(
 		tx, err := s.pool.BeginTx(ctx, opts)
 		if err != nil {
 			return err
+		}
+
+		if ctxErr := applyTxRLSContext(ctx, tx, dbActorFromContext(ctx)); ctxErr != nil {
+			_ = tx.Rollback(ctx)
+			return mapPgError(ctxErr)
 		}
 
 		qtx := s.queries.WithTx(tx)
@@ -136,6 +149,8 @@ func mapPgError(err error) error {
 		if pgErr.ConstraintName == "wallets_player_available_non_negative" || pgErr.ConstraintName == "wallets_reserved_non_negative" {
 			return domain.ErrInsufficientFunds
 		}
+	case "42501":
+		return domain.ErrUnauthorizedOwnership
 	case "22021", "22P05", "22P02":
 		return fmt.Errorf("%w: invalid encoded text or escape sequence", domain.ErrInvalidInput)
 	}
