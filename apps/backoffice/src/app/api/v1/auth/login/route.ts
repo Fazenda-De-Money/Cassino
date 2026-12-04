@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { handleApiError, parseJsonBody } from "@/lib/http";
-import { setAuthCookies } from "@/lib/security/csrf";
-import { getClientIpHash, getUserAgentInfo } from "@/lib/security/guard";
+import { resolveRequestContext, setAuthCookies, verifySameOriginHeaders } from "@/lib/security/csrf";
+import { getClientIpHash, getUserAgentInfo, jsonError } from "@/lib/security/guard";
 import { loginUser } from "@/lib/services/auth-service";
 
 const LoginSchema = z
@@ -14,14 +14,22 @@ const LoginSchema = z
   .strict();
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOriginHeaders(req)) {
+    return jsonError(403, "CSRF_VALIDATION_FAILED", "Origem inválida para autenticação.");
+  }
+  const context = resolveRequestContext(req);
   try {
     const body = await parseJsonBody(req, LoginSchema);
     const ua = getUserAgentInfo(req);
-    const result = loginUser(body, {
-      ipHash: getClientIpHash(req),
-      uaHash: ua.hash,
-      uaLabel: ua.label,
-    });
+    const result = loginUser(
+      body,
+      {
+        ipHash: getClientIpHash(req),
+        uaHash: ua.hash,
+        uaLabel: ua.label,
+      },
+      context,
+    );
 
     if (result.mfaRequired) {
       return NextResponse.json(
@@ -39,7 +47,7 @@ export async function POST(req: NextRequest) {
       },
       { status: 200 },
     );
-    setAuthCookies(res, result.tokens, req);
+    setAuthCookies(res, result.tokens, req, context);
     return res;
   } catch (err) {
     return handleApiError(err);

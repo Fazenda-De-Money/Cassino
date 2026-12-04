@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { handleApiError, parseJsonBody } from "@/lib/http";
-import { setAuthCookies } from "@/lib/security/csrf";
-import { getClientIpHash, getUserAgentInfo } from "@/lib/security/guard";
+import { resolveRequestContext, setAuthCookies, verifySameOriginHeaders } from "@/lib/security/csrf";
+import { getClientIpHash, getUserAgentInfo, jsonError } from "@/lib/security/guard";
 import { registerPlayer } from "@/lib/services/auth-service";
 
 const RegisterSchema = z
@@ -21,6 +21,17 @@ const RegisterSchema = z
   .strict();
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOriginHeaders(req)) {
+    return jsonError(403, "CSRF_VALIDATION_FAILED", "Origem inválida para cadastro.");
+  }
+  const context = resolveRequestContext(req);
+  if (context !== "PLAYER") {
+    return jsonError(
+      403,
+      "ADMIN_PUBLIC_REGISTRATION_DISABLED",
+      "Cadastro público desabilitado no Backoffice administrativo.",
+    );
+  }
   try {
     const body = await parseJsonBody(req, RegisterSchema);
     const ua = getUserAgentInfo(req);
@@ -35,7 +46,7 @@ export async function POST(req: NextRequest) {
       { user: issued.user, csrfToken: issued.csrfToken, sessionId: issued.sessionId },
       { status: 201 },
     );
-    setAuthCookies(res, issued, req);
+    setAuthCookies(res, issued, req, "PLAYER");
     return res;
   } catch (err) {
     return handleApiError(err);
