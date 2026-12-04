@@ -84,7 +84,7 @@ func Project(outcome SyntheticOutcome, opts ProjectOptions) (EventBook, error) {
 		BuildRoundComplete(5, integrityHash, cfg.finalState, cfg.canResetIdle),
 	}
 
-	return EventBook{
+	book := EventBook{
 		SchemaVersion:    SchemaVersion,
 		BookID:           bookID,
 		Synthetic:        true,
@@ -139,7 +139,11 @@ func Project(outcome SyntheticOutcome, opts ProjectOptions) (EventBook, error) {
 			RestartPolicy:      "idempotent_replay_readonly",
 		},
 		Ops: ops,
-	}, nil
+	}
+	if err := ValidateEventBook(book); err != nil {
+		return EventBook{}, err
+	}
+	return book, nil
 }
 
 // ProjectJSON projeta SyntheticOutcome e serializa EventBook v1 determinístico sem escape HTML.
