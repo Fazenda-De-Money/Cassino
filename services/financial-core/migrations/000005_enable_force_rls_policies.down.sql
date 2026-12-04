@@ -38,6 +38,7 @@ DROP POLICY IF EXISTS fc_recon_insert_reconciler ON public.reconciliation_runs;
 DROP POLICY IF EXISTS fc_revoked_select_runtime ON public.revoked_tokens;
 DROP POLICY IF EXISTS fc_revoked_select_auditor ON public.revoked_tokens;
 DROP POLICY IF EXISTS fc_revoked_insert_svc ON public.revoked_tokens;
+DROP POLICY IF EXISTS fc_revoked_update_svc ON public.revoked_tokens;
 DROP POLICY IF EXISTS fc_revoked_delete_svc ON public.revoked_tokens;
 
 ALTER TABLE public.accounts NO FORCE ROW LEVEL SECURITY;
