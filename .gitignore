@@ -11,6 +11,7 @@ coverage.html
 /game-engine-server
 reports/benchmarks/*.prof
 reports/bundles/
+reports/releases/
 
 # Dados locais de desenvolvimento / testes
 .pgdata/

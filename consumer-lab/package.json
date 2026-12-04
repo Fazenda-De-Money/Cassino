@@ -1,14 +1,40 @@
 {
   "name": "@core-zero/consumer-lab",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Laboratório isolado de consumo, validação, despacho de VisualOp e replay de EventBook v1 para Terminais 3 e 4 (CORE_ZERO, LOCAL_ONLY).",
+  "description": "SDK local versionado de consumo, validação A+B, despacho de VisualOp e ponte de palco para Terminais 3 e 4 (CORE_ZERO, LOCAL_ONLY).",
   "type": "module",
   "license": "UNLICENSED",
-  "exports": {
-    ".": "./src/index.ts",
-    "./node-ajv": "./src/node-ajv.ts"
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
   },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "browser": "./dist/index.js",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node-ajv.d.ts",
+      "node": "./dist/node-ajv.js"
+    },
+    "./schemas/event-book-v1.schema.json": "./schemas/event-book-v1.schema.json",
+    "./schemas/visual-op-v1.schema.json": "./schemas/visual-op-v1.schema.json",
+    "./fixtures/approved/manifest.json": "./fixtures/approved/manifest.json",
+    "./package-manifest.json": "./package-manifest.json"
+  },
+  "files": [
+    "dist",
+    "schemas",
+    "fixtures/approved",
+    "README.md",
+    "package-manifest.json"
+  ],
   "scripts": {
     "test": "node --test tests/*.test.ts",
     "demo:presentation": "node examples/demo-presentation.ts",

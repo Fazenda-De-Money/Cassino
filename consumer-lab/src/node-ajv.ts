@@ -32,9 +32,13 @@ function resolveAjvConstructor(explicitPath?: string): Ajv2020Constructor {
  */
 export function createNodeStructuralValidator(options: NodeValidatorOptions = {}): StructuralValidator {
   const here = path.dirname(fileURLToPath(import.meta.url));
+  const packagedSchemas = path.resolve(here, "../schemas");
+  const repoContracts = path.resolve(here, "../../contracts");
   const contractsDir = options.contractsDir
     ? path.resolve(options.contractsDir)
-    : path.resolve(here, "../../contracts");
+    : fs.existsSync(path.join(packagedSchemas, "event-book-v1.schema.json"))
+      ? packagedSchemas
+      : repoContracts;
 
   const eventBookSchema = JSON.parse(
     fs.readFileSync(path.join(contractsDir, "event-book-v1.schema.json"), "utf8"),
