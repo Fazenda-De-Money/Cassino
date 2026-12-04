@@ -4,9 +4,9 @@ import { ToastProvider } from "@/components/providers/ToastProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "IGAMING_CORE · PAM & Back-Office Experimental",
+  title: "CORE_ZERO · Administração Experimental",
   description:
-    "Plataforma experimental de gerenciamento de contas de jogadores, autorização RBAC/ABAC, auditoria e back-office com dados exclusivamente sintéticos.",
+    "Console administrativo experimental isolado com MFA obrigatório, RBAC/ABAC, auditoria e dados exclusivamente sintéticos.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
