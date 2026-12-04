@@ -1,4 +1,4 @@
-# Índice de Future Pull Requests — Terminal 1 (`CORE_ZERO` Missões 06A, 07C, 09A/09A.1 & Invs. 01C/02A/03A/03A.1/03A.2)
+# Índice de Future Pull Requests — Terminal 1 (`CORE_ZERO` Missões 06A, 07C, 09A/09A.1, 05B & Invs. 01C/02A/03A/03A.1/03A.2)
 
 Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/curto-circuito/Documentos/DEV/core-zero-financial-core` e worktree isolada `/home/curto-circuito/Documentos/DEV/core-zero-t01-nextgen`), sem `git push`, sem criação remota de PRs e sem reescrita ou squash de histórico.
 
@@ -34,6 +34,14 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
 | 28 | [PR-T01-028](./PR-T01-028.md) | `feat/t01-pr-028-catalog-contract-validation` | `feat/t01-pr-027-model-catalog-v1-spec` (`7d90ba4`) | `LOCAL_READY` | JSON Schema `Draft 2020-12`, fixtures `V1`–`V6` (`5+15`), compatibilidade T1/T2 (Inv. `03A`) |
 | 29 | [PR-T01-029](./PR-T01-029.md) | `feat/t01-pr-029-catalog-contract-freeze` | `feat/t01-pr-028-catalog-contract-validation` (`f0e3d63`) | `LOCAL_READY` | Congelamento `game-catalog-v1`, `8/8` fixtures T2, safe-int JS e hashes SHA-256 (Inv. `03A.1`) |
 | 30 | [PR-T01-030](./PR-T01-030.md) | `feat/t01-pr-030-final-cross-contract-acceptance` | `feat/t01-pr-029-catalog-contract-freeze` (`1c43d74`) | `LOCAL_READY` | Confirmação cruzada final T1–T2 (`D9`–`D11` resolvidos, `CATALOG_V1` & `PRESENTATION_V1` congelados) (Missão `03A.2`) |
+| 31 | [PR-T01-031](./PR-T01-031.md) | `feat/t01-pr-031-security-inventory-and-roles` | `feat/t01-pr-030-final-cross-contract-acceptance` (`654793f`) | `LOCAL_READY` | Inventário roles PG17 (`NOSUPERUSER NOBYPASSRLS`) e matriz CRUD 8 identidades (`05B`) |
+| 32 | [PR-T01-032](./PR-T01-032.md) | `feat/t01-pr-032-trust-boundaries-and-api-audit` | `feat/t01-pr-031-security-inventory-and-roles` (`38442b1`) | `LOCAL_READY` | Mapa de fronteiras (10 componentes), diagramas As-Is/To-Be e auditoria 13 vetores API (`05B`) |
+| 33 | [PR-T01-033](./PR-T01-033.md) | `feat/t01-pr-033-postgres-security-lab` | `feat/t01-pr-032-trust-boundaries-and-api-audit` (`c7705d3`) | `LOCAL_READY` | Laboratório PG17 isolado (`:5435`), schemas/roles/seeds sintéticos e scripts backup/restore (`05B`) |
+| 34 | [PR-T01-034](./PR-T01-034.md) | `feat/t01-pr-034-rls-policies-and-context` | `feat/t01-pr-033-postgres-security-lab` (`5d8f810`) | `LOCAL_READY` | Políticas `FORCE RLS` nas 8 tabelas, `SET LOCAL`, `admin_set_account_role` e `tx_context.go` (`05B`) |
+| 35 | [PR-T01-035](./PR-T01-035.md) | `feat/t01-pr-035-rls-isolation-tests` | `feat/t01-pr-034-rls-policies-and-context` (`066cb0b`) | `LOCAL_READY` | Suíte PG17 real validando 8 identidades, `owner_id`, role, ledger e `FORCE RLS` (`05B`) |
+| 36 | [PR-T01-036](./PR-T01-036.md) | `feat/t01-pr-036-pool-isolation-and-restore-tests` | `feat/t01-pr-035-rls-isolation-tests` (`8fc15c5`) | `LOCAL_READY` | Provas anti-vazamento em `pgxpool` (`-race`), `SET` vs `SET LOCAL` e restore com RLS (`05B`) |
+| 37 | [PR-T01-037](./PR-T01-037.md) | `feat/t01-pr-037-admin-isolation-and-api-security` | `feat/t01-pr-036-pool-isolation-and-restore-tests` (`1332166`) | `LOCAL_READY` | Isolamento `player.localhost` × `admin.localhost`, guardas API e 13 vetores HTTP (`05B`) |
+| 38 | [PR-T01-038](./PR-T01-038.md) | `feat/t01-pr-038-dual-audit-and-handoff` | `feat/t01-pr-037-admin-isolation-and-api-security` (`5204f68`) | `LOCAL_READY` | Dupla auditoria (`semgrep`/`gosec`/`govulncheck`/`-race`), relatório final e bundle `05B` |
 
 ## Recuperação e Backup Local
 
@@ -46,4 +54,5 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
   - `.runtime-nextgen/bundles/terminal-01-investigation-03a.bundle` (worktree NextGen, incremental `7d90ba4..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-investigation-03a1.bundle` (worktree NextGen, incremental `f0e3d63..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-03a2.bundle` (worktree NextGen, incremental `1c43d74..HEAD`)
+  - `.runtime-nextgen/bundles/terminal-01-mission-05b.bundle` (worktree NextGen, incremental `654793f..HEAD`)
 - Todos os commits individuais entre `c798462..HEAD` respeitam o limite máximo de 500 linhas alteradas (maior commit da Missão 09A+09A.1: `2078439` com `463` linhas).
