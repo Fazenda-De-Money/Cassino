@@ -18,13 +18,29 @@ const (
 	RoleAdmin   = "admin"
 
 	DefaultIssuer   = "core-zero-pam"
-	DefaultAudience = "core-zero-financial-core"
-	maxClockSkew    = 30 * time.Second
+	DefaultAudience = "core-zero-game-engine"
+
+	ForbiddenFinancialCoreAudience = "core-zero-financial-core"
+	ForbiddenBackofficeAudience    = "core-zero-admin-api"
+	ForbiddenPlayerBFFAudience     = "core-zero-player-bff"
+
+	ScopeSessionWrite    = "game:session:write"
+	ScopeRoundPlay       = "game:round:play"
+	ScopeRoundRead       = "game:round:read"
+	ScopeServiceInternal = "game:service:internal"
+	ScopeAdminRecovery   = "game:admin:recovery"
+
+	MinSigningSecretBytes = 32
+	maxClockSkew          = 30 * time.Second
 )
 
 var (
 	ErrMissingBearerToken = errors.New("auth: missing bearer token")
 	ErrInvalidJWT         = errors.New("auth: invalid or expired HS256 token")
+	ErrWeakSigningSecret  = errors.New("auth: signing secret must have at least 32 bytes")
+	ErrInvalidAudience    = errors.New("auth: invalid or cross-service JWT audience")
+	ErrForbiddenOwner     = errors.New("auth: JWT subject does not own target resource")
+	ErrInsufficientScope  = errors.New("auth: JWT missing required scope")
 )
 
 // JWTPrincipal representa a identidade autenticada extraída de um JWT HS256 validado.
@@ -42,6 +58,66 @@ func (p JWTPrincipal) CanAccessOwner(ownerID string) bool {
 		return true
 	}
 	return p.Role == RolePlayer && p.Subject != "" && p.Subject == ownerID
+}
+
+// HasScope verifica correspondência exata de scope, rejeitando strings vazias e wildcard "*".
+func (p JWTPrincipal) HasScope(required string) bool {
+	if required == "" || required == "*" {
+		return false
+	}
+	for _, s := range p.Scopes {
+		if s == "*" || s == "" {
+			continue
+		}
+		if s == required {
+			return true
+		}
+	}
+	return false
+}
+
+// AuthorizePlayerAction exige ownership para player ou credencial de serviço interna + scope exato.
+func (p JWTPrincipal) AuthorizePlayerAction(ownerID, requiredScope string) error {
+	switch p.Role {
+	case RolePlayer:
+		if p.Subject == "" || ownerID == "" || p.Subject != ownerID {
+			return ErrForbiddenOwner
+		}
+		if !p.HasScope(requiredScope) {
+			return fmt.Errorf("%w: %s", ErrInsufficientScope, requiredScope)
+		}
+		return nil
+	case RoleService:
+		if !p.HasScope(ScopeServiceInternal) || !p.HasScope(requiredScope) {
+			return fmt.Errorf("%w: %s + %s", ErrInsufficientScope, ScopeServiceInternal, requiredScope)
+		}
+		return nil
+	default:
+		return fmt.Errorf("%w: role %q cannot invoke player action without dedicated internal/admin path", ErrInsufficientScope, p.Role)
+	}
+}
+
+// AuthorizeServiceRead valida chamadas internas serviço-a-serviço separadas de tokens de jogador.
+func (p JWTPrincipal) AuthorizeServiceRead(requiredScope string) error {
+	if p.Role != RoleService {
+		return fmt.Errorf("%w: internal service role required", ErrInsufficientScope)
+	}
+	if !p.HasScope(ScopeServiceInternal) || !p.HasScope(requiredScope) {
+		return fmt.Errorf("%w: %s + %s", ErrInsufficientScope, ScopeServiceInternal, requiredScope)
+	}
+	return nil
+}
+
+// ValidateGameEngineAudience aceita exclusivamente a audience dedicada do Game Engine.
+func ValidateGameEngineAudience(audience string) error {
+	aud := strings.TrimSpace(audience)
+	if aud == "" || aud != audience {
+		return fmt.Errorf("%w: empty or untrimmed audience", ErrInvalidAudience)
+	}
+	if aud != DefaultAudience {
+		return fmt.Errorf("%w: got %q, want %q", ErrInvalidAudience, aud, DefaultAudience)
+	}
+	return nil
 }
 
 // JWTClaims define o payload canônico esperado pelo PAM e Financial Core.
@@ -64,7 +140,7 @@ type JWTVerifier struct {
 	nowFn    func() time.Time
 }
 
-// NewJWTVerifier cria um verificador HS256 compatível com o contrato do Financial Core.
+// NewJWTVerifier cria um verificador HS256 isolado para a audience configurada.
 func NewJWTVerifier(secret, issuer, audience string) *JWTVerifier {
 	if issuer == "" {
 		issuer = DefaultIssuer
@@ -80,12 +156,37 @@ func NewJWTVerifier(secret, issuer, audience string) *JWTVerifier {
 	}
 }
 
-// Enabled indica se a verificação JWT HS256 está configurada com segredo não vazio.
-func (v *JWTVerifier) Enabled() bool {
-	return v != nil && len(v.secret) > 0
+// NewStrictGameEngineJWTVerifier valida tamanho mínimo do segredo e audience exclusiva do Game Engine.
+func NewStrictGameEngineJWTVerifier(secret, issuer, audience string) (*JWTVerifier, error) {
+	if len(secret) < MinSigningSecretBytes {
+		return nil, ErrWeakSigningSecret
+	}
+	if issuer == "" {
+		issuer = DefaultIssuer
+	}
+	if audience == "" {
+		audience = DefaultAudience
+	}
+	if err := ValidateGameEngineAudience(audience); err != nil {
+		return nil, err
+	}
+	return NewJWTVerifier(secret, issuer, audience), nil
 }
 
-// Verify valida estritamente assinatura HMAC-SHA256, algoritmo HS256, iss, aud, exp, iat, sub e role.
+// Audience retorna a audience esperada pelo verificador.
+func (v *JWTVerifier) Audience() string {
+	if v == nil {
+		return ""
+	}
+	return v.audience
+}
+
+// Enabled indica se a verificação JWT HS256 está configurada com segredo não vazio e audience válida.
+func (v *JWTVerifier) Enabled() bool {
+	return v != nil && len(v.secret) > 0 && ValidateGameEngineAudience(v.audience) == nil
+}
+
+// Verify valida estritamente assinatura HMAC-SHA256, algoritmo HS256, iss, aud única, exp, iat, sub e role.
 func (v *JWTVerifier) Verify(token string) (JWTPrincipal, error) {
 	if !v.Enabled() {
 		return JWTPrincipal{}, ErrInvalidJWT
@@ -103,7 +204,7 @@ func (v *JWTVerifier) Verify(token string) (JWTPrincipal, error) {
 		Alg string `json:"alg"`
 		Typ string `json:"typ"`
 	}
-	if err := json.Unmarshal(hdrBytes, &hdr); err != nil || hdr.Alg != "HS256" {
+	if err := json.Unmarshal(hdrBytes, &hdr); err != nil || hdr.Alg != "HS256" || (hdr.Typ != "" && hdr.Typ != "JWT") {
 		return JWTPrincipal{}, ErrInvalidJWT
 	}
 
@@ -131,10 +232,10 @@ func (v *JWTVerifier) Verify(token string) (JWTPrincipal, error) {
 
 	now := v.nowFn().UTC().Unix()
 	skew := int64(maxClockSkew.Seconds())
-	if claims.Issuer != v.issuer || claims.Audience != v.audience {
+	if claims.Issuer != v.issuer || ValidateGameEngineAudience(claims.Audience) != nil || claims.Audience != v.audience {
 		return JWTPrincipal{}, ErrInvalidJWT
 	}
-	if claims.ExpiresAt <= 0 || now > claims.ExpiresAt+skew {
+	if claims.IssuedAt <= 0 || claims.ExpiresAt <= claims.IssuedAt || now > claims.ExpiresAt+skew {
 		return JWTPrincipal{}, ErrInvalidJWT
 	}
 	if claims.IssuedAt > now+skew {
@@ -149,12 +250,17 @@ func (v *JWTVerifier) Verify(token string) (JWTPrincipal, error) {
 		return JWTPrincipal{}, ErrInvalidJWT
 	}
 
+	var scopesCopy []string
+	if len(claims.Scopes) > 0 {
+		scopesCopy = append([]string(nil), claims.Scopes...)
+	}
+
 	return JWTPrincipal{
 		Role:    claims.Role,
 		Subject: claims.Subject,
 		Issuer:  claims.Issuer,
 		TokenID: claims.TokenID,
-		Scopes:  claims.Scopes,
+		Scopes:  scopesCopy,
 	}, nil
 }
 

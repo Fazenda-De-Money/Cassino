@@ -8,15 +8,34 @@ import (
 	"time"
 )
 
-func TestJWTVerifier_ValidInvalidAlgIssAudExpAndOwner(t *testing.T) {
+func TestJWTVerifier_ValidInvalidAlgIssAudExpScopesAndOwner(t *testing.T) {
 	secret := "test-hs256-secret-32bytes-minimum"
 	now := time.Date(2026, 12, 3, 18, 0, 0, 0, time.UTC)
-	v := NewJWTVerifier(secret, DefaultIssuer, DefaultAudience)
+
+	if DefaultAudience != "core-zero-game-engine" {
+		t.Fatalf("DefaultAudience want core-zero-game-engine, got %q", DefaultAudience)
+	}
+	if _, err := NewStrictGameEngineJWTVerifier("short-secret", DefaultIssuer, DefaultAudience); !errors.Is(err, ErrWeakSigningSecret) {
+		t.Fatalf("expected ErrWeakSigningSecret, got %v", err)
+	}
+	if _, err := NewStrictGameEngineJWTVerifier(secret, DefaultIssuer, ForbiddenFinancialCoreAudience); !errors.Is(err, ErrInvalidAudience) {
+		t.Fatalf("expected ErrInvalidAudience for financial core, got %v", err)
+	}
+	if _, err := NewStrictGameEngineJWTVerifier(secret, DefaultIssuer, ForbiddenBackofficeAudience); !errors.Is(err, ErrInvalidAudience) {
+		t.Fatalf("expected ErrInvalidAudience for backoffice, got %v", err)
+	}
+
+	v, err := NewStrictGameEngineJWTVerifier(secret, DefaultIssuer, DefaultAudience)
+	if err != nil {
+		t.Fatal(err)
+	}
 	v.nowFn = func() time.Time { return now }
 
 	validTok, err := SignHS256(secret, JWTClaims{
 		Subject:   "player-alice",
+		Audience:  DefaultAudience,
 		Role:      RolePlayer,
+		Scopes:    []string{ScopeSessionWrite, ScopeRoundPlay, ScopeRoundRead},
 		IssuedAt:  now.Add(-10 * time.Second).Unix(),
 		ExpiresAt: now.Add(5 * time.Minute).Unix(),
 	})
@@ -27,14 +46,33 @@ func TestJWTVerifier_ValidInvalidAlgIssAudExpAndOwner(t *testing.T) {
 	if err != nil {
 		t.Fatalf("valid token rejected: %v", err)
 	}
-	if !p.CanAccessOwner("player-alice") || p.CanAccessOwner("player-bob") {
-		t.Fatalf("ownership check broken: %+v", p)
+	if err := p.AuthorizePlayerAction("player-alice", ScopeRoundPlay); err != nil {
+		t.Fatalf("alice action with scope should pass: %v", err)
+	}
+	if err := p.AuthorizePlayerAction("player-bob", ScopeRoundPlay); !errors.Is(err, ErrForbiddenOwner) {
+		t.Fatalf("expected ErrForbiddenOwner on cross-user access, got %v", err)
 	}
 
-	// Token expirado (além do skew de 30s)
+	// Token destinado ao Financial Core ou Backoffice deve falhar
+	for _, foreignAud := range []string{ForbiddenFinancialCoreAudience, ForbiddenBackofficeAudience, ForbiddenPlayerBFFAudience, "other-service"} {
+		badAudTok, _ := SignHS256(secret, JWTClaims{
+			Subject:   "player-alice",
+			Audience:  foreignAud,
+			Role:      RolePlayer,
+			Scopes:    []string{ScopeRoundPlay},
+			IssuedAt:  now.Unix(),
+			ExpiresAt: now.Add(5 * time.Minute).Unix(),
+		})
+		if _, err := v.Verify(badAudTok); !errors.Is(err, ErrInvalidJWT) {
+			t.Fatalf("expected ErrInvalidJWT on foreign aud %q, got %v", foreignAud, err)
+		}
+	}
+
+	// Token expirado
 	expTok, _ := SignHS256(secret, JWTClaims{
 		Subject:   "player-alice",
 		Role:      RolePlayer,
+		Scopes:    []string{ScopeRoundPlay},
 		IssuedAt:  now.Add(-5 * time.Minute).Unix(),
 		ExpiresAt: now.Add(-45 * time.Second).Unix(),
 	})
@@ -42,27 +80,69 @@ func TestJWTVerifier_ValidInvalidAlgIssAudExpAndOwner(t *testing.T) {
 		t.Fatalf("expected ErrInvalidJWT on expired token, got %v", err)
 	}
 
-	// Audiência e emissor divergentes
-	badAud, _ := SignHS256(secret, JWTClaims{
+	// Issuer inválido
+	badIssTok, _ := SignHS256(secret, JWTClaims{
+		Issuer:    "evil-issuer",
 		Subject:   "player-alice",
-		Audience:  "other-service",
 		Role:      RolePlayer,
+		Scopes:    []string{ScopeRoundPlay},
 		IssuedAt:  now.Unix(),
 		ExpiresAt: now.Add(5 * time.Minute).Unix(),
 	})
-	if _, err := v.Verify(badAud); !errors.Is(err, ErrInvalidJWT) {
-		t.Fatalf("expected ErrInvalidJWT on bad aud, got %v", err)
+	if _, err := v.Verify(badIssTok); !errors.Is(err, ErrInvalidJWT) {
+		t.Fatalf("expected ErrInvalidJWT on invalid issuer, got %v", err)
 	}
 
-	// alg=none falsificado deve falhar
+	// Algoritmos incompatíveis (none / RS256 / HS384 / HS512)
 	parts := strings.Split(validTok, ".")
-	noneHdr := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"none","typ":"JWT"}`))
-	if _, err := v.Verify(noneHdr + "." + parts[1] + "." + parts[2]); !errors.Is(err, ErrInvalidJWT) {
-		t.Fatalf("expected ErrInvalidJWT on alg=none, got %v", err)
+	for _, alg := range []string{"none", "RS256", "HS384", "HS512"} {
+		badHdr := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"` + alg + `","typ":"JWT"}`))
+		if _, err := v.Verify(badHdr + "." + parts[1] + "." + parts[2]); !errors.Is(err, ErrInvalidJWT) {
+			t.Fatalf("expected ErrInvalidJWT on alg=%s, got %v", alg, err)
+		}
 	}
 
-	// Assinatura adulterada
+	// Assinatura adulterada ou outro segredo
+	wrongSecretTok, _ := SignHS256("other-hs256-secret-32bytes-minimum", JWTClaims{
+		Subject:   "player-alice",
+		Role:      RolePlayer,
+		Scopes:    []string{ScopeRoundPlay},
+		IssuedAt:  now.Unix(),
+		ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	if _, err := v.Verify(wrongSecretTok); !errors.Is(err, ErrInvalidJWT) {
+		t.Fatalf("expected ErrInvalidJWT on wrong secret, got %v", err)
+	}
 	if _, err := v.Verify(validTok + "x"); !errors.Is(err, ErrInvalidJWT) {
 		t.Fatalf("expected ErrInvalidJWT on tampered sig, got %v", err)
+	}
+
+	// Scopes ausentes, incorretos ou wildcard "*"
+	noScopeTok, _ := SignHS256(secret, JWTClaims{
+		Subject:   "player-alice",
+		Role:      RolePlayer,
+		Scopes:    []string{"*", ScopeSessionWrite},
+		IssuedAt:  now.Unix(),
+		ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	noScopeP, err := v.Verify(noScopeTok)
+	if err != nil {
+		t.Fatalf("token verification should succeed before scope check: %v", err)
+	}
+	if err := noScopeP.AuthorizePlayerAction("player-alice", ScopeRoundPlay); !errors.Is(err, ErrInsufficientScope) {
+		t.Fatalf("expected ErrInsufficientScope, got %v", err)
+	}
+	if err := noScopeP.AuthorizeServiceRead(ScopeRoundRead); !errors.Is(err, ErrInsufficientScope) {
+		t.Fatalf("player token cannot invoke internal service read: %v", err)
+	}
+
+	// Chamada interna legítima de serviço vs sem scope interno
+	svcPrincipal := JWTPrincipal{Role: RoleService, Subject: "pam-worker", Scopes: []string{ScopeServiceInternal, ScopeRoundRead}}
+	if err := svcPrincipal.AuthorizeServiceRead(ScopeRoundRead); err != nil {
+		t.Fatalf("service with internal+read scopes should pass: %v", err)
+	}
+	svcNoInternal := JWTPrincipal{Role: RoleService, Subject: "pam-worker", Scopes: []string{ScopeRoundRead}}
+	if err := svcNoInternal.AuthorizeServiceRead(ScopeRoundRead); !errors.Is(err, ErrInsufficientScope) {
+		t.Fatalf("service without %s must fail: %v", ScopeServiceInternal, err)
 	}
 }
