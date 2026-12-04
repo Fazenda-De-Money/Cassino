@@ -2,8 +2,8 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
-import { ACCESS_COOKIE, verifyCsrfRequest } from "@/lib/security/csrf";
-import { sha256Hex, verifyAccessToken } from "@/lib/security/jwt";
+import { getCookiesForContext, resolveRequestContext, verifyCsrfRequest } from "@/lib/security/csrf";
+import { type SessionContext, sha256Hex, verifyAccessToken } from "@/lib/security/jwt";
 import { getRolePermissions, hasPermission, isAdminRole } from "@/lib/security/rbac";
 import type { AuthenticatedActor, Permission, Role, UserStatus } from "@/lib/types";
 
@@ -40,24 +40,33 @@ export function authorizeRequest(
 ): { ok: true; actor: AuthenticatedActor } | { ok: false; response: NextResponse } {
   const db = getDb();
   const ipHash = getClientIpHash(req);
+  const context = resolveRequestContext(req);
+  if (options.requireAdmin && context !== "ADMIN") {
+    return {
+      ok: false,
+      response: jsonError(403, "FORBIDDEN_ADMIN_CONTEXT", "Rotas administrativas exigem contexto direto do Backoffice."),
+    };
+  }
+
+  const cookieNames = getCookiesForContext(context);
   const rawToken =
-    req.cookies.get(ACCESS_COOKIE)?.value ||
+    req.cookies.get(cookieNames.access)?.value ||
     (req.headers.get("authorization")?.startsWith("Bearer ") ? req.headers.get("authorization")!.slice(7) : "");
 
   if (!rawToken) {
     return { ok: false, response: jsonError(401, "UNAUTHENTICATED", "Sessão não autenticada.") };
   }
 
-  // 1. Validar assinatura e claims do JWT
-  const payload = verifyAccessToken(rawToken);
+  // 1. Validar assinatura, issuer, audience e contexto do JWT
+  const payload = verifyAccessToken(rawToken, context);
   if (!payload) {
-    return { ok: false, response: jsonError(401, "INVALID_TOKEN", "Token de acesso inválido ou expirado.") };
+    return { ok: false, response: jsonError(401, "INVALID_TOKEN", "Token de acesso inválido, incompatível ou expirado.") };
   }
 
-  // 2. Validar sessão viva no banco (nunca confiar apenas no JWT)
+  // 2. Validar sessão viva e session_scope no banco (nunca confiar apenas no JWT)
   const session = db
     .prepare(
-      `SELECT id, user_id, family_id, access_jti, csrf_token, mfa_verified,
+      `SELECT id, user_id, family_id, session_scope, access_jti, csrf_token, mfa_verified,
               idle_expires_at, expires_at, revoked_at
        FROM sessions WHERE id = ?`,
     )
@@ -66,6 +75,7 @@ export function authorizeRequest(
         id: string;
         user_id: string;
         family_id: string;
+        session_scope: SessionContext;
         access_jti: string;
         csrf_token: string;
         mfa_verified: number;
@@ -78,13 +88,14 @@ export function authorizeRequest(
   const nowMs = Date.now();
   if (
     !session ||
+    session.session_scope !== context ||
     session.user_id !== payload.sub ||
     session.access_jti !== payload.jti ||
     session.revoked_at !== null ||
     Date.parse(session.expires_at) <= nowMs ||
     Date.parse(session.idle_expires_at) <= nowMs
   ) {
-    return { ok: false, response: jsonError(401, "SESSION_INVALID", "Sessão expirada ou revogada.") };
+    return { ok: false, response: jsonError(401, "SESSION_INVALID", "Sessão expirada, incompatível ou revogada.") };
   }
 
   // 3. Validar estado ativo e papel atual do usuário no banco
@@ -112,11 +123,24 @@ export function authorizeRequest(
     };
   }
 
+  if (context === "ADMIN" && !isAdminRole(user.role)) {
+    return {
+      ok: false,
+      response: jsonError(403, "FORBIDDEN_ADMIN_ONLY", "Contas de jogador não podem acessar o contexto administrativo."),
+    };
+  }
+  if (context === "PLAYER" && isAdminRole(user.role)) {
+    return {
+      ok: false,
+      response: jsonError(403, "ADMIN_ROLE_FORBIDDEN_IN_PLAYER", "Operadores devem autenticar-se exclusivamente em admin.localhost."),
+    };
+  }
+
   // 4. CSRF em métodos mutáveis
   const method = req.method.toUpperCase();
   const needsCsrf =
     options.requireCsrf !== undefined ? options.requireCsrf : method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
-  if (needsCsrf && !verifyCsrfRequest(req, session.csrf_token)) {
+  if (needsCsrf && !verifyCsrfRequest(req, session.csrf_token, context)) {
     logAuditEvent(db, {
       actorId: user.id,
       actorRole: user.role,

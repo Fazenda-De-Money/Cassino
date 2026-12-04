@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { getDb, runInTransaction } from "@/db";
 import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
-import { randomTokenHex, sha256Hex, signAccessToken } from "@/lib/security/jwt";
+import { randomTokenHex, type SessionContext, sha256Hex, signAccessToken } from "@/lib/security/jwt";
 import type { Role, UserStatus } from "@/lib/types";
 
 export class ServiceError extends Error {
@@ -55,8 +55,9 @@ export function createFreshSession(
     status: UserStatus;
     mfa_enabled: number;
   },
-  meta: { ipHash: string; uaHash: string; uaLabel: string; mfaVerified: boolean },
+  meta: { ipHash: string; uaHash: string; uaLabel: string; mfaVerified: boolean; sessionScope?: SessionContext },
 ): IssuedSessionTokens {
+  const sessionScope: SessionContext = meta.sessionScope ?? (user.role === "PLAYER" ? "PLAYER" : "ADMIN");
   const { idleMinutes, maxHours } = getSessionDurations(db);
   const now = new Date();
   const nowIso = now.toISOString();
@@ -72,14 +73,15 @@ export function createFreshSession(
 
   db.prepare(
     `INSERT INTO sessions (
-      id, user_id, family_id, generation, access_jti, refresh_token_hash, csrf_token,
+      id, user_id, family_id, generation, session_scope, access_jti, refresh_token_hash, csrf_token,
       mfa_verified, ip_hash, user_agent_hash, user_agent_label,
       created_at, last_active_at, idle_expires_at, expires_at
-    ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     sessionId,
     user.id,
     familyId,
+    sessionScope,
     accessJti,
     refreshHash,
     csrfToken,
@@ -98,12 +100,16 @@ export function createFreshSession(
      VALUES (?, ?, ?, ?, 1)`,
   ).run(refreshHash, sessionId, familyId, user.id);
 
-  const accessToken = signAccessToken({
-    sub: user.id,
-    sid: sessionId,
-    jti: accessJti,
-    role: user.role,
-  });
+  const accessToken = signAccessToken(
+    {
+      sub: user.id,
+      sid: sessionId,
+      jti: accessJti,
+      role: user.role,
+    },
+    900,
+    sessionScope,
+  );
 
   return {
     sessionId,
@@ -123,7 +129,11 @@ export function createFreshSession(
   };
 }
 
-export function refreshSession(rawRefreshToken: string, meta: { ipHash: string }): IssuedSessionTokens {
+export function refreshSession(
+  rawRefreshToken: string,
+  meta: { ipHash: string; expectedContext?: SessionContext },
+): IssuedSessionTokens {
+  const expectedContext: SessionContext = meta.expectedContext ?? "ADMIN";
   const db = getDb();
   const tokenHash = sha256Hex(rawRefreshToken);
 
@@ -185,7 +195,7 @@ export function refreshSession(rawRefreshToken: string, meta: { ipHash: string }
 
     const session = db
       .prepare(
-        `SELECT id, user_id, family_id, generation, mfa_verified, idle_expires_at, expires_at, revoked_at
+        `SELECT id, user_id, family_id, generation, session_scope, mfa_verified, idle_expires_at, expires_at, revoked_at
          FROM sessions WHERE id = ?`,
       )
       .get(hist.session_id) as
@@ -194,6 +204,7 @@ export function refreshSession(rawRefreshToken: string, meta: { ipHash: string }
           user_id: string;
           family_id: string;
           generation: number;
+          session_scope: SessionContext;
           mfa_verified: number;
           idle_expires_at: string;
           expires_at: string;
@@ -204,11 +215,12 @@ export function refreshSession(rawRefreshToken: string, meta: { ipHash: string }
     const nowMs = Date.now();
     if (
       !session ||
+      session.session_scope !== expectedContext ||
       session.revoked_at !== null ||
       Date.parse(session.expires_at) <= nowMs ||
       Date.parse(session.idle_expires_at) <= nowMs
     ) {
-      return { ok: false, status: 401, code: "SESSION_EXPIRED", message: "Sessão revogada ou expirada." };
+      return { ok: false, status: 401, code: "SESSION_EXPIRED", message: "Sessão revogada, incompatível ou expirada." };
     }
 
     const user = db
@@ -227,6 +239,9 @@ export function refreshSession(rawRefreshToken: string, meta: { ipHash: string }
 
     if (!user || user.status !== "ACTIVE") {
       return { ok: false, status: 403, code: "ACCOUNT_NOT_ACTIVE", message: "Conta inativa ou suspensa." };
+    }
+    if ((expectedContext === "PLAYER" && user.role !== "PLAYER") || (expectedContext === "ADMIN" && user.role === "PLAYER")) {
+      return { ok: false, status: 403, code: "CONTEXT_ROLE_MISMATCH", message: "Contexto de sessão incompatível com o papel." };
     }
 
     const nextRefresh = randomTokenHex(32);
@@ -274,12 +289,16 @@ export function refreshSession(rawRefreshToken: string, meta: { ipHash: string }
       after: { generation: nextGen },
     });
 
-    const accessToken = signAccessToken({
-      sub: user.id,
-      sid: session.id,
-      jti: nextJti,
-      role: user.role,
-    });
+    const accessToken = signAccessToken(
+      {
+        sub: user.id,
+        sid: session.id,
+        jti: nextJti,
+        role: user.role,
+      },
+      900,
+      expectedContext,
+    );
 
     return {
       ok: true,
