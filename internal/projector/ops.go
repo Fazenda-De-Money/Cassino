@@ -154,6 +154,9 @@ func resolvePresentationConfig(profile ModelProfile, opts ProjectOptions) (resol
 	if opts.Replayable != nil {
 		cfg.replayable = *opts.Replayable
 	}
+	if mode == PresentationReplay && !cfg.replayable {
+		return resolvedPresentationConfig{}, fmt.Errorf("%w: replay mode requires replayable=true", ErrInvalidOption)
+	}
 	if opts.MinTouchTargetPx != 0 {
 		if opts.MinTouchTargetPx < MinTouchTarget || opts.MinTouchTargetPx > MaxJSSafeInt {
 			return resolvedPresentationConfig{}, fmt.Errorf("%w: min_touch_target_px=%d", ErrInvalidOption, opts.MinTouchTargetPx)

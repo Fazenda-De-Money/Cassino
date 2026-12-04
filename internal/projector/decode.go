@@ -351,6 +351,8 @@ func scanValue(dec *json.Decoder, depth int) error {
 				return fmt.Errorf("%w: unclosed JSON array", ErrSchemaViolation)
 			}
 		}
+	case nil:
+		return fmt.Errorf("%w: null literal not allowed in EventBook v1", ErrSchemaViolation)
 	case json.Number:
 		s := v.String()
 		if strings.ContainsAny(s, ".eE") {
