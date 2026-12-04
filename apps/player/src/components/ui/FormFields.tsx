@@ -49,7 +49,7 @@ export function Input({
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="text-xs font-semibold text-[var(--destructive)]">
+        <p id={errorId} role="alert" className="text-xs font-semibold text-[var(--destructive-text)]">
           {error}
         </p>
       ) : null}
@@ -111,7 +111,7 @@ export function PasswordInput({
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="text-xs font-semibold text-[var(--destructive)]">
+        <p id={errorId} role="alert" className="text-xs font-semibold text-[var(--destructive-text)]">
           {error}
         </p>
       ) : null}
@@ -159,7 +159,7 @@ export function Select({
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="text-xs font-semibold text-[var(--destructive)]">
+        <p id={errorId} role="alert" className="text-xs font-semibold text-[var(--destructive-text)]">
           {error}
         </p>
       ) : null}
@@ -214,7 +214,7 @@ export function CheckboxField({
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="pl-1 text-xs font-semibold text-[var(--destructive)]">
+        <p id={errorId} role="alert" className="pl-1 text-xs font-semibold text-[var(--destructive-text)]">
           {error}
         </p>
       ) : null}

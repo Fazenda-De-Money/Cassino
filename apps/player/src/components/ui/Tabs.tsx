@@ -110,7 +110,7 @@ export function Tabs({
                   className={cn(
                     "rounded-full px-2 py-0.5 text-[11px] font-bold",
                     selected
-                      ? "bg-black/20 text-[var(--primary-foreground)]"
+                      ? "bg-[var(--card)] text-[var(--foreground)]"
                       : "bg-[var(--muted)] text-[var(--foreground)]",
                   )}
                 >

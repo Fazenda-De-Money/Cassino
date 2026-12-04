@@ -24,6 +24,9 @@
       "--primary-foreground": "#07190f",
       "--accent-gold": "#e5b54d",
       "--ring": "#16b364",
+      "--destructive": "#c82333",
+      "--destructive-text": "#ff8589",
+      "--destructive-foreground": "#ffffff",
       "--regulatory-bar-bg": "#f3f5f8",
       "--regulatory-bar-fg": "#1c1f28"
     },
@@ -42,6 +45,9 @@
       "--primary-foreground": "#ffffff",
       "--accent-gold": "#8c5e08",
       "--ring": "#0c7c43",
+      "--destructive": "#c82333",
+      "--destructive-text": "#b91c1c",
+      "--destructive-foreground": "#ffffff",
       "--regulatory-bar-bg": "#181a22",
       "--regulatory-bar-fg": "#f3f5f8"
     }
