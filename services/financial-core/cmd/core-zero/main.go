@@ -50,9 +50,39 @@ func main() {
 	}
 	defer pool.Close()
 
-	if err := migrations.Apply(ctx, pool); err != nil {
-		logger.Error("failed to apply migrations", "error", err)
-		os.Exit(1)
+	if os.Getenv("CORE_ZERO_SKIP_MIGRATIONS") != "true" {
+		migPool := pool
+		if migDSN := os.Getenv("MIGRATION_DATABASE_URL"); migDSN != "" {
+			migCfg, cfgErr := pgxpool.ParseConfig(migDSN)
+			if cfgErr != nil {
+				logger.Error("invalid MIGRATION_DATABASE_URL", "error", cfgErr)
+				os.Exit(1)
+			}
+			migCfg.MaxConns = 4
+			mp, mpErr := pgxpool.NewWithConfig(ctx, migCfg)
+			if mpErr != nil {
+				logger.Error("failed to connect migration postgres", "error", mpErr)
+				os.Exit(1)
+			}
+			migPool = mp
+		}
+		if err := migrations.Apply(ctx, migPool); err != nil {
+			if migPool != pool {
+				migPool.Close()
+			}
+			logger.Error("failed to apply migrations", "error", err)
+			os.Exit(1)
+		}
+		if migPool != pool {
+			migPool.Close()
+		}
+	}
+
+	if os.Getenv("CORE_ZERO_REQUIRE_HARDENED_DB_ROLE") == "true" {
+		if err := ledger.VerifyRuntimeRoleHardened(ctx, pool); err != nil {
+			logger.Error("database runtime role hardening check failed", "error", err)
+			os.Exit(1)
+		}
 	}
 
 	tel, err := telemetry.New("core-zero-financial-core", pool)

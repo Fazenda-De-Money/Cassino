@@ -176,7 +176,12 @@ func (r *OutboxRelay) backoffWithJitter(attempt int) time.Duration {
 }
 
 func (s *Service) CountOutboxBacklog(ctx context.Context) (map[string]int64, error) {
-	rows, err := s.queries.CountOutboxBacklogByStatus(ctx)
+	var rows []db.CountOutboxBacklogByStatusRow
+	err := s.withActorReadTx(ctx, Actor{Type: "service", ID: "outbox-relay"}, func(ctx context.Context, q *db.Queries) error {
+		var qErr error
+		rows, qErr = q.CountOutboxBacklogByStatus(ctx)
+		return qErr
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -195,9 +200,14 @@ func (s *Service) ReplayEvents(ctx context.Context, afterID int64, limit int32, 
 	}
 	lastID = afterID
 	for {
-		rows, qErr := s.queries.ListOutboxEventsAfterID(ctx, db.ListOutboxEventsAfterIDParams{
-			ID:    lastID,
-			Limit: limit,
+		var rows []db.OutboxEvent
+		qErr := s.withActorReadTx(ctx, Actor{Type: "service", ID: "outbox-relay"}, func(ctx context.Context, q *db.Queries) error {
+			var err error
+			rows, err = q.ListOutboxEventsAfterID(ctx, db.ListOutboxEventsAfterIDParams{
+				ID:    lastID,
+				Limit: limit,
+			})
+			return err
 		})
 		if qErr != nil {
 			return lastID, processed, qErr
