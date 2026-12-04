@@ -14,8 +14,9 @@
       "category": "slots",
       "name": "Máquina de Símbolos 3x1 Experimental",
       "description": "3 rolos virtuais independentes com 32 paradas por rolo e paytable fixa sem near-miss artificial.",
-      "math_version": "v1.0.0",
-      "spec_digest": "synthetic-spec-digest-slots-v1",
+      "math_version": "1.0.0",
+      "model_version_tag": "v1.0.0",
+      "spec_digest": "7347f4ac808c659794791d41241f99b089208732b0a7d730caea3a273fb29062",
       "presentation_version": "1.0.0",
       "availability": {
         "catalog_status": "ACTIVE",
@@ -26,15 +27,15 @@
         "stake_limits_minor_units": { "min": 100, "max": 50000, "step": 100 }
       },
       "render_hints": {
-        "renderer_kind": "slots_3x1",
+        "scene_profile": "slots_3x1",
         "default_animation_key": "slots_3x1_reel_spin",
         "reduced_motion_policy": "skip_motion_to_reveal",
         "max_duration_ms": 2800,
         "animation_hints": { "reels": 3, "stops_per_reel": 32, "symbols": ["SEVEN", "DIAMOND", "BELL", "BAR", "LEMON", "CHERRY"] }
       },
       "graphics_metadata": {
-        "rendering_engine": "pixi_webgl",
-        "fallback_engine": "svg_dom",
+        "renderer_kind": "pixi_webgl",
+        "fallback_renderer": "svg_dom",
         "asset_bundle_id": "core-zero-slots3x1-pixi-v1",
         "max_fps_options": [30, 60],
         "dpr_cap": 2,

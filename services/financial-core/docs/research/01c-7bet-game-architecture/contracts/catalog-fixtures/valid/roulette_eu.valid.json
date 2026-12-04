@@ -14,8 +14,9 @@
       "category": "roulette",
       "name": "Roleta Europeia Experimental",
       "description": "Roleta single-zero uniforme em 37 casas (0..36) com RTP exato 36/37 e 8 modos suportados.",
-      "math_version": "v1.0.0",
-      "spec_digest": "synthetic-spec-digest-roulette-v1",
+      "math_version": "1.0.0",
+      "model_version_tag": "v1.0.0",
+      "spec_digest": "6c78a05cff7d36a7104742beaf7c3e4b7d952c53c75ded1dc84ecc5dbd972779",
       "presentation_version": "1.0.0",
       "availability": {
         "catalog_status": "ACTIVE",
@@ -26,15 +27,15 @@
         "stake_limits_minor_units": { "min": 100, "max": 100000, "step": 100 }
       },
       "render_hints": {
-        "renderer_kind": "european_roulette",
+        "scene_profile": "european_roulette",
         "default_animation_key": "roulette_wheel_spin",
         "reduced_motion_policy": "skip_motion_to_reveal",
         "max_duration_ms": 3800,
         "animation_hints": { "pockets": 37, "colors": ["GREEN", "RED", "BLACK"] }
       },
       "graphics_metadata": {
-        "rendering_engine": "pixi_webgl",
-        "fallback_engine": "svg_dom",
+        "renderer_kind": "pixi_webgl",
+        "fallback_renderer": "svg_dom",
         "asset_bundle_id": "core-zero-roulette-pixi-v1",
         "max_fps_options": [30, 60],
         "dpr_cap": 2,
