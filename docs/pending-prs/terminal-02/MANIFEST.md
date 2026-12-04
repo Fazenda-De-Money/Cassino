@@ -1,4 +1,4 @@
-# Manifesto Consolidado de PRs Pendentes — Terminal 2 (Missões 06C + 07B + 09B/09B.1 + 03B/03B.1/03B.2 + 05A)
+# Manifesto Consolidado de PRs Pendentes — Terminal 2 (Missões 06C + 07B + 09B/09B.1 + 03B/03B.1/03B.2 + 05A + 05A.1)
 
 - **Worktree:** `/home/curto-circuito/Documentos/DEV/core-zero-t02-game-engine`
 - **Base inicial comum (`main`):** `b41235f` (`chore: bootstrap repository and toolchain`)
@@ -52,7 +52,20 @@
 | 41 | `PR-T02-041` | `test/t02-pr-041-determinism-and-race-tests` (`6f4216f`) | `PR-T02-040` | Pronto | [PR-T02-041.md](./PR-T02-041.md) |
 | 42 | `PR-T02-042` | `perf/t02-pr-042-projector-benchmarks` (`4a0b735`) | `PR-T02-041` | Pronto | [PR-T02-042.md](./PR-T02-042.md) |
 | 43 | `PR-T02-043` | `sec/t02-pr-043-projector-security-audit` (`44d8ae8`) | `PR-T02-042` | Pronto | [PR-T02-043.md](./PR-T02-043.md) |
-| 44 | `PR-T02-044` | `docs/t02-pr-044-projector-frontend-handoff` (`HEAD`) | `PR-T02-043` | Pronto | [PR-T02-044.md](./PR-T02-044.md) |
+| 44 | `PR-T02-044` | `docs/t02-pr-044-projector-frontend-handoff` (`e18dc3a`) | `PR-T02-043` | Pronto | [PR-T02-044.md](./PR-T02-044.md) |
+| 45 | `PR-T02-045` | `feat/t02-pr-045-consumer-foundation` (`929b58c`) | `PR-T02-044` | Pronto | [PR-T02-045.md](./PR-T02-045.md) |
+| 46 | `PR-T02-046` | `feat/t02-pr-046-ts-contracts` (`f9a526c`) | `PR-T02-045` | Pronto | [PR-T02-046.md](./PR-T02-046.md) |
+| 47 | `PR-T02-047` | `feat/t02-pr-047-structural-validation` (`bc4c51f`) | `PR-T02-046` | Pronto | [PR-T02-047.md](./PR-T02-047.md) |
+| 48 | `PR-T02-048` | `feat/t02-pr-048-semantic-validation` (`3f2725f`) | `PR-T02-047` | Pronto | [PR-T02-048.md](./PR-T02-048.md) |
+| 49 | `PR-T02-049` | `feat/t02-pr-049-state-controller` (`b356ffa`) | `PR-T02-048` | Pronto | [PR-T02-049.md](./PR-T02-049.md) |
+| 50 | `PR-T02-050` | `feat/t02-pr-050-visualop-dispatcher` (`423a80f`) | `PR-T02-049` | Pronto | [PR-T02-050.md](./PR-T02-050.md) |
+| 51 | `PR-T02-051` | `feat/t02-pr-051-renderer-adapters` (`bffc379`) | `PR-T02-050` | Pronto | [PR-T02-051.md](./PR-T02-051.md) |
+| 52 | `PR-T02-052` | `feat/t02-pr-052-replay-and-cancellation` (`b43ef35`) | `PR-T02-051` | Pronto | [PR-T02-052.md](./PR-T02-052.md) |
+| 53 | `PR-T02-053` | `test/t02-pr-053-consumer-test-fixtures` (`c0255f9`) | `PR-T02-052` | Pronto | [PR-T02-053.md](./PR-T02-053.md) |
+| 54 | `PR-T02-054` | `test/t02-pr-054-property-and-race-tests` (`1de88a2`) | `PR-T02-053` | Pronto | [PR-T02-054.md](./PR-T02-054.md) |
+| 55 | `PR-T02-055` | `feat/t02-pr-055-studio-readonly-contract` (`4678f99`) | `PR-T02-054` | Pronto | [PR-T02-055.md](./PR-T02-055.md) |
+| 56 | `PR-T02-056` | `docs/t02-pr-056-frontend-handoff` (`fb30aca`) | `PR-T02-055` | Pronto | [PR-T02-056.md](./PR-T02-056.md) |
+| 57 | `PR-T02-057` | `sec/t02-pr-057-final-audit-and-recovery` (`HEAD`) | `PR-T02-056` | Pronto | [PR-T02-057.md](./PR-T02-057.md) |
 
 ## Artefatos Consolidados Locais
 
@@ -61,3 +74,4 @@
 - Bundle completo Missão 09B + 09B.1: `reports/bundles/terminal-02-mission-09b.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 03B.2: `reports/bundles/terminal-02-mission-03b2.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 05A: `reports/bundles/terminal-02-mission-05a.bundle` (ignorado no git, validado via `git bundle verify`)
+- Bundle completo Missão 05A.1: `reports/bundles/terminal-02-mission-05a1.bundle` (ignorado no git, validado via `git bundle verify`)
