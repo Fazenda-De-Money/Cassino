@@ -55,6 +55,14 @@ func NewServer(cfg ServerConfig) (*Server, error) {
 	if strings.TrimSpace(cfg.AdminKey) == "" {
 		return nil, errors.New("httpapi: AdminKey is required")
 	}
+	if cfg.JWTVerifier != nil && cfg.JWTVerifier.Enabled() {
+		if err := auth.ValidateGameEngineAudience(cfg.JWTVerifier.Audience()); err != nil {
+			return nil, err
+		}
+	}
+	if cfg.RequirePlayerJWT && (cfg.JWTVerifier == nil || !cfg.JWTVerifier.Enabled()) {
+		return nil, errors.New("httpapi: RequirePlayerJWT requires an enabled game-engine JWTVerifier")
+	}
 	if cfg.Logger == nil {
 		cfg.Logger = observability.NewRedactedJSONLogger(io.Discard)
 	}
@@ -170,32 +178,49 @@ func extractBearerToken(r *http.Request) string {
 	return ""
 }
 
-func (s *Server) verifyPlayerJWTIfPresent(r *http.Request, expectedPlayerID string) (context.Context, int, string, string) {
-	ctx := r.Context()
+func (s *Server) verifyPlayerJWTIfPresent(r *http.Request, expectedPlayerID, requiredScope string) (int, string, string) {
 	if s.cfg.JWTVerifier == nil || !s.cfg.JWTVerifier.Enabled() {
 		if s.cfg.RequirePlayerJWT {
-			return ctx, http.StatusServiceUnavailable, "jwt_not_configured", "HS256 verifier required"
+			return http.StatusServiceUnavailable, "jwt_not_configured", "HS256 verifier required"
 		}
-		return ctx, 0, "", ""
+		return 0, "", ""
 	}
 	bearer := extractBearerToken(r)
 	if bearer == "" {
 		if s.cfg.RequirePlayerJWT {
-			return ctx, http.StatusUnauthorized, "unauthorized", "Authorization Bearer JWT required"
+			return http.StatusUnauthorized, "unauthorized", "Authorization Bearer JWT required"
 		}
-		return ctx, 0, "", ""
+		return 0, "", ""
 	}
 	principal, err := s.cfg.JWTVerifier.Verify(bearer)
 	if err != nil {
-		return ctx, http.StatusUnauthorized, "unauthorized", err.Error()
+		return http.StatusUnauthorized, "unauthorized", err.Error()
 	}
-	if !principal.CanAccessOwner(expectedPlayerID) {
-		return ctx, http.StatusForbidden, "forbidden", "JWT subject does not match player_id"
+	if err := principal.AuthorizePlayerAction(expectedPlayerID, requiredScope); err != nil {
+		if errors.Is(err, auth.ErrInsufficientScope) {
+			return http.StatusForbidden, "insufficient_scope", err.Error()
+		}
+		return http.StatusForbidden, "forbidden", err.Error()
 	}
-	if principal.Role == auth.RolePlayer {
-		ctx = wallet.WithPlayerBearerToken(ctx, bearer)
+	return 0, "", ""
+}
+
+func (s *Server) authenticateInternalServiceRead(r *http.Request, requiredScope string) (bool, int, string, string) {
+	bearer := extractBearerToken(r)
+	if bearer == "" {
+		return false, 0, "", ""
 	}
-	return ctx, 0, "", ""
+	if s.cfg.JWTVerifier == nil || !s.cfg.JWTVerifier.Enabled() {
+		return false, http.StatusServiceUnavailable, "jwt_not_configured", "HS256 verifier required"
+	}
+	principal, err := s.cfg.JWTVerifier.Verify(bearer)
+	if err != nil {
+		return false, http.StatusUnauthorized, "unauthorized", err.Error()
+	}
+	if err := principal.AuthorizeServiceRead(requiredScope); err != nil {
+		return false, http.StatusForbidden, "insufficient_scope", err.Error()
+	}
+	return true, 0, "", ""
 }
 
 func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {

@@ -125,12 +125,14 @@ func main() {
 		}
 	}
 
-	jwtVerifier := auth.NewJWTVerifier(
-		strings.TrimSpace(os.Getenv("CORE_ZERO_TOKEN_SECRET")),
-		strings.TrimSpace(os.Getenv("CORE_ZERO_TOKEN_ISSUER")),
-		strings.TrimSpace(os.Getenv("CORE_ZERO_TOKEN_AUDIENCE")),
-	)
-	requirePlayerJWT := strings.TrimSpace(os.Getenv("GAME_ENGINE_REQUIRE_PLAYER_JWT")) == "true"
+	tokenSecret := envOrDefault("GAME_ENGINE_TOKEN_SECRET", strings.TrimSpace(os.Getenv("CORE_ZERO_TOKEN_SECRET")))
+	tokenIssuer := envOrDefault("GAME_ENGINE_TOKEN_ISSUER", strings.TrimSpace(os.Getenv("CORE_ZERO_TOKEN_ISSUER")))
+	tokenAudience := envOrDefault("GAME_ENGINE_TOKEN_AUDIENCE", auth.DefaultAudience)
+	jwtVerifier, err := auth.NewStrictGameEngineJWTVerifier(tokenSecret, tokenIssuer, tokenAudience)
+	if err != nil {
+		logger.Error("configuração JWT do Game Engine inválida (fail-closed)", "error", err)
+		os.Exit(1)
+	}
 
 	sessions := auth.NewSessionRegistry(auth.DefaultMaxSessions, auth.DefaultSessionTTL)
 	prunerDone := sessions.StartPruner(ctx, time.Minute)
@@ -143,7 +145,7 @@ func main() {
 		Audit:            auditLog,
 		Metrics:          metrics,
 		JWTVerifier:      jwtVerifier,
-		RequirePlayerJWT: requirePlayerJWT,
+		RequirePlayerJWT: true,
 		AdminKey:         adminKey,
 		Logger:           logger,
 	})

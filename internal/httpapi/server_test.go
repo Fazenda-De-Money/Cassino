@@ -3,6 +3,7 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -349,7 +350,12 @@ func TestHTTPAPI_RequirePlayerJWTAndOwnershipCheck(t *testing.T) {
 
 	now := time.Now().UTC()
 	aliceJWT, _ := auth.SignHS256(secret, auth.JWTClaims{
-		Subject: "player-1", Role: auth.RolePlayer, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+		Subject:   "player-1",
+		Audience:  auth.DefaultAudience,
+		Role:      auth.RolePlayer,
+		Scopes:    []string{auth.ScopeSessionWrite, auth.ScopeRoundPlay, auth.ScopeRoundRead},
+		IssuedAt:  now.Unix(),
+		ExpiresAt: now.Add(5 * time.Minute).Unix(),
 	})
 
 	// Sem JWT -> 401
@@ -384,5 +390,152 @@ func TestHTTPAPI_RequirePlayerJWTAndOwnershipCheck(t *testing.T) {
 		"Authorization":   "Bearer " + aliceJWT,
 	}); rr.Code != http.StatusOK {
 		t.Fatalf("play with JWT want 200, got %d: %s", rr.Code, rr.Body.String())
+	}
+}
+
+func TestHTTPAPI_JWTRejectionMatrixAndInternalServiceSeparation(t *testing.T) {
+	env := newHTTPTestEnv(t, 10)
+	secret := "http-jwt-matrix-secret-32bytes-01"
+	verifier, err := auth.NewStrictGameEngineJWTVerifier(secret, auth.DefaultIssuer, auth.DefaultAudience)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rngProv := rng.NewCryptoProvider()
+	reg := model.NewDefaultRegistry()
+	store, _ := engine.NewRoundStore("", false)
+	auditLog, _ := audit.NewLogger("")
+	eng, _ := engine.NewEngine(rngProv, reg, env.wallet, store, auditLog)
+
+	// Servidor deve recusar audience do Financial Core na inicialização
+	if _, err := NewServer(ServerConfig{
+		Engine:           eng,
+		RNG:              rngProv,
+		Registry:         reg,
+		Wallet:           env.wallet,
+		Sessions:         env.sessions,
+		Audit:            auditLog,
+		JWTVerifier:      auth.NewJWTVerifier(secret, auth.DefaultIssuer, auth.ForbiddenFinancialCoreAudience),
+		RequirePlayerJWT: true,
+		AdminKey:         env.adminKey,
+	}); err == nil {
+		t.Fatal("expected NewServer to reject JWTVerifier configured with Financial Core audience")
+	}
+
+	srv, err := NewServer(ServerConfig{
+		Engine:           eng,
+		RNG:              rngProv,
+		Registry:         reg,
+		Wallet:           env.wallet,
+		Sessions:         env.sessions,
+		Audit:            auditLog,
+		JWTVerifier:      verifier,
+		RequirePlayerJWT: true,
+		AdminKey:         env.adminKey,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := srv.Handler()
+	now := time.Now().UTC()
+
+	aliceWrite, _ := auth.SignHS256(secret, auth.JWTClaims{
+		Subject: "player-1", Audience: auth.DefaultAudience, Role: auth.RolePlayer,
+		Scopes:    []string{auth.ScopeSessionWrite, auth.ScopeRoundPlay, auth.ScopeRoundRead},
+		IssuedAt:  now.Unix(),
+		ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	bobReadOnly, _ := auth.SignHS256(secret, auth.JWTClaims{
+		Subject: "player-2", Audience: auth.DefaultAudience, Role: auth.RolePlayer,
+		Scopes:    []string{auth.ScopeRoundRead},
+		IssuedAt:  now.Unix(),
+		ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+
+	// Cria sessão e rodada para player-1
+	rrS1 := doJSONReq(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-1"}, map[string]string{"Authorization": "Bearer " + aliceWrite})
+	if rrS1.Code != http.StatusCreated {
+		t.Fatalf("alice create session want 201, got %d", rrS1.Code)
+	}
+	var s1 struct {
+		Session      auth.Session `json:"session"`
+		SessionToken string       `json:"session_token"`
+	}
+	_ = json.Unmarshal(rrS1.Body.Bytes(), &s1)
+
+	rrP1 := doJSONReq(t, h, http.MethodPost, "/v1/rounds", map[string]any{
+		"round_id": "matrix-r1", "session_id": s1.Session.SessionID, "player_id": "player-1",
+		"model_id": "coinflip", "stake": 100, "bet_params": map[string]any{"choice": "CARA"},
+	}, map[string]string{"X-Session-Token": s1.SessionToken, "Authorization": "Bearer " + aliceWrite})
+	if rrP1.Code != http.StatusOK {
+		t.Fatalf("alice play want 200, got %d: %s", rrP1.Code, rrP1.Body.String())
+	}
+
+	// Matriz de rejeição JWT -> 401
+	fcTok, _ := auth.SignHS256(secret, auth.JWTClaims{Subject: "player-1", Audience: auth.ForbiddenFinancialCoreAudience, Role: auth.RolePlayer, Scopes: []string{auth.ScopeSessionWrite}, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix()})
+	boTok, _ := auth.SignHS256(secret, auth.JWTClaims{Subject: "player-1", Audience: auth.ForbiddenBackofficeAudience, Role: auth.RolePlayer, Scopes: []string{auth.ScopeSessionWrite}, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix()})
+	expTok, _ := auth.SignHS256(secret, auth.JWTClaims{Subject: "player-1", Audience: auth.DefaultAudience, Role: auth.RolePlayer, Scopes: []string{auth.ScopeSessionWrite}, IssuedAt: now.Add(-5 * time.Minute).Unix(), ExpiresAt: now.Add(-45 * time.Second).Unix()})
+	issTok, _ := auth.SignHS256(secret, auth.JWTClaims{Issuer: "rogue-issuer", Subject: "player-1", Audience: auth.DefaultAudience, Role: auth.RolePlayer, Scopes: []string{auth.ScopeSessionWrite}, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix()})
+	sigTok, _ := auth.SignHS256("wrong-secret-00000000000000000000", auth.JWTClaims{Subject: "player-1", Audience: auth.DefaultAudience, Role: auth.RolePlayer, Scopes: []string{auth.ScopeSessionWrite}, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix()})
+	parts := strings.Split(aliceWrite, ".")
+	rs256Tok := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"RS256","typ":"JWT"}`)) + "." + parts[1] + "." + parts[2]
+
+	for label, tok := range map[string]string{
+		"financial_core_aud": fcTok,
+		"backoffice_aud":     boTok,
+		"expired":            expTok,
+		"bad_issuer":         issTok,
+		"bad_signature":      sigTok,
+		"alg_rs256":          rs256Tok,
+	} {
+		if rr := doJSONReq(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-1"}, map[string]string{"Authorization": "Bearer " + tok}); rr.Code != http.StatusUnauthorized {
+			t.Fatalf("%s want 401, got %d", label, rr.Code)
+		}
+	}
+
+	// Token válido sem scope necessário -> 403 insufficient_scope
+	if rr := doJSONReq(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-2"}, map[string]string{"Authorization": "Bearer " + bobReadOnly}); rr.Code != http.StatusForbidden {
+		t.Fatalf("missing session:write scope want 403, got %d", rr.Code)
+	}
+	aliceNoPlay, _ := auth.SignHS256(secret, auth.JWTClaims{
+		Subject: "player-1", Audience: auth.DefaultAudience, Role: auth.RolePlayer,
+		Scopes: []string{auth.ScopeSessionWrite}, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	if rr := doJSONReq(t, h, http.MethodPost, "/v1/rounds", map[string]any{
+		"round_id": "matrix-r2", "session_id": s1.Session.SessionID, "player_id": "player-1",
+		"model_id": "coinflip", "stake": 100, "bet_params": map[string]any{"choice": "CARA"},
+	}, map[string]string{"X-Session-Token": s1.SessionToken, "Authorization": "Bearer " + aliceNoPlay}); rr.Code != http.StatusForbidden {
+		t.Fatalf("missing round:play scope want 403, got %d", rr.Code)
+	}
+
+	// Isolamento cross-user em rotate-seed e delete session
+	if rr := doJSONReq(t, h, http.MethodPost, "/v1/sessions/"+s1.Session.SessionID+"/rotate-seed", map[string]any{}, map[string]string{"X-Session-Token": s1.SessionToken, "Authorization": "Bearer " + bobReadOnly}); rr.Code != http.StatusForbidden {
+		t.Fatalf("bob rotating alice seed want 403, got %d", rr.Code)
+	}
+	if rr := doJSONReq(t, h, http.MethodDelete, "/v1/sessions/"+s1.Session.SessionID, nil, map[string]string{"X-Session-Token": s1.SessionToken, "Authorization": "Bearer " + bobReadOnly}); rr.Code != http.StatusForbidden {
+		t.Fatalf("bob revoking alice session want 403, got %d", rr.Code)
+	}
+
+	// Chamada interna legítima role=service separada de token player
+	svcReadTok, _ := auth.SignHS256(secret, auth.JWTClaims{
+		Subject: "svc-audit", Audience: auth.DefaultAudience, Role: auth.RoleService,
+		Scopes: []string{auth.ScopeServiceInternal, auth.ScopeRoundRead}, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	svcMissingScopeTok, _ := auth.SignHS256(secret, auth.JWTClaims{
+		Subject: "svc-audit", Audience: auth.DefaultAudience, Role: auth.RoleService,
+		Scopes: []string{auth.ScopeRoundRead}, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	if rr := doJSONReq(t, h, http.MethodGet, "/v1/rounds/matrix-r1/result", nil, map[string]string{"Authorization": "Bearer " + svcReadTok}); rr.Code != http.StatusOK {
+		t.Fatalf("legitimate internal service read want 200, got %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := doJSONReq(t, h, http.MethodGet, "/v1/rounds/matrix-r1/result", nil, map[string]string{"Authorization": "Bearer " + svcMissingScopeTok}); rr.Code != http.StatusForbidden {
+		t.Fatalf("service without internal scope want 403, got %d", rr.Code)
+	}
+	// Player token sem sessão não usa fluxo de serviço -> 403
+	if rr := doJSONReq(t, h, http.MethodGet, "/v1/rounds/matrix-r1/result", nil, map[string]string{"Authorization": "Bearer " + aliceWrite}); rr.Code != http.StatusForbidden {
+		t.Fatalf("player token cannot invoke internal service route: want 403, got %d", rr.Code)
+	}
+	// Admin routes continuam exigindo X-Admin-Key -> 401 mesmo com Bearer service/player
+	if rr := doJSONReq(t, h, http.MethodGet, "/v1/recovery/status", nil, map[string]string{"Authorization": "Bearer " + svcReadTok}); rr.Code != http.StatusUnauthorized {
+		t.Fatalf("recovery without X-Admin-Key want 401, got %d", rr.Code)
 	}
 }

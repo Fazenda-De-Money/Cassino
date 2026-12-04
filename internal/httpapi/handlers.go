@@ -31,7 +31,7 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_player", auth.ErrSessionOwnerInvalid.Error())
 		return
 	}
-	if _, status, code, msg := s.verifyPlayerJWTIfPresent(r, body.PlayerID); status != 0 {
+	if status, code, msg := s.verifyPlayerJWTIfPresent(r, body.PlayerID, auth.ScopeSessionWrite); status != 0 {
 		writeError(w, status, code, msg)
 		return
 	}
@@ -99,7 +99,15 @@ func (s *Server) handleRevokeSession(w http.ResponseWriter, r *http.Request) {
 		err = s.cfg.Sessions.RevokeByAdmin(sessionID)
 	} else {
 		token := strings.TrimSpace(r.Header.Get("X-Session-Token"))
-		err = s.cfg.Sessions.RevokeSession(sessionID, token)
+		var sess auth.Session
+		sess, err = s.cfg.Sessions.Authenticate(sessionID, token)
+		if err == nil {
+			if status, code, msg := s.verifyPlayerJWTIfPresent(r, sess.PlayerID, auth.ScopeSessionWrite); status != 0 {
+				writeError(w, status, code, msg)
+				return
+			}
+			err = s.cfg.Sessions.RevokeSession(sessionID, token)
+		}
 	}
 	if err != nil {
 		status := http.StatusUnauthorized
@@ -131,6 +139,10 @@ func (s *Server) handleRotateSeed(w http.ResponseWriter, r *http.Request) {
 	sess, err := s.cfg.Sessions.Authenticate(sessionID, token)
 	if err != nil {
 		writeError(w, http.StatusUnauthorized, "unauthorized", err.Error())
+		return
+	}
+	if status, code, msg := s.verifyPlayerJWTIfPresent(r, sess.PlayerID, auth.ScopeSessionWrite); status != 0 {
+		writeError(w, status, code, msg)
 		return
 	}
 
@@ -199,14 +211,13 @@ func (s *Server) handlePlayRound(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "forbidden", "player_id does not match authenticated session owner")
 		return
 	}
-	playCtx, status, code, msg := s.verifyPlayerJWTIfPresent(r, sess.PlayerID)
-	if status != 0 {
+	if status, code, msg := s.verifyPlayerJWTIfPresent(r, sess.PlayerID, auth.ScopeRoundPlay); status != 0 {
 		writeError(w, status, code, msg)
 		return
 	}
 
 	playStart := time.Now()
-	rec, err := s.cfg.Engine.PlayRound(playCtx, engine.PlayRequest{
+	rec, err := s.cfg.Engine.PlayRound(r.Context(), engine.PlayRequest{
 		RoundID:      body.RoundID,
 		SessionID:    sess.SessionID,
 		PlayerID:     sess.PlayerID,
@@ -270,22 +281,33 @@ func (s *Server) handleGetRoundPlayerView(w http.ResponseWriter, r *http.Request
 
 func (s *Server) authorizeAndLoadRound(w http.ResponseWriter, r *http.Request) (*engine.RoundRecord, bool) {
 	isAdmin := s.isAdminRequest(r)
+	isInternalService := false
 	var sess auth.Session
 	if !isAdmin {
 		token := strings.TrimSpace(r.Header.Get("X-Session-Token"))
-		sessionID := strings.TrimSpace(r.Header.Get("X-Session-ID"))
-		if sessionID == "" {
-			sessionID = strings.TrimSpace(r.URL.Query().Get("session_id"))
+		if token == "" && extractBearerToken(r) != "" {
+			okSvc, status, code, msg := s.authenticateInternalServiceRead(r, auth.ScopeRoundRead)
+			if status != 0 {
+				writeError(w, status, code, msg)
+				return nil, false
+			}
+			isInternalService = okSvc
 		}
-		var err error
-		sess, err = s.cfg.Sessions.Authenticate(sessionID, token)
-		if err != nil {
-			writeError(w, http.StatusUnauthorized, "unauthorized", "valid X-Admin-Key or X-Session-Token + X-Session-ID required")
-			return nil, false
-		}
-		if _, status, code, msg := s.verifyPlayerJWTIfPresent(r, sess.PlayerID); status != 0 {
-			writeError(w, status, code, msg)
-			return nil, false
+		if !isInternalService {
+			sessionID := strings.TrimSpace(r.Header.Get("X-Session-ID"))
+			if sessionID == "" {
+				sessionID = strings.TrimSpace(r.URL.Query().Get("session_id"))
+			}
+			var err error
+			sess, err = s.cfg.Sessions.Authenticate(sessionID, token)
+			if err != nil {
+				writeError(w, http.StatusUnauthorized, "unauthorized", "valid X-Admin-Key or X-Session-Token + X-Session-ID required")
+				return nil, false
+			}
+			if status, code, msg := s.verifyPlayerJWTIfPresent(r, sess.PlayerID, auth.ScopeRoundRead); status != 0 {
+				writeError(w, status, code, msg)
+				return nil, false
+			}
 		}
 	}
 
@@ -295,7 +317,7 @@ func (s *Server) authorizeAndLoadRound(w http.ResponseWriter, r *http.Request) (
 		writeError(w, http.StatusNotFound, "round_not_found", "round not found")
 		return nil, false
 	}
-	if !isAdmin && (rec.SessionID != sess.SessionID || rec.PlayerID != sess.PlayerID) {
+	if !isAdmin && !isInternalService && (rec.SessionID != sess.SessionID || rec.PlayerID != sess.PlayerID) {
 		writeError(w, http.StatusForbidden, "forbidden", "round belongs to another session or player")
 		return nil, false
 	}
