@@ -123,3 +123,23 @@ rules:
     paths:
       include:
         - "consumer-lab/src/**"
+
+  - id: t02-go-forbid-fc-audience-default
+    pattern-regex: 'DefaultAudience\s*=\s*"core-zero-financial-core"'
+    message: "DefaultAudience do Game Engine deve ser core-zero-game-engine (proibido core-zero-financial-core)."
+    severity: ERROR
+    languages: [go]
+    paths:
+      include:
+        - "internal/**"
+
+  - id: t02-ts-forbid-node-builtins-in-browser-src
+    pattern-regex: 'node:[a-z0-9_-]+|\bprocess\.[a-zA-Z_]|\bBuffer\.|\bcreateRequire\s*\('
+    message: "Proibido uso de builtin/global Node (node:*, process, Buffer, createRequire) fora de node-ajv.ts."
+    severity: ERROR
+    languages: [typescript]
+    paths:
+      include:
+        - "consumer-lab/src/**"
+      exclude:
+        - "consumer-lab/src/node-ajv.ts"

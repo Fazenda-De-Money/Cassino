@@ -36,3 +36,9 @@ uvx --offline --with jsonschema python3 scripts/t02/validate-projector-contracts
 
 echo "=== 5. AJV 8 Draft 2020-12 strict + BigInt ==="
 node scripts/t02/validate-projector-ajv.mjs
+
+echo "=== 6. Build do Pacote Local Consumer SDK (@core-zero/consumer-lab@0.2.0) ==="
+./scripts/t02/build-consumer-sdk-release.sh
+
+echo "=== 7. Teste Isolado de Instalacao e Tipagem do SDK ==="
+./scripts/t02/test-consumer-sdk-install.sh
