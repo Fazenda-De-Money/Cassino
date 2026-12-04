@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   user_id TEXT NOT NULL REFERENCES users(id),
   family_id TEXT NOT NULL,
   generation INTEGER NOT NULL DEFAULT 1,
+  session_scope TEXT NOT NULL DEFAULT 'ADMIN' CHECK (session_scope IN ('ADMIN','PLAYER')),
   access_jti TEXT NOT NULL UNIQUE,
   refresh_token_hash TEXT NOT NULL UNIQUE,
   csrf_token TEXT NOT NULL,

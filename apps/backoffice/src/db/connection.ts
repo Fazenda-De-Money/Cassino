@@ -54,6 +54,10 @@ export function getDb(): DatabaseSync {
   db.exec("PRAGMA busy_timeout = 5000;");
   db.exec("PRAGMA cache_size = -4096;");
   db.exec(SCHEMA_SQL);
+  const sessionCols = db.prepare("PRAGMA table_info(sessions)").all() as Array<{ name: string }>;
+  if (!sessionCols.some((c) => c.name === "session_scope")) {
+    db.exec("ALTER TABLE sessions ADD COLUMN session_scope TEXT NOT NULL DEFAULT 'ADMIN';");
+  }
 
   cachedDb = db;
   cachedPath = targetPath;

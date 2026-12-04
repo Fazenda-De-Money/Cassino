@@ -1,23 +1,34 @@
 import crypto from "node:crypto";
 import type { Role } from "@/lib/types";
 
+export type SessionContext = "ADMIN" | "PLAYER";
+
 export interface AccessTokenPayload {
   sub: string;
   sid: string;
   jti: string;
   role: Role;
+  scope: SessionContext;
   iss: string;
   aud: string;
   iat: number;
   exp: number;
 }
 
-const ISSUER = "igaming-core-pam";
-const AUDIENCE = "igaming-core-api";
+export const SESSION_TOKEN_CLAIMS: Record<SessionContext, { issuer: string; audience: string }> = {
+  ADMIN: {
+    issuer: "core-zero-pam-admin",
+    audience: "core-zero-admin-api",
+  },
+  PLAYER: {
+    issuer: "core-zero-pam-player",
+    audience: "core-zero-player-bff",
+  },
+};
 
 const GLOBAL_EPHEMERAL_KEY = "__igcEphemeralJwtKey";
 
-function getJwtSecret(): Buffer {
+function getBaseJwtSecret(): Buffer {
   const raw = process.env.IGC_JWT_SECRET;
   if (raw && raw.trim().length > 0) {
     if (raw.length < 32) {
@@ -37,26 +48,41 @@ function getJwtSecret(): Buffer {
   return g[GLOBAL_EPHEMERAL_KEY] as Buffer;
 }
 
+function getContextJwtKey(context: SessionContext): Buffer {
+  const override = context === "ADMIN" ? process.env.IGC_ADMIN_JWT_SECRET : process.env.IGC_PLAYER_JWT_SECRET;
+  if (override && override.trim().length >= 32) {
+    return crypto.createHash("sha256").update(override.trim()).digest();
+  }
+  // Separação criptográfica de chaves HMAC entre contextos ADMIN e PLAYER.
+  return crypto.createHash("sha256").update(getBaseJwtSecret()).update(`:corezero:${context}:v1`).digest();
+}
+
 export function signAccessToken(
-  claims: Omit<AccessTokenPayload, "iss" | "aud" | "iat" | "exp">,
+  claims: Omit<AccessTokenPayload, "iss" | "aud" | "scope" | "iat" | "exp">,
   ttlSeconds = 900,
+  context: SessionContext = "ADMIN",
 ): string {
   const now = Math.floor(Date.now() / 1000);
+  const { issuer, audience } = SESSION_TOKEN_CLAIMS[context];
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
   const payload: AccessTokenPayload = {
     ...claims,
-    iss: ISSUER,
-    aud: AUDIENCE,
+    scope: context,
+    iss: issuer,
+    aud: audience,
     iat: now,
     exp: now + ttlSeconds,
   };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const signingInput = `${header}.${body}`;
-  const sig = crypto.createHmac("sha256", getJwtSecret()).update(signingInput).digest("base64url");
+  const sig = crypto.createHmac("sha256", getContextJwtKey(context)).update(signingInput).digest("base64url");
   return `${signingInput}.${sig}`;
 }
 
-export function verifyAccessToken(token: string): AccessTokenPayload | null {
+export function verifyAccessToken(
+  token: string,
+  expectedContext: SessionContext = "ADMIN",
+): AccessTokenPayload | null {
   try {
     const parts = token.split(".");
     if (parts.length !== 3) return null;
@@ -72,7 +98,7 @@ export function verifyAccessToken(token: string): AccessTokenPayload | null {
     }
 
     const expectedSig = crypto
-      .createHmac("sha256", getJwtSecret())
+      .createHmac("sha256", getContextJwtKey(expectedContext))
       .update(`${headerB64}.${payloadB64}`)
       .digest();
     const providedSig = Buffer.from(sigB64, "base64url");
@@ -80,11 +106,13 @@ export function verifyAccessToken(token: string): AccessTokenPayload | null {
       return null;
     }
 
+    const { issuer, audience } = SESSION_TOKEN_CLAIMS[expectedContext];
     const payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8")) as Partial<AccessTokenPayload>;
     const now = Math.floor(Date.now() / 1000);
     if (
-      payload.iss !== ISSUER ||
-      payload.aud !== AUDIENCE ||
+      payload.iss !== issuer ||
+      payload.aud !== audience ||
+      payload.scope !== expectedContext ||
       typeof payload.sub !== "string" ||
       typeof payload.sid !== "string" ||
       typeof payload.jti !== "string" ||
