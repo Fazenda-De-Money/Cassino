@@ -27,17 +27,30 @@ describe("PAM BFF Proxy & Auth Session Guard", () => {
     expect(cred.ok).toBe(false);
   });
 
-  it("isola cookies igc_* -> czp_* no Set-Cookie e reescreve Path=/api/auth", () => {
-    const raw = "igc_refresh=abc123; Path=/api/v1/auth; HttpOnly; SameSite=Strict";
-    expect(rewriteUpstreamSetCookie(raw)).toBe("czp_refresh=abc123; Path=/api/auth; HttpOnly; SameSite=Strict");
-    expect(rewriteUpstreamSetCookie("igc_access=t1; Path=/; HttpOnly")).toBe("czp_access=t1; Path=/; HttpOnly");
-    expect(rewriteUpstreamSetCookie("igc_csrf=c1; Path=/")).toBe("czp_csrf=c1; Path=/");
+  it("isola cookies cz_player_* sem Domain, reescreve Path=/api/auth e aplica Secure em HTTPS", () => {
+    const raw = "cz_player_refresh=abc123; Domain=.localhost; Path=/api/v1/auth; HttpOnly; SameSite=Strict";
+    expect(rewriteUpstreamSetCookie(raw)).toBe("cz_player_refresh=abc123; Path=/api/auth; HttpOnly; SameSite=Strict");
+    expect(rewriteUpstreamSetCookie("igc_access=t1; Path=/; HttpOnly")).toBe("cz_player_access=t1; Path=/; HttpOnly");
+    process.env.PLAYER_FORCE_SECURE_COOKIE = "true";
+    expect(rewriteUpstreamSetCookie("cz_player_csrf=c1; Path=/")).toBe("cz_player_csrf=c1; Path=/; Secure");
+    delete process.env.PLAYER_FORCE_SECURE_COOKIE;
   });
 
-  it("translateBrowserCookiesForPam descarta cookies igc_* de :3000 e traduz somente czp_*", () => {
-    const rawBrowserCookie = "igc_access=admin_jwt; igc_csrf=admin_csrf; czp_access=player_jwt; czp_csrf=player_csrf; other=1";
-    expect(translateBrowserCookiesForPam(rawBrowserCookie)).toBe("igc_access=player_jwt; igc_csrf=player_csrf");
-    expect(translateBrowserCookiesForPam("igc_access=admin_only; igc_csrf=admin_csrf")).toBeNull();
+  it("translateBrowserCookiesForPam descarta cz_admin_* e igc_* encaminhando apenas cz_player_*", () => {
+    const rawBrowserCookie =
+      "cz_admin_access=adm; igc_access=legacy; cz_player_access=player_jwt; cz_player_csrf=player_csrf; other=1";
+    expect(translateBrowserCookiesForPam(rawBrowserCookie)).toBe("cz_player_access=player_jwt; cz_player_csrf=player_csrf");
+    expect(translateBrowserCookiesForPam("cz_admin_access=admin_only; igc_csrf=admin_csrf")).toBeNull();
+  });
+
+  it("rejeita mutação sem Origin nem Referer (CSRF fail-closed)", async () => {
+    const req = new NextRequest("http://player.localhost:3302/api/auth/logout", {
+      method: "POST",
+      headers: { host: "player.localhost:3302" },
+    });
+    const res = await forwardToPam(req, "/api/v1/auth/logout");
+    expect(res.ok).toBe(false);
+    expect(res.status).toBe(403);
   });
 
   it("bloqueia papéis administrativos em Player login e requireAuthenticatedPlayer (403 ADMIN_ROLE_FORBIDDEN_IN_PLAYER)", async () => {

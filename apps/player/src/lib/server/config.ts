@@ -8,6 +8,7 @@ export interface OptionalLoopbackServiceConfig {
 export interface PlayerServerConfig {
   pamBaseUrl: string;
   pamConfigError: string | null;
+  pamInternalBffSecret: string | null;
   financialCoreBaseUrl: string;
   financialCoreConfigError: string | null;
   gameEngine: OptionalLoopbackServiceConfig;
@@ -17,11 +18,26 @@ export interface PlayerServerConfig {
   maxRetries: number;
 }
 
-const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
-const DEFAULT_PAM_URL = "http://127.0.0.1:3000";
+const LOOPBACK_HOSTS = new Set([
+  "127.0.0.1",
+  "localhost",
+  "player.localhost",
+  "admin.localhost",
+  "::1",
+  "[::1]",
+]);
+const DEFAULT_PAM_URL = "http://127.0.0.1:3310";
 const DEFAULT_FC_URL = "http://127.0.0.1:8080";
 const DEFAULT_TIMEOUT_MS = 2500;
 const DEFAULT_MAX_RETRIES = 1;
+const DEV_INTERNAL_BFF_SECRET = "corezero-dev-internal-bff-channel-key-06c";
+
+export function resolvePlayerInternalBffSecret(): string | null {
+  const configured = (process.env.PAM_INTERNAL_BFF_SECRET ?? "").trim();
+  if (configured.length >= 16) return configured;
+  if (process.env.NODE_ENV !== "production") return DEV_INTERNAL_BFF_SECRET;
+  return null;
+}
 
 function clampInt(raw: string | undefined, fallback: number, min: number, max: number): number {
   if (!raw) return fallback;
@@ -67,6 +83,7 @@ export function getPlayerServerConfig(): PlayerServerConfig {
   return {
     pamBaseUrl: pamChecked.ok ? pamChecked.url : DEFAULT_PAM_URL,
     pamConfigError: pamChecked.ok ? null : pamChecked.error,
+    pamInternalBffSecret: resolvePlayerInternalBffSecret(),
     financialCoreBaseUrl: fcChecked.ok ? fcChecked.url : DEFAULT_FC_URL,
     financialCoreConfigError: fcChecked.ok ? null : fcChecked.error,
     gameEngine: readOptionalUrl(process.env.GAME_ENGINE_BASE_URL),
