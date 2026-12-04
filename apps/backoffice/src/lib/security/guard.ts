@@ -213,9 +213,8 @@ export function authorizeRequest(
     };
   }
 
-  // 6. Step-up MFA fail-closed: policy corrompida/ausente ou IGC_ENFORCE_ADMIN_MFA=true bloqueiam sem exceção
+  // 6. Step-up MFA obrigatório para Admin (fail-closed: sem bypass de produção ou configuração permissiva)
   if (options.requireAdmin) {
-    const enforceEnv = process.env.IGC_ENFORCE_ADMIN_MFA === "true";
     const adminMfaRow = db
       .prepare("SELECT value FROM env_settings WHERE key = 'admin_require_mfa'")
       .get() as { value: string } | undefined;
@@ -230,7 +229,7 @@ export function authorizeRequest(
         summary: "Configuração admin_require_mfa ausente ou corrompida; aplicando bloqueio fail-closed.",
       });
     }
-    const adminMfaEnforced = enforceEnv || isCorruptedOrMissing || adminMfaRow.value === "true";
+    const adminMfaEnforced = true;
     if (adminMfaEnforced && (user.mfa_enabled !== 1 || session.mfa_verified !== 1)) {
       logAuditEvent(db, {
         actorId: user.id,

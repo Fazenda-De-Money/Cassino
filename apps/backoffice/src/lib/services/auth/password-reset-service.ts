@@ -2,12 +2,17 @@ import crypto from "node:crypto";
 import { getDb, runInTransaction } from "@/db";
 import { hashPassword, validatePasswordStrength, verifyPassword } from "@/lib/security/argon2";
 import { logAuditEvent } from "@/lib/security/audit";
-import { randomTokenHex, sha256Hex } from "@/lib/security/jwt";
+import { randomTokenHex, type SessionContext, sha256Hex } from "@/lib/security/jwt";
 import { checkRateLimit, recordRateLimitFailure } from "@/lib/security/rate-limit";
+import { isAdminRole } from "@/lib/security/rbac";
 import { ServiceError } from "@/lib/services/auth/session-tokens";
-import type { UserStatus } from "@/lib/types";
+import type { Role, UserStatus } from "@/lib/types";
 
-export function requestPasswordReset(emailInput: string, ipHash: string): { accepted: true } {
+export function requestPasswordReset(
+  emailInput: string,
+  ipHash: string,
+  context: SessionContext = "ADMIN",
+): { accepted: true } {
   const db = getDb();
   const email = emailInput.trim().toLowerCase();
   const bucketKey = `pwreset:${ipHash}`;
@@ -19,11 +24,30 @@ export function requestPasswordReset(emailInput: string, ipHash: string): { acce
   }
   recordRateLimitFailure(db, bucketKey);
 
-  const user = db.prepare("SELECT id, email, status FROM users WHERE email = ?").get(email) as
-    | { id: string; email: string; status: UserStatus }
+  const user = db.prepare("SELECT id, email, role, status FROM users WHERE email = ?").get(email) as
+    | { id: string; email: string; role: Role; status: UserStatus }
     | undefined;
 
-  if (user && user.status !== "CLOSED") {
+  const contextMatchesRole = user
+    ? context === "PLAYER"
+      ? !isAdminRole(user.role)
+      : isAdminRole(user.role)
+    : false;
+
+  if (user && !contextMatchesRole) {
+    logAuditEvent(db, {
+      actorId: user.id,
+      actorRole: user.role,
+      action: "PASSWORD_RESET_CONTEXT_MISMATCH",
+      resourceType: "user",
+      resourceId: user.id,
+      outcome: "DENIED",
+      ipHash,
+      after: { requestedContext: context },
+    });
+  }
+
+  if (user && contextMatchesRole && user.status !== "CLOSED") {
     const rawToken = randomTokenHex(32);
     const tokenHash = sha256Hex(rawToken);
     const now = new Date();

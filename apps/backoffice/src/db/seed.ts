@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { registerSeedHandler, runInTransaction } from "@/db/connection";
 import { hashPassword } from "@/lib/security/argon2";
 import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
+import { deriveLabAdminTotpSecret } from "@/lib/security/lab-totp-seed";
 import { DEFAULT_ROLE_PERMISSIONS } from "@/lib/security/rbac";
 import type { Role, UserStatus } from "@/lib/types";
 
@@ -223,7 +224,7 @@ export function seedDatabase(db: DatabaseSync): void {
       ["session_max_hours", "12", "Duração máxima absoluta de sessão em horas"],
       ["brute_force_max_attempts", "5", "Tentativas falhas antes de bloqueio temporário"],
       ["brute_force_lockout_minutes", "15", "Duração do bloqueio de força bruta em minutos"],
-      ["admin_require_mfa", "false", "Exigir MFA ativo para operadores administrativos"],
+      ["admin_require_mfa", "true", "Exigir MFA ativo para operadores administrativos"],
       ["lab_banner_enabled", "true", "Exibir faixa permanente de ambiente experimental sintético"],
     ];
     const insertSetting = db.prepare(
@@ -240,13 +241,30 @@ export function seedDatabase(db: DatabaseSync): void {
       const selfExcludedUntil =
         u.status === "SELF_EXCLUDED" ? new Date(baseMs + 90 * 24 * 3600 * 1000).toISOString() : null;
 
+      const isOperator = u.role !== "PLAYER";
+      const mfaSecret = isOperator ? deriveLabAdminTotpSecret(u.id) : null;
       db.prepare(
         `INSERT INTO users (
           id, email, synthetic_handle, display_name, password_hash, role, status,
-          declared_birth_year, region_code, locale, timezone, mfa_enabled,
+          declared_birth_year, region_code, locale, timezone, mfa_enabled, mfa_secret_enc,
           self_excluded_until, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pt-BR', 'America/Sao_Paulo', 0, ?, ?, ?)`,
-      ).run(u.id, u.email, u.handle, u.name, pwHash, u.role, u.status, u.birthYear, u.region, selfExcludedUntil, now, now);
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pt-BR', 'America/Sao_Paulo', ?, ?, ?, ?, ?)`,
+      ).run(
+        u.id,
+        u.email,
+        u.handle,
+        u.name,
+        pwHash,
+        u.role,
+        u.status,
+        u.birthYear,
+        u.region,
+        isOperator ? 1 : 0,
+        mfaSecret,
+        selfExcludedUntil,
+        now,
+        now,
+      );
 
       db.prepare(
         `INSERT INTO user_privacy_settings (
