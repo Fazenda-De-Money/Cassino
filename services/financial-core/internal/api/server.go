@@ -50,14 +50,15 @@ type contextKey string
 const principalContextKey contextKey = "auth_principal"
 
 type Server struct {
-	svc      *ledger.Service
-	pool     *pgxpool.Pool
-	cache    *cache.Client
-	tel      *telemetry.Telemetry
-	logger   *slog.Logger
-	authCfg  AuthConfig
-	verifier *auth.Verifier
-	mux      *http.ServeMux
+	svc           *ledger.Service
+	pool          *pgxpool.Pool
+	cache         *cache.Client
+	tel           *telemetry.Telemetry
+	logger        *slog.Logger
+	authCfg       AuthConfig
+	verifier      *auth.Verifier
+	mux           *http.ServeMux
+	readyzTimeout time.Duration
 }
 
 func NewServer(svc *ledger.Service, pool *pgxpool.Pool, cacheClient *cache.Client, tel *telemetry.Telemetry, logger *slog.Logger, authCfg AuthConfig) *Server {
@@ -65,18 +66,26 @@ func NewServer(svc *ledger.Service, pool *pgxpool.Pool, cacheClient *cache.Clien
 		logger = slog.Default()
 	}
 	s := &Server{
-		svc:      svc,
-		pool:     pool,
-		cache:    cacheClient,
-		tel:      tel,
-		logger:   logger,
-		authCfg:  authCfg,
-		verifier: auth.NewVerifierWithKeys(authCfg.TokenKeys, authCfg.TokenSecret, authCfg.TokenIssuer, authCfg.TokenAudience),
-		mux:      http.NewServeMux(),
+		svc:           svc,
+		pool:          pool,
+		cache:         cacheClient,
+		tel:           tel,
+		logger:        logger,
+		authCfg:       authCfg,
+		verifier:      auth.NewVerifierWithKeys(authCfg.TokenKeys, authCfg.TokenSecret, authCfg.TokenIssuer, authCfg.TokenAudience),
+		mux:           http.NewServeMux(),
+		readyzTimeout: 500 * time.Millisecond,
 	}
 	s.verifier.SetRequireJTI(authCfg.RequireJTI)
 	s.registerRoutes()
 	return s
+}
+
+// SetReadyzTimeout ajusta o timeout de verificação do /readyz (útil para bancos remotos via TLS/pooler).
+func (s *Server) SetReadyzTimeout(d time.Duration) {
+	if d > 0 {
+		s.readyzTimeout = d
+	}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -263,7 +272,11 @@ func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 500*time.Millisecond)
+	timeout := s.readyzTimeout
+	if timeout <= 0 {
+		timeout = 500 * time.Millisecond
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), timeout)
 	defer cancel()
 
 	if err := s.pool.Ping(ctx); err != nil {

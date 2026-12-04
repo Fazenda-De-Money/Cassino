@@ -16,10 +16,10 @@ import (
 	"github.com/core-zero/financial-core/internal/api"
 	"github.com/core-zero/financial-core/internal/auth"
 	"github.com/core-zero/financial-core/internal/cache"
+	"github.com/core-zero/financial-core/internal/db"
 	"github.com/core-zero/financial-core/internal/ledger"
 	"github.com/core-zero/financial-core/internal/telemetry"
 	"github.com/core-zero/financial-core/migrations"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
@@ -32,20 +32,14 @@ func main() {
 	httpAddr := envOrDefault("HTTP_ADDR", "127.0.0.1:8080")
 	pprofAddr := os.Getenv("PPROF_ADDR")
 
-	poolCfg, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		logger.Error("invalid DATABASE_URL", "error", err)
-		os.Exit(1)
+	poolOpts := db.PoolOptionsFromEnv()
+	if os.Getenv("CORE_ZERO_REQUIRE_HARDENED_DB_ROLE") == "true" {
+		poolOpts.ForbidPostgresRole = true
 	}
-	poolCfg.MaxConns = 64
-	poolCfg.MinConns = 4
-	poolCfg.MaxConnLifetime = 30 * time.Minute
-	poolCfg.MaxConnIdleTime = 5 * time.Minute
-	poolCfg.HealthCheckPeriod = 30 * time.Second
 
-	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
+	pool, err := db.NewPoolWithRetry(ctx, dsn, poolOpts)
 	if err != nil {
-		logger.Error("failed to connect postgres", "error", err)
+		logger.Error("failed to connect postgres", "error", db.RedactError(err, dsn))
 		os.Exit(1)
 	}
 	defer pool.Close()
@@ -53,15 +47,13 @@ func main() {
 	if os.Getenv("CORE_ZERO_SKIP_MIGRATIONS") != "true" {
 		migPool := pool
 		if migDSN := os.Getenv("MIGRATION_DATABASE_URL"); migDSN != "" {
-			migCfg, cfgErr := pgxpool.ParseConfig(migDSN)
-			if cfgErr != nil {
-				logger.Error("invalid MIGRATION_DATABASE_URL", "error", cfgErr)
-				os.Exit(1)
-			}
-			migCfg.MaxConns = 4
-			mp, mpErr := pgxpool.NewWithConfig(ctx, migCfg)
+			migOpts := poolOpts
+			migOpts.MaxConns = 4
+			migOpts.MinConns = 0
+			migOpts.ForbidPostgresRole = false
+			mp, mpErr := db.NewPoolWithRetry(ctx, migDSN, migOpts)
 			if mpErr != nil {
-				logger.Error("failed to connect migration postgres", "error", mpErr)
+				logger.Error("failed to connect migration postgres", "error", db.RedactError(mpErr, migDSN))
 				os.Exit(1)
 			}
 			migPool = mp
@@ -70,7 +62,7 @@ func main() {
 			if migPool != pool {
 				migPool.Close()
 			}
-			logger.Error("failed to apply migrations", "error", err)
+			logger.Error("failed to apply migrations", "error", db.RedactError(err, dsn))
 			os.Exit(1)
 		}
 		if migPool != pool {
@@ -146,6 +138,7 @@ func main() {
 	}
 
 	srv := api.NewServer(svc, pool, cacheClient, tel, logger, authCfg)
+	srv.SetReadyzTimeout(time.Duration(envIntOrDefault("CORE_ZERO_READYZ_TIMEOUT_MS", 500)) * time.Millisecond)
 	httpServer := &http.Server{
 		Addr:              httpAddr,
 		Handler:           srv.Handler(),
@@ -203,9 +196,9 @@ func main() {
 }
 
 func runBackgroundWorkers(ctx context.Context, logger *slog.Logger, svc *ledger.Service, relay *ledger.OutboxRelay) {
-	outboxTicker := time.NewTicker(500 * time.Millisecond)
-	expiryTicker := time.NewTicker(2 * time.Second)
-	pruneTicker := time.NewTicker(1 * time.Minute)
+	outboxTicker := time.NewTicker(time.Duration(envIntOrDefault("CORE_ZERO_OUTBOX_POLL_MS", 500)) * time.Millisecond)
+	expiryTicker := time.NewTicker(time.Duration(envIntOrDefault("CORE_ZERO_EXPIRY_POLL_MS", 2000)) * time.Millisecond)
+	pruneTicker := time.NewTicker(time.Duration(envIntOrDefault("CORE_ZERO_PRUNE_POLL_MS", 60000)) * time.Millisecond)
 	defer outboxTicker.Stop()
 	defer expiryTicker.Stop()
 	defer pruneTicker.Stop()

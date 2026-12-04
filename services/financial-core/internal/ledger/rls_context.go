@@ -66,11 +66,20 @@ func VerifyRuntimeRoleHardened(ctx context.Context, pool *pgxpool.Pool) error {
 	if err != nil {
 		return fmt.Errorf("inspect runtime role privileges: %w", err)
 	}
-	if isSuper || bypassRLS || createRole || createDB {
+	if isSuper || bypassRLS || createRole || createDB || isManagedAdminRoleName(roleName) {
 		return fmt.Errorf(
 			"runtime role %q violates least privilege (super=%v bypassrls=%v createrole=%v createdb=%v)",
 			roleName, isSuper, bypassRLS, createRole, createDB,
 		)
 	}
 	return nil
+}
+
+func isManagedAdminRoleName(roleName string) bool {
+	switch strings.ToLower(strings.TrimSpace(roleName)) {
+	case "postgres", "supabase_admin", "service_role":
+		return true
+	default:
+		return false
+	}
 }
