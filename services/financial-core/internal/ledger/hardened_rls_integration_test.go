@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/core-zero/financial-core/internal/auth"
 	"github.com/core-zero/financial-core/internal/domain"
 	"github.com/core-zero/financial-core/internal/ledger"
 	"github.com/core-zero/financial-core/internal/telemetry"
@@ -202,6 +203,25 @@ func TestHardenedPoolContextIsolationAndRollback(t *testing.T) {
 	var leakRole string
 	if err := env.RuntimePool.QueryRow(ctx, `SELECT COALESCE(current_setting('app.actor_role', true), '')`).Scan(&leakRole); err != nil || leakRole != "" {
 		t.Fatalf("expected empty app.actor_role on pool reuse, got %q err=%v", leakRole, err)
+	}
+
+	// Pipeline pgx.Batch de revogação em MaxConns=1: sem vazamento de GUC + fail-closed ao fechar pool
+	revStore := auth.NewPGRevocationStore(env.RuntimePool)
+	if revoked, rErr := revStore.IsRevoked(ctx, "jti-pool-check"); rErr != nil || revoked {
+		t.Fatalf("IsRevoked clean expected (false,nil), got (%v,%v)", revoked, rErr)
+	}
+	if err := env.RuntimePool.QueryRow(ctx, `SELECT COALESCE(current_setting('app.actor_role', true), '')`).Scan(&leakRole); err != nil || leakRole != "" {
+		t.Fatalf("IsRevoked leaked app.actor_role=%q err=%v", leakRole, err)
+	}
+	if err := revStore.Revoke(ctx, auth.RevocationRecord{JTI: "jti-pool-check", Subject: "pool-a", Reason: "test"}); err != nil {
+		t.Fatalf("Revoke: %v", err)
+	}
+	if revoked, rErr := revStore.IsRevoked(ctx, "jti-pool-check"); rErr != nil || !revoked {
+		t.Fatalf("IsRevoked after revoke expected (true,nil), got (%v,%v)", revoked, rErr)
+	}
+	env.RuntimePool.Close()
+	if _, rErr := revStore.IsRevoked(ctx, "jti-pool-check"); !errors.Is(rErr, auth.ErrRevocationUnavailable) {
+		t.Fatalf("expected ErrRevocationUnavailable on closed pool, got %v", rErr)
 	}
 }
 
