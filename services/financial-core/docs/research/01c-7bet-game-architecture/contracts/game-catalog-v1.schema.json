@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://core-zero.local/contracts/game-catalog-v1.schema.json",
   "title": "CORE_ZERO Game Catalog v1",
-  "description": "Contrato formal do catálogo educacional CORE_ZERO (somente FCRED fictícios, zero dinheiro real).",
+  "description": "Contrato formal congelado do catálogo educacional CORE_ZERO (somente FCRED fictícios, zero dinheiro real).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -34,32 +34,6 @@
       "items": { "$ref": "#/$defs/ModelEntry" }
     }
   },
-  "if": {
-    "properties": { "synthetic": { "const": false } },
-    "required": ["synthetic"]
-  },
-  "then": {
-    "properties": {
-      "models": {
-        "items": {
-          "properties": {
-            "spec_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
-          }
-        }
-      }
-    }
-  },
-  "else": {
-    "properties": {
-      "models": {
-        "items": {
-          "properties": {
-            "spec_digest": { "type": "string", "pattern": "^([0-9a-f]{64}|synthetic-spec-digest-[a-z0-9-]+)$" }
-          }
-        }
-      }
-    }
-  },
   "$defs": {
     "RationalString": {
       "type": "string",
@@ -74,6 +48,7 @@
         "name",
         "description",
         "math_version",
+        "model_version_tag",
         "spec_digest",
         "presentation_version",
         "availability",
@@ -88,8 +63,9 @@
         "category": { "enum": ["coinflip", "dice", "roulette", "slots"] },
         "name": { "type": "string", "minLength": 3, "maxLength": 120 },
         "description": { "type": "string", "minLength": 10, "maxLength": 500 },
-        "math_version": { "type": "string", "pattern": "^v(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
-        "spec_digest": { "type": "string", "minLength": 16 },
+        "math_version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
+        "model_version_tag": { "type": "string", "pattern": "^v(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
+        "spec_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
         "presentation_version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
         "availability": { "$ref": "#/$defs/Availability" },
         "render_hints": { "$ref": "#/$defs/RenderHints" },
@@ -121,9 +97,9 @@
           "additionalProperties": false,
           "required": ["min", "max", "step"],
           "properties": {
-            "min": { "type": "integer", "minimum": 100, "multipleOf": 100 },
+            "min": { "type": "integer", "minimum": 100, "maximum": 100000000, "multipleOf": 100 },
             "max": { "type": "integer", "minimum": 100, "maximum": 100000000, "multipleOf": 100 },
-            "step": { "type": "integer", "minimum": 100, "multipleOf": 100 }
+            "step": { "type": "integer", "minimum": 100, "maximum": 100000000, "multipleOf": 100 }
           }
         }
       },
@@ -139,17 +115,17 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "renderer_kind",
+        "scene_profile",
         "default_animation_key",
         "reduced_motion_policy",
         "max_duration_ms",
         "animation_hints"
       ],
       "properties": {
-        "renderer_kind": { "enum": ["coin_toss", "dice_d6", "european_roulette", "slots_3x1"] },
+        "scene_profile": { "enum": ["coin_toss", "dice_d6", "european_roulette", "slots_3x1"] },
         "default_animation_key": { "enum": ["coin_flip_spin", "dice_tumble_d6", "roulette_wheel_spin", "slots_3x1_reel_spin"] },
         "reduced_motion_policy": { "const": "skip_motion_to_reveal" },
-        "max_duration_ms": { "type": "integer", "minimum": 500, "maximum": 10000 },
+        "max_duration_ms": { "type": "integer", "minimum": 150, "maximum": 5000 },
         "animation_hints": { "type": "object" }
       }
     },
@@ -157,8 +133,8 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "rendering_engine",
-        "fallback_engine",
+        "renderer_kind",
+        "fallback_renderer",
         "asset_bundle_id",
         "max_fps_options",
         "dpr_cap",
@@ -166,8 +142,8 @@
         "visual_tokens"
       ],
       "properties": {
-        "rendering_engine": { "enum": ["pixi_webgl", "svg_dom"] },
-        "fallback_engine": { "enum": ["svg_dom", "text_summary", null] },
+        "renderer_kind": { "enum": ["pixi_webgl", "svg_dom"] },
+        "fallback_renderer": { "enum": ["svg_dom", "text_summary", null] },
         "asset_bundle_id": { "type": "string", "minLength": 3 },
         "max_fps_options": {
           "type": "array",
@@ -180,11 +156,11 @@
         "visual_tokens": { "type": "object" }
       },
       "if": {
-        "properties": { "rendering_engine": { "const": "pixi_webgl" } },
-        "required": ["rendering_engine"]
+        "properties": { "renderer_kind": { "const": "pixi_webgl" } },
+        "required": ["renderer_kind"]
       },
       "then": {
-        "properties": { "fallback_engine": { "enum": ["svg_dom"] } }
+        "properties": { "fallback_renderer": { "const": "svg_dom" } }
       }
     },
     "ParamSchema": {
@@ -216,8 +192,8 @@
               "required": { "type": "boolean" },
               "required_for": { "type": "array", "items": { "type": "string" } },
               "enum": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-              "min_int": { "type": "integer" },
-              "max_int": { "type": "integer" },
+              "min_int": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+              "max_int": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
               "description": { "type": "string" }
             }
           }
@@ -241,7 +217,7 @@
       "properties": {
         "family": { "enum": ["DISCRETE_UNIFORM_BERNOULLI", "DISCRETE_UNIFORM", "INDEPENDENT_REEL_PRODUCT"] },
         "summary": { "type": "string", "minLength": 10 },
-        "outcome_space_size": { "type": "integer", "minimum": 2 },
+        "outcome_space_size": { "type": "integer", "minimum": 2, "maximum": 9007199254740991 },
         "atom_probability_rational": { "$ref": "#/$defs/RationalString" },
         "paytable_scope": { "enum": ["FULL_SPACE_PARTITION", "PER_MODE_WIN_RULES"] },
         "paytable_sum_rational": { "type": ["string", "null"] },
@@ -263,8 +239,8 @@
               "rule_id": { "type": "string", "minLength": 1 },
               "outcome_labels": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
               "probability_rational": { "$ref": "#/$defs/RationalString" },
-              "multiplier_num": { "type": "integer", "minimum": 0 },
-              "multiplier_den": { "type": "integer", "minimum": 1 }
+              "multiplier_num": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "multiplier_den": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
             }
           }
         },
@@ -290,8 +266,8 @@
               "hit_frequency_rational": { "$ref": "#/$defs/RationalString" },
               "hit_frequency_ppm": { "type": "integer", "minimum": 0, "maximum": 1000000 },
               "variance_rational": { "$ref": "#/$defs/RationalString" },
-              "variance_e6": { "type": "integer", "minimum": 0 },
-              "std_dev_e6": { "type": "integer", "minimum": 0 }
+              "variance_e6": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "std_dev_e6": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
             }
           }
         }
