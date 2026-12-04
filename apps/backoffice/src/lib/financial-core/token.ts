@@ -26,9 +26,14 @@ function b64Url(input: Buffer | string): string {
 /**
  * Emite JWT HS256 estritamente compatível com internal/auth/token.go do Financial Core.
  */
+const EXPECTED_FINANCIAL_CORE_AUDIENCE = "core-zero-financial-core";
+
 export function mintFinancialCoreToken(input: MintFinancialCoreTokenInput): string {
   if (!input.secret.trim()) {
     throw new Error("FINANCIAL_CORE_TOKEN_SECRET_MISSING");
+  }
+  if (input.audience !== EXPECTED_FINANCIAL_CORE_AUDIENCE) {
+    throw new Error("FINANCIAL_CORE_AUDIENCE_FORBIDDEN");
   }
   if (!isValidFinancialCoreSubject(input.subject)) {
     throw new Error("FINANCIAL_CORE_INVALID_SUBJECT");

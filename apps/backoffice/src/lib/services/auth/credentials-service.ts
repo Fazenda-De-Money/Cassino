@@ -2,8 +2,9 @@ import crypto from "node:crypto";
 import { getDb, runInTransaction } from "@/db";
 import { hashPassword, validatePasswordStrength, verifyAgainstDummy, verifyPassword } from "@/lib/security/argon2";
 import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
-import { signAccessToken, verifyAccessToken } from "@/lib/security/jwt";
+import { type SessionContext, signAccessToken, verifyAccessToken } from "@/lib/security/jwt";
 import { checkRateLimit, clearRateLimit, recordRateLimitFailure } from "@/lib/security/rate-limit";
+import { isAdminRole } from "@/lib/security/rbac";
 import { assertSafeText } from "@/lib/security/sanitize";
 import { verifyTotpCode } from "@/lib/security/totp";
 import {
@@ -106,7 +107,7 @@ export function registerPlayer(
         status: "ACTIVE",
         mfa_enabled: 0,
       },
-      { ...meta, mfaVerified: false },
+      { ...meta, mfaVerified: false, sessionScope: "PLAYER" },
     );
 
     logAuditEvent(db, {
@@ -128,6 +129,7 @@ export function registerPlayer(
 export function loginUser(
   input: { email: string; password: string; totpCode?: string },
   meta: { ipHash: string; uaHash: string; uaLabel: string },
+  context: SessionContext = "ADMIN",
 ): { mfaRequired: true; mfaChallengeToken: string } | { mfaRequired: false; tokens: IssuedSessionTokens } {
   const db = getDb();
   const email = input.email.trim().toLowerCase();
@@ -227,6 +229,53 @@ export function loginUser(
     throw new ServiceError(403, "ACCOUNT_RESTRICTED", `Acesso bloqueado: conta em estado ${user.status}.`);
   }
 
+  if (context === "ADMIN" && !isAdminRole(user.role)) {
+    logAuditEvent(db, {
+      actorId: user.id,
+      actorRole: user.role,
+      action: "ADMIN_LOGIN_DENIED_PLAYER",
+      resourceType: "auth",
+      resourceId: user.id,
+      outcome: "DENIED",
+      ipHash: meta.ipHash,
+    });
+    throw new ServiceError(403, "FORBIDDEN_ADMIN_ONLY", "Contas de jogador não podem acessar o Backoffice.");
+  }
+
+  if (context === "PLAYER" && isAdminRole(user.role)) {
+    logAuditEvent(db, {
+      actorId: user.id,
+      actorRole: user.role,
+      action: "PLAYER_LOGIN_DENIED_ADMIN",
+      resourceType: "auth",
+      resourceId: user.id,
+      outcome: "DENIED",
+      ipHash: meta.ipHash,
+    });
+    throw new ServiceError(
+      403,
+      "ADMIN_ROLE_FORBIDDEN_IN_PLAYER",
+      "Contas administrativas devem autenticar-se em admin.localhost.",
+    );
+  }
+
+  if (context === "ADMIN" && (user.mfa_enabled !== 1 || !user.mfa_secret_enc)) {
+    logAuditEvent(db, {
+      actorId: user.id,
+      actorRole: user.role,
+      action: "ADMIN_MFA_ENROLLMENT_REQUIRED",
+      resourceType: "user",
+      resourceId: user.id,
+      outcome: "DENIED",
+      ipHash: meta.ipHash,
+    });
+    throw new ServiceError(
+      403,
+      "ADMIN_MFA_REQUIRED",
+      "MFA obrigatória não configurada para este operador administrativo.",
+    );
+  }
+
   let mfaVerified = false;
   if (user.mfa_enabled === 1 && user.mfa_secret_enc) {
     if (!input.totpCode) {
@@ -234,6 +283,7 @@ export function loginUser(
       const challengeToken = signAccessToken(
         { sub: user.id, sid: "mfa_pending", jti: `mfa_${crypto.randomUUID()}`, role: user.role },
         300,
+        context,
       );
       return { mfaRequired: true, mfaChallengeToken: challengeToken };
     }
@@ -280,7 +330,7 @@ export function loginUser(
   clearRateLimit(db, ipBucket);
 
   const tokens = runInTransaction(db, () => {
-    const issued = createFreshSession(db, user, { ...meta, mfaVerified });
+    const issued = createFreshSession(db, user, { ...meta, mfaVerified, sessionScope: context });
     logAuditEvent(db, {
       actorId: user.id,
       actorRole: user.role,
@@ -290,7 +340,7 @@ export function loginUser(
       resourceId: issued.sessionId,
       outcome: "SUCCESS",
       ipHash: meta.ipHash,
-      after: { mfaVerified },
+      after: { mfaVerified, sessionScope: context },
     });
     return issued;
   });
@@ -302,9 +352,10 @@ export function verifyMfaLoginChallenge(
   challengeToken: string,
   totpCode: string,
   meta: { ipHash: string; uaHash: string; uaLabel: string },
+  context: SessionContext = "ADMIN",
 ): IssuedSessionTokens {
   const db = getDb();
-  const payload = verifyAccessToken(challengeToken);
+  const payload = verifyAccessToken(challengeToken, context);
   if (!payload || payload.sid !== "mfa_pending") {
     throw new ServiceError(401, "INVALID_MFA_CHALLENGE", "Desafio MFA inválido ou expirado.");
   }
@@ -349,6 +400,9 @@ export function verifyMfaLoginChallenge(
     if (!user || user.status !== "ACTIVE" || user.mfa_enabled !== 1 || !user.mfa_secret_enc) {
       return { ok: false, status: 403, code: "MFA_NOT_AVAILABLE", message: "Conta indisponível para validação MFA." };
     }
+    if ((context === "ADMIN" && !isAdminRole(user.role)) || (context === "PLAYER" && isAdminRole(user.role))) {
+      return { ok: false, status: 403, code: "CONTEXT_ROLE_MISMATCH", message: "Desafio MFA incompatível com o domínio." };
+    }
 
     const totpCheck = verifyTotpCode(user.mfa_secret_enc, totpCode, user.mfa_last_step);
     if (!totpCheck.valid || totpCheck.matchedStep === null) {
@@ -388,7 +442,7 @@ export function verifyMfaLoginChallenge(
     );
     clearRateLimit(db, mfaBucket);
     db.prepare("UPDATE users SET mfa_last_step = ? WHERE id = ?").run(totpCheck.matchedStep, user.id);
-    const issued = createFreshSession(db, user, { ...meta, mfaVerified: true });
+    const issued = createFreshSession(db, user, { ...meta, mfaVerified: true, sessionScope: context });
     logAuditEvent(db, {
       actorId: user.id,
       actorRole: user.role,
