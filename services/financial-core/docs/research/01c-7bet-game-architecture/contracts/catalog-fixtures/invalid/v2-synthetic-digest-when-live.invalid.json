@@ -3,7 +3,7 @@
   "schema_version": "1.0.0",
   "experimental_only": true,
   "real_money_enabled": false,
-  "synthetic": false,
+  "synthetic": true,
   "currency": "FCRED",
   "currency_decimals": 2,
   "rounding_policy": "HALF_EVEN",
@@ -14,7 +14,8 @@
       "category": "coinflip",
       "name": "Cara ou Coroa Experimental",
       "description": "Sorteio uniforme binário entre CARA e COROA com multiplicador 1.96x.",
-      "math_version": "v1.0.0",
+      "math_version": "1.0.0",
+      "model_version_tag": "v1.0.0",
       "spec_digest": "synthetic-spec-digest-coinflip-v1",
       "presentation_version": "1.0.0",
       "availability": {
@@ -30,7 +31,7 @@
         }
       },
       "render_hints": {
-        "renderer_kind": "coin_toss",
+        "scene_profile": "coin_toss",
         "default_animation_key": "coin_flip_spin",
         "reduced_motion_policy": "skip_motion_to_reveal",
         "max_duration_ms": 2200,
@@ -42,8 +43,8 @@
         }
       },
       "graphics_metadata": {
-        "rendering_engine": "svg_dom",
-        "fallback_engine": "text_summary",
+        "renderer_kind": "svg_dom",
+        "fallback_renderer": "text_summary",
         "asset_bundle_id": "core-zero-coin-svg-v1",
         "max_fps_options": [
           30,
