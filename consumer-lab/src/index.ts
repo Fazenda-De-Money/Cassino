@@ -10,4 +10,5 @@ export * from "./clock.ts";
 export * from "./dispatcher.ts";
 export * from "./adapters.ts";
 export * from "./controller.ts";
+export * from "./stage-bridge.ts";
 export * from "./studio.ts";
