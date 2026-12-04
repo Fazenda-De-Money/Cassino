@@ -267,6 +267,11 @@ func decodeStrictObject(raw []byte, dst any, required ...string) error {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {
+		if errors.Is(err, ErrUnknownOp) || errors.Is(err, ErrUnknownField) ||
+			errors.Is(err, ErrSchemaViolation) || errors.Is(err, ErrNumericSafety) ||
+			errors.Is(err, ErrDuplicateKey) || errors.Is(err, ErrSecretLeak) {
+			return err
+		}
 		if strings.Contains(err.Error(), "unknown field") {
 			return fmt.Errorf("%w: %v", ErrUnknownField, err)
 		}
