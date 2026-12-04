@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CORE_ZERO / ADMIN — Proposta Visual Independente (05C)</title>
+  <style>
+    :root {
+      --bg: #0f1218; --surface: #151a22; --panel: #1b212b; --border: #2b3445;
+      --fg: #eef2f7; --muted: #9aa7bd; --accent: #3b82f6; --accent-ink: #ffffff;
+      --warn: #d97706; --danger: #dc2626; --ok: #16a34a;
+      --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--fg); line-height: 1.45; }
+    .strip { background: #1e293b; color: #e2e8f0; border-bottom: 1px solid var(--border); padding: 6px 16px; font-size: 12px; font-weight: 600; text-align: center; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; height: 56px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .brand { font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: 0.04em; }
+    .tag { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: #fcd34d; }
+    .layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: calc(100vh - 90px); }
+    aside { background: var(--surface); border-right: 1px solid var(--border); padding: 14px 10px; }
+    .nav-group { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 8px 10px 4px; }
+    .nav-item { display: block; padding: 8px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; margin-bottom: 2px; }
+    .nav-item.active { background: var(--accent); color: var(--accent-ink); }
+    main { padding: 20px 24px; max-width: 1200px; display: grid; gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    h2 { margin: 0 0 10px; font-size: 15px; }
+    .muted { color: var(--muted); font-size: 12px; margin: 0; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 4px; }
+    input { width: 100%; padding: 9px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); font-size: 14px; }
+    .btn { margin-top: 12px; display: inline-block; padding: 9px 14px; border-radius: 6px; border: 0; font-size: 13px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; background: #1e293b; border: 1px solid var(--border); }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .grid-2, .kpis { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="strip">admin.localhost · PROPOSTA VISUAL INDEPENDENTE · MOCKUP ESTÁTICO — NÃO OPERACIONAL · FCRED fictício</div>
+  <header class="topbar">
+    <span class="brand">CORE_ZERO / ADMIN · SLATE OPERACIONAL</span>
+    <span class="tag">ACESSO RESTRITO · MFA OBRIGATÓRIA</span>
+  </header>
+  <div class="layout">
+    <aside aria-label="Menu administrativo proposto">
+      <div class="nav-group">Operação &amp; Controle</div>
+      <a class="nav-item active" href="#dash">Dashboard</a>
+      <a class="nav-item" href="#users">Usuários</a>
+      <a class="nav-item" href="#roles">Papéis (RBAC)</a>
+      <a class="nav-item" href="#sessions">Sessões Ativas</a>
+      <div class="nav-group">Governança</div>
+      <a class="nav-item" href="#catalog">Catálogo (CATALOG_V1)</a>
+      <a class="nav-item" href="#content">Conteúdo Local</a>
+      <a class="nav-item" href="#reports">Relatórios</a>
+      <a class="nav-item" href="#recon">Reconciliação</a>
+      <div class="nav-group">Segurança &amp; Trilha</div>
+      <a class="nav-item" href="#sec">Segurança</a>
+      <a class="nav-item" href="#audit">Auditoria</a>
+    </aside>
+    <main>
+      <div>
+        <h1>Proposta Independente de Backoffice (Sem Esmeralda / Sem Vitrine)</h1>
+        <p class="muted">Acesso administrativo separado do Player, com autenticação reforçada, MFA obrigatória e tabelas densas operacionais.</p>
+      </div>
+      <section class="grid-2" aria-label="Login Administrativo e MFA">
+        <div class="panel">
+          <h2>1. Login Administrativo (Origem Separada)</h2>
+          <p class="muted">Sem cadastro público, sem tokens ou links do Player.</p>
+          <label for="adm-id">Identificação funcional</label>
+          <input id="adm-id" type="email" value="operador@exemplo.test" readonly />
+          <label for="adm-pass">Senha</label>
+          <input id="adm-pass" type="password" value="••••••••••••" readonly />
+          <button class="btn" type="button">Continuar para MFA</button>
+        </div>
+        <div class="panel">
+          <h2>2. Segundo Fator Obrigatório (MFA)</h2>
+          <p class="muted">Falha ou indisponibilidade de MFA mantém acesso bloqueado.</p>
+          <label for="adm-mfa">Código TOTP administrativo</label>
+          <input id="adm-mfa" type="text" value="000000" readonly />
+          <button class="btn" type="button">Verificar acesso restrito</button>
+        </div>
+      </section>
+      <section id="dash" class="kpis" aria-label="Indicadores ilustrativos">
+        <div class="panel"><span class="muted">Serviços Locais</span><div class="kpi-val">A verificar</div></div>
+        <div class="panel"><span class="muted">Modelos Congelados</span><div class="kpi-val">4 (v1)</div></div>
+        <div class="panel"><span class="muted">Fila Maker-Checker</span><div class="kpi-val">Somente T1</div></div>
+        <div class="panel"><span class="muted">Receita Real</span><div class="kpi-val">Desabilitada</div></div>
+      </section>
+      <section id="users" class="grid-2">
+        <div class="panel">
+          <h2>Usuários &amp; Papéis (Sem Auto-elevação)</h2>
+          <table>
+            <thead><tr><th>Identificador</th><th>Papel</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr><td>teste_a</td><td>player</td><td><span class="pill">Ativo</span></td></tr>
+              <tr><td>teste_b</td><td>player</td><td><span class="pill">Suspenso</span></td></tr>
+              <tr><td>operador_01</td><td>suporte</td><td><span class="pill">Ativo</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="catalog" class="panel">
+          <h2>Catálogo, Conteúdo, Reconciliação &amp; Auditoria</h2>
+          <table>
+            <thead><tr><th>Modelo</th><th>Versão</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr><td>roulette_eu</td><td>v1.0.0</td><td><span class="pill">Congelado</span></td></tr>
+              <tr><td>slots_3x1</td><td>v1.0.0</td><td><span class="pill">Congelado</span></td></tr>
+              <tr><td>dice · coinflip</td><td>v1.0.0</td><td><span class="pill">Congelado</span></td></tr>
+            </tbody>
+          </table>
+          <p class="muted" style="margin-top:10px;">Reconciliação por correlation_id sem edição direta de saldo; relatórios e auditoria exportados com escopo autorizado.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
