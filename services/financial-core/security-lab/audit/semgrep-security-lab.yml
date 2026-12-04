@@ -1,0 +1,44 @@
+rules:
+  - id: sec-lab-sql-forbid-bypassrls
+    pattern-regex: '(?i)\bBYPASSRLS\b(?!\s+INHERIT)'
+    message: "Evite conceder BYPASSRLS em roles operacionais (use apenas NOSUPERUSER NOBYPASSRLS)."
+    severity: WARNING
+    languages: [generic]
+    paths:
+      include:
+        - "00_roles_and_schema.sql"
+        - "01_rls_policies.sql"
+
+  - id: sec-lab-sql-forbid-for-all-policy
+    pattern-regex: '(?i)CREATE\s+POLICY\s+[^;]+\bFOR\s+ALL\b'
+    message: "Policies RLS devem ser granulares por operação (FOR SELECT/INSERT/UPDATE/DELETE), nunca FOR ALL."
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include:
+        - "*.sql"
+
+  - id: sec-lab-go-forbid-wildcard-cors
+    patterns:
+      - pattern: '$W.Header().Set("Access-Control-Allow-Origin", "*")'
+    message: "CORS wildcard é proibido nos gateways isolados."
+    severity: ERROR
+    languages: [go]
+
+  - id: sec-lab-go-forbid-cookie-domain
+    pattern-regex: 'http\.Cookie\{[^}]*\bDomain\s*:'
+    message: "Cookies de sessão devem ser host-only (sem atributo Domain)."
+    severity: ERROR
+    languages: [go]
+    paths:
+      include:
+        - "session_gateway.go"
+
+  - id: sec-lab-go-forbid-sid-cookie-no-httponly
+    pattern-regex: 'Name:\s*g\.sidCookieName\(\)[^}]*HttpOnly:\s*false'
+    message: "Cookie de sessão deve exigir HttpOnly=true."
+    severity: ERROR
+    languages: [go]
+    paths:
+      include:
+        - "session_gateway.go"

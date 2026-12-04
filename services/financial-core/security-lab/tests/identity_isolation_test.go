@@ -227,3 +227,33 @@ func TestHostIsolationVsPortCookieSharing(t *testing.T) {
 		t.Fatalf("sensitive credential leaked in admin audit trail: %s", auditStr)
 	}
 }
+
+func TestCookieAttributesForceSecureAndHostOnly(t *testing.T) {
+	rec := httptest.NewRecorder()
+	gw := iso.NewGateway(iso.GatewayConfig{
+		Host: "admin.localhost", AllowedOrigin: "https://admin.localhost",
+		Issuer: "core-zero-pam-admin", Audience: "core-zero-admin-api",
+		CookiePrefix: "cz_admin", SameSite: http.SameSiteStrictMode, ForceSecure: true,
+		SigningKey: []byte("lab-admin-hmac-key-05b-32bytes!!"), RequireMFA: true,
+	}, []iso.SyntheticAccount{
+		{UserID: "access_admin_01", Role: "ACCESS_ADMIN", IsAdmin: true, MFAEnabled: true, ExpectedMFACode: "654321", Scopes: []string{"admin:audit:read"}},
+	})
+	req := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(`{"user_id":"access_admin_01","mfa_code":"654321"}`))
+	req.Header.Set("Origin", "https://admin.localhost")
+	gw.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	cookies := rec.Result().Cookies()
+	if len(cookies) != 2 {
+		t.Fatalf("expected 2 cookies, got %d", len(cookies))
+	}
+	for _, c := range cookies {
+		if c.Domain != "" || !c.Secure || c.SameSite != http.SameSiteStrictMode {
+			t.Fatalf("unexpected cookie attributes for %s: Domain=%q Secure=%v SameSite=%v", c.Name, c.Domain, c.Secure, c.SameSite)
+		}
+		if c.Name == "cz_admin_sid" && !c.HttpOnly {
+			t.Fatalf("session cookie cz_admin_sid must be HttpOnly")
+		}
+	}
+}
