@@ -251,8 +251,12 @@ function CatalogContent() {
                       className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 to-transparent"
                     />
                     <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-                      <Badge tone="primary">{visual?.categoryLabel ?? entry.category}</Badge>
-                      <Badge tone="neutral">{entry.model.version}</Badge>
+                      <Badge tone="primary" className="bg-[var(--card)]/95 backdrop-blur-sm">
+                        {visual?.categoryLabel ?? entry.category}
+                      </Badge>
+                      <Badge tone="neutral" className="bg-[var(--card)]/95 backdrop-blur-sm">
+                        {entry.model.version}
+                      </Badge>
                     </div>
                   </div>
 
