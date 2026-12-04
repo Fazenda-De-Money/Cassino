@@ -1,4 +1,4 @@
-# Índice de Future Pull Requests — Terminal 1 (`CORE_ZERO` Missões 07A, 06A, 07C, 09A/09A.1, 05B & Invs. 01C/02A/03A/03A.1/03A.2)
+# Índice de Future Pull Requests — Terminal 1 (`CORE_ZERO` Missões 07A, 06A, 07C, 09A/09A.1, 05B, 12A & Invs. 01C/02A/03A/03A.1/03A.2)
 
 Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/curto-circuito/Documentos/DEV/core-zero-financial-core` e worktree isolada `/home/curto-circuito/Documentos/DEV/core-zero-t01-nextgen`), sem `git push`, sem criação remota de PRs e sem reescrita ou squash de histórico.
 
@@ -54,6 +54,9 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
 | 48 | [PR-T01-048](./PR-T01-048.md) | `feat/t01-pr-048-isolated-hardened-runtime-8180` | `feat/t01-pr-047-residual-gosec-remediation` (`63afdd4`) | `LOCAL_READY` | Runtime experimental endurecido isolado em `127.0.0.1:8180` (`hardened-runtime.sh`) (`07A`) |
 | 49 | [PR-T01-049](./PR-T01-049.md) | `feat/t01-pr-049-07a-docs-and-handoff` | `feat/t01-pr-048-isolated-hardened-runtime-8180` (`fede35f`) | `LOCAL_READY` | Documentos `07a-core-performance`, `07a-residual-findings` e handoff T2/T3 `:8180` (`07A`) |
 | 50 | [PR-T01-050](./PR-T01-050.md) | `feat/t01-pr-050-07a-audit-manifests-and-bundle` | `feat/t01-pr-049-07a-docs-and-handoff` (`08fa762`) | `LOCAL_READY` | Auditoria final Seção 9, manifestos `PR-T01-045..050`, `INDEX.md` e bundle `07A` |
+| 51 | [PR-T01-051](./PR-T01-051.md) | `feat/t01-pr-051-supabase-db-connection-hardening` | `feat/t01-pr-050-07a-audit-manifests-and-bundle` (`7dfcd29`) | `LOCAL_READY` | Pool PostgreSQL configurável (`DB_*`), TLS estrito `verify-full`, retry wakeup e bloqueio de role `postgres` (`12A`) |
+| 52 | [PR-T01-052](./PR-T01-052.md) | `feat/t01-pr-052-supabase-migration-000007-and-validation` | `feat/t01-pr-051-supabase-db-connection-hardening` (`5cb5b34`) | `LOCAL_READY` | Migration `000007` (revogação `anon`/`authenticated`), `preprovision-roles.sql`, template Free e simulação TLS `:5437` (`12A`) |
+| 53 | [PR-T01-053](./PR-T01-053.md) | `feat/t01-pr-053-supabase-12a-docs-manifests-bundle` | `feat/t01-pr-052-supabase-migration-000007-and-validation` (`1b484eb`) | `LOCAL_READY` | Documentação `12a-supabase-database-integration.md`, manifestos `PR-T01-051..053`, `INDEX.md` e bundle `12A` |
 
 ## Recuperação e Backup Local
 
@@ -69,4 +72,5 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
   - `.runtime-nextgen/bundles/terminal-01-mission-05b.bundle` (worktree NextGen, incremental `654793f..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-06a-hardening.bundle` (worktree NextGen, incremental `2b6250c..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-07a-hardened-optimization.bundle` (worktree NextGen, incremental `dc994c0..HEAD`)
+  - `.runtime-nextgen/bundles/terminal-01-mission-12a-supabase-prep.bundle` (worktree NextGen, incremental `7dfcd29..HEAD`)
 - Todos os commits individuais das Missões `06A` e `07A` (`2b6250c..HEAD`) respeitam o teto de `<= 400` linhas alteradas (maior commit `07A`: `d7875e0` com `398` linhas). Exceção histórica anterior preservada sem reescrita/squash: commit `f678278` (`538` linhas).
