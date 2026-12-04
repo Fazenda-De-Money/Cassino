@@ -2,17 +2,19 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { PlayerShell } from "@/components/layout/PlayerShell";
+import { AccountShell } from "@/components/account/AccountShell";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { DataTable } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Input } from "@/components/ui/FormFields";
+import { Input, PasswordInput } from "@/components/ui/FormFields";
+import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { ApiClientError, playerFetch } from "@/lib/client/api";
+import { ApiClientError, playerFetch, readCsrfToken } from "@/lib/client/api";
 import { formatDateTimePtBr } from "@/lib/format/fcred";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -28,6 +30,7 @@ interface SessionRow {
 }
 
 export default function SecurityPage() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const pushToast = useUiStore((s) => s.pushToast);
 
@@ -45,17 +48,32 @@ export default function SecurityPage() {
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [mfaSetupUri, setMfaSetupUri] = useState<string | null>(null);
   const [mfaPassword, setMfaPassword] = useState("");
+  const [confirmRevokeAllOpen, setConfirmRevokeAllOpen] = useState(false);
   const [secError, setSecError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const isAuthError = sessionsQuery.error instanceof ApiClientError && (sessionsQuery.error.status === 401 || sessionsQuery.error.status === 403);
+  const isAuthError =
+    sessionsQuery.error instanceof ApiClientError &&
+    (sessionsQuery.error.status === 401 || sessionsQuery.error.status === 403);
   const mfaEnabled = Boolean(meQuery.data?.actor?.mfaEnabled);
+  const sessions = sessionsQuery.data?.sessions ?? [];
+  const activeCount = sessions.filter((s) => !s.revoked_at).length;
 
   async function handleChangePassword(e: FormEvent) {
     e.preventDefault();
+    if (newPassword.length < 10) {
+      setSecError("A nova senha deve ter no mínimo 10 caracteres.");
+      return;
+    }
+    if (confirmNewPassword !== newPassword) {
+      setSecError("A confirmação da nova senha não confere.");
+      return;
+    }
+
     setBusy(true);
     setSecError(null);
     try {
@@ -65,6 +83,7 @@ export default function SecurityPage() {
       });
       setCurrentPassword("");
       setNewPassword("");
+      setConfirmNewPassword("");
       await queryClient.invalidateQueries({ queryKey: ["pam", "sessions"] });
       pushToast({ kind: "success", title: "Senha atualizada e outras sessões revogadas" });
     } catch (err) {
@@ -99,7 +118,7 @@ export default function SecurityPage() {
       setMfaSetupUri(null);
       setTotpCode("");
       await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
-      pushToast({ kind: "success", title: "MFA TOTP habilitado" });
+      pushToast({ kind: "success", title: "MFA TOTP habilitado com segurança" });
     } catch (err) {
       setSecError(err instanceof ApiClientError ? err.message : "Código TOTP inválido.");
     } finally {
@@ -131,39 +150,60 @@ export default function SecurityPage() {
     try {
       await playerFetch(`/api/pam/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
       await queryClient.invalidateQueries({ queryKey: ["pam", "sessions"] });
-      pushToast({ kind: "info", title: "Sessão revogada" });
+      pushToast({ kind: "info", title: "Sessão encerrada no PAM" });
     } catch (err) {
-      setSecError(err instanceof ApiClientError ? err.message : "Erro ao revogar sessão.");
+      setSecError(err instanceof ApiClientError ? err.message : "Erro ao encerrar sessão.");
     }
   }
 
   async function revokeAllOthers() {
+    setBusy(true);
     try {
       await playerFetch("/api/pam/sessions/revoke-all", { method: "POST" });
+      setConfirmRevokeAllOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["pam", "sessions"] });
-      pushToast({ kind: "info", title: "Demais sessões revogadas" });
+      pushToast({ kind: "info", title: "Demais sessões encerradas" });
     } catch (err) {
       setSecError(err instanceof ApiClientError ? err.message : "Erro ao revogar sessões.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleLogoutCurrent() {
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "x-csrf-token": readCsrfToken() },
+      });
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      pushToast({ kind: "info", title: "Sessão atual encerrada" });
+      router.push("/login");
     }
   }
 
   return (
-    <PlayerShell title="Sessões, Senha e MFA" subtitle="Gerenciamento de credenciais, autenticação TOTP e revogação de sessões no PAM.">
+    <AccountShell
+      activeTab="security"
+      title="Minha Conta · Segurança e Sessões"
+      subtitle="Gerenciamento de senha, autenticação multifator e encerramento remoto de sessões no PAM."
+    >
       <div className="space-y-6">
         {secError ? <AlertBanner kind="error" title="Operação de segurança falhou" detail={secError} /> : null}
 
         {sessionsQuery.isLoading ? (
-          <Skeleton className="h-48" />
+          <Skeleton className="h-56 rounded-xl" />
         ) : isAuthError ? (
           <EmptyState
             title="Autenticação necessária"
-            description={(sessionsQuery.error as ApiClientError).message}
+            description="Entre para revisar dispositivos conectados, configurar TOTP e encerrar sessões."
             action={
               <Link
-                href="/login"
-                className="inline-flex min-h-11 items-center rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)]"
+                href="/login?next=/security"
+                className="inline-flex min-h-11 items-center rounded-md bg-[var(--primary)] px-4 text-sm font-bold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]"
               >
-                Entrar no PAM
+                Entrar na conta
               </Link>
             }
           />
@@ -171,10 +211,11 @@ export default function SecurityPage() {
           <>
             <div className="grid gap-6 lg:grid-cols-2">
               <Card>
-                <CardHeader title="Alterar Senha" subtitle="Outras sessões são revogadas automaticamente." />
+                <CardHeader title="Alterar Senha" subtitle="Outras sessões são revogadas automaticamente no servidor." />
                 <form onSubmit={handleChangePassword} className="space-y-4">
-                  <Input label="Senha atual" type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
-                  <Input label="Nova senha (mínimo 10 caracteres)" type="password" minLength={10} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                  <PasswordInput label="Senha atual" autoComplete="current-password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+                  <PasswordInput label="Nova senha (mínimo 10 caracteres)" autoComplete="new-password" minLength={10} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                  <PasswordInput label="Confirmar nova senha" autoComplete="new-password" minLength={10} required value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} />
                   <Button type="submit" loading={busy}>Atualizar senha</Button>
                 </form>
               </Card>
@@ -182,25 +223,35 @@ export default function SecurityPage() {
               <Card>
                 <CardHeader
                   title="Autenticação Multifator (TOTP)"
+                  subtitle="Proteção adicional validada no PAM. Segredos nunca ficam expostos após a criação."
                   action={<Badge tone={mfaEnabled ? "success" : "warning"}>{mfaEnabled ? "MFA ATIVO" : "MFA INATIVO"}</Badge>}
                 />
                 {!mfaEnabled ? (
                   <div className="space-y-4">
-                    <Button variant="secondary" loading={busy} onClick={handleSetupMfa}>
-                      Gerar configuração TOTP
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="secondary" loading={busy} onClick={handleSetupMfa}>
+                        Gerar configuração TOTP
+                      </Button>
+                      {mfaSetupUri ? (
+                        <Button variant="ghost" onClick={() => { setMfaSetupUri(null); setTotpCode(""); }}>
+                          Ocultar configuração
+                        </Button>
+                      ) : null}
+                    </div>
                     {mfaSetupUri ? (
                       <form onSubmit={handleEnableMfa} className="space-y-3 border-t border-[var(--border)] pt-3">
-                        <p className="break-all font-mono text-xs text-[var(--muted-foreground)]">URI: {mfaSetupUri}</p>
-                        <Input label="Código TOTP de confirmação" maxLength={6} required value={totpCode} onChange={(e) => setTotpCode(e.target.value)} />
+                        <p className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-2.5 break-all font-mono text-xs text-[var(--muted-foreground)]">
+                          {mfaSetupUri}
+                        </p>
+                        <Input label="Código TOTP de confirmação (6 dígitos)" inputMode="numeric" maxLength={6} required value={totpCode} onChange={(e) => setTotpCode(e.target.value)} />
                         <Button type="submit" loading={busy}>Ativar MFA</Button>
                       </form>
                     ) : null}
                   </div>
                 ) : (
                   <form onSubmit={handleDisableMfa} className="space-y-3">
-                    <Input label="Senha atual" type="password" required value={mfaPassword} onChange={(e) => setMfaPassword(e.target.value)} />
-                    <Input label="Código TOTP atual" maxLength={6} required value={totpCode} onChange={(e) => setTotpCode(e.target.value)} />
+                    <PasswordInput label="Senha atual" required value={mfaPassword} onChange={(e) => setMfaPassword(e.target.value)} />
+                    <Input label="Código TOTP atual (6 dígitos)" inputMode="numeric" maxLength={6} required value={totpCode} onChange={(e) => setTotpCode(e.target.value)} />
                     <Button type="submit" variant="destructive" loading={busy}>Desativar MFA</Button>
                   </form>
                 )}
@@ -209,16 +260,22 @@ export default function SecurityPage() {
 
             <Card>
               <CardHeader
-                title="Sessões Registradas no PAM"
+                title={`Sessões Ativas (${activeCount})`}
+                subtitle="Sessões revogadas passam a falhar imediatamente no servidor."
                 action={
-                  <Button variant="secondary" onClick={() => void revokeAllOthers()}>
-                    Revogar demais sessões
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" onClick={() => setConfirmRevokeAllOpen(true)}>
+                      Encerrar demais sessões
+                    </Button>
+                    <Button variant="destructive" onClick={() => void handleLogoutCurrent()}>
+                      Encerrar sessão atual
+                    </Button>
+                  </div>
                 }
               />
               <DataTable
                 caption="Sessões do participante"
-                rows={sessionsQuery.data?.sessions ?? []}
+                rows={sessions}
                 rowKey={(s) => s.id}
                 columns={[
                   {
@@ -226,17 +283,15 @@ export default function SecurityPage() {
                     header: "Dispositivo",
                     render: (s) => (
                       <div className="flex flex-wrap items-center gap-2">
-                        <span>{s.user_agent_label || "Sessão"}</span>
-                        {s.isCurrent ? <Badge tone="primary">Atual</Badge> : null}
+                        <span className="font-medium">{s.user_agent_label || "Navegador local"}</span>
+                        {s.isCurrent ? <Badge tone="primary">Sessão atual</Badge> : null}
                       </div>
                     ),
                   },
                   {
                     key: "status",
                     header: "Estado",
-                    render: (s) => (
-                      <Badge tone={s.revoked_at ? "danger" : "success"}>{s.revoked_at ? s.revoked_reason ?? "REVOKED" : "ATIVA"}</Badge>
-                    ),
+                    render: (s) => <Badge tone={s.revoked_at ? "danger" : "success"}>{s.revoked_at ? s.revoked_reason ?? "REVOGADA" : "ATIVA"}</Badge>,
                   },
                   { key: "active", header: "Última atividade", render: (s) => <span className="text-xs text-[var(--muted-foreground)]">{formatDateTimePtBr(s.last_active_at)}</span> },
                   {
@@ -245,11 +300,9 @@ export default function SecurityPage() {
                     align: "right",
                     render: (s) =>
                       !s.revoked_at && !s.isCurrent ? (
-                        <Button variant="secondary" onClick={() => void revokeSession(s.id)}>
-                          Revogar
-                        </Button>
+                        <Button variant="secondary" onClick={() => void revokeSession(s.id)}>Encerrar</Button>
                       ) : (
-                        <span className="text-xs text-[var(--muted-foreground)]">—</span>
+                        <span className="text-xs text-[var(--muted-foreground)]">{s.isCurrent ? "Atual" : "—"}</span>
                       ),
                   },
                 ]}
@@ -257,7 +310,24 @@ export default function SecurityPage() {
             </Card>
           </>
         )}
+
+        <Modal
+          open={confirmRevokeAllOpen}
+          title="Encerrar todas as demais sessões?"
+          description="Somente a sessão atual permanecerá conectada no servidor PAM."
+          onClose={() => setConfirmRevokeAllOpen(false)}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setConfirmRevokeAllOpen(false)}>Cancelar</Button>
+              <Button variant="destructive" loading={busy} onClick={() => void revokeAllOthers()}>Confirmar encerramento</Button>
+            </>
+          }
+        >
+          <p className="text-sm text-[var(--muted-foreground)]">
+            Outros navegadores ou dispositivos autenticados precisarão realizar novo login e desafio MFA, quando ativo.
+          </p>
+        </Modal>
       </div>
-    </PlayerShell>
+    </AccountShell>
   );
 }
