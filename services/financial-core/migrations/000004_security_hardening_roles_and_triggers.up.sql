@@ -198,7 +198,10 @@ BEGIN
                 );
             END IF;
         END LOOP;
-        GRANT cz_fc_owner TO cz_fc_migrator;
+        ALTER ROLE cz_fc_migrator INHERIT;
+        GRANT cz_fc_owner TO cz_fc_migrator WITH INHERIT TRUE;
+        GRANT USAGE ON SCHEMA public TO cz_fc_migrator;
+        GRANT ALL ON TABLE public.schema_migrations TO cz_fc_migrator;
     END IF;
 END
 $$;
