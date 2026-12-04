@@ -1,0 +1,20 @@
+{
+  "name": "@core-zero/consumer-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Laboratório isolado de consumo, validação, despacho de VisualOp e replay de EventBook v1 para Terminais 3 e 4 (CORE_ZERO, LOCAL_ONLY).",
+  "type": "module",
+  "license": "UNLICENSED",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node-ajv": "./src/node-ajv.ts"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "demo:presentation": "node examples/demo-presentation.ts",
+    "demo:studio": "node examples/demo-studio-verification.ts"
+  },
+  "peerDependencies": {
+    "ajv": "^8.20.0"
+  }
+}
