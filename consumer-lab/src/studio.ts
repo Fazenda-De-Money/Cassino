@@ -126,7 +126,6 @@ export function assertLoopbackStudioUrl(rawUrl: string): URL {
  */
 export function evaluateVerificationEvidence(input: VerificationEvidenceInput): VerificationAssessment {
   const missing: string[] = [];
-  const reasons: string[] = [];
 
   if (input.serviceUnavailable || !input.report) {
     if (!input.report) {
@@ -174,42 +173,46 @@ export function evaluateVerificationEvidence(input: VerificationEvidenceInput): 
   }
 
   const r = input.report;
-  if (!r.model_digest_match) {
+  const mismatchReasons: string[] = [];
+  const flagChecks: readonly (readonly [keyof IndependentVerificationReport, boolean])[] = [
+    ["valid", r.valid === true],
+    ["seed_commitment_match", r.seed_commitment_match === true],
+    ["model_digest_match", r.model_digest_match === true],
+    ["draws_match", r.draws_match === true],
+    ["outcome_match", r.outcome_match === true],
+    ["payout_match", r.payout_match === true],
+  ];
+  for (const [name, ok] of flagChecks) {
+    if (!ok) {
+      mismatchReasons.push(`${String(name)}=false`);
+    }
+  }
+  if (r.error) {
+    mismatchReasons.push(r.error);
+  }
+  if (mismatchReasons.length > 0) {
     return deepFreezeClone({
       status: VerificationStatus.INCOMPATIBLE,
       canShowVerifiedBadge: false,
       missingEvidence: [],
-      reasons: ["model_digest_match=false no relatorio independente"],
+      reasons: mismatchReasons,
       hashIntegrityDisclaimer: HASH_INTEGRITY_DISCLAIMER,
     });
   }
 
-  if (input.hasSeedCommitment === false) missing.push("seed_commitment");
-  if (input.hasRevealedSeedAfterRotation === false) missing.push("revealed_server_seed_after_rotation");
-  if (input.hasRoundReceipt === false) missing.push("round_receipt");
-
-  const flagChecks: readonly (readonly [keyof IndependentVerificationReport, boolean])[] = [
-    ["valid", r.valid],
-    ["seed_commitment_match", r.seed_commitment_match],
-    ["draws_match", r.draws_match],
-    ["outcome_match", r.outcome_match],
-    ["payout_match", r.payout_match],
-  ];
-  for (const [name, ok] of flagChecks) {
-    if (!ok) {
-      reasons.push(`${String(name)}=false`);
-    }
+  if (input.modelId === undefined || input.specDigest === undefined) {
+    missing.push("model_spec_digest");
   }
-  if (r.error) {
-    reasons.push(r.error);
-  }
+  if (input.hasSeedCommitment !== true) missing.push("seed_commitment");
+  if (input.hasRevealedSeedAfterRotation !== true) missing.push("revealed_server_seed_after_rotation");
+  if (input.hasRoundReceipt !== true) missing.push("round_receipt");
 
-  if (missing.length > 0 || reasons.length > 0) {
+  if (missing.length > 0) {
     return deepFreezeClone({
       status: VerificationStatus.PARTIAL,
       canShowVerifiedBadge: false,
       missingEvidence: missing,
-      reasons: reasons.length > 0 ? reasons : ["evidencias de auditoria incompletas"],
+      reasons: ["evidencias de auditoria incompletas"],
       hashIntegrityDisclaimer: HASH_INTEGRITY_DISCLAIMER,
     });
   }
