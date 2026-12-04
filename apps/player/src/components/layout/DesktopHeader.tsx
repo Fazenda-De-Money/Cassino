@@ -1,11 +1,11 @@
 "use client";
 
-import { LogOut, Moon, Sun } from "lucide-react";
+import { LogOut, Moon, Shield, Sun } from "lucide-react";
 import Link from "next/link";
 import { ResponsiveContainer } from "@/components/layout/ResponsiveContainer";
 import type { DesktopHeaderProps } from "@/components/layout/shell-contracts";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { ConnectivityBadge } from "@/components/ui/ConnectivityBadge";
 
 /** Cabeçalho desktop Esmeralda Clássica (faixa discreta + barra 64 px) para >= 1024 px. */
 export function DesktopHeader({
@@ -51,8 +51,21 @@ export function DesktopHeader({
           <div className="flex shrink-0 items-center gap-2">
             {actor ? (
               <>
-                <Link href="/profile" className="inline-flex min-h-11 items-center rounded-md px-1">
-                  <ConnectivityBadge status="ONLINE" label={actor.displayName} />
+                <Link
+                  href="/profile"
+                  aria-label={`Minha conta: ${actor.displayName}`}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--popover)] pl-1.5 pr-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)]"
+                >
+                  <Avatar name={actor.displayName} size="sm" />
+                  <span className="max-w-[140px] truncate">{actor.displayName}</span>
+                </Link>
+                <Link
+                  href="/security"
+                  aria-label="Segurança e sessões"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--popover)] px-3 text-xs font-bold uppercase tracking-[0.03em] text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)]"
+                >
+                  <Shield aria-hidden="true" className="h-3.5 w-3.5 text-[var(--primary)]" />
+                  <span className="hidden min-[1180px]:inline">Segurança</span>
                 </Link>
                 <Button variant="ghost" onClick={onLogout} aria-label="Encerrar sessão">
                   <LogOut aria-hidden="true" className="h-4 w-4" />
