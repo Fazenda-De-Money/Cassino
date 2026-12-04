@@ -1074,7 +1074,12 @@ func (s *Service) PruneExpiredIdempotencyKeys(ctx context.Context, limit int32) 
 	if limit > 5000 {
 		limit = 5000
 	}
-	n, err := s.queries.PruneExpiredIdempotencyKeys(ctx, limit)
+	var n int64
+	err := s.withTx(WithDBActor(ctx, Actor{Type: "service", ID: "idempotency-pruner"}), pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+		var pErr error
+		n, pErr = q.PruneExpiredIdempotencyKeys(ctx, limit)
+		return pErr
+	})
 	if err == nil && n > 0 {
 		s.tel.ObserveIdempotencyPruned(ctx, n)
 	}
@@ -1167,8 +1172,13 @@ func (s *Service) GetWalletForActor(ctx context.Context, walletID uuid.UUID, act
 	var retErr error
 	defer func() { finish(retErr) }()
 
-	// Saldo é sempre lido autoritativamente do PostgreSQL (evita round-trip descartado no Redis).
-	w, err := s.queries.GetWalletWithAccountByID(ctx, walletID)
+	// Saldo é sempre lido autoritativamente do PostgreSQL sob contexto RLS transacional do ator.
+	var w db.GetWalletWithAccountByIDRow
+	err := s.withActorReadTx(ctx, normalizeActor(actor), func(ctx context.Context, q *db.Queries) error {
+		var qErr error
+		w, qErr = q.GetWalletWithAccountByID(ctx, walletID)
+		return qErr
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			retErr = domain.ErrWalletNotFound
@@ -1205,9 +1215,14 @@ func (s *Service) GetWalletByOwnerForActor(ctx context.Context, ownerID, currenc
 	if err := authorizeOwner(normalizeActor(actor), trimmedOwner); err != nil {
 		return WalletDTO{}, err
 	}
-	w, err := s.queries.GetWalletWithAccountByOwner(ctx, db.GetWalletWithAccountByOwnerParams{
-		OwnerID:  trimmedOwner,
-		Currency: normalizeCurrency(currency),
+	var w db.GetWalletWithAccountByOwnerRow
+	err := s.withActorReadTx(ctx, normalizeActor(actor), func(ctx context.Context, q *db.Queries) error {
+		var qErr error
+		w, qErr = q.GetWalletWithAccountByOwner(ctx, db.GetWalletWithAccountByOwnerParams{
+			OwnerID:  trimmedOwner,
+			Currency: normalizeCurrency(currency),
+		})
+		return qErr
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1235,19 +1250,27 @@ func (s *Service) GetTransaction(ctx context.Context, txID uuid.UUID) (Transacti
 }
 
 func (s *Service) GetTransactionForActor(ctx context.Context, txID uuid.UUID, actor Actor) (TransactionDTO, error) {
-	txRow, err := s.queries.GetLedgerTransactionByID(ctx, txID)
+	normActor := normalizeActor(actor)
+	var (
+		txRow   db.LedgerTransaction
+		entries []db.LedgerEntry
+	)
+	err := s.withActorReadTx(ctx, normActor, func(ctx context.Context, q *db.Queries) error {
+		var qErr error
+		txRow, qErr = q.GetLedgerTransactionByID(ctx, txID)
+		if qErr != nil {
+			return qErr
+		}
+		entries, qErr = q.ListLedgerEntriesByTransaction(ctx, txID)
+		return qErr
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return TransactionDTO{}, domain.ErrTransactionNotFound
 		}
 		return TransactionDTO{}, err
 	}
-	entries, err := s.queries.ListLedgerEntriesByTransaction(ctx, txID)
-	if err != nil {
-		return TransactionDTO{}, err
-	}
 	dto := transactionToDTO(txRow, entries)
-	normActor := normalizeActor(actor)
 	if normActor.Type == "player" {
 		seen := make(map[uuid.UUID]struct{}, len(dto.Entries))
 		authorized := false
@@ -1273,7 +1296,13 @@ func (s *Service) GetReservation(ctx context.Context, reservationID uuid.UUID) (
 }
 
 func (s *Service) GetReservationForActor(ctx context.Context, reservationID uuid.UUID, actor Actor) (ReservationDTO, error) {
-	row, err := s.queries.GetWalletReservationByID(ctx, reservationID)
+	normActor := normalizeActor(actor)
+	var row db.WalletReservation
+	err := s.withActorReadTx(ctx, normActor, func(ctx context.Context, q *db.Queries) error {
+		var qErr error
+		row, qErr = q.GetWalletReservationByID(ctx, reservationID)
+		return qErr
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ReservationDTO{}, domain.ErrReservationNotFound
@@ -1281,7 +1310,6 @@ func (s *Service) GetReservationForActor(ctx context.Context, reservationID uuid
 		return ReservationDTO{}, err
 	}
 	dto := reservationToDTO(row)
-	normActor := normalizeActor(actor)
 	if normActor.Type == "player" {
 		if _, err := s.GetWalletForActor(ctx, dto.SourceWalletID, normActor); err != nil {
 			if _, dstErr := s.GetWalletForActor(ctx, dto.DestinationWalletID, normActor); dstErr != nil {
@@ -1307,9 +1335,14 @@ func (s *Service) ListWalletEntriesForActor(ctx context.Context, walletID uuid.U
 
 	var items []WalletHistoryItem
 	if cursor == nil {
-		rows, err := s.queries.ListWalletEntriesFirstPage(ctx, db.ListWalletEntriesFirstPageParams{
-			WalletID: walletID,
-			Limit:    fetchLimit,
+		var rows []db.ListWalletEntriesFirstPageRow
+		err := s.withActorReadTx(ctx, normalizeActor(actor), func(ctx context.Context, q *db.Queries) error {
+			var qErr error
+			rows, qErr = q.ListWalletEntriesFirstPage(ctx, db.ListWalletEntriesFirstPageParams{
+				WalletID: walletID,
+				Limit:    fetchLimit,
+			})
+			return qErr
 		})
 		if err != nil {
 			return EntryHistoryPage{}, err
@@ -1330,10 +1363,15 @@ func (s *Service) ListWalletEntriesForActor(ctx context.Context, walletID uuid.U
 			})
 		}
 	} else {
-		rows, err := s.queries.ListWalletEntriesBeforeCursor(ctx, db.ListWalletEntriesBeforeCursorParams{
-			WalletID: walletID,
-			ID:       *cursor,
-			Limit:    fetchLimit,
+		var rows []db.ListWalletEntriesBeforeCursorRow
+		err := s.withActorReadTx(ctx, normalizeActor(actor), func(ctx context.Context, q *db.Queries) error {
+			var qErr error
+			rows, qErr = q.ListWalletEntriesBeforeCursor(ctx, db.ListWalletEntriesBeforeCursorParams{
+				WalletID: walletID,
+				ID:       *cursor,
+				Limit:    fetchLimit,
+			})
+			return qErr
 		})
 		if err != nil {
 			return EntryHistoryPage{}, err
@@ -1373,15 +1411,18 @@ func (s *Service) ListAuditEvents(ctx context.Context, entityID string, limit in
 		limit = 50
 	}
 	var rows []db.AuditEvent
-	var err error
-	if strings.TrimSpace(entityID) != "" {
-		rows, err = s.queries.ListAuditEventsByEntity(ctx, db.ListAuditEventsByEntityParams{
-			EntityID: strings.TrimSpace(entityID),
-			Limit:    limit,
-		})
-	} else {
-		rows, err = s.queries.ListRecentAuditEvents(ctx, limit)
-	}
+	err := s.withActorReadTx(ctx, Actor{Type: "auditor", ID: "audit-reader"}, func(ctx context.Context, q *db.Queries) error {
+		var qErr error
+		if strings.TrimSpace(entityID) != "" {
+			rows, qErr = q.ListAuditEventsByEntity(ctx, db.ListAuditEventsByEntityParams{
+				EntityID: strings.TrimSpace(entityID),
+				Limit:    limit,
+			})
+		} else {
+			rows, qErr = q.ListRecentAuditEvents(ctx, limit)
+		}
+		return qErr
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -1410,7 +1451,12 @@ func (s *Service) ListOutboxEvents(ctx context.Context, limit int32) ([]OutboxEv
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	rows, err := s.queries.ListRecentOutboxEvents(ctx, limit)
+	var rows []db.OutboxEvent
+	err := s.withActorReadTx(ctx, Actor{Type: "service", ID: "outbox-reader"}, func(ctx context.Context, q *db.Queries) error {
+		var qErr error
+		rows, qErr = q.ListRecentOutboxEvents(ctx, limit)
+		return qErr
+	})
 	if err != nil {
 		return nil, err
 	}

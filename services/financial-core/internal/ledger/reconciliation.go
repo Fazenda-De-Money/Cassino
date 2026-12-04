@@ -31,7 +31,7 @@ func (s *Service) RunReconciliation(ctx context.Context, actor Actor) (Reconcili
 		invalidCapt  []db.FindInvalidCapturedReservationsRow
 	)
 
-	err := s.withTx(ctx, pgx.TxOptions{
+	err := s.withTx(WithDBActor(ctx, Actor{Type: "reconciler", ID: actor.ID}), pgx.TxOptions{
 		IsoLevel:   pgx.RepeatableRead,
 		AccessMode: pgx.ReadOnly,
 	}, func(ctx context.Context, q *db.Queries) error {
@@ -153,7 +153,7 @@ func (s *Service) RunReconciliation(ctx context.Context, actor Actor) (Reconcili
 
 	runID := uuid.New()
 	var report ReconciliationReport
-	retErr = s.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+	retErr = s.withTx(WithDBActor(ctx, Actor{Type: "reconciler", ID: actor.ID}), pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
 		row, err := q.InsertReconciliationRun(ctx, db.InsertReconciliationRunParams{
 			ID:                  runID,
 			Status:              status,
@@ -208,7 +208,12 @@ func (s *Service) RunReconciliation(ctx context.Context, actor Actor) (Reconcili
 }
 
 func (s *Service) GetReconciliationRun(ctx context.Context, runID uuid.UUID) (ReconciliationReport, error) {
-	row, err := s.queries.GetReconciliationRunByID(ctx, runID)
+	var row db.ReconciliationRun
+	err := s.withActorReadTx(ctx, Actor{Type: "reconciler", ID: "reconciliation-reader"}, func(ctx context.Context, q *db.Queries) error {
+		var qErr error
+		row, qErr = q.GetReconciliationRunByID(ctx, runID)
+		return qErr
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ReconciliationReport{}, fmt.Errorf("%w: reconciliation run", domain.ErrTransactionNotFound)
@@ -222,7 +227,12 @@ func (s *Service) ListReconciliationRuns(ctx context.Context, limit int32) ([]Re
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
-	rows, err := s.queries.ListRecentReconciliationRuns(ctx, limit)
+	var rows []db.ReconciliationRun
+	err := s.withActorReadTx(ctx, Actor{Type: "reconciler", ID: "reconciliation-reader"}, func(ctx context.Context, q *db.Queries) error {
+		var qErr error
+		rows, qErr = q.ListRecentReconciliationRuns(ctx, limit)
+		return qErr
+	})
 	if err != nil {
 		return nil, err
 	}
