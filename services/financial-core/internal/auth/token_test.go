@@ -2,6 +2,7 @@ package auth
 
 import (
 	"encoding/base64"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -151,9 +152,56 @@ func FuzzVerifyToken(f *testing.F) {
 	f.Fuzz(func(t *testing.T, tok string) {
 		p, err := v.Verify(tok)
 		if err == nil {
-			if p.Subject == "" || (p.Role != RolePlayer && p.Role != RoleService && p.Role != RoleAdmin) {
-				t.Fatalf("accepted invalid principal: %+v", p)
+			switch p.Role {
+			case RolePlayer, RoleService, RolePayoutService, RoleAuditor, RoleReconciler, RoleAdmin:
+			default:
+				t.Fatalf("accepted invalid principal role: %+v", p)
+			}
+			if p.Subject == "" {
+				t.Fatalf("accepted empty subject: %+v", p)
 			}
 		}
 	})
+}
+
+func TestVerifyNBFRequireJTIAndScopes(t *testing.T) {
+	const secret = "test-pam-hs256-secret-0123456789"
+	v := NewVerifier(secret, DefaultIssuer, AudienceFinancialCore)
+	v.SetRequireJTI(true)
+	now := time.Now().UTC()
+
+	// nbf futuro rejeitado
+	futureNBF, _ := SignHS256(secret, Claims{
+		Issuer: DefaultIssuer, Subject: "player-a", Audience: AudienceFinancialCore,
+		Role: RolePlayer, TokenID: "jti-nbf-1", IssuedAt: now.Unix(),
+		NotBefore: now.Add(2 * time.Minute).Unix(), ExpiresAt: now.Add(10 * time.Minute).Unix(),
+	})
+	if _, err := v.Verify(futureNBF); !errors.Is(err, ErrTokenNotYetValid) {
+		t.Fatalf("expected ErrTokenNotYetValid, got %v", err)
+	}
+
+	// Sem jti rejeitado quando RequireJTI=true
+	noJTI, _ := SignHS256(secret, Claims{
+		Issuer: DefaultIssuer, Subject: "player-a", Audience: AudienceFinancialCore,
+		Role: RolePlayer, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	if _, err := v.Verify(noJTI); !errors.Is(err, ErrMissingJTI) {
+		t.Fatalf("expected ErrMissingJTI, got %v", err)
+	}
+
+	// Audiência do Game Engine explicitamente rejeitada
+	engineAud, _ := SignHS256(secret, Claims{
+		Issuer: DefaultIssuer, Subject: "svc:game-engine", Audience: AudienceGameEngine,
+		Role: RoleService, TokenID: "jti-ge-1", IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	if _, err := v.Verify(engineAud); err == nil {
+		t.Fatalf("expected Game Engine audience rejected")
+	}
+
+	if HasScope(DefaultScopesForRole(RoleAuditor), ScopeAdminGrant) {
+		t.Fatalf("auditor must not receive ScopeAdminGrant")
+	}
+	if !HasScope(DefaultScopesForRole(RolePayoutService), ScopeLedgerPayout) {
+		t.Fatalf("payout_service must include ScopeLedgerPayout")
+	}
 }
