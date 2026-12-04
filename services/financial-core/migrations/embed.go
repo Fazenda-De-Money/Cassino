@@ -86,3 +86,51 @@ func Apply(ctx context.Context, pool *pgxpool.Pool) error {
 
 	return nil
 }
+
+// RollbackVersion executa a migration .down.sql correspondente e remove a entrada de schema_migrations.
+func RollbackVersion(ctx context.Context, pool *pgxpool.Pool, upVersion string) error {
+	if !strings.HasSuffix(upVersion, ".up.sql") {
+		return fmt.Errorf("invalid up migration version %q", upVersion)
+	}
+	downName := strings.TrimSuffix(upVersion, ".up.sql") + ".down.sql"
+	sqlBytes, err := files.ReadFile(downName)
+	if err != nil {
+		return fmt.Errorf("read down migration %s: %w", downName, err)
+	}
+
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return fmt.Errorf("acquire rollback connection: %w", err)
+	}
+	defer conn.Release()
+
+	const migrationLockID int64 = 9001001001
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", migrationLockID); err != nil {
+		return fmt.Errorf("acquire rollback advisory lock: %w", err)
+	}
+	defer func() {
+		_, _ = conn.Exec(context.Background(), "SELECT pg_advisory_unlock($1)", migrationLockID)
+	}()
+
+	var applied bool
+	if err := conn.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = $1)", upVersion).Scan(&applied); err != nil {
+		return fmt.Errorf("check version %s: %w", upVersion, err)
+	}
+	if !applied {
+		return nil
+	}
+
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin rollback %s: %w", downName, err)
+	}
+	if _, err := tx.Exec(ctx, string(sqlBytes)); err != nil {
+		_ = tx.Rollback(ctx)
+		return fmt.Errorf("execute rollback %s: %w", downName, err)
+	}
+	if _, err := tx.Exec(ctx, "DELETE FROM schema_migrations WHERE version = $1", upVersion); err != nil {
+		_ = tx.Rollback(ctx)
+		return fmt.Errorf("delete migration record %s: %w", upVersion, err)
+	}
+	return tx.Commit(ctx)
+}
