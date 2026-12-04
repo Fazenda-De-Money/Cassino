@@ -1,0 +1,105 @@
+{
+  "schema_version": "event-book-v1",
+  "book_id": "cons-slots-triple-seven-rm-001",
+  "synthetic": true,
+  "real_money_enabled": false,
+  "experimental_only": true,
+  "currency": "FCRED",
+  "currency_decimals": 2,
+  "rounding_policy": "HALF_EVEN",
+  "model": {
+    "model_id": "slots_3x1",
+    "category": "slots",
+    "math_version": "1.0.0",
+    "model_version_tag": "v1.0.0",
+    "presentation_version": "1.0.0",
+    "spec_digest": "7347f4ac808c659794791d41241f99b089208732b0a7d730caea3a273fb29062",
+    "mode": "STANDARD"
+  },
+  "presentation": {
+    "renderer_kind": "pixi_webgl",
+    "fallback_renderer": "svg_dom",
+    "scene_profile": "slots_3x1",
+    "asset_bundle_id": "core-zero-slots3x1-pixi-v1",
+    "max_fps_options": [30, 60],
+    "accessibility": {
+      "min_touch_target_px": 44,
+      "prefers_reduced_motion_supported": true,
+      "non_webgl_fallback": "svg_dom",
+      "aria_live_announcement": true,
+      "color_only_meaning_avoided": true,
+      "audio_required": false
+    }
+  },
+  "authoritative_summary": {
+    "round_id": "cons-round-slots-seven-001",
+    "won": true,
+    "label": "TRIPLE_SEVEN",
+    "value": "SEVEN|SEVEN|SEVEN",
+    "stake_minor": 50000,
+    "payout_minor": 40000000,
+    "multiplier_num": 80000,
+    "multiplier_den": 100,
+    "multiplier_rational": "800/1",
+    "outcome_integrity_hash": "synth-cons-slots-triple-seven-001"
+  },
+  "playback": {
+    "allow_skip": true,
+    "reduced_motion_policy": "skip_motion_to_reveal",
+    "max_duration_ms": 150,
+    "replayable": true,
+    "interruption_policy": "snap_to_authoritative_final",
+    "cancellation_policy": "abort_if_pre_reveal_else_snap_final",
+    "restart_policy": "idempotent_replay_readonly"
+  },
+  "ops": [
+    {
+      "seq": 0,
+      "kind": "stage_prepare",
+      "bet_params": { "mode": "STANDARD" },
+      "initial_phase": "IDLE"
+    },
+    {
+      "seq": 1,
+      "kind": "motion_start",
+      "animation_key": "slots_3x1_reel_spin",
+      "target_duration_ms": 1,
+      "skippable": true,
+      "reduced_motion_action": "instant_fade"
+    },
+    {
+      "seq": 2,
+      "kind": "reveal_result",
+      "scene_profile": "slots_3x1",
+      "payload": {
+        "reel_stops": [15, 15, 15],
+        "symbols": ["SEVEN", "SEVEN", "SEVEN"]
+      },
+      "accessible_text": "Slots 3x1: símbolos SEVEN, SEVEN e SEVEN. Combinação TRIPLE_SEVEN com multiplicador 800/1."
+    },
+    {
+      "seq": 3,
+      "kind": "highlight_outcome",
+      "won": true,
+      "rule_id": "TRIPLE_SEVEN",
+      "multiplier_num": 80000,
+      "multiplier_den": 100,
+      "targets": ["reel:0", "reel:1", "reel:2"]
+    },
+    {
+      "seq": 4,
+      "kind": "payout_banner",
+      "stake_minor": 50000,
+      "payout_minor": 40000000,
+      "multiplier_rational": "800/1",
+      "tier": "high_win"
+    },
+    {
+      "seq": 5,
+      "kind": "round_complete",
+      "authoritative_hash": "synth-cons-slots-triple-seven-001",
+      "final_state": "COMPLETED_DISPLAY",
+      "can_reset_idle": true
+    }
+  ]
+}
