@@ -37,6 +37,7 @@ describe("Contrato Somente-Leitura do Estúdio e Verificação Independente (Se�
 
     const partial = evaluateVerificationEvidence({
       modelId: "coinflip",
+      specDigest: "19d804a1d37372ac032146c6c1392833ea079db889cfb14173f00b9e78ae01e8",
       report: validVerify,
       hasSeedCommitment: true,
       hasRevealedSeedAfterRotation: false,
@@ -60,6 +61,32 @@ describe("Contrato Somente-Leitura do Estúdio e Verificação Independente (Se�
     });
     assert.equal(unavailable.status, VerificationStatus.UNAVAILABLE);
     assert.equal(unavailable.canShowVerifiedBadge, false);
+
+    // Fail-closed quando evidências são omitidas (undefined) -> PARTIAL, nunca VERIFIED
+    const omittedEvidence = evaluateVerificationEvidence({
+      modelId: "coinflip",
+      report: validVerify,
+    });
+    assert.equal(omittedEvidence.status, VerificationStatus.PARTIAL);
+    assert.equal(omittedEvidence.canShowVerifiedBadge, false);
+    assert.deepEqual(omittedEvidence.missingEvidence, [
+      "model_spec_digest",
+      "seed_commitment",
+      "revealed_server_seed_after_rotation",
+      "round_receipt",
+    ]);
+
+    // Mismatch em draws_match ou payout_match classifica como INCOMPATIBLE
+    const mismatchDraws = evaluateVerificationEvidence({
+      modelId: "coinflip",
+      specDigest: "19d804a1d37372ac032146c6c1392833ea079db889cfb14173f00b9e78ae01e8",
+      report: { ...validVerify, valid: false, payout_match: false, draws_match: false },
+      hasSeedCommitment: true,
+      hasRevealedSeedAfterRotation: true,
+      hasRoundReceipt: true,
+    });
+    assert.equal(mismatchDraws.status, VerificationStatus.INCOMPATIBLE);
+    assert.equal(mismatchDraws.canShowVerifiedBadge, false);
   });
 
   it("carrega simulation-report.fixture.json read-only, inclui disclaimer e rejeita segredos", () => {
