@@ -16,7 +16,8 @@
   --primary-foreground: #07190f;
   --accent-gold: #e5b54d;
   --ring: #16b364;
-  --destructive: #e5484d;
+  --destructive: #c82333;
+  --destructive-text: #ff8589;
   --destructive-foreground: #ffffff;
   --success: #16b364;
   --warning: #e5b54d;
@@ -61,6 +62,7 @@
   --accent-gold: #8c5e08;
   --ring: #0c7c43;
   --destructive: #c82333;
+  --destructive-text: #b91c1c;
   --destructive-foreground: #ffffff;
   --success: #0c7c43;
   --warning: #8c5e08;
