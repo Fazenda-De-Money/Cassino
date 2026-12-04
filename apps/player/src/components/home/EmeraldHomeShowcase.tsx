@@ -59,6 +59,13 @@ function ModelCard({
   );
 }
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 /** Vitrine principal Esmeralda Clássica fiel à Proposta A com os 4 modelos congelados. */
 export function EmeraldHomeShowcase() {
   const [query, setQuery] = useState("");
@@ -66,11 +73,14 @@ export function EmeraldHomeShowcase() {
   const [dynamicFilter, setDynamicFilter] = useState<"all" | ShowcaseDynamic>("all");
 
   const filteredModels = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeSearchText(query.trim());
     return EMERALD_SHOWCASE_MODELS.filter((m) => {
       if (category !== "all" && m.category !== category) return false;
       if (dynamicFilter !== "all" && m.dynamicKind !== dynamicFilter) return false;
-      if (q.length > 0 && !`${m.title} ${m.subtitle} ${m.categoryLabel}`.toLowerCase().includes(q)) {
+      if (
+        q.length > 0 &&
+        !normalizeSearchText(`${m.title} ${m.subtitle} ${m.categoryLabel} ${m.modelId}`).includes(q)
+      ) {
         return false;
       }
       return true;
