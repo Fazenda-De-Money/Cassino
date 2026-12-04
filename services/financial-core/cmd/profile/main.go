@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 	"runtime"
 	"runtime/pprof"
 	"sync"
@@ -63,9 +62,14 @@ func main() {
 	outDir := flag.String("out", ".runtime/profiles/baseline", "directory for pprof and diagnostic output")
 	flag.Parse()
 
-	if err := os.MkdirAll(*outDir, 0o755); err != nil {
+	if err := os.MkdirAll(*outDir, 0o750); err != nil {
 		panic(err)
 	}
+	outRoot, err := os.OpenRoot(*outDir)
+	if err != nil {
+		panic(err)
+	}
+	defer func() { _ = outRoot.Close() }()
 
 	runtime.SetMutexProfileFraction(1)
 	runtime.SetBlockProfileRate(1)
@@ -98,7 +102,7 @@ func main() {
 		panic(err)
 	}
 
-	cpuFile, err := os.Create(filepath.Join(*outDir, "cpu.pprof"))
+	cpuFile, err := outRoot.Create("cpu.pprof")
 	if err != nil {
 		panic(err)
 	}
@@ -112,9 +116,9 @@ func main() {
 	pprof.StopCPUProfile()
 	_ = cpuFile.Close()
 
-	writeProfile(filepath.Join(*outDir, "heap.pprof"), "heap")
-	writeProfile(filepath.Join(*outDir, "mutex.pprof"), "mutex")
-	writeProfile(filepath.Join(*outDir, "block.pprof"), "block")
+	writeProfile(outRoot, "heap.pprof", "heap")
+	writeProfile(outRoot, "mutex.pprof", "mutex")
+	writeProfile(outRoot, "block.pprof", "block")
 
 	summary := profileSummary{
 		EnvMode:         env.Mode,
@@ -134,7 +138,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	if err := os.WriteFile(filepath.Join(*outDir, "summary.json"), b, 0o644); err != nil {
+	if err := outRoot.WriteFile("summary.json", b, 0o600); err != nil {
 		panic(err)
 	}
 	fmt.Println(string(b))
@@ -271,8 +275,8 @@ func splitBar(s string, n int) []string {
 	return out
 }
 
-func writeProfile(path, name string) {
-	f, err := os.Create(path)
+func writeProfile(root *os.Root, fileName, name string) {
+	f, err := root.Create(fileName)
 	if err != nil {
 		panic(err)
 	}

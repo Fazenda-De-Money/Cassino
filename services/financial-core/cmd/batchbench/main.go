@@ -147,14 +147,14 @@ func main() {
 		Reconciliation: rep,
 	}
 
-	if err := os.MkdirAll(filepath.Dir(*outPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(*outPath), 0o750); err != nil {
 		panic(err)
 	}
 	raw, err := json.MarshalIndent(report, "", "  ")
 	if err != nil {
 		panic(err)
 	}
-	if err := os.WriteFile(*outPath, raw, 0o644); err != nil {
+	if err := os.WriteFile(*outPath, raw, 0o600); err != nil {
 		panic(err)
 	}
 	fmt.Printf("batch-matrix saved to %s (optimal batch=%d window=%dus conc=%d tps=%.2f p99=%.2fms recon=%s)\n",

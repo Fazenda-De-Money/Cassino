@@ -1452,7 +1452,7 @@ func (s *Service) ListWalletEntriesForActor(ctx context.Context, walletID uuid.U
 	}
 
 	page := EntryHistoryPage{Items: items}
-	if int32(len(items)) > limit {
+	if len(items) > int(limit) {
 		page.HasMore = true
 		page.Items = items[:limit]
 		lastID := page.Items[len(page.Items)-1].ID
