@@ -50,7 +50,7 @@ export function PlayerShell({
   subtitle,
   showInformativeBanner = false,
   heroSlot,
-  showFooter = false,
+  showFooter = true,
   renderMobileHeader,
   renderMobileDrawer,
   renderSafeAreaWrapper,

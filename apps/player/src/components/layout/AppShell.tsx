@@ -139,7 +139,11 @@ function FallbackMobileDrawer({
             <div key={group.id} className="space-y-1">
               <p className="px-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">{group.heading}</p>
               {group.items.map((item) => {
-                const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+                const active =
+                  pathname === item.href ||
+                  (item.href !== "/" &&
+                    item.href !== "/simulation" &&
+                    pathname.startsWith(`${item.href}/`));
                 return (
                   <Link
                     key={item.id}
