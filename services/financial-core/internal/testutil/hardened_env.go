@@ -69,7 +69,7 @@ func (he *HardenedEnv) openRolePool(ctx context.Context, role, dbOverride string
 		cfg.ConnConfig.Database = dbOverride
 	}
 	cfg.MaxConns = maxConns
-	cfg.MinConns = 1
+	cfg.MinConns = min(4, maxConns)
 	cfg.MaxConnLifetime = 15 * time.Minute
 	p, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

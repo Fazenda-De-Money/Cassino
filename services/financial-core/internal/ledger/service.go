@@ -38,6 +38,9 @@ type Service struct {
 
 	batchMu    sync.RWMutex
 	hotBatcher *HotLaneBatcher
+
+	ownerMu      sync.RWMutex
+	walletOwners map[uuid.UUID]string
 }
 
 func NewService(pool *pgxpool.Pool, cacheClient *cache.Client, tel *telemetry.Telemetry) *Service {
@@ -48,7 +51,50 @@ func NewService(pool *pgxpool.Pool, cacheClient *cache.Client, tel *telemetry.Te
 		tel:            tel,
 		locks:          newWalletLockCoordinator(),
 		mintByCurrency: make(map[string]uuid.UUID),
+		walletOwners:   make(map[uuid.UUID]string),
 	}
+}
+
+func (s *Service) cacheWalletOwner(walletID uuid.UUID, ownerID string) {
+	if walletID == uuid.Nil || ownerID == "" {
+		return
+	}
+	s.ownerMu.Lock()
+	if len(s.walletOwners) >= 100000 {
+		clear(s.walletOwners)
+	}
+	s.walletOwners[walletID] = ownerID
+	s.ownerMu.Unlock()
+}
+
+func (s *Service) getCachedWalletOwner(walletID uuid.UUID) (string, bool) {
+	s.ownerMu.RLock()
+	owner, ok := s.walletOwners[walletID]
+	s.ownerMu.RUnlock()
+	return owner, ok
+}
+
+func (s *Service) authorizePlayerWallet(ctx context.Context, walletID uuid.UUID, actor Actor) (func(context.Context, *db.Queries) error, error) {
+	if actor.Type != "player" {
+		return nil, nil
+	}
+	if cached, ok := s.getCachedWalletOwner(walletID); ok {
+		if cached != actor.ID {
+			return nil, domain.ErrUnauthorizedOwnership
+		}
+		return nil, nil
+	}
+	return func(ctx context.Context, q *db.Queries) error {
+		w, err := q.GetWalletWithAccountByID(ctx, walletID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return domain.ErrWalletNotFound
+			}
+			return err
+		}
+		s.cacheWalletOwner(walletID, w.OwnerID)
+		return authorizeOwner(actor, w.OwnerID)
+	}, nil
 }
 
 // SetPreCommitHook permite injetar falhas determinísticas antes do commit em testes de rollback.
@@ -301,6 +347,7 @@ func (s *Service) CreateWallet(ctx context.Context, req CreateWalletRequest) (Id
 		return res, err
 	}
 
+	s.cacheWalletOwner(res.Value.ID, res.Value.OwnerID)
 	if s.cache != nil {
 		s.cache.SetWalletMetadata(ctx, cache.WalletMetadata{
 			ID:          res.Value.ID,
@@ -404,13 +451,18 @@ func (s *Service) Transfer(ctx context.Context, req TransferRequest) (Idempotent
 	currency := normalizeCurrency(req.Currency)
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
-	if actor.Type == "player" {
-		if _, err := s.GetWalletForActor(ctx, req.FromWalletID, actor); err != nil {
-			retErr = err
-			return IdempotentResult[TransactionDTO]{}, retErr
-		}
+	preCheck, authErr := s.authorizePlayerWallet(ctx, req.FromWalletID, actor)
+	if authErr != nil {
+		retErr = authErr
+		return IdempotentResult[TransactionDTO]{}, retErr
 	}
 	if batcher := s.getHotBatcher(); batcher != nil && batcher.Enabled() {
+		if preCheck != nil {
+			if _, err := s.GetWalletForActor(ctx, req.FromWalletID, actor); err != nil {
+				retErr = err
+				return IdempotentResult[TransactionDTO]{}, retErr
+			}
+		}
 		res, err := batcher.Submit(ctx, TransferRequest{
 			FromWalletID:   req.FromWalletID,
 			ToWalletID:     req.ToWalletID,
@@ -425,12 +477,16 @@ func (s *Service) Transfer(ctx context.Context, req TransferRequest) (Idempotent
 		retErr = err
 		return res, err
 	}
-	res, err := s.transferSingle(ctx, req)
+	res, err := s.transferSingleWithCheck(ctx, req, preCheck)
 	retErr = err
 	return res, err
 }
 
 func (s *Service) transferSingle(ctx context.Context, req TransferRequest) (IdempotentResult[TransactionDTO], error) {
+	return s.transferSingleWithCheck(ctx, req, nil)
+}
+
+func (s *Service) transferSingleWithCheck(ctx context.Context, req TransferRequest, preCheck func(context.Context, *db.Queries) error) (IdempotentResult[TransactionDTO], error) {
 	currency := normalizeCurrency(req.Currency)
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
@@ -450,7 +506,7 @@ func (s *Service) transferSingle(ctx context.Context, req TransferRequest) (Idem
 	}
 	defer releaseLock()
 
-	return executeIdempotent(ctx, s, "transfer", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
+	return executeIdempotentWithPreCheck(ctx, s, "transfer", req.IdempotencyKey, canonical, 201, preCheck, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
 		dto, err := postDoubleEntry(ctx, q, doubleEntryInput{
 			TransactionType:  "TRANSFER",
 			ExpectedCurrency: currency,
@@ -500,11 +556,10 @@ func (s *Service) Reserve(ctx context.Context, req ReserveRequest) (IdempotentRe
 	currency := normalizeCurrency(req.Currency)
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
-	if actor.Type == "player" {
-		if _, err := s.GetWalletForActor(ctx, req.SourceWalletID, actor); err != nil {
-			retErr = err
-			return IdempotentResult[ReservationDTO]{}, retErr
-		}
+	preCheck, authErr := s.authorizePlayerWallet(ctx, req.SourceWalletID, actor)
+	if authErr != nil {
+		retErr = authErr
+		return IdempotentResult[ReservationDTO]{}, retErr
 	}
 	canonical := struct {
 		SourceWalletID      uuid.UUID      `json:"source_wallet_id"`
@@ -523,7 +578,7 @@ func (s *Service) Reserve(ctx context.Context, req ReserveRequest) (IdempotentRe
 	}
 	defer releaseLock()
 
-	res, err := executeIdempotent(ctx, s, "reserve", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
+	res, err := executeIdempotentWithPreCheck(ctx, s, "reserve", req.IdempotencyKey, canonical, 201, preCheck, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
 		wallets, err := lockWalletsMap(ctx, q, []uuid.UUID{req.SourceWalletID, req.DestinationWalletID})
 		if err != nil {
 			return ReservationDTO{}, uuid.Nil, err
@@ -1188,6 +1243,7 @@ func (s *Service) GetWalletForActor(ctx context.Context, walletID uuid.UUID, act
 		return WalletDTO{}, err
 	}
 	dto := walletLockToDTO(db.LockWalletsByIDsRow(w))
+	s.cacheWalletOwner(dto.ID, dto.OwnerID)
 	if err := authorizeOwner(normalizeActor(actor), dto.OwnerID); err != nil {
 		retErr = err
 		return WalletDTO{}, retErr
@@ -1230,7 +1286,9 @@ func (s *Service) GetWalletByOwnerForActor(ctx context.Context, ownerID, currenc
 		}
 		return WalletDTO{}, err
 	}
-	return walletLockToDTO(db.LockWalletsByIDsRow(w)), nil
+	dto := walletLockToDTO(db.LockWalletsByIDsRow(w))
+	s.cacheWalletOwner(dto.ID, dto.OwnerID)
+	return dto, nil
 }
 
 func (s *Service) authorizeReservationSource(ctx context.Context, reservationID uuid.UUID, actor Actor) error {
@@ -1777,8 +1835,22 @@ func insertEntriesBatch(ctx context.Context, q *db.Queries, txID uuid.UUID, spec
 }
 
 func insertOutboxAndAudit(ctx context.Context, q *db.Queries, in outboxAuditInput) error {
-	if err := insertOutboxEvent(ctx, q, in.AggregateType, in.AggregateID, in.EventType, in.Payload, in.PayloadJSON); err != nil {
-		return err
+	payloadBytes := in.PayloadJSON
+	if len(payloadBytes) == 0 {
+		var err error
+		payloadBytes, err = marshalJSONStrict(in.Payload)
+		if err != nil {
+			return err
+		}
+	}
+	headers := telemetry.InjectHeaders(ctx)
+	headersBytes := emptyJSONBytes
+	if len(headers) > 0 {
+		var err error
+		headersBytes, err = marshalJSONStrict(headers)
+		if err != nil {
+			return err
+		}
 	}
 
 	var beforeBytes []byte
@@ -1816,7 +1888,14 @@ func insertOutboxAndAudit(ctx context.Context, q *db.Queries, in outboxAuditInpu
 		traceID = sc.TraceID().String()
 	}
 
-	return q.InsertAuditEventExec(ctx, db.InsertAuditEventExecParams{
+	return q.InsertOutboxAndAuditBatch(ctx, db.InsertOutboxEventExecParams{
+		EventUid:      uuid.New(),
+		AggregateType: in.AggregateType,
+		AggregateID:   in.AggregateID,
+		EventType:     in.EventType,
+		Payload:       payloadBytes,
+		Headers:       headersBytes,
+	}, db.InsertAuditEventExecParams{
 		EventUid:       uuid.New(),
 		ActorType:      in.Actor.Type,
 		ActorID:        in.Actor.ID,

@@ -167,6 +167,19 @@ func executeIdempotent[T any](
 	statusCode int,
 	fn func(ctx context.Context, q *db.Queries) (T, uuid.UUID, error),
 ) (IdempotentResult[T], error) {
+	return executeIdempotentWithPreCheck(ctx, s, operation, idempotencyKey, canonicalReq, statusCode, nil, fn)
+}
+
+func executeIdempotentWithPreCheck[T any](
+	ctx context.Context,
+	s *Service,
+	operation string,
+	idempotencyKey string,
+	canonicalReq any,
+	statusCode int,
+	preCheck func(ctx context.Context, q *db.Queries) error,
+	fn func(ctx context.Context, q *db.Queries) (T, uuid.UUID, error),
+) (IdempotentResult[T], error) {
 	var zero IdempotentResult[T]
 	key, err := validateIdempotencyKey(idempotencyKey)
 	if err != nil {
@@ -180,6 +193,11 @@ func executeIdempotent[T any](
 
 	var out IdempotentResult[T]
 	err = s.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+		if preCheck != nil {
+			if pErr := preCheck(ctx, q); pErr != nil {
+				return pErr
+			}
+		}
 		_, err := q.TryInsertIdempotencyKey(ctx, db.TryInsertIdempotencyKeyParams{
 			Operation:   operation,
 			Key:         key,
