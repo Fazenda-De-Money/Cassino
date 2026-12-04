@@ -47,26 +47,59 @@ func (s *PGRevocationStore) IsRevoked(ctx context.Context, jti string) (bool, er
 	if trimmed == "" {
 		return false, nil
 	}
-	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted, AccessMode: pgx.ReadOnly})
+	conn, err := s.pool.Acquire(ctx)
 	if err != nil {
 		return false, errors.Join(ErrRevocationUnavailable, err)
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
+	released := false
+	releaseSafe := func(dirty bool) {
+		if released {
+			return
+		}
+		released = true
+		if dirty && conn.Conn().PgConn().TxStatus() != 'I' {
+			rbCtx, rbCancel := context.WithTimeout(context.Background(), 2*time.Second)
+			if _, rbErr := conn.Exec(rbCtx, `ROLLBACK`); rbErr != nil {
+				_ = conn.Conn().Close(rbCtx)
+			}
+			rbCancel()
+		}
+		conn.Release()
+	}
 
-	if _, err := tx.Exec(ctx, `SELECT fc_sec.set_tx_context($1, $2)`, RoleService, "auth-revocation"); err != nil {
+	var batch pgx.Batch
+	batch.Queue(`BEGIN READ ONLY`)
+	batch.Queue(`SELECT fc_sec.set_tx_context($1, $2)`, RoleService, "auth-revocation")
+	batch.Queue(`SELECT EXISTS(SELECT 1 FROM public.revoked_tokens WHERE jti = $1 AND expires_at > now())`, trimmed)
+	batch.Queue(`COMMIT`)
+
+	br := conn.SendBatch(ctx, &batch)
+	if _, err := br.Exec(); err != nil {
+		_ = br.Close()
+		releaseSafe(true)
+		return false, errors.Join(ErrRevocationUnavailable, err)
+	}
+	if _, err := br.Exec(); err != nil {
+		_ = br.Close()
+		releaseSafe(true)
 		return false, errors.Join(ErrRevocationUnavailable, err)
 	}
 	var revoked bool
-	if err := tx.QueryRow(
-		ctx,
-		`SELECT EXISTS(SELECT 1 FROM public.revoked_tokens WHERE jti = $1 AND expires_at > now())`,
-		trimmed,
-	).Scan(&revoked); err != nil {
+	if err := br.QueryRow().Scan(&revoked); err != nil {
+		_ = br.Close()
+		releaseSafe(true)
 		return false, errors.Join(ErrRevocationUnavailable, err)
 	}
-	if err := tx.Commit(ctx); err != nil {
+	if _, err := br.Exec(); err != nil {
+		_ = br.Close()
+		releaseSafe(true)
 		return false, errors.Join(ErrRevocationUnavailable, err)
 	}
+	if err := br.Close(); err != nil {
+		releaseSafe(true)
+		return false, errors.Join(ErrRevocationUnavailable, err)
+	}
+	releaseSafe(false)
 	return revoked, nil
 }
 
