@@ -97,7 +97,7 @@ export function PasswordInput({
         <button
           type="button"
           disabled={disabled}
-          aria-label={visible ? `Ocultar ${label}` : `Mostrar ${label}`}
+          aria-label={visible ? "Ocultar caracteres digitados" : "Mostrar caracteres digitados"}
           aria-pressed={visible}
           onClick={() => setVisible((prev) => !prev)}
           className="absolute right-0.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors duration-150 hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
