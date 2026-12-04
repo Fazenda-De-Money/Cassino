@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Eye, EyeOff } from "lucide-react";
 import { useId, useState, type InputHTMLAttributes, type SelectHTMLAttributes } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 interface FieldProps {
@@ -203,20 +203,9 @@ export function CheckboxField({
           onChange={onChange}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className="peer sr-only"
+          className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border border-[var(--input)] accent-[var(--primary)]"
           {...rest}
         />
-        <span
-          aria-hidden="true"
-          className={cn(
-            "mt-0.5 inline-grid h-5 w-5 shrink-0 place-items-center rounded border transition-colors duration-150 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ring)]",
-            checked
-              ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-              : "border-[var(--input)] bg-[var(--card)] text-transparent",
-          )}
-        >
-          <Check className="h-3.5 w-3.5 stroke-[3]" />
-        </span>
         <span className="text-sm leading-snug text-[var(--foreground)]">{label}</span>
       </label>
       {hint ? (

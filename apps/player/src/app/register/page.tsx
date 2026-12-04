@@ -193,8 +193,14 @@ export default function RegisterPage() {
             onChange={(e) => {
               const nextName = e.target.value;
               setDisplayName(nextName);
-              if (!handleTouched) setSyntheticHandle(slugifyHandle(nextName));
-              if (fieldErrors.displayName) setFieldErrors((p) => ({ ...p, displayName: undefined }));
+              if (!handleTouched) {
+                setSyntheticHandle(slugifyHandle(nextName));
+              }
+              setFieldErrors((p) => ({
+                ...p,
+                displayName: undefined,
+                syntheticHandle: !handleTouched ? undefined : p.syntheticHandle,
+              }));
             }}
             placeholder="Participante Experimental 01"
           />
