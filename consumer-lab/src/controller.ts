@@ -167,6 +167,25 @@ export class PresentationConsumer {
     }
   }
 
+  skip(): boolean {
+    if (this.disposed || !this.lastBook || !this.lastBook.playback.allow_skip) {
+      return false;
+    }
+    const cur = this.stateMachine.getState();
+    const canSkipPaused =
+      cur === ConsumerState.PAUSED &&
+      (this.pausedFromState === ConsumerState.PREPARING || this.pausedFromState === ConsumerState.PLAYING);
+    if (cur !== ConsumerState.PREPARING && cur !== ConsumerState.PLAYING && !canSkipPaused) {
+      return false;
+    }
+    if (canSkipPaused) {
+      this.resume();
+    }
+    this.remainingMotionMs = 0;
+    this.clearPendingTimerAndWakeWaiter();
+    return true;
+  }
+
   cancel(reason = "cancelled_by_caller"): void {
     if (isTerminalOrIdle(this.stateMachine.getState())) {
       return;
