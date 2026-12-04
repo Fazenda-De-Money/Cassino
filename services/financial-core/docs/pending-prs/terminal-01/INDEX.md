@@ -42,6 +42,12 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
 | 36 | [PR-T01-036](./PR-T01-036.md) | `feat/t01-pr-036-pool-isolation-and-restore-tests` | `feat/t01-pr-035-rls-isolation-tests` (`8fc15c5`) | `LOCAL_READY` | Provas anti-vazamento em `pgxpool` (`-race`), `SET` vs `SET LOCAL` e restore com RLS (`05B`) |
 | 37 | [PR-T01-037](./PR-T01-037.md) | `feat/t01-pr-037-admin-isolation-and-api-security` | `feat/t01-pr-036-pool-isolation-and-restore-tests` (`1332166`) | `LOCAL_READY` | Isolamento `player.localhost` × `admin.localhost`, guardas API e 13 vetores HTTP (`05B`) |
 | 38 | [PR-T01-038](./PR-T01-038.md) | `feat/t01-pr-038-dual-audit-and-handoff` | `feat/t01-pr-037-admin-isolation-and-api-security` (`5204f68`) | `LOCAL_READY` | Dupla auditoria (`semgrep`/`gosec`/`govulncheck`/`-race`), relatório final e bundle `05B` |
+| 39 | [PR-T01-039](./PR-T01-039.md) | `feat/t01-pr-039-fc-hardening-migrations` | `feat/t01-pr-038-dual-audit-and-handoff` (`2b6250c`) | `LOCAL_READY` | Migrations `000004`/`000005` (`cz_fc_*`, `FORCE RLS`, `40` policies) e lifecycle PG17 `:5436` (`06A`) |
+| 40 | [PR-T01-040](./PR-T01-040.md) | `feat/t01-pr-040-fc-rls-tx-context-runtime` | `feat/t01-pr-039-fc-hardening-migrations` (`91df0c5`) | `LOCAL_READY` | Contexto `SET LOCAL` (`fc_sec.set_tx_context`), migração de 14 leituras RLS e `MIGRATION_DATABASE_URL` (`06A`) |
+| 41 | [PR-T01-041](./PR-T01-041.md) | `feat/t01-pr-041-fc-token-scopes-and-revocation` | `feat/t01-pr-040-fc-rls-tx-context-runtime` (`388ead4`) | `LOCAL_READY` | `nbf`/`jti`/scopes mínimos, `auditor`/`reconciler`, `PGRevocationStore` fail-closed `503` (`06A`) |
+| 42 | [PR-T01-042](./PR-T01-042.md) | `feat/t01-pr-042-fc-rls-and-hardened-tests` | `feat/t01-pr-041-fc-token-scopes-and-revocation` (`23efad5`) | `LOCAL_READY` | Suítes PG17 reais (`FORCE RLS`, revogação `503`, ACID/concorrência) e comparativo Baseline × Hardened (`06A`) |
+| 43 | [PR-T01-043](./PR-T01-043.md) | `feat/t01-pr-043-security-docs-and-handoff` | `feat/t01-pr-042-fc-rls-and-hardened-tests` (`af48ff0`) | `LOCAL_READY` | Documentos `docs/security/06a-*.md` (hardening runtime, RLS, auth/scopes e plano de rollback) (`06A`) |
+| 44 | [PR-T01-044](./PR-T01-044.md) | `feat/t01-pr-044-06a-audit-manifests-and-bundle` | `feat/t01-pr-043-security-docs-and-handoff` (`9cabed5`) | `LOCAL_READY` | Auditoria final Etapa 7, manifestos `PR-T01-039..044`, `INDEX.md` e bundle `06A` |
 
 ## Recuperação e Backup Local
 
@@ -55,4 +61,5 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
   - `.runtime-nextgen/bundles/terminal-01-investigation-03a1.bundle` (worktree NextGen, incremental `f0e3d63..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-03a2.bundle` (worktree NextGen, incremental `1c43d74..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-05b.bundle` (worktree NextGen, incremental `654793f..HEAD`)
-- Todos os commits individuais entre `c798462..HEAD` respeitam o limite máximo de 500 linhas alteradas (maior commit da Missão 09A+09A.1: `2078439` com `463` linhas).
+  - `.runtime-nextgen/bundles/terminal-01-mission-06a-hardening.bundle` (worktree NextGen, incremental `2b6250c..HEAD`)
+- Todos os commits individuais da Missão `06A` (`2b6250c..HEAD`) respeitam o teto de `<= 400` linhas alteradas (maior commit `06A`: `af48ff0` com `376` linhas). Exceção histórica anterior preservada sem reescrita/squash: commit `f678278` (`538` linhas).
