@@ -39,7 +39,9 @@ export function DesktopNavigation({
           {items.map((item, index) => {
             const active =
               pathname === item.href ||
-              (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+              (item.href !== "/" &&
+                item.href !== "/simulation" &&
+                pathname.startsWith(`${item.href}/`));
             const hasDistinctCompactLabel = item.shortLabel !== item.desktopLabel;
             return (
               <li key={item.id} className="shrink-0">
