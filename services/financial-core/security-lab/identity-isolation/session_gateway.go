@@ -279,7 +279,7 @@ func (g *Gateway) handleLogin(w http.ResponseWriter, r *http.Request) {
 	g.mu.Lock()
 	g.sessions[sid] = rec
 	g.mu.Unlock()
-	g.setSessionCookies(w, token, csrf)
+	g.setSessionCookies(w, token, csrf, int(g.cfg.SessionTTL.Seconds()))
 	g.recordAudit(acct.UserID, "LOGIN", "SUCCESS", "session_issued")
 	writeJSONStatus(w, http.StatusOK, map[string]any{
 		"user_id": acct.UserID, "role": acct.Role, "aud": g.cfg.Audience, "csrf_token": csrf,
@@ -296,8 +296,7 @@ func (g *Gateway) handleLogout(w http.ResponseWriter, r *http.Request) {
 		live.Revoked = true
 	}
 	g.mu.Unlock()
-	http.SetCookie(w, &http.Cookie{Name: g.sidCookieName(), Path: "/", MaxAge: -1, HttpOnly: true, Secure: g.cfg.ForceSecure, SameSite: g.cfg.SameSite})
-	http.SetCookie(w, &http.Cookie{Name: g.csrfCookieName(), Path: "/", MaxAge: -1, HttpOnly: false, Secure: g.cfg.ForceSecure, SameSite: g.cfg.SameSite})
+	g.setSessionCookies(w, "", "", -1)
 	g.recordAudit(sess.UserID, "LOGOUT", "SUCCESS", "session_revoked")
 	writeJSONStatus(w, http.StatusOK, map[string]string{"status": "revoked"})
 }
@@ -447,13 +446,16 @@ func (g *Gateway) verifyCSRFToken(r *http.Request, expected string) bool {
 		subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(expected)) == 1
 }
 
-func (g *Gateway) setSessionCookies(w http.ResponseWriter, token, csrf string) {
-	// Cookie host-only (Domain omitido) com exceção Secure=false explícita para loopback HTTP.
+func (g *Gateway) setSessionCookies(w http.ResponseWriter, token, csrf string, maxAge int) {
+	// Cookie host-only (Domain omitido) com exceção Secure=false explícita para loopback HTTP;
+	// CSRF usa HttpOnly=false intencionalmente no padrão double-submit com validação server-side.
+	// #nosec G124 -- Secure é ativado em HTTPS via ForceSecure; csfr double-submit exige leitura no cliente da própria origem.
 	http.SetCookie(w, &http.Cookie{
-		Name: g.sidCookieName(), Value: token, Path: "/", HttpOnly: true, Secure: g.cfg.ForceSecure, SameSite: g.cfg.SameSite, MaxAge: int(g.cfg.SessionTTL.Seconds()),
+		Name: g.sidCookieName(), Value: token, Path: "/", HttpOnly: true, Secure: g.cfg.ForceSecure, SameSite: g.cfg.SameSite, MaxAge: maxAge,
 	})
+	// #nosec G124 -- Cookie anti-CSRF (não carrega credencial de sessão); validado em conjunto com Origin e sessão.
 	http.SetCookie(w, &http.Cookie{
-		Name: g.csrfCookieName(), Value: csrf, Path: "/", HttpOnly: false, Secure: g.cfg.ForceSecure, SameSite: g.cfg.SameSite, MaxAge: int(g.cfg.SessionTTL.Seconds()),
+		Name: g.csrfCookieName(), Value: csrf, Path: "/", HttpOnly: false, Secure: g.cfg.ForceSecure, SameSite: g.cfg.SameSite, MaxAge: maxAge,
 	})
 }
 
