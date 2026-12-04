@@ -43,7 +43,7 @@ export async function requireAuthenticatedPlayer(
       response: jsonPlayerError(
         403,
         "ADMIN_ROLE_FORBIDDEN_IN_PLAYER",
-        "Contas administrativas devem acessar exclusivamente o Back-Office (:3000).",
+        "Contas administrativas devem acessar exclusivamente admin.localhost:3310.",
       ),
     };
   }
