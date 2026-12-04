@@ -1,4 +1,4 @@
-# Índice de Future Pull Requests — Terminal 1 (`CORE_ZERO` Missões 06A, 07C, 09A/09A.1, 05B & Invs. 01C/02A/03A/03A.1/03A.2)
+# Índice de Future Pull Requests — Terminal 1 (`CORE_ZERO` Missões 07A, 06A, 07C, 09A/09A.1, 05B & Invs. 01C/02A/03A/03A.1/03A.2)
 
 Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/curto-circuito/Documentos/DEV/core-zero-financial-core` e worktree isolada `/home/curto-circuito/Documentos/DEV/core-zero-t01-nextgen`), sem `git push`, sem criação remota de PRs e sem reescrita ou squash de histórico.
 
@@ -48,6 +48,12 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
 | 42 | [PR-T01-042](./PR-T01-042.md) | `feat/t01-pr-042-fc-rls-and-hardened-tests` | `feat/t01-pr-041-fc-token-scopes-and-revocation` (`23efad5`) | `LOCAL_READY` | Suítes PG17 reais (`FORCE RLS`, revogação `503`, ACID/concorrência) e comparativo Baseline × Hardened (`06A`) |
 | 43 | [PR-T01-043](./PR-T01-043.md) | `feat/t01-pr-043-security-docs-and-handoff` | `feat/t01-pr-042-fc-rls-and-hardened-tests` (`af48ff0`) | `LOCAL_READY` | Documentos `docs/security/06a-*.md` (hardening runtime, RLS, auth/scopes e plano de rollback) (`06A`) |
 | 44 | [PR-T01-044](./PR-T01-044.md) | `feat/t01-pr-044-06a-audit-manifests-and-bundle` | `feat/t01-pr-043-security-docs-and-handoff` (`9cabed5`) | `LOCAL_READY` | Auditoria final Etapa 7, manifestos `PR-T01-039..044`, `INDEX.md` e bundle `06A` |
+| 45 | [PR-T01-045](./PR-T01-045.md) | `feat/t01-pr-045-benchmark-and-profiling-harness` | `feat/t01-pr-044-06a-audit-manifests-and-bundle` (`dc994c0`) | `LOCAL_READY` | Harness reproduzível `cmd/hardenedbench`, estágios, `EXPLAIN ANALYZE` e `07a-before` (`07A`) |
+| 46 | [PR-T01-046](./PR-T01-046.md) | `feat/t01-pr-046-hardened-hotpath-optimizations` | `feat/t01-pr-045-benchmark-and-profiling-harness` (`d7875e0`) | `LOCAL_READY` | `IsRevoked` batch `pgx.Batch`, cache `walletOwners`, Outbox/Audit batch e migration `000006` (`07A`) |
+| 47 | [PR-T01-047](./PR-T01-047.md) | `feat/t01-pr-047-residual-gosec-remediation` | `feat/t01-pr-046-hardened-hotpath-optimizations` (`60eb2b1`) | `LOCAL_READY` | Correção cirúrgica dos 13 achados reais `gosec` em `ledger`, `testutil` e CLIs (`07A`) |
+| 48 | [PR-T01-048](./PR-T01-048.md) | `feat/t01-pr-048-isolated-hardened-runtime-8180` | `feat/t01-pr-047-residual-gosec-remediation` (`63afdd4`) | `LOCAL_READY` | Runtime experimental endurecido isolado em `127.0.0.1:8180` (`hardened-runtime.sh`) (`07A`) |
+| 49 | [PR-T01-049](./PR-T01-049.md) | `feat/t01-pr-049-07a-docs-and-handoff` | `feat/t01-pr-048-isolated-hardened-runtime-8180` (`fede35f`) | `LOCAL_READY` | Documentos `07a-core-performance`, `07a-residual-findings` e handoff T2/T3 `:8180` (`07A`) |
+| 50 | [PR-T01-050](./PR-T01-050.md) | `feat/t01-pr-050-07a-audit-manifests-and-bundle` | `feat/t01-pr-049-07a-docs-and-handoff` (`08fa762`) | `LOCAL_READY` | Auditoria final Seção 9, manifestos `PR-T01-045..050`, `INDEX.md` e bundle `07A` |
 
 ## Recuperação e Backup Local
 
@@ -62,4 +68,5 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
   - `.runtime-nextgen/bundles/terminal-01-mission-03a2.bundle` (worktree NextGen, incremental `1c43d74..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-05b.bundle` (worktree NextGen, incremental `654793f..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-06a-hardening.bundle` (worktree NextGen, incremental `2b6250c..HEAD`)
-- Todos os commits individuais da Missão `06A` (`2b6250c..HEAD`) respeitam o teto de `<= 400` linhas alteradas (maior commit `06A`: `af48ff0` com `376` linhas). Exceção histórica anterior preservada sem reescrita/squash: commit `f678278` (`538` linhas).
+  - `.runtime-nextgen/bundles/terminal-01-mission-07a-hardened-optimization.bundle` (worktree NextGen, incremental `dc994c0..HEAD`)
+- Todos os commits individuais das Missões `06A` e `07A` (`2b6250c..HEAD`) respeitam o teto de `<= 400` linhas alteradas (maior commit `07A`: `d7875e0` com `398` linhas). Exceção histórica anterior preservada sem reescrita/squash: commit `f678278` (`538` linhas).
