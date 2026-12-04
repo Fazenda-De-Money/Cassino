@@ -94,3 +94,32 @@ rules:
     message: "Proibido bind 0.0.0.0 em scripts JS/TS locais."
     severity: ERROR
     languages: [javascript, typescript]
+
+  - id: t02-ts-forbid-rng-in-consumer-src
+    pattern-regex: '\b(Math\.random|randomBytes|randomInt|randomUUID|getRandomValues)\b'
+    message: "Proibido RNG no consumidor TS; o pacote apenas interpreta EventBook previamente resolvido."
+    severity: ERROR
+    languages: [typescript]
+    paths:
+      include:
+        - "consumer-lab/src/**"
+
+  - id: t02-ts-forbid-dynamic-eval
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+    message: "Execucao dinamica eval/Function proibida em consumer-lab."
+    severity: ERROR
+    languages: [typescript]
+    paths:
+      include:
+        - "consumer-lab/**"
+
+  - id: t02-ts-forbid-dom-xss-sinks
+    pattern-regex: '\.(innerHTML|outerHTML)\s*=|document\.write\s*\('
+    message: "Proibido sink DOM inseguro (innerHTML/outerHTML/document.write) em consumer-lab/src."
+    severity: ERROR
+    languages: [typescript]
+    paths:
+      include:
+        - "consumer-lab/src/**"

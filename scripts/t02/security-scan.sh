@@ -35,11 +35,11 @@ else
   echo "UNAVAILABLE: gosec não instalado"
 fi
 
-echo "=== 5. semgrep (offline, alvos reais Go/Python/JS) ==="
-SEMGREP_SEND_METRICS=off uvx --from semgrep semgrep \
+echo "=== 5. semgrep (offline, alvos reais Go/Python/JS/TS) ==="
+SEMGREP_SEND_METRICS=off uvx --offline --from semgrep semgrep \
   --config .semgrep/t02-security-rules.yml \
   --metrics=off --no-git-ignore \
-  internal/ cmd/ sim/simulator/ sim/tests/ load/
+  internal/ cmd/ sim/simulator/ sim/tests/ load/ consumer-lab/src/ consumer-lab/examples/
 
 echo "=== 6. bandit (sim/simulator) ==="
 uvx bandit -r sim/simulator
