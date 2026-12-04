@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -38,6 +39,9 @@ type AuthConfig struct {
 	TokenKeys        map[string]string
 	TokenIssuer      string
 	TokenAudience    string
+	RequireJTI       bool
+	EnforceScopes    bool
+	RevocationStore  auth.RevocationChecker
 	AllowInsecureDev bool
 }
 
@@ -70,6 +74,7 @@ func NewServer(svc *ledger.Service, pool *pgxpool.Pool, cacheClient *cache.Clien
 		verifier: auth.NewVerifierWithKeys(authCfg.TokenKeys, authCfg.TokenSecret, authCfg.TokenIssuer, authCfg.TokenAudience),
 		mux:      http.NewServeMux(),
 	}
+	s.verifier.SetRequireJTI(authCfg.RequireJTI)
 	s.registerRoutes()
 	return s
 }
@@ -84,39 +89,47 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /readyz", s.handleReadyz)
 	s.mux.HandleFunc("GET /openapi.yaml", s.handleOpenAPI)
 
-	// Rotas de cliente (aceitam ClientAPIKey ou AdminAPIKey)
-	s.mux.HandleFunc("POST /v1/wallets", s.requireRole("client", s.handleCreateWallet))
-	s.mux.HandleFunc("GET /v1/owners/{owner_id}/wallet", s.requireRole("client", s.handleGetWalletByOwner))
-	s.mux.HandleFunc("GET /v1/wallets/{wallet_id}", s.requireRole("client", s.handleGetWallet))
-	s.mux.HandleFunc("GET /v1/wallets/{wallet_id}/entries", s.requireRole("client", s.handleListWalletEntries))
+	clientRoles := []string{auth.RolePlayer, auth.RoleService, auth.RoleAdmin}
+	transferRoles := []string{auth.RolePlayer, auth.RoleService, auth.RolePayoutService, auth.RoleAdmin}
+	adminOnly := []string{auth.RoleAdmin}
+	reconcileReadRoles := []string{auth.RoleAdmin, auth.RoleAuditor, auth.RoleReconciler}
+	auditReadRoles := []string{auth.RoleAdmin, auth.RoleAuditor}
 
-	s.mux.HandleFunc("POST /v1/transfers", s.requireRole("client", s.handleTransfer))
-	s.mux.HandleFunc("POST /v1/reservations", s.requireRole("client", s.handleReserve))
-	s.mux.HandleFunc("GET /v1/reservations/{reservation_id}", s.requireRole("client", s.handleGetReservation))
-	s.mux.HandleFunc("POST /v1/reservations/{reservation_id}/capture", s.requireRole("client", s.handleCaptureReservation))
-	s.mux.HandleFunc("POST /v1/reservations/{reservation_id}/release", s.requireRole("client", s.handleReleaseReservation))
-	s.mux.HandleFunc("GET /v1/transactions/{transaction_id}", s.requireRole("client", s.handleGetTransaction))
+	// Rotas de cliente com menor privilégio por scope
+	s.mux.HandleFunc("POST /v1/wallets", s.requireAccess(auth.ScopeWalletCreate, clientRoles, s.handleCreateWallet))
+	s.mux.HandleFunc("GET /v1/owners/{owner_id}/wallet", s.requireAccess(auth.ScopeWalletRead, clientRoles, s.handleGetWalletByOwner))
+	s.mux.HandleFunc("GET /v1/wallets/{wallet_id}", s.requireAccess(auth.ScopeWalletRead, clientRoles, s.handleGetWallet))
+	s.mux.HandleFunc("GET /v1/wallets/{wallet_id}/entries", s.requireAccess(auth.ScopeWalletEntriesRead, clientRoles, s.handleListWalletEntries))
 
-	// Rotas administrativas privilegiadas (exigem AdminAPIKey exclusivamente)
-	s.mux.HandleFunc("POST /v1/grants", s.requireRole("admin", s.handleGrantCredits))
-	s.mux.HandleFunc("POST /v1/transactions/{transaction_id}/reverse", s.requireRole("admin", s.handleReverseTransaction))
-	s.mux.HandleFunc("POST /v1/reservations/expire", s.requireRole("admin", s.handleExpireReservations))
-	s.mux.HandleFunc("POST /v1/reconciliations", s.requireRole("admin", s.handleRunReconciliation))
-	s.mux.HandleFunc("GET /v1/reconciliations", s.requireRole("admin", s.handleListReconciliations))
-	s.mux.HandleFunc("GET /v1/reconciliations/{run_id}", s.requireRole("admin", s.handleGetReconciliation))
-	s.mux.HandleFunc("GET /v1/audit-events", s.requireRole("admin", s.handleListAuditEvents))
-	s.mux.HandleFunc("GET /v1/outbox-events", s.requireRole("admin", s.handleListOutboxEvents))
+	s.mux.HandleFunc("POST /v1/transfers", s.requireAccess(auth.ScopeLedgerTransfer, transferRoles, s.handleTransfer))
+	s.mux.HandleFunc("POST /v1/reservations", s.requireAccess(auth.ScopeReservationCreate, clientRoles, s.handleReserve))
+	s.mux.HandleFunc("GET /v1/reservations/{reservation_id}", s.requireAccess(auth.ScopeReservationRead, clientRoles, s.handleGetReservation))
+	s.mux.HandleFunc("POST /v1/reservations/{reservation_id}/capture", s.requireAccess(auth.ScopeReservationCapture, clientRoles, s.handleCaptureReservation))
+	s.mux.HandleFunc("POST /v1/reservations/{reservation_id}/release", s.requireAccess(auth.ScopeReservationRelease, clientRoles, s.handleReleaseReservation))
+	s.mux.HandleFunc("GET /v1/transactions/{transaction_id}", s.requireAccess(auth.ScopeLedgerTxRead, clientRoles, s.handleGetTransaction))
+
+	// Rotas privilegiadas, reconciliação, auditoria e revogação de tokens
+	s.mux.HandleFunc("POST /v1/grants", s.requireAccess(auth.ScopeAdminGrant, adminOnly, s.handleGrantCredits))
+	s.mux.HandleFunc("POST /v1/transactions/{transaction_id}/reverse", s.requireAccess(auth.ScopeAdminReverse, adminOnly, s.handleReverseTransaction))
+	s.mux.HandleFunc("POST /v1/reservations/expire", s.requireAccess(auth.ScopeAdminResvExpire, adminOnly, s.handleExpireReservations))
+	s.mux.HandleFunc("POST /v1/reconciliations", s.requireAccess(auth.ScopeReconcileRun, []string{auth.RoleAdmin, auth.RoleReconciler}, s.handleRunReconciliation))
+	s.mux.HandleFunc("GET /v1/reconciliations", s.requireAccess(auth.ScopeReconcileRead, reconcileReadRoles, s.handleListReconciliations))
+	s.mux.HandleFunc("GET /v1/reconciliations/{run_id}", s.requireAccess(auth.ScopeReconcileRead, reconcileReadRoles, s.handleGetReconciliation))
+	s.mux.HandleFunc("GET /v1/audit-events", s.requireAccess(auth.ScopeAuditRead, auditReadRoles, s.handleListAuditEvents))
+	s.mux.HandleFunc("GET /v1/outbox-events", s.requireAccess(auth.ScopeOutboxRead, auditReadRoles, s.handleListOutboxEvents))
+	s.mux.HandleFunc("POST /v1/auth/revocations", s.requireAccess(auth.ScopeAdminTokenRevoke, adminOnly, s.handleRevokeToken))
 	if s.tel != nil && s.tel.MetricsHandler != nil {
-		s.mux.Handle("GET /metrics", s.requireRole("admin", s.tel.MetricsHandler.ServeHTTP))
+		s.mux.Handle("GET /metrics", s.requireAccess(auth.ScopeMetricsRead, adminOnly, s.tel.MetricsHandler.ServeHTTP))
 	}
 }
 
-func (s *Server) requireRole(required string, next http.HandlerFunc) http.HandlerFunc {
+func (s *Server) requireAccess(requiredScope string, allowedRoles []string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s.authCfg.AllowInsecureDev && s.authCfg.ClientAPIKey == "" && s.authCfg.AdminAPIKey == "" && !s.verifier.Enabled() {
 			ctx := context.WithValue(r.Context(), principalContextKey, auth.Principal{
 				Role:    auth.RoleAdmin,
 				Subject: "dev-admin",
+				Scopes:  auth.DefaultScopesForRole(auth.RoleAdmin),
 			})
 			next(w, r.WithContext(ctx))
 			return
@@ -127,12 +140,31 @@ func (s *Server) requireRole(required string, next http.HandlerFunc) http.Handle
 			writeError(w, http.StatusUnauthorized, "unauthorized", "valid API key or bearer token required")
 			return
 		}
-		if required == auth.RoleAdmin && principal.Role != auth.RoleAdmin {
-			writeError(w, http.StatusForbidden, "forbidden", "admin privileges required")
+		if s.authCfg.RevocationStore != nil && strings.TrimSpace(principal.TokenID) != "" {
+			revoked, revErr := s.authCfg.RevocationStore.IsRevoked(r.Context(), principal.TokenID)
+			if revErr != nil {
+				writeError(w, http.StatusServiceUnavailable, "revocation_unavailable", "token revocation check unavailable")
+				return
+			}
+			if revoked {
+				writeError(w, http.StatusUnauthorized, "token_revoked", "token has been revoked")
+				return
+			}
+		}
+		if !slices.Contains(allowedRoles, principal.Role) {
+			writeError(w, http.StatusForbidden, "forbidden", "role privileges insufficient for route")
 			return
 		}
 		if principal.Role == auth.RolePayoutService && !(r.Method == http.MethodPost && r.URL.Path == "/v1/transfers") {
 			writeError(w, http.StatusForbidden, "forbidden", "payout_service is restricted to POST /v1/transfers")
+			return
+		}
+		effScope := requiredScope
+		if principal.Role == auth.RolePayoutService {
+			effScope = auth.ScopeLedgerPayout
+		}
+		if (s.authCfg.EnforceScopes || len(principal.Scopes) > 0) && !auth.HasScope(principal.Scopes, effScope) {
+			writeError(w, http.StatusForbidden, "insufficient_scope", "required scope missing: "+effScope)
 			return
 		}
 
@@ -163,13 +195,13 @@ func (s *Server) authenticateRequest(r *http.Request) (auth.Principal, bool) {
 
 func (s *Server) matchAPIKey(candidate string) (auth.Principal, bool) {
 	if s.authCfg.AdminAPIKey != "" && constantTimeEquals(candidate, s.authCfg.AdminAPIKey) {
-		return auth.Principal{Role: auth.RoleAdmin, Subject: "admin-api-key"}, true
+		return auth.Principal{Role: auth.RoleAdmin, Subject: "admin-api-key", Scopes: auth.DefaultScopesForRole(auth.RoleAdmin)}, true
 	}
 	if s.authCfg.PayoutAPIKey != "" && constantTimeEquals(candidate, s.authCfg.PayoutAPIKey) {
-		return auth.Principal{Role: auth.RolePayoutService, Subject: "payout-api-key"}, true
+		return auth.Principal{Role: auth.RolePayoutService, Subject: "payout-api-key", Scopes: auth.DefaultScopesForRole(auth.RolePayoutService)}, true
 	}
 	if s.authCfg.ClientAPIKey != "" && constantTimeEquals(candidate, s.authCfg.ClientAPIKey) {
-		return auth.Principal{Role: auth.RoleService, Subject: "client-api-key"}, true
+		return auth.Principal{Role: auth.RoleService, Subject: "client-api-key", Scopes: auth.DefaultScopesForRole(auth.RoleService)}, true
 	}
 	return auth.Principal{}, false
 }
@@ -665,6 +697,52 @@ func (s *Server) handleListOutboxEvents(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (s *Server) handleRevokeToken(w http.ResponseWriter, r *http.Request) {
+	if s.authCfg.RevocationStore == nil {
+		writeError(w, http.StatusServiceUnavailable, "revocation_unavailable", "revocation store not configured")
+		return
+	}
+	var body struct {
+		JTI       string     `json:"jti"`
+		Subject   string     `json:"subject"`
+		Reason    string     `json:"reason"`
+		ExpiresAt *time.Time `json:"expires_at"`
+	}
+	if err := decodeStrictJSON(w, r, &body, false); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", "invalid JSON request body")
+		return
+	}
+	jti := strings.TrimSpace(body.JTI)
+	if err := validateCleanString("jti", jti, 128, true); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_input", err.Error())
+		return
+	}
+	if body.Subject != "" {
+		if err := validateCleanString("subject", body.Subject, maxIdentifierRunes, false); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_input", err.Error())
+			return
+		}
+	}
+	if body.Reason != "" {
+		if err := validateCleanString("reason", body.Reason, maxTextRunes, false); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_input", err.Error())
+			return
+		}
+	}
+	var exp time.Time
+	if body.ExpiresAt != nil {
+		exp = *body.ExpiresAt
+	}
+	actor := actorFromRequest(r)
+	if err := s.authCfg.RevocationStore.Revoke(r.Context(), auth.RevocationRecord{
+		JTI: jti, Subject: body.Subject, Reason: body.Reason, RevokedBy: actor.ID, ExpiresAt: exp,
+	}); err != nil {
+		writeError(w, http.StatusServiceUnavailable, "revocation_unavailable", "failed to persist token revocation")
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"status": "revoked", "jti": jti})
 }
 
 func decodeStrictJSON(w http.ResponseWriter, r *http.Request, dst any, allowEmpty bool) error {

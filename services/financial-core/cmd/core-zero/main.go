@@ -133,7 +133,12 @@ func main() {
 		TokenKeys:        tokenKeys,
 		TokenIssuer:      os.Getenv("CORE_ZERO_TOKEN_ISSUER"),
 		TokenAudience:    os.Getenv("CORE_ZERO_TOKEN_AUDIENCE"),
+		RequireJTI:       os.Getenv("CORE_ZERO_REQUIRE_JTI") == "true",
+		EnforceScopes:    os.Getenv("CORE_ZERO_ENFORCE_SCOPES") == "true",
 		AllowInsecureDev: os.Getenv("CORE_ZERO_ALLOW_INSECURE_DEV") == "true",
+	}
+	if os.Getenv("CORE_ZERO_ENABLE_REVOCATION_STORE") == "true" {
+		authCfg.RevocationStore = auth.NewPGRevocationStore(pool)
 	}
 	if !authCfg.AllowInsecureDev && (authCfg.AdminAPIKey == "" || (authCfg.ClientAPIKey == "" && authCfg.TokenSecret == "" && len(authCfg.TokenKeys) == 0)) {
 		logger.Error("missing auth credentials: set CORE_ZERO_ADMIN_API_KEY and CORE_ZERO_CLIENT_API_KEY or CORE_ZERO_TOKEN_SECRET/CORE_ZERO_TOKEN_KEYS (or CORE_ZERO_ALLOW_INSECURE_DEV=true)")
