@@ -140,7 +140,7 @@ export function usePresentationController({
       const startTime = performance.now() - initialElapsed;
 
       const tick = (now: number) => {
-        const ratio = Math.min(1, (now - startTime) / totalMs);
+        const ratio = Math.min(1, Math.max(0, (now - startTime) / totalMs));
         pausedProgressRef.current = ratio;
         if (ratio < 1) {
           setState((prev) => ({

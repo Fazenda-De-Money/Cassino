@@ -53,13 +53,14 @@ export function resolveReelSymbolAtProgress(
   if (visualState !== "PLAYING" && visualState !== "PAUSED") {
     return { symbol: targetSymbol, settled: false };
   }
+  const safeProgress = Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : 0;
   const stopAt = SLOT_REEL_STOP_AT[reelIndex] ?? 1;
-  if (progress >= stopAt) {
+  if (safeProgress >= stopAt) {
     return { symbol: targetSymbol, settled: true };
   }
-  const step = Math.floor((progress / stopAt) * (10 + reelIndex * 3)) + reelIndex * 2;
+  const step = Math.floor((safeProgress / stopAt) * (10 + reelIndex * 3)) + reelIndex * 2;
   return {
-    symbol: SLOT_SYMBOL_RING[step % SLOT_SYMBOL_RING.length]!,
+    symbol: SLOT_SYMBOL_RING[Math.abs(step) % SLOT_SYMBOL_RING.length] ?? targetSymbol,
     settled: false,
   };
 }
