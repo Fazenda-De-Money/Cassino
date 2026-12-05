@@ -126,76 +126,81 @@ export function EmeraldRouletteSvg({
   reducedMotion,
   accessibleText,
 }: EmeraldRouletteVisualProps) {
-  const wheelGroupRef = useRef<SVGGElement | null>(null);
-  const ballCircleRef = useRef<SVGCircleElement | null>(null);
+  const wheelSvgRef = useRef<SVGSVGElement | null>(null);
+  const ballSvgRef = useRef<SVGSVGElement | null>(null);
 
   const pocketColor = getRouletteColor(pocket);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
   const initialWheelDeg = computeEmeraldRouletteWheelDeg(pocket, visualState, progress, reducedMotion);
-  const ballRadius = visualState === "PLAYING" && !reducedMotion ? 132 - easeOutCubic(progress) * 34 : 96;
-  const ballAngleDeg =
-    visualState === "PLAYING" && !reducedMotion ? -90 - (1 - easeOutCubic(progress)) * 540 : -90;
-  const ballPos = polar(CENTER, CENTER, revealed ? 96 : ballRadius, revealed ? -90 : ballAngleDeg);
+  const isSpin = visualState === "PLAYING" && !reducedMotion;
+  const ballEased = isSpin ? easeOutCubic(progress) : 1;
+  const ballScale = revealed ? 96 / 132 : isSpin ? (132 - ballEased * 34) / 132 : 96 / 132;
+  const ballRotDeg = isSpin ? -(1 - ballEased) * 540 : 0;
   const parityLabel = pocket === 0 ? "ZERO" : pocket % 2 === 0 ? "PAR" : "ÍMPAR";
 
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
     return subscribeProgress((p) => {
       const deg = computeEmeraldRouletteWheelDeg(pocket, "PLAYING", p, false);
-      if (wheelGroupRef.current) {
-        wheelGroupRef.current.style.transform = `rotate(${deg}deg)`;
+      if (wheelSvgRef.current) {
+        wheelSvgRef.current.style.transform = `rotate(${deg}deg) translateZ(0)`;
       }
-      if (ballCircleRef.current) {
+      if (ballSvgRef.current) {
         const eased = easeOutCubic(p);
-        const r = 132 - eased * 34;
-        const a = -90 - (1 - eased) * 540;
-        const pos = polar(CENTER, CENTER, r, a);
-        ballCircleRef.current.setAttribute("cx", String(pos.x));
-        ballCircleRef.current.setAttribute("cy", String(pos.y));
+        const scale = (132 - eased * 34) / 132;
+        const rot = -(1 - eased) * 540;
+        ballSvgRef.current.style.transform = `rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(4)}) translateZ(0)`;
       }
     });
   }, [pocket, reducedMotion, subscribeProgress, visualState]);
 
   return (
     <div data-testid="roulette-svg-stage" className="flex flex-col items-center gap-4">
-      <div className="relative flex w-full max-w-[320px] items-center justify-center">
-        <svg
-          viewBox="0 0 320 320"
-          className="h-auto w-full max-w-[300px] select-none"
-          role="img"
-          aria-label={revealed ? accessibleText : `Roda da Roleta Europeia com 37 casas, condição ${mode}`}
-        >
+      <div className="relative aspect-square w-full max-w-[300px] select-none">
+        {/* Aro externo estático */}
+        <svg viewBox="0 0 320 320" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
           <circle cx={CENTER} cy={CENTER} r={150} fill="#2c1d12" stroke="#e5b54d" strokeWidth="3" />
           <circle cx={CENTER} cy={CENTER} r={141} fill="#181a22" stroke="#363c52" strokeWidth="1.5" />
+        </svg>
 
-          <g
-            ref={wheelGroupRef}
+        {/* Camada rotativa isolada da roda para evitar repaint de 37 textos por frame */}
+        <svg
+          ref={wheelSvgRef}
+          viewBox="0 0 320 320"
+          className="relative h-full w-full"
+          role="img"
+          aria-label={revealed ? accessibleText : `Roda da Roleta Europeia com 37 casas, condição ${mode}`}
+          style={{
+            transform: `rotate(${initialWheelDeg}deg) translateZ(0)`,
+            transformOrigin: "center",
+            willChange: isSpin ? "transform" : "auto",
+          }}
+        >
+          <StaticRouletteWheelRing revealedPocket={revealed ? pocket : null} />
+        </svg>
+
+        {/* Camada isolada da bolinha em compositor puro */}
+        {(visualState === "PLAYING" || revealed) && (
+          <svg
+            ref={ballSvgRef}
+            viewBox="0 0 320 320"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full"
             style={{
-              transform: `rotate(${initialWheelDeg}deg)`,
-              transformOrigin: `${CENTER}px ${CENTER}px`,
-              willChange: visualState === "PLAYING" && !reducedMotion ? "transform" : "auto",
+              transform: `rotate(${ballRotDeg.toFixed(2)}deg) scale(${ballScale.toFixed(4)}) translateZ(0)`,
+              transformOrigin: "center",
+              willChange: isSpin ? "transform" : "auto",
             }}
           >
-            <StaticRouletteWheelRing revealedPocket={revealed ? pocket : null} />
-          </g>
+            <circle cx={CENTER} cy={CENTER - 132} r={revealed ? 6.5 : 5.5} fill="#f7f8fa" stroke="#181a22" strokeWidth="1.5" />
+          </svg>
+        )}
 
+        {/* Hub central e textos fixos */}
+        <svg viewBox="0 0 320 320" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
           <circle cx={CENTER} cy={CENTER} r={76} fill="#162b22" stroke="#e5b54d" strokeWidth="2.5" />
           <circle cx={CENTER} cy={CENTER} r={54} fill="#181a22" stroke="#16b364" strokeWidth="1.8" />
-
-          {(visualState === "PLAYING" || revealed) && (
-            <circle
-              ref={ballCircleRef}
-              cx={ballPos.x}
-              cy={ballPos.y}
-              r={revealed ? 6.5 : 5.5}
-              fill="#f7f8fa"
-              stroke="#181a22"
-              strokeWidth="1.5"
-            />
-          )}
-
           <polygon points="160,18 152,4 168,4" fill="#e5b54d" stroke="#181a22" strokeWidth="1.5" />
-
           <text
             x={CENTER}
             y={CENTER - 6}
