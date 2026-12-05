@@ -16,8 +16,8 @@ interface FrozenCatalogModel {
 
 const FROZEN_MODELS: FrozenCatalogModel[] = [
   {
-    slug: "coin-flip",
-    name: "Coin Flip Lab",
+    slug: "coinflip",
+    name: "Cara ou Coroa",
     category: "Binário 50/50",
     theoreticalRtp: "98.00%",
     volatility: "Baixa",
@@ -25,17 +25,17 @@ const FROZEN_MODELS: FrozenCatalogModel[] = [
     status: "FROZEN",
   },
   {
-    slug: "dice-roll",
-    name: "Dice Roll 1-100",
-    category: "Intervalo Paramétrico",
-    theoreticalRtp: "98.00%",
+    slug: "dice",
+    name: "Dado D6",
+    category: "Uniforme Discreta",
+    theoreticalRtp: "96.00%",
     volatility: "Média",
     contractVersion: "CATALOG_V1",
     status: "FROZEN",
   },
   {
-    slug: "european-roulette",
-    name: "Roleta Europeia 37",
+    slug: "roulette_eu",
+    name: "Roleta Europeia",
     category: "Mesa Cilíndrica",
     theoreticalRtp: "97.30%",
     volatility: "Média-Alta",
@@ -43,10 +43,10 @@ const FROZEN_MODELS: FrozenCatalogModel[] = [
     status: "FROZEN",
   },
   {
-    slug: "classic-slots",
-    name: "Slots Esmeralda 3x3",
+    slug: "slots_3x1",
+    name: "Cilindros 3×1",
     category: "Cilindros Simulados",
-    theoreticalRtp: "96.00%",
+    theoreticalRtp: "95.82%",
     volatility: "Alta",
     contractVersion: "CATALOG_V1",
     status: "FROZEN",

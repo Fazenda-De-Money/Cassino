@@ -52,6 +52,7 @@ export function mintFinancialCoreToken(input: MintFinancialCoreTokenInput): stri
       scopes: input.scopes,
       jti: `fc_${crypto.randomUUID()}`,
       iat: nowSec,
+      nbf: nowSec,
       exp: nowSec + ttlSec,
     }),
   );

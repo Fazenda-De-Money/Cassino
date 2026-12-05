@@ -31,6 +31,8 @@ export interface EmeraldPresentationStageProps {
   stateLabSlot?: ReactNode;
   consumerState?: ConsumerState;
   resourceStats?: ConsumerResourceStats | null;
+  catalogHref?: string;
+  headingLevel?: "h1" | "h2";
 }
 
 const STATE_LABELS: Record<VisualPresentationState, string> = {
@@ -67,7 +69,10 @@ export function EmeraldPresentationStage({
   stateLabSlot,
   consumerState,
   resourceStats,
+  catalogHref = "/mobile-shell-preview",
+  headingLevel = "h1",
 }: EmeraldPresentationStageProps) {
+  const HeadingTag = headingLevel;
   const stageContainerRef = useRef<HTMLElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -111,7 +116,7 @@ export function EmeraldPresentationStage({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 sm:p-4">
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <Link
-            href="/mobile-shell-preview"
+            href={catalogHref}
             data-testid="back-to-catalog-link"
             className="cz-motion-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--popover)] px-3 text-sm font-bold text-[var(--foreground)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
           >
@@ -119,9 +124,9 @@ export function EmeraldPresentationStage({
             <span>Catálogo</span>
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate font-[var(--font-display)] text-lg font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl">
+            <HeadingTag className="truncate font-[var(--font-display)] text-lg font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl">
               {title}
-            </h1>
+            </HeadingTag>
             <p className="text-xs text-[var(--muted-foreground)] sm:text-sm">{subtitle}</p>
           </div>
         </div>
@@ -241,13 +246,15 @@ export function EmeraldPresentationStage({
                 className="mb-3 rounded-lg border border-[var(--accent-gold)]/50 bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--foreground)]"
               >
                 Visualização em modo fallback acessível (
-                {fallbackReason === "webgl_context_lost"
-                  ? "recuperado após perda de contexto WebGL"
-                  : fallbackReason === "webgl_unavailable"
-                    ? "WebGL indisponível"
-                    : fallbackReason === "asset_load_error"
-                      ? "recuperado após falha no carregamento de assets"
-                      : "alternado manualmente"}
+                {fallbackReason === "csp_strict_svg_fallback"
+                  ? "SVG/DOM ativo sob CSP estrita (sem unsafe-eval, aguardando evidência 07D)"
+                  : fallbackReason === "webgl_context_lost"
+                    ? "recuperado após perda de contexto WebGL"
+                    : fallbackReason === "webgl_unavailable"
+                      ? "WebGL indisponível"
+                      : fallbackReason === "asset_load_error"
+                        ? "recuperado após falha no carregamento de assets"
+                        : "alternado manualmente"}
                 ). O resultado da fixture permanece idêntico.
               </div>
             )}

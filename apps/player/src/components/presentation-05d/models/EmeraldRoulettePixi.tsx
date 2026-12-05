@@ -65,7 +65,7 @@ export function EmeraldRoulettePixi({
 
     async function mount() {
       try {
-        const [PIXI] = await Promise.all([import("pixi.js"), import("pixi.js/unsafe-eval")]);
+        const PIXI = await import("pixi.js");
         if (controller.isDisposed() || !container) return;
 
         const cfg = resolvePixiRuntimeConfig({ maxFps: 60 });

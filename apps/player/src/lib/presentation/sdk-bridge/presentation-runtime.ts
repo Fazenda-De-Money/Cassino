@@ -21,7 +21,13 @@ export interface RuntimeStateEvent {
   readonly activeOpSeq: number;
   readonly revealed: boolean;
   readonly usedFallback: boolean;
-  readonly fallbackReason: "manual_toggle" | "webgl_unavailable" | "webgl_context_lost" | "asset_load_error" | null;
+  readonly fallbackReason:
+    | "manual_toggle"
+    | "webgl_unavailable"
+    | "webgl_context_lost"
+    | "asset_load_error"
+    | "csp_strict_svg_fallback"
+    | null;
 }
 
 export interface RuntimeOptions {
@@ -209,17 +215,23 @@ export class EmeraldPresentationRuntime {
         minTouchTargetPx: book.presentation.accessibility.min_touch_target_px,
         assetBundleId: book.presentation.asset_bundle_id,
       };
-      try {
-        const m = this.primaryAdapter.mount(mountCtx);
-        if (m && typeof (m as Promise<void>).then === "function") await m;
-        this.activeAdapter = this.primaryAdapter;
-      } catch {
-        if (!this.fallbackAdapter) throw new Error("Falha ao montar palco e sem fallback.");
-        this.usedFallback = true;
-        this.fallbackReason = this.fallbackReason ?? "asset_load_error";
+      if (this.usedFallback && this.fallbackAdapter) {
         this.activeAdapter = this.fallbackAdapter;
         const mf = this.fallbackAdapter.mount(mountCtx);
         if (mf && typeof (mf as Promise<void>).then === "function") await mf;
+      } else {
+        try {
+          const m = this.primaryAdapter.mount(mountCtx);
+          if (m && typeof (m as Promise<void>).then === "function") await m;
+          this.activeAdapter = this.primaryAdapter;
+        } catch {
+          if (!this.fallbackAdapter) throw new Error("Falha ao montar palco e sem fallback.");
+          this.usedFallback = true;
+          this.fallbackReason = this.fallbackReason ?? "asset_load_error";
+          this.activeAdapter = this.fallbackAdapter;
+          const mf = this.fallbackAdapter.mount(mountCtx);
+          if (mf && typeof (mf as Promise<void>).then === "function") await mf;
+        }
       }
 
       this.onSoundCue?.("start");
