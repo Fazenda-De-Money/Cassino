@@ -1,0 +1,45 @@
+rules:
+  - id: t03-no-token-in-browser-storage
+    pattern-regex: '(?i)(localStorage|sessionStorage)\.setItem\([^)]*(token|jwt|access|refresh|secret|password)'
+    message: "Tokens e segredos de sessão jamais devem ser gravados em localStorage ou sessionStorage."
+    severity: ERROR
+    languages: [generic]
+
+  - id: t03-forbid-wildcard-cors
+    pattern-regex: 'Access-Control-Allow-Origin["'':\s]+\*'
+    message: "CORS wildcard é proibido nos gateways BFF/PAM isolados."
+    severity: ERROR
+    languages: [generic]
+
+  - id: t03-forbid-cookie-domain-attr
+    pattern-regex: '(cookies\.set\([^)]*\bdomain\s*:|Set-Cookie[^;\n]*;\s*Domain\s*=)'
+    message: "Cookies de autenticação DEVEM ser host-only (sem atributo Domain)."
+    severity: ERROR
+    languages: [generic]
+
+  - id: t03-forbid-legacy-cookie-emission
+    pattern-regex: '(cookies\.(set|get)\(|name\s*:\s*)["''`]igc_(access|refresh|csrf)["''`]'
+    message: "Use nomes de cookie isolados cz_admin_* ou cz_player_* em vez de igc_*."
+    severity: ERROR
+    languages: [generic]
+
+  - id: t03-forbid-admin-mfa-bypass
+    pattern-regex: 'const\s+adminMfaEnforced\s*=\s*adminMfaRow|process\.env\.IGC_ENFORCE_ADMIN_MFA\s*===\s*"false"'
+    message: "MFA administrativo é fail-closed e não pode ser desativado por env ou banco."
+    severity: ERROR
+    languages: [generic]
+
+  - id: t03-forbid-player-routes-in-backoffice
+    pattern-regex: '(router\.(replace|push)\(|href\s*=\s*)["''`]/player\b'
+    message: "Aplicação administrativa (apps/backoffice) não pode conter redirecionamentos ou links para /player."
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include:
+        - "apps/backoffice/src/**"
+
+  - id: t03-forbid-next-public-secrets
+    pattern-regex: 'NEXT_PUBLIC_[A-Z0-9_]*(SECRET|PRIVATE_KEY|PASSWORD|INTERNAL_BFF)'
+    message: "Nunca exponha segredos internos em variáveis NEXT_PUBLIC_*."
+    severity: ERROR
+    languages: [generic]
