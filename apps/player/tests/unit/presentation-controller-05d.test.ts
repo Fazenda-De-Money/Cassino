@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDefaultFixture } from "@/lib/presentation/fixtures";
+import { usePresentationController } from "@/lib/presentation/use-presentation-controller";
+
+describe("usePresentationController (Mission 05D)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    delete window.__czActivePresentationResources;
+  });
+
+  it("percorre os 8 estados, suporta skip/cancel/pause/replay idempotente e zera recursos no unmount", async () => {
+    const entry = getDefaultFixture("roulette_eu");
+    const { result, unmount } = renderHook(() =>
+      usePresentationController({
+        book: entry.book,
+        reducedMotion: false,
+        soundEnabled: false,
+        soundVolume: 0.3,
+      }),
+    );
+
+    expect(result.current.state.visualState).toBe("IDLE");
+    expect(window.__czActivePresentationResources).toBe(1);
+
+    act(() => result.current.start());
+    expect(result.current.state.visualState).toBe("PREPARING");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(result.current.state.visualState).toBe("PLAYING");
+
+    act(() => result.current.pause());
+    expect(result.current.state.visualState).toBe("PAUSED");
+
+    act(() => result.current.resume());
+    expect(result.current.state.visualState).toBe("PLAYING");
+
+    act(() => result.current.skip());
+    expect(result.current.state.visualState).toBe("COMPLETED");
+    expect(result.current.state.revealed).toBe(true);
+    expect(result.current.state.ariaAnnouncement).toContain("19");
+
+    act(() => result.current.replay());
+    expect(result.current.state.replayCount).toBe(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    act(() => result.current.cancel());
+    expect(result.current.state.visualState).toBe("CANCELLED");
+
+    act(() => result.current.simulateInvalidPayload());
+    expect(result.current.state.visualState).toBe("ERROR");
+    act(() => result.current.reset());
+    expect(result.current.state.visualState).toBe("IDLE");
+
+    act(() => result.current.setFallback(true, "webgl_context_lost"));
+    expect(result.current.state.fallbackActive).toBe(true);
+    expect(result.current.state.fallbackReason).toBe("webgl_context_lost");
+
+    act(() => result.current.previewState("REVEALING"));
+    expect(result.current.state.visualState).toBe("REVEALING");
+
+    unmount();
+    expect(window.__czActivePresentationResources).toBe(0);
+  });
+
+  it("salta direto para COMPLETED em reducedMotion sem alterar o resultado", () => {
+    const entry = getDefaultFixture("coinflip");
+    const { result } = renderHook(() =>
+      usePresentationController({
+        book: entry.book,
+        reducedMotion: true,
+        soundEnabled: false,
+        soundVolume: 0.3,
+      }),
+    );
+    act(() => result.current.start());
+    expect(result.current.state.visualState).toBe("COMPLETED");
+    expect(result.current.state.revealed).toBe(true);
+  });
+});
