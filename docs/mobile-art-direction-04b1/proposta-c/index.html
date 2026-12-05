@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>COREZERO — Proposta C · Arena Cobalto &amp; Coral</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+
+  <div data-app-shell>
+    <div class="top-notice" role="note">
+      Créditos fictícios FCRED · Sem dinheiro real · Demonstração educacional.
+    </div>
+
+    <header class="site-header arena-header">
+      <div class="container header-row">
+        <div class="header-left">
+          <button
+            type="button"
+            class="burger-btn"
+            aria-label="Abrir menu da arena"
+            aria-controls="drawer-c"
+            aria-expanded="false"
+            data-open-drawer
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+            </svg>
+          </button>
+          <a class="brand arena-brand" href="#conteudo" aria-label="COREZERO início">
+            <span class="arena-bolt" aria-hidden="true">◈</span>
+            <span class="arena-word">CORE<span>ZERO</span></span>
+          </a>
+        </div>
+        <div class="header-actions">
+          <a class="btn btn-secondary" href="#vitrine">Entrar</a>
+          <a class="btn btn-primary" href="#vitrine">Criar Conta</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+      <section class="arena-hero" aria-labelledby="hero-title-c">
+        <div class="hero-slide" data-hero-slide>
+          <img class="arena-hero-img" src="../assets/hero-mobile-c-arena.jpg" alt="Dados em titânio polido cercados por fitas luminosas em coral e azul gelo">
+        </div>
+        <div class="hero-slide" data-hero-slide hidden>
+          <img class="arena-hero-img" src="../assets/sim-cylinders.jpg" alt="Cilindros mecânicos em titânio com rubis e estrelas luminosas">
+        </div>
+        <div class="hero-slide" data-hero-slide hidden>
+          <img class="arena-hero-img" src="../assets/sim-dice.jpg" alt="Dados lapidados sobre ardósia escura com brilho esmeralda">
+        </div>
+        <div class="arena-hero-scrim" aria-hidden="true"></div>
+
+        <div class="container arena-hero-inner">
+          <div class="arena-hero-copy">
+            <h1 id="hero-title-c" class="arena-hero-title">Ritmo e Precisão em Quatro Mundos</h1>
+            <p class="arena-hero-sub">Experiências visuais de alto contraste com interação instantânea e créditos fictícios.</p>
+            <div class="hero-cta-row">
+              <a class="btn btn-primary btn-lg" href="#vitrine">Abrir Vitrine</a>
+              <a class="btn btn-surface btn-lg" href="#atalhos">Categorias</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-dots" role="group" aria-label="Destaques da arena">
+          <button type="button" class="dot-btn is-on" aria-label="Cena 1" aria-pressed="true" data-hero-dot><span class="dot"></span></button>
+          <button type="button" class="dot-btn" aria-label="Cena 2" aria-pressed="false" data-hero-dot><span class="dot"></span></button>
+          <button type="button" class="dot-btn" aria-label="Cena 3" aria-pressed="false" data-hero-dot><span class="dot"></span></button>
+        </div>
+      </section>
+
+      <nav id="atalhos" class="arena-nav-strip" aria-label="Categorias da arena">
+        <div class="cat-strip container" role="tablist">
+          <button type="button" class="cat-tab is-skew is-active" data-cat-filter="todos" aria-pressed="true"><span>Destaques</span></button>
+          <button type="button" class="cat-tab is-skew" data-cat-filter="mesa" aria-pressed="false"><span>Roleta</span></button>
+          <button type="button" class="cat-tab is-skew" data-cat-filter="cilindros" aria-pressed="false"><span>Cilindros</span></button>
+          <button type="button" class="cat-tab is-skew" data-cat-filter="dados" aria-pressed="false"><span>Dados</span></button>
+          <button type="button" class="cat-tab is-skew" data-cat-filter="moeda" aria-pressed="false"><span>Moeda</span></button>
+        </div>
+      </nav>
+
+      <section class="container arena-discovery" aria-label="Busca e filtros rápidos">
+        <div class="search-row">
+          <label class="search-field">
+            <span class="sr-only">Encontre um modelo</span>
+            <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8" />
+              <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <input type="search" placeholder="Encontre um modelo..." aria-label="Encontre um modelo" data-search-input>
+          </label>
+          <button type="button" class="filter-btn" data-open-filters>Filtros</button>
+        </div>
+      </section>
+
+      <section id="vitrine" class="container arena-showcase" aria-labelledby="showcase-heading-c">
+        <div class="section-head">
+          <div>
+            <h2 id="showcase-heading-c" class="section-title">Vitrine Interativa</h2>
+            <span class="section-meta" data-result-count>4 modelos</span>
+          </div>
+          <a class="view-all" href="../index.html">Propostas</a>
+        </div>
+
+        <div class="wide-grid">
+          <a
+            class="wide-card"
+            href="#roleta"
+            data-sim-card
+            data-category="mesa"
+            data-title="Roleta Europeia"
+            data-subtitle="Mesa Clássica · 37 Casas"
+            data-summary="Roda europeia com 37 posições, seleção ágil e leitura de resultados em tempo real."
+            data-rule="Créditos FCRED de demonstração · Apostas internas e externas com toque preciso."
+            data-image="../assets/sim-roulette.jpg"
+            data-alt="Roleta Europeia em nogueira e latão"
+          >
+            <div class="wide-media">
+              <img src="../assets/sim-roulette.jpg" alt="Roleta Europeia em nogueira e latão">
+              <span class="wide-tag">Mesa Clássica</span>
+            </div>
+            <div class="wide-body">
+              <div>
+                <strong class="wide-name">Roleta Europeia</strong>
+                <span class="wide-desc">37 casas · Roda tradicional</span>
+              </div>
+              <span class="wide-arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+
+          <a
+            class="wide-card"
+            href="#cilindros"
+            data-sim-card
+            data-category="cilindros"
+            data-title="Cilindros 3×1"
+            data-subtitle="Cilindros · 3 Rolos"
+            data-summary="Três rolos mecânicos em titânio com leitura imediata e alto contraste visual."
+            data-rule="Créditos FCRED de demonstração · Sequências clássicas em três eixos."
+            data-image="../assets/sim-cylinders.jpg"
+            data-alt="Cilindros 3x1 com joias rubi e estrelas esmeralda"
+          >
+            <div class="wide-media">
+              <img src="../assets/sim-cylinders.jpg" alt="Cilindros 3x1 em titânio">
+              <span class="wide-tag">Cilindros</span>
+            </div>
+            <div class="wide-body">
+              <div>
+                <strong class="wide-name">Cilindros 3×1</strong>
+                <span class="wide-desc">3 rolos mecânicos</span>
+              </div>
+              <span class="wide-arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+
+          <a
+            class="wide-card"
+            href="#dados"
+            data-sim-card
+            data-category="dados"
+            data-title="Dado D6"
+            data-subtitle="Probabilidade · 6 Faces"
+            data-summary="Cubos equilibrados de seis faces com resposta visual nítida ao toque."
+            data-rule="Créditos FCRED de demonstração · Escolha de face ou grupo numérico."
+            data-image="../assets/sim-dice.jpg"
+            data-alt="Dado D6 em obsidiana e cristal esmeralda"
+          >
+            <div class="wide-media">
+              <img src="../assets/sim-dice.jpg" alt="Dado D6 em obsidiana e cristal esmeralda">
+              <span class="wide-tag">Probabilidade</span>
+            </div>
+            <div class="wide-body">
+              <div>
+                <strong class="wide-name">Dado D6</strong>
+                <span class="wide-desc">6 faces equilibradas</span>
+              </div>
+              <span class="wide-arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+
+          <a
+            class="wide-card"
+            href="#moeda"
+            data-sim-card
+            data-category="moeda"
+            data-title="Cara ou Coroa"
+            data-subtitle="Binomial · 50 / 50"
+            data-summary="Medalhão simétrico em ouro e grafite para decisões instantâneas 50 / 50."
+            data-rule="Créditos FCRED de demonstração · Lançamento direto em um toque."
+            data-image="../assets/sim-coin.jpg"
+            data-alt="Cara ou Coroa em ouro escovado e grafite"
+          >
+            <div class="wide-media">
+              <img src="../assets/sim-coin.jpg" alt="Cara ou Coroa em ouro escovado e grafite">
+              <span class="wide-tag">Binomial</span>
+            </div>
+            <div class="wide-body">
+              <div>
+                <strong class="wide-name">Cara ou Coroa</strong>
+                <span class="wide-desc">50 / 50 · Medalhão</span>
+              </div>
+              <span class="wide-arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+        </div>
+
+        <div class="empty-state" data-empty-state hidden>
+          <p>Nenhum modelo encontrado para esta busca.</p>
+          <button type="button" class="btn btn-primary" data-reset-all>Limpar Filtros</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <span class="arena-brand"><span class="arena-bolt" aria-hidden="true">◈</span> <span class="arena-word">CORE<span>ZERO</span></span></span>
+          <p class="footer-note">Proposta C · Arena Cobalto &amp; Coral · Créditos Fictícios FCRED.</p>
+        </div>
+        <div class="footer-links">
+          <a href="../index.html">Todas as Propostas</a>
+          <a href="../proposta-a/index.html">Proposta A</a>
+          <a href="../proposta-b/index.html">Proposta B</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div class="backdrop" data-drawer-backdrop hidden></div>
+  <aside id="drawer-c" class="mobile-drawer" role="dialog" aria-modal="true" aria-label="Menu da Arena" aria-hidden="true" data-drawer hidden>
+    <div class="drawer-head">
+      <span class="arena-brand"><span class="arena-bolt" aria-hidden="true">◈</span> <span class="arena-word">CORE<span>ZERO</span></span></span>
+      <button type="button" class="icon-btn" aria-label="Fechar menu" data-close-drawer>✕</button>
+    </div>
+    <div class="drawer-auth">
+      <a class="btn btn-secondary" href="#vitrine" data-close-drawer>Entrar</a>
+      <a class="btn btn-primary" href="#vitrine" data-close-drawer>Criar Conta</a>
+    </div>
+    <nav class="drawer-nav" aria-label="Navegação da Arena">
+      <a class="drawer-link is-active" href="#vitrine" data-nav-category="todos">Destaques</a>
+      <a class="drawer-link" href="#vitrine" data-nav-category="mesa">Roleta Europeia</a>
+      <a class="drawer-link" href="#vitrine" data-nav-category="cilindros">Cilindros 3×1</a>
+      <a class="drawer-link" href="#vitrine" data-nav-category="dados">Dado D6</a>
+      <a class="drawer-link" href="#vitrine" data-nav-category="moeda">Cara ou Coroa</a>
+      <a class="drawer-link" href="../index.html">Comparar A · B · C</a>
+    </nav>
+    <p class="drawer-foot">Créditos Fictícios FCRED · Sem dinheiro real.</p>
+  </aside>
+
+  <section class="filter-sheet" role="dialog" aria-modal="true" aria-label="Filtrar modelos" aria-hidden="true" data-filter-sheet hidden>
+    <div class="sheet-head">
+      <h2>Filtros</h2>
+      <button type="button" class="icon-btn" aria-label="Fechar filtros" data-close-filters>✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="sheet-group-label">Mundos</p>
+      <label class="sheet-check"><input type="checkbox" value="mesa" data-filter-category> <span>Mesa Clássica</span></label>
+      <label class="sheet-check"><input type="checkbox" value="cilindros" data-filter-category> <span>Cilindros 3×1</span></label>
+      <label class="sheet-check"><input type="checkbox" value="dados" data-filter-category> <span>Dado D6</span></label>
+      <label class="sheet-check"><input type="checkbox" value="moeda" data-filter-category> <span>Cara ou Coroa</span></label>
+    </div>
+    <div class="sheet-foot">
+      <p class="sheet-results">Encontrados: <strong data-filter-count>4</strong></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-secondary" data-filter-clear>Limpar</button>
+        <button type="button" class="btn btn-primary" data-filter-apply>Aplicar</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="backdrop" data-preview-backdrop hidden></div>
+  <section class="preview-modal" role="dialog" aria-modal="true" aria-label="Prévia da simulação" aria-hidden="true" data-preview-modal hidden>
+    <div class="preview-head">
+      <div>
+        <span class="preview-cat" data-preview-category></span>
+        <h2 data-preview-title>Simulação</h2>
+      </div>
+      <button type="button" class="icon-btn" aria-label="Fechar prévia" data-close-preview>✕</button>
+    </div>
+    <img class="preview-img" src="../assets/sim-roulette.jpg" alt="" data-preview-image>
+    <p class="preview-summary" data-preview-summary></p>
+    <p class="preview-note" data-preview-note></p>
+    <button type="button" class="btn btn-primary btn-block" data-close-preview>Fechar Prévia Visual</button>
+  </section>
+
+  <script src="../shared/mobile-shell-demo.js"></script>
+</body>
+</html>
