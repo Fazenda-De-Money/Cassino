@@ -198,10 +198,19 @@ export function useConsumerRuntime({
       }));
     });
 
+    let pausedByTab = false;
     const handleVisibility = () => {
       if (document.hidden && rt.getState() === ConsumerState.PLAYING) {
+        pausedByTab = true;
         rt.pause();
         setState((prev) => ({ ...prev, pauseReason: "tab_hidden" }));
+      } else if (!document.hidden) {
+        const shouldResume = pausedByTab && rt.getState() === ConsumerState.PAUSED;
+        pausedByTab = false;
+        if (shouldResume) {
+          setState((prev) => ({ ...prev, pauseReason: null }));
+          rt.resume();
+        }
       }
     };
     const handleViewportChange = () => {
