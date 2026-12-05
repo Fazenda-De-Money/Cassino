@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "@/styles/mobile-safe-area.css";
 
 export const metadata: Metadata = {
-  title: "CORE_ZERO — Mobile & Tablet AppShell Preview (T4 · 04B)",
+  title: "corezero. — Esmeralda Clássica Mobile & Tablet",
   description:
-    "Ambiente isolado de validação para MobileHeader, HamburgerButton, MobileDrawer, MobileSafeArea e MobileFilterSheet.",
+    "Adaptação mobile e tablet da Proposta A (Esmeralda Clássica) com créditos fictícios FCRED.",
 };
 
 export const viewport: Viewport = {
