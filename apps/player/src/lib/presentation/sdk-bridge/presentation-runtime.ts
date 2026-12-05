@@ -239,7 +239,11 @@ export class EmeraldPresentationRuntime {
           const duration = reducedMotion ? 0 : MOTION_DURATION_MS.stagePresentation;
           const r1 = this.activeAdapter.onMotionStart({ op, effectiveDurationMs: duration, reducedMotionApplied: reducedMotion }, book);
           if (r1 && typeof (r1 as Promise<void>).then === "function") await r1;
-          await this.runMotionFrames(duration, gen);
+          if (duration > 0) {
+            await this.runMotionFrames(duration, gen);
+          } else {
+            this.emitProgress(1);
+          }
         } else if (op.kind === "reveal_result") {
           this.transition(ConsumerState.REVEALING, "op_reveal_result");
           this.revealed = true;
@@ -355,16 +359,38 @@ export class EmeraldPresentationRuntime {
 
   skip(): void {
     if (this.state !== ConsumerState.PREPARING && this.state !== ConsumerState.PLAYING && this.state !== ConsumerState.PAUSED) return;
+    const book = this.lastBook;
+    this.runGeneration++;
     this.pausedFrom = null;
-    this.emitProgress(1);
     this.clearAsyncWait();
+    if (!book) return;
+    this.activeOpSeq = 2;
+    this.transition(ConsumerState.REVEALING, "op_reveal_result");
+    this.revealed = true;
+    this.emitProgress(1);
+    this.activeAdapter.onRevealResult(book.ops[2], book);
+    this.activeOpSeq = 3;
+    this.activeAdapter.onHighlightOutcome(book.ops[3], book);
+    this.activeOpSeq = 4;
+    this.activeAdapter.onPayoutBanner(buildEducationalBannerViewModel(book), book);
+    this.activeOpSeq = 5;
+    this.activeAdapter.onRoundComplete(book.ops[5], book.authoritative_summary, book);
+    this.transition(ConsumerState.COMPLETED, "skip_to_authoritative_final");
   }
 
   cancel(reason = "cancelled_by_user"): void {
     if (this.state === ConsumerState.IDLE || this.state === ConsumerState.COMPLETED || this.state === ConsumerState.CANCELLED || this.state === ConsumerState.INTERRUPTED) return;
     this.cancelReason = reason;
     this.pausedFrom = null;
+    this.runGeneration++;
     this.clearAsyncWait();
+    const book = this.lastBook;
+    if (book && !this.revealed) {
+      void this.activeAdapter.onCancel(reason, true, book.authoritative_summary);
+      if (ALLOWED_TRANSITIONS[this.state].includes(ConsumerState.CANCELLED)) {
+        this.transition(ConsumerState.CANCELLED, reason);
+      }
+    }
   }
 
   interrupt(reason = "interrupted_by_runtime"): void {
