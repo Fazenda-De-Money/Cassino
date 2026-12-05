@@ -1,0 +1,23 @@
+/* CORE_ZERO — Layout Responsivo do Palco 05D (Portrait, Tablet, Short Landscape e Desktop) */
+
+@media (orientation: landscape) and (max-height: 450px) {
+  .cz-stage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+  }
+
+  .cz-stage-visual-col svg,
+  .cz-stage-visual-col canvas {
+    max-height: 220px !important;
+    width: auto !important;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 359px) {
+  .cz-stage-visual-col svg {
+    max-width: 248px;
+  }
+}
