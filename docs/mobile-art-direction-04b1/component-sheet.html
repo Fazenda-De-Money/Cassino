@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CORE_ZERO — Folha de Componentes Mobile (A · B · C)</title>
+  <style>
+    :root { --bg:#12141b; --panel:#1a1e2a; --border:#2f364b; --fg:#f5f7fb; --muted:#aeb7cd; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Ubuntu Sans", "Noto Sans", system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+    main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 56px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+    .back { min-height: 44px; padding: 0 16px; border-radius: 8px; background: #262c3e; color: var(--fg); text-decoration: none; display: inline-flex; align-items: center; font-weight: 700; font-size: 14px; }
+    h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); }
+    .block { margin-bottom: 24px; padding: 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); }
+    .block h2 { margin: 0 0 14px; font-size: 17px; color: var(--muted); }
+    .cols { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .spec { padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 12px; }
+    .spec-a { background: #181a22; }
+    .spec-b { background: #0e0d11; }
+    .spec-c { background: #0d1220; }
+    .label { font-size: 13px; font-weight: 700; color: var(--muted); }
+    .hdr { height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; border-radius: 10px; }
+    .hdr-a { background: #222532; border: 1px solid #363c52; }
+    .hdr-b { background: rgba(14,13,17,0.94); border: 1px solid #332e3d; }
+    .hdr-c { background: #161e32; border: 1px solid #2e3d61; }
+    .burger { width: 44px; height: 44px; border-radius: 8px; display: inline-grid; place-items: center; border: 1px solid rgba(255,255,255,0.14); font-size: 18px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .pill-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .pill { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .p-a-on { background: #16b364; color: #07190f; border-radius: 8px; }
+    .p-a { background: #222532; color: #b4bcd0; border: 1px solid #363c52; border-radius: 8px; }
+    .p-b-on { background: #d9b468; color: #120f08; border-radius: 999px; }
+    .p-b { background: #17151c; color: #b8b1a5; border: 1px solid #332e3d; border-radius: 999px; }
+    .p-c-on { background: #c8283b; color: #ffffff; border-radius: 8px; transform: skewX(-12deg); }
+    .p-c-on span { display: inline-block; transform: skewX(12deg); }
+    .p-c { background: #161e32; color: #b0bdd9; border: 1px solid #2e3d61; border-radius: 8px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .b { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+    .b-a1 { background: #16b364; color: #07190f; border-radius: 8px; }
+    .b-a2 { background: #2b2f40; color: #f7f8fa; border: 1px solid #363c52; border-radius: 8px; }
+    .b-b1 { background: #d9b468; color: #120f08; border-radius: 999px; }
+    .b-b2 { background: #17151c; color: #f6f3ec; border: 1px solid #332e3d; border-radius: 999px; }
+    .b-c1 { background: #c8283b; color: #ffffff; border-radius: 8px; }
+    .b-c2 { background: #202b46; color: #f8fafc; border: 1px solid #2e3d61; border-radius: 8px; }
+    .card-a { border-radius: 10px; overflow: hidden; background: #222532; border: 1px solid #363c52; }
+    .card-a img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+    .card-a .tx { padding: 10px 12px; }
+    .card-b { position: relative; aspect-ratio: 3/4; border-radius: 14px; overflow: hidden; border: 1px solid #332e3d; }
+    .card-b img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .card-b .veil { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 42%, rgba(14,13,17,0.94) 100%); }
+    .card-b .tx { position: relative; z-index: 2; height: 100%; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; }
+    .card-c { border-radius: 12px; overflow: hidden; background: #161e32; border: 1px solid #2e3d61; }
+    .card-c img { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block; }
+    .card-c .tx { padding: 12px; display: flex; justify-content: space-between; align-items: center; }
+    @media (min-width: 768px) {
+      main { padding-inline: 24px; }
+      .cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <h1>Folha de Componentes Mobile — A · B · C</h1>
+      <a class="back" href="./index.html">Voltar às Propostas</a>
+    </div>
+
+    <section class="block">
+      <h2>1. Header Mobile (56px) + Hambúrguer (44–48px)</h2>
+      <div class="cols">
+        <div class="spec spec-a">
+          <span class="label">Proposta A · Esmeralda Clássica</span>
+          <div class="hdr hdr-a">
+            <span class="brand"><span class="burger" aria-hidden="true">☰</span> <span style="background:#16b364;color:#07190f;padding:2px 6px;border-radius:6px;font-size:12px;">C0</span> corezero.</span>
+            <span class="b b-a1" style="padding:0 12px;font-size:13px;">Criar Conta</span>
+          </div>
+        </div>
+        <div class="spec spec-b">
+          <span class="label">Proposta B · Atelier Obsidiana &amp; Ouro</span>
+          <div class="hdr hdr-b">
+            <span class="brand"><span class="burger" aria-hidden="true">☰</span> <span style="color:#d9b468;">◆</span> CORE ZERO</span>
+            <span class="b b-b1" style="padding:0 12px;font-size:13px;">Criar Conta</span>
+          </div>
+        </div>
+        <div class="spec spec-c">
+          <span class="label">Proposta C · Arena Cobalto &amp; Coral</span>
+          <div class="hdr hdr-c">
+            <span class="brand"><span class="burger" aria-hidden="true">☰</span> <span style="color:#c8283b;">◈</span> CORE<span style="color:#7dd3fc;">ZERO</span></span>
+            <span class="b b-c1" style="padding:0 12px;font-size:13px;">Criar Conta</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>2. Faixa Horizontal de Categorias &amp; Ações Touch (&gt;= 44px)</h2>
+      <div class="cols">
+        <div class="spec spec-a">
+          <div class="pill-row">
+            <span class="pill p-a-on">Explorar</span>
+            <span class="pill p-a">Mesa</span>
+            <span class="pill p-a">Cilindros</span>
+          </div>
+          <div class="btn-row">
+            <span class="b b-a2">Entrar</span>
+            <span class="b b-a1">Explorar</span>
+          </div>
+        </div>
+        <div class="spec spec-b">
+          <div class="pill-row">
+            <span class="pill p-b-on">Coleção</span>
+            <span class="pill p-b">Mesa Clássica</span>
+            <span class="pill p-b">Dados</span>
+          </div>
+          <div class="btn-row">
+            <span class="b b-b2">Entrar</span>
+            <span class="b b-b1">Iniciar Estúdio</span>
+          </div>
+        </div>
+        <div class="spec spec-c">
+          <div class="pill-row">
+            <span class="pill p-c-on"><span>Destaques</span></span>
+            <span class="pill p-c">Roleta</span>
+            <span class="pill p-c">Dados</span>
+          </div>
+          <div class="btn-row">
+            <span class="b b-c2">Entrar</span>
+            <span class="b b-c1">Abrir Vitrine</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>3. Apresentação Gráfica das Simulações</h2>
+      <div class="cols">
+        <div class="spec spec-a">
+          <span class="label">Card A · Fotografia 4:3 + Legenda Limpa</span>
+          <div class="card-a">
+            <img src="./assets/sim-roulette.jpg" alt="Roleta Europeia">
+            <div class="tx">
+              <strong>Roleta Europeia</strong><br>
+              <span style="font-size:13px;color:#b4bcd0;">Mesa Clássica · 37 Casas</span>
+            </div>
+          </div>
+        </div>
+        <div class="spec spec-b">
+          <span class="label">Card B · Pôster Editorial 3:4</span>
+          <div class="card-b">
+            <img src="./assets/sim-dice.jpg" alt="Dado D6">
+            <div class="veil"></div>
+            <div class="tx">
+              <span style="color:#d9b468;font-size:12px;font-weight:700;">Probabilidade</span>
+              <strong style="font-family:'Noto Serif Display','DejaVu Serif',serif;font-size:20px;">Dado D6</strong>
+              <span class="b b-b1" style="margin-top:4px;width:fit-content;">Abrir</span>
+            </div>
+          </div>
+        </div>
+        <div class="spec spec-c">
+          <span class="label">Card C · Panorâmico 16:10 Cobalto</span>
+          <div class="card-c">
+            <img src="./assets/sim-cylinders.jpg" alt="Cilindros 3x1">
+            <div class="tx">
+              <div><strong>Cilindros 3×1</strong><br><span style="font-size:13px;color:#b0bdd9;">Clássico · 3 Rolos</span></div>
+              <span style="color:#7dd3fc;font-weight:700;font-size:18px;">→</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
