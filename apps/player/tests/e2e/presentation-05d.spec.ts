@@ -163,6 +163,9 @@ test.describe("CORE_ZERO Mission 05D — Emerald Presentation & Motion System", 
       const webglCanvasActive = (await page.locator('[data-testid$="-pixi-canvas"]').count()) > 0;
       await page.screenshot({ path: resolve(SHOTS_DIR, `${model.id}-initial.png`) });
 
+      await page.evaluate(() => window.scrollTo({ top: 120, behavior: "instant" as ScrollBehavior }));
+      await page.waitForTimeout(80);
+
       let frameIdx = 0;
       cdp.on("Page.screencastFrame", (evt) => {
         const name = `frame_${String(frameIdx++).padStart(4, "0")}.png`;
@@ -173,10 +176,10 @@ test.describe("CORE_ZERO Mission 05D — Emerald Presentation & Motion System", 
         format: "png",
         maxWidth: 390,
         maxHeight: 844,
-        everyNthFrame: 2,
+        everyNthFrame: 1,
       });
 
-      // Inicia demonstração e mede FPS real via rAF durante PLAYING
+      // Inicia demonstração e mede FPS real via rAF durante PLAYING mantendo palco visível
       const fpsPromise = page.evaluate(
         () =>
           new Promise<{ fps: number; frames: number }>((resolveFps) => {
@@ -198,7 +201,7 @@ test.describe("CORE_ZERO Mission 05D — Emerald Presentation & Motion System", 
           }),
       );
 
-      await page.getByTestId("start-demo-btn").click();
+      await page.getByTestId("start-demo-btn").evaluate((btn) => (btn as HTMLButtonElement).click());
       await page.waitForTimeout(500);
       await expect(stage).toHaveAttribute("data-visual-state", "PLAYING");
       await page.screenshot({ path: resolve(SHOTS_DIR, `${model.id}-playing.png`) });
