@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"strings"
@@ -144,5 +145,87 @@ func TestJWTVerifier_ValidInvalidAlgIssAudExpScopesAndOwner(t *testing.T) {
 	svcNoInternal := JWTPrincipal{Role: RoleService, Subject: "pam-worker", Scopes: []string{ScopeRoundRead}}
 	if err := svcNoInternal.AuthorizeServiceRead(ScopeRoundRead); !errors.Is(err, ErrInsufficientScope) {
 		t.Fatalf("service without %s must fail: %v", ScopeServiceInternal, err)
+	}
+}
+
+type failingRevocationChecker struct{}
+
+func (failingRevocationChecker) IsRevoked(context.Context, string) (bool, error) {
+	return false, errors.New("backend offline")
+}
+
+func TestJWTVerifier_NBFRequireJTIAndFailClosedRevocation(t *testing.T) {
+	secret := "test-hs256-secret-32bytes-minimum"
+	now := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
+
+	v, err := NewStrictGameEngineJWTVerifier(secret, DefaultIssuer, DefaultAudience)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.nowFn = func() time.Time { return now }
+	revoker := NewInMemoryRevocationChecker("jti-revoked-01")
+	v.SetRequireJTI(true).SetRevocationChecker(revoker)
+
+	// nbf no futuro além do skew -> ErrTokenNotYetValid
+	nbfTok, _ := SignHS256(secret, JWTClaims{
+		Subject:   "player-alice",
+		Audience:  DefaultAudience,
+		Role:      RolePlayer,
+		TokenID:   "jti-future",
+		IssuedAt:  now.Unix(),
+		NotBefore: now.Add(2 * time.Minute).Unix(),
+		ExpiresAt: now.Add(10 * time.Minute).Unix(),
+	})
+	if _, err := v.VerifyContext(context.Background(), nbfTok); !errors.Is(err, ErrTokenNotYetValid) {
+		t.Fatalf("expected ErrTokenNotYetValid, got %v", err)
+	}
+
+	// Sem JTI com RequireJTI=true -> ErrMissingJTI
+	noJtiTok, _ := SignHS256(secret, JWTClaims{
+		Subject:   "player-alice",
+		Audience:  DefaultAudience,
+		Role:      RolePlayer,
+		IssuedAt:  now.Unix(),
+		ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	if _, err := v.VerifyContext(context.Background(), noJtiTok); !errors.Is(err, ErrMissingJTI) {
+		t.Fatalf("expected ErrMissingJTI, got %v", err)
+	}
+
+	// Token revogado -> ErrTokenRevoked
+	revTok, _ := SignHS256(secret, JWTClaims{
+		Subject:   "player-alice",
+		Audience:  DefaultAudience,
+		Role:      RolePlayer,
+		TokenID:   "jti-revoked-01",
+		IssuedAt:  now.Unix(),
+		ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	if _, err := v.VerifyContext(context.Background(), revTok); !errors.Is(err, ErrTokenRevoked) {
+		t.Fatalf("expected ErrTokenRevoked, got %v", err)
+	}
+
+	// Token válido com JTI ativo + revogação dinâmica posterior
+	goodTok, _ := SignHS256(secret, JWTClaims{
+		Subject:   "player-alice",
+		Audience:  DefaultAudience,
+		Role:      RolePlayer,
+		TokenID:   "jti-active-01",
+		IssuedAt:  now.Unix(),
+		NotBefore: now.Unix(),
+		ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	if _, err := v.VerifyContext(context.Background(), goodTok); err != nil {
+		t.Fatalf("active JTI should pass: %v", err)
+	}
+	revoker.Revoke("jti-active-01")
+	if _, err := v.VerifyContext(context.Background(), goodTok); !errors.Is(err, ErrTokenRevoked) {
+		t.Fatalf("revoked dynamically want ErrTokenRevoked, got %v", err)
+	}
+
+	// Store indisponível -> ErrRevocationUnavailable (fail-closed)
+	v.SetRevocationChecker(failingRevocationChecker{})
+	if _, err := v.VerifyContext(context.Background(), goodTok); !errors.Is(err, ErrRevocationUnavailable) {
+		t.Fatalf("unavailable revocation store want ErrRevocationUnavailable, got %v", err)
 	}
 }

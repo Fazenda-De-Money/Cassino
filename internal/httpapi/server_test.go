@@ -538,4 +538,40 @@ func TestHTTPAPI_JWTRejectionMatrixAndInternalServiceSeparation(t *testing.T) {
 	if rr := doJSONReq(t, h, http.MethodGet, "/v1/recovery/status", nil, map[string]string{"Authorization": "Bearer " + svcReadTok}); rr.Code != http.StatusUnauthorized {
 		t.Fatalf("recovery without X-Admin-Key want 401, got %d", rr.Code)
 	}
+
+	// Contrato 06A HTTP: nbf futuro -> 401, jti ausente/revogado -> 401 token_revoked, store indisponivel -> 503
+	verifier.SetRequireJTI(true).SetRevocationChecker(auth.NewInMemoryRevocationChecker("rev-06a"))
+	nbfTok, _ := auth.SignHS256(secret, auth.JWTClaims{
+		Subject: "player-1", Audience: auth.DefaultAudience, Role: auth.RolePlayer, TokenID: "jti-nbf",
+		Scopes: []string{auth.ScopeSessionWrite}, IssuedAt: now.Unix(), NotBefore: now.Add(2 * time.Minute).Unix(), ExpiresAt: now.Add(10 * time.Minute).Unix(),
+	})
+	if rr := doJSONReq(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-1"}, map[string]string{"Authorization": "Bearer " + nbfTok}); rr.Code != http.StatusUnauthorized {
+		t.Fatalf("future nbf want 401, got %d", rr.Code)
+	}
+	if rr := doJSONReq(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-1"}, map[string]string{"Authorization": "Bearer " + aliceWrite}); rr.Code != http.StatusUnauthorized {
+		t.Fatalf("missing jti when required want 401, got %d", rr.Code)
+	}
+	revTok, _ := auth.SignHS256(secret, auth.JWTClaims{
+		Subject: "player-1", Audience: auth.DefaultAudience, Role: auth.RolePlayer, TokenID: "rev-06a",
+		Scopes: []string{auth.ScopeSessionWrite}, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	rrRev := doJSONReq(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-1"}, map[string]string{"Authorization": "Bearer " + revTok})
+	if rrRev.Code != http.StatusUnauthorized || !strings.Contains(rrRev.Body.String(), "token_revoked") {
+		t.Fatalf("revoked jti want 401 token_revoked, got %d: %s", rrRev.Code, rrRev.Body.String())
+	}
+	verifier.SetRevocationChecker(errRevChecker{})
+	okJtiTok, _ := auth.SignHS256(secret, auth.JWTClaims{
+		Subject: "player-1", Audience: auth.DefaultAudience, Role: auth.RolePlayer, TokenID: "ok-jti",
+		Scopes: []string{auth.ScopeSessionWrite}, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	rrUnavail := doJSONReq(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-1"}, map[string]string{"Authorization": "Bearer " + okJtiTok})
+	if rrUnavail.Code != http.StatusServiceUnavailable || !strings.Contains(rrUnavail.Body.String(), "revocation_unavailable") {
+		t.Fatalf("revocation store down want 503 revocation_unavailable, got %d: %s", rrUnavail.Code, rrUnavail.Body.String())
+	}
+}
+
+type errRevChecker struct{}
+
+func (errRevChecker) IsRevoked(context.Context, string) (bool, error) {
+	return false, errors.New("db down")
 }

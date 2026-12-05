@@ -192,8 +192,14 @@ func (s *Server) verifyPlayerJWTIfPresent(r *http.Request, expectedPlayerID, req
 		}
 		return 0, "", ""
 	}
-	principal, err := s.cfg.JWTVerifier.Verify(bearer)
+	principal, err := s.cfg.JWTVerifier.VerifyContext(r.Context(), bearer)
 	if err != nil {
+		if errors.Is(err, auth.ErrRevocationUnavailable) {
+			return http.StatusServiceUnavailable, "revocation_unavailable", err.Error()
+		}
+		if errors.Is(err, auth.ErrTokenRevoked) {
+			return http.StatusUnauthorized, "token_revoked", err.Error()
+		}
 		return http.StatusUnauthorized, "unauthorized", err.Error()
 	}
 	if err := principal.AuthorizePlayerAction(expectedPlayerID, requiredScope); err != nil {
@@ -213,8 +219,14 @@ func (s *Server) authenticateInternalServiceRead(r *http.Request, requiredScope 
 	if s.cfg.JWTVerifier == nil || !s.cfg.JWTVerifier.Enabled() {
 		return false, http.StatusServiceUnavailable, "jwt_not_configured", "HS256 verifier required"
 	}
-	principal, err := s.cfg.JWTVerifier.Verify(bearer)
+	principal, err := s.cfg.JWTVerifier.VerifyContext(r.Context(), bearer)
 	if err != nil {
+		if errors.Is(err, auth.ErrRevocationUnavailable) {
+			return false, http.StatusServiceUnavailable, "revocation_unavailable", err.Error()
+		}
+		if errors.Is(err, auth.ErrTokenRevoked) {
+			return false, http.StatusUnauthorized, "token_revoked", err.Error()
+		}
 		return false, http.StatusUnauthorized, "unauthorized", err.Error()
 	}
 	if err := principal.AuthorizeServiceRead(requiredScope); err != nil {
