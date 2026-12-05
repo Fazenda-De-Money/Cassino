@@ -1,9 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { NextRequest } from "next/server";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, resetDbForTests } from "@/db";
-import { LAB_DEFAULT_PASSWORD } from "@/db/seed";
 import * as adminDashboardRoute from "@/app/api/v1/admin/dashboard/route";
 import * as fcOwnerWalletRoute from "@/app/api/v1/admin/financial/owners/[ownerId]/wallet/route";
 import * as fcReservationRoute from "@/app/api/v1/admin/financial/reservations/[id]/route";
@@ -12,10 +10,11 @@ import * as fcWalletEntriesRoute from "@/app/api/v1/admin/financial/wallets/[wal
 import * as adminReconciliationRoute from "@/app/api/v1/admin/reconciliation/route";
 import * as adminServicesHealthRoute from "@/app/api/v1/admin/services/health/route";
 import * as adminWalletsRoute from "@/app/api/v1/admin/wallets/route";
-import * as loginRoute from "@/app/api/v1/auth/login/route";
 import * as pamTransactionsRoute from "@/app/api/v1/pam/transactions/route";
 import * as pamWalletRoute from "@/app/api/v1/pam/wallet/route";
 import { startMockFinancialCoreServer, type MockFinancialCoreServer } from "../helpers/mock-financial-core";
+
+import { loginScoped, makeScopedReq, type ScopedSessionJar } from "../helpers/session-06c";
 
 process.env.IGC_ARGON2_MEMORY = "4096";
 process.env.IGC_ARGON2_PASSES = "1";
@@ -25,55 +24,8 @@ const TX_ID = "33333333-3333-4333-8333-333333333333";
 const RES_ID = "55555555-5555-4555-8555-555555555555";
 const PLAYER_ALPHA_ID = "usr_player_alpha";
 
-interface SessionJar {
-  access: string;
-  refresh: string;
-  csrf: string;
-  userId: string;
-}
-
-function extractCookies(res: Response): Record<string, string> {
-  const out: Record<string, string> = {};
-  const list = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
-  for (const raw of list) {
-    const [pair] = raw.split(";");
-    const eq = pair.indexOf("=");
-    if (eq > 0) out[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
-  }
-  return out;
-}
-
-function makeReq(
-  urlPath: string,
-  opts: { method?: string; body?: unknown; jar?: SessionJar; headers?: Record<string, string> } = {},
-): NextRequest {
-  const method = opts.method || "GET";
-  const headers = new Headers({ host: "127.0.0.1:3000", ...opts.headers });
-  if (opts.jar) {
-    headers.set("cookie", `igc_access=${opts.jar.access}; igc_refresh=${opts.jar.refresh}; igc_csrf=${opts.jar.csrf}`);
-  }
-  if (opts.body !== undefined) headers.set("content-type", "application/json");
-  return new NextRequest(`http://127.0.0.1:3000${urlPath}`, {
-    method,
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-  });
-}
-
-async function loginAs(email: string): Promise<SessionJar> {
-  const res = await loginRoute.POST(
-    makeReq("/api/v1/auth/login", { method: "POST", body: { email, password: LAB_DEFAULT_PASSWORD } }),
-  );
-  expect(res.status).toBe(200);
-  const cookies = extractCookies(res);
-  const body = (await res.json()) as { user: { id: string }; csrfToken: string };
-  return {
-    access: cookies.igc_access,
-    refresh: cookies.igc_refresh,
-    csrf: cookies.igc_csrf || body.csrfToken,
-    userId: body.user.id,
-  };
-}
+const makeReq = makeScopedReq;
+const loginAs = (email: string): Promise<ScopedSessionJar> => loginScoped(email);
 
 describe("Integração BFF Back-Office + Financial Core (MOCK_FINANCIAL_CORE_OPENAPI_SERVER + Offline)", () => {
   let mock: MockFinancialCoreServer;
