@@ -1,7 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb, resetDbForTests } from "@/db";
 import { LAB_DEFAULT_PASSWORD } from "@/db/seed";
@@ -15,9 +14,9 @@ import * as fcWalletEntriesRoute from "@/app/api/v1/admin/financial/wallets/[wal
 import * as adminReconciliationRoute from "@/app/api/v1/admin/reconciliation/route";
 import * as adminServicesHealthRoute from "@/app/api/v1/admin/services/health/route";
 import * as adminWalletsRoute from "@/app/api/v1/admin/wallets/route";
-import * as loginRoute from "@/app/api/v1/auth/login/route";
 import * as pamTransactionsRoute from "@/app/api/v1/pam/transactions/route";
 import * as pamWalletRoute from "@/app/api/v1/pam/wallet/route";
+import { loginScoped, makeScopedReq, type ScopedSessionJar } from "../helpers/session-06c";
 
 process.env.IGC_ARGON2_MEMORY = "4096";
 process.env.IGC_ARGON2_PASSES = "1";
@@ -28,40 +27,8 @@ const FC_ISS = (process.env.FINANCIAL_CORE_TOKEN_ISSUER ?? "core-zero-pam").trim
 const FC_AUD = (process.env.FINANCIAL_CORE_TOKEN_AUDIENCE ?? "core-zero-financial-core").trim() || "core-zero-financial-core";
 const REQUIRE_LIVE = process.env.RUN_LIVE_FC_TESTS === "1";
 
-interface SessionJar {
-  access: string;
-  refresh: string;
-  csrf: string;
-  userId: string;
-}
-
-function makeReq(urlPath: string, opts: { method?: string; body?: unknown; jar?: SessionJar; headers?: Record<string, string> } = {}) {
-  const headers = new Headers({ host: "127.0.0.1:3000", ...opts.headers });
-  if (opts.jar) {
-    headers.set("cookie", `igc_access=${opts.jar.access}; igc_refresh=${opts.jar.refresh}; igc_csrf=${opts.jar.csrf}`);
-  }
-  if (opts.body !== undefined) headers.set("content-type", "application/json");
-  return new NextRequest(`http://127.0.0.1:3000${urlPath}`, {
-    method: opts.method || "GET",
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-  });
-}
-
-async function loginAs(email: string): Promise<SessionJar> {
-  const res = await loginRoute.POST(
-    makeReq("/api/v1/auth/login", { method: "POST", body: { email, password: LAB_DEFAULT_PASSWORD } }),
-  );
-  expect(res.status).toBe(200);
-  const cookies: Record<string, string> = {};
-  for (const raw of res.headers.getSetCookie()) {
-    const [pair] = raw.split(";");
-    const eq = pair.indexOf("=");
-    if (eq > 0) cookies[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
-  }
-  const body = (await res.json()) as { user: { id: string }; csrfToken: string };
-  return { access: cookies.igc_access, refresh: cookies.igc_refresh, csrf: cookies.igc_csrf || body.csrfToken, userId: body.user.id };
-}
+const makeReq = makeScopedReq;
+const loginAs = (email: string): Promise<ScopedSessionJar> => loginScoped(email);
 
 function insertSyntheticPlayer(id: string, email: string, handle: string) {
   const db = getDb();
