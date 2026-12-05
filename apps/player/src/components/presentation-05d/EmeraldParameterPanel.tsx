@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Info, Pause, Play, RotateCcw, SkipForward, XCircle } from "lucide-react";
+import { ChevronDown, Info, Pause, Play, Repeat, RotateCcw, SkipForward, XCircle } from "lucide-react";
 import { useState } from "react";
 import {
   CATALOG_V1_MODELS,
@@ -31,6 +31,7 @@ export interface EmeraldParameterPanelProps {
   onSkip: () => void;
   onCancel: () => void;
   onRestoreDefaults: () => void;
+  onReplay?: () => void;
 }
 
 const MODEL_IDS: readonly PresentationModelId[] = ["roulette_eu", "slots_3x1", "dice", "coinflip"];
@@ -55,6 +56,7 @@ export function EmeraldParameterPanel({
   onSkip,
   onCancel,
   onRestoreDefaults,
+  onReplay,
 }: EmeraldParameterPanelProps) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const spec = CATALOG_V1_MODELS[modelId];
@@ -67,6 +69,7 @@ export function EmeraldParameterPanel({
   const canSkip = isRunning || visualState === "PAUSED";
   const canCancel = visualState === "PREPARING" || visualState === "PLAYING" || visualState === "PAUSED";
   const canRestore = !isRunning;
+  const canReplay = (visualState === "COMPLETED" || visualState === "CANCELLED") && Boolean(onReplay);
 
   return (
     <section
@@ -303,6 +306,19 @@ export function EmeraldParameterPanel({
             <span>Restaurar</span>
           </button>
         </div>
+
+        {onReplay && (
+          <button
+            type="button"
+            data-testid="panel-replay-btn"
+            disabled={!canReplay}
+            onClick={onReplay}
+            className="cz-motion-interactive inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--primary)]/50 bg-[var(--surface)] px-3 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Repeat aria-hidden="true" className="h-3.5 w-3.5 text-[var(--primary)]" />
+            <span>Replay da mesma fixture</span>
+          </button>
+        )}
       </div>
 
       {/* Distribuição e Regras (CATALOG_V1) */}

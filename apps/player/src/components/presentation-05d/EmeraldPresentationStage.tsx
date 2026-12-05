@@ -5,6 +5,7 @@ import { ArrowLeft, Eye, Maximize2, Minimize2, Sparkles, Volume2, VolumeX } from
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RendererErrorBoundary } from "@/components/renderer/RendererErrorBoundary";
 import type { VisualPresentationState } from "@/lib/presentation/event-book-types";
+import type { ConsumerResourceStats, ConsumerState } from "@/lib/presentation/sdk-bridge";
 import type { FallbackReason } from "@/lib/presentation/use-presentation-controller";
 
 export interface EmeraldPresentationStageProps {
@@ -28,6 +29,8 @@ export interface EmeraldPresentationStageProps {
   controlsSlot: ReactNode;
   explanationSlot: ReactNode;
   stateLabSlot?: ReactNode;
+  consumerState?: ConsumerState;
+  resourceStats?: ConsumerResourceStats | null;
 }
 
 const STATE_LABELS: Record<VisualPresentationState, string> = {
@@ -62,6 +65,8 @@ export function EmeraldPresentationStage({
   controlsSlot,
   explanationSlot,
   stateLabSlot,
+  consumerState,
+  resourceStats,
 }: EmeraldPresentationStageProps) {
   const stageContainerRef = useRef<HTMLElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -134,6 +139,17 @@ export function EmeraldPresentationStage({
           >
             {STATE_LABELS[visualState]}
           </span>
+          {consumerState && (
+            <span
+              data-testid="sdk-runtime-badge"
+              className="inline-flex min-h-8 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 text-[11px] font-semibold text-[var(--muted-foreground)]"
+            >
+              SDK:{consumerState}
+              {resourceStats
+                ? ` · T:${resourceStats.primaryAdapter.activeTickers} N:${resourceStats.primaryAdapter.activeNodes}`
+                : ""}
+            </span>
+          )}
         </div>
       </div>
 
@@ -229,7 +245,9 @@ export function EmeraldPresentationStage({
                   ? "recuperado após perda de contexto WebGL"
                   : fallbackReason === "webgl_unavailable"
                     ? "WebGL indisponível"
-                    : "alternado manualmente"}
+                    : fallbackReason === "asset_load_error"
+                      ? "recuperado após falha no carregamento de assets"
+                      : "alternado manualmente"}
                 ). O resultado da fixture permanece idêntico.
               </div>
             )}

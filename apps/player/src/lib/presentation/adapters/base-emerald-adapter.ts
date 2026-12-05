@@ -11,7 +11,6 @@ import type {
   RevealResultOp,
   RoundCompleteOp,
   SceneProfile,
-  StagePrepareOp,
   StageSnapshot,
 } from "../sdk-bridge/contracts";
 
@@ -119,7 +118,7 @@ export abstract class BaseEmeraldAdapter<K extends "svg_dom" | "pixi_webgl">
     this.emitSync();
   }
 
-  onStagePrepare(_op: Readonly<StagePrepareOp>, _book: Readonly<EventBookV1>): void {
+  onStagePrepare(): void {
     this.assertOperational();
     this.phase = "PREPARING";
     this.cancelledPreReveal = false;

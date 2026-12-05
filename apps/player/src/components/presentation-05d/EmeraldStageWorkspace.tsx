@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Moon, Sun } from "lucide-react";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   EMERALD_DESKTOP_NAV_ITEMS,
   EMERALD_NAV_GROUPS,
@@ -11,6 +11,7 @@ import {
   MobileHeader,
   MobileSafeArea,
 } from "@/components/layout/mobile";
+import { createStageAdapterPair } from "@/lib/presentation/adapters";
 import {
   CATALOG_V1_MODELS,
   validateEducationalParams,
@@ -26,6 +27,12 @@ import { EmeraldReplayAndExplanation } from "./EmeraldReplayAndExplanation";
 import { EmeraldStateLab } from "./EmeraldStateLab";
 import { EmeraldCoinStage } from "./models/EmeraldCoinStage";
 import { EmeraldDiceStage } from "./models/EmeraldDiceStage";
+
+declare global {
+  interface Window {
+    __czPlayingRenderCount?: number;
+  }
+}
 
 const LazyRouletteStage = dynamic(
   () => import("./models/EmeraldRouletteStage").then((m) => m.EmeraldRouletteStage),
@@ -76,19 +83,29 @@ function getReducedMotionSnapshot() {
 }
 
 export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: EmeraldStageWorkspaceProps) {
+  const [modelId, setModelId] = useState<PresentationModelId>(initialModelId);
+  return <EmeraldStageSession key={modelId} modelId={modelId} onSelectModel={setModelId} />;
+}
+
+interface EmeraldStageSessionProps {
+  modelId: PresentationModelId;
+  onSelectModel: (nextModel: PresentationModelId) => void;
+}
+
+function EmeraldStageSession({ modelId, onSelectModel }: EmeraldStageSessionProps) {
   const theme = useUiStore((s) => s.theme);
   const toggleTheme = useUiStore((s) => s.toggleTheme);
   const drawerOpen = useUiStore((s) => s.mobileNavOpen);
   const setDrawerOpen = useUiStore((s) => s.setMobileNavOpen);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
 
-  const [modelId, setModelId] = useState<PresentationModelId>(initialModelId);
-  const [selectedFixtureId, setSelectedFixtureId] = useState<string>(() => getDefaultFixture(initialModelId).id);
+  const [adapters] = useState(() => createStageAdapterPair(modelId));
+  const [selectedFixtureId, setSelectedFixtureId] = useState<string>(() => getDefaultFixture(modelId).id);
   const [paramInput, setParamInput] = useState<EducationalParamInput>(
-    () => defaultParamsFromFixture(initialModelId).input,
+    () => defaultParamsFromFixture(modelId).input,
   );
   const [stakeRaw, setStakeRaw] = useState<string>(
-    () => defaultParamsFromFixture(initialModelId).stakeRaw,
+    () => defaultParamsFromFixture(modelId).stakeRaw,
   );
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [soundVolume, setSoundVolume] = useState(0.35);
@@ -115,14 +132,28 @@ export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: Emeral
     reducedMotion,
     soundEnabled,
     soundVolume,
+    adapter: adapters.primary,
+    fallbackAdapter: adapters.fallback,
   });
 
+  useEffect(() => {
+    if (controller.state.visualState === "PREPARING") {
+      window.__czPlayingRenderCount = 0;
+    } else if (controller.state.visualState === "PLAYING") {
+      window.__czPlayingRenderCount = (window.__czPlayingRenderCount ?? 0) + 1;
+    }
+  });
+
+  const reportGpu = useCallback(
+    (textures: number, tickers: number) => {
+      const candidate = adapters.primary as { reportGpuResources?: (tex: number, tick: number) => void };
+      candidate.reportGpuResources?.(textures, tickers);
+    },
+    [adapters],
+  );
+
   const handleSelectModel = (nextModel: PresentationModelId) => {
-    const def = defaultParamsFromFixture(nextModel);
-    setModelId(nextModel);
-    setSelectedFixtureId(def.fixtureId);
-    setParamInput(def.input);
-    setStakeRaw(def.stakeRaw);
+    if (nextModel !== modelId) onSelectModel(nextModel);
   };
 
   const handleSelectFixture = (nextFixtureId: string) => {
@@ -166,10 +197,12 @@ export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: Emeral
           won={book.authoritative_summary.won}
           visualState={controller.state.visualState}
           progress={controller.state.progress}
+          subscribeProgress={controller.subscribeProgress}
           reducedMotion={reducedMotion}
           accessibleText={revealOp.accessible_text}
           useFallback={forceFallback}
           onFallbackRequired={(reason) => controller.setFallback(true, reason)}
+          onGpuStats={reportGpu}
         />
       );
     }
@@ -183,10 +216,12 @@ export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: Emeral
           won={book.authoritative_summary.won}
           visualState={controller.state.visualState}
           progress={controller.state.progress}
+          subscribeProgress={controller.subscribeProgress}
           reducedMotion={reducedMotion}
           accessibleText={revealOp.accessible_text}
           useFallback={forceFallback}
           onFallbackRequired={(reason) => controller.setFallback(true, reason)}
+          onGpuStats={reportGpu}
         />
       );
     }
@@ -199,6 +234,7 @@ export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: Emeral
           won={book.authoritative_summary.won}
           visualState={controller.state.visualState}
           progress={controller.state.progress}
+          subscribeProgress={controller.subscribeProgress}
           reducedMotion={reducedMotion}
           useFallback={forceFallback}
           accessibleText={revealOp.accessible_text}
@@ -213,6 +249,7 @@ export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: Emeral
         won={book.authoritative_summary.won}
         visualState={controller.state.visualState}
         progress={controller.state.progress}
+        subscribeProgress={controller.subscribeProgress}
         reducedMotion={reducedMotion}
         useFallback={forceFallback}
         accessibleText={revealOp.accessible_text}
@@ -303,6 +340,8 @@ export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: Emeral
             title={spec.title}
             subtitle={spec.subtitle}
             visualState={controller.state.visualState}
+            consumerState={controller.state.consumerState}
+            resourceStats={controller.state.resourceStats}
             ariaAnnouncement={controller.state.ariaAnnouncement}
             errorMessage={controller.state.errorMessage}
             soundEnabled={soundEnabled}
@@ -337,6 +376,7 @@ export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: Emeral
                 onResume={controller.resume}
                 onSkip={controller.skip}
                 onCancel={controller.cancel}
+                onReplay={controller.replay}
                 onRestoreDefaults={handleRestore}
               />
             }
@@ -353,9 +393,12 @@ export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: Emeral
             stateLabSlot={
               <EmeraldStateLab
                 visualState={controller.state.visualState}
+                consumerState={controller.state.consumerState}
+                resourceStats={controller.state.resourceStats}
                 fallbackActive={useFallback}
                 onPreviewState={controller.previewState}
                 onSimulateContextLoss={() => controller.setFallback(true, "webgl_context_lost")}
+                onSimulateAssetFailure={controller.simulateAssetFailure}
                 onSimulateInvalidPayload={controller.simulateInvalidPayload}
               />
             }
