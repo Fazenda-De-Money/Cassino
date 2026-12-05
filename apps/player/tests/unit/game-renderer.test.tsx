@@ -27,6 +27,6 @@ describe("Presentation Game Renderer SDK (Integrado Esmeralda)", () => {
   it("permite iniciar apresentação do Dado D6 e exibe aviso explícito de fixture sintética", () => {
     render(<EmeraldStageWorkspace initialModelId="dice" embedded />);
     expect(screen.getByTestId("data-source-badge").textContent).toContain("SYNTHETIC_FIXTURE");
-    expect(screen.getByTestId("emerald-dice-stage")).toBeTruthy();
+    expect(screen.getByTestId("dice-stage")).toBeTruthy();
   });
 });

@@ -73,7 +73,7 @@ describe("PixiJS v8 Lifecycle, Resolution Cap & Fallback", () => {
 
   it("mantém coinflip em SVG acessível com badge DATA_SOURCE explícito", () => {
     render(<EmeraldStageWorkspace initialModelId="coinflip" embedded />);
-    expect(screen.getByTestId("emerald-coin-stage")).toBeTruthy();
+    expect(screen.getByTestId("coinflip-stage")).toBeTruthy();
     expect(screen.getByTestId("data-source-badge")).toBeTruthy();
   });
 
