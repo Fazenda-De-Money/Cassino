@@ -52,7 +52,7 @@ paths:
           description: Modelo ou versão não encontrados
   /v1/models/{model_id}/distribution:
     get:
-      summary: Distribuição declarada, momentos analíticos e CDF teórica da paytable
+      summary: Distribuição declarada, possible_outcomes, momentos analíticos e CDF teórica da paytable (LIVE_READ_ONLY)
       parameters:
         - name: model_id
           in: path
@@ -105,6 +105,27 @@ paths:
           description: Formato inválido
         "404":
           description: Artefato não encontrado
+  /v1/fixtures:
+    get:
+      summary: Lista EventBooks sintéticos autorizados para replay read-only (SYNTHETIC_FIXTURE)
+      responses:
+        "200":
+          description: Catálogo de fixtures sintéticas com SHA-256 e aviso de integridade != certificação RNG
+  /v1/fixtures/{fixture_id}:
+    get:
+      summary: Retorna um EventBook sintético para replay determinístico (SYNTHETIC_FIXTURE)
+      parameters:
+        - name: fixture_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Envelope EventBook sintético e hash SHA-256
+        "400":
+          description: Identificador de fixture inválido
+        "404":
+          description: Fixture não encontrada
   /v1/verify:
     post:
       summary: Verificação criptográfica e matemática independente pós-rotação
