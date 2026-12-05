@@ -58,7 +58,12 @@ export function DataTable<T>({
 
   return (
     <div className="space-y-3" aria-busy={Boolean(loading)}>
-      <div className="overflow-x-auto rounded-lg border">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label={caption || "Tabela de dados"}
+        className="overflow-x-auto rounded-lg border"
+      >
         <table className="w-full border-collapse text-left text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead className="border-b bg-[var(--muted)]">
