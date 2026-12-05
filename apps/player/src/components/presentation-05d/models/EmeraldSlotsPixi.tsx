@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { Graphics as PixiGraphics, Text as PixiText } from "pixi.js";
 import {
   attachContextLossHandlers,
   createPixiTeardownController,
@@ -30,10 +31,13 @@ export function EmeraldSlotsPixi({
   onFallbackRequired,
 }: EmeraldSlotsPixiProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const reelLabelsRef = useRef<Array<{ text: string; style: { fill: number } }>>([]);
-  const reelFramesRef = useRef<Array<{ tint: number }>>([]);
+  const reelLabelsRef = useRef<PixiText[]>([]);
+  const reelFramesRef = useRef<PixiGraphics[]>([]);
   const fallbackRef = useRef(onFallbackRequired);
-  fallbackRef.current = onFallbackRequired;
+
+  useEffect(() => {
+    fallbackRef.current = onFallbackRequired;
+  }, [onFallbackRequired]);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
 
   useEffect(() => {

@@ -37,7 +37,10 @@ export function EmeraldRoulettePixi({
   const ballRef = useRef<{ x: number; y: number; visible: boolean } | null>(null);
   const highlightRef = useRef<{ visible: boolean; rotation: number } | null>(null);
   const fallbackRef = useRef(onFallbackRequired);
-  fallbackRef.current = onFallbackRequired;
+
+  useEffect(() => {
+    fallbackRef.current = onFallbackRequired;
+  }, [onFallbackRequired]);
 
   const deg = computeEmeraldRouletteWheelDeg(pocket, visualState, progress, reducedMotion);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";

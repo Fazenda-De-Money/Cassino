@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   EMERALD_DESKTOP_NAV_ITEMS,
   EMERALD_NAV_GROUPS,
@@ -23,6 +23,7 @@ import { useUiStore } from "@/stores/ui-store";
 import { EmeraldParameterPanel } from "./EmeraldParameterPanel";
 import { EmeraldPresentationStage } from "./EmeraldPresentationStage";
 import { EmeraldReplayAndExplanation } from "./EmeraldReplayAndExplanation";
+import { EmeraldStateLab } from "./EmeraldStateLab";
 import { EmeraldCoinStage } from "./models/EmeraldCoinStage";
 import { EmeraldDiceStage } from "./models/EmeraldDiceStage";
 
@@ -62,6 +63,18 @@ function defaultParamsFromFixture(modelId: PresentationModelId, fixtureId?: stri
   };
 }
 
+function subscribeReducedMotion(cb: () => void) {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function getReducedMotionSnapshot() {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: EmeraldStageWorkspaceProps) {
   const theme = useUiStore((s) => s.theme);
   const toggleTheme = useUiStore((s) => s.toggleTheme);
@@ -79,16 +92,13 @@ export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: Emeral
   );
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [soundVolume, setSoundVolume] = useState(0.35);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
+  const systemReducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false,
+  );
+  const [reducedMotionOverride, setReducedMotionOverride] = useState<boolean | null>(null);
+  const reducedMotion = reducedMotionOverride ?? systemReducedMotion;
 
   const fixtures = useMemo(() => getFixturesForModel(modelId), [modelId]);
   const activeFixture = useMemo(
@@ -302,7 +312,7 @@ export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: Emeral
             fallbackReason={controller.state.fallbackReason}
             onToggleSound={() => setSoundEnabled((prev) => !prev)}
             onChangeVolume={setSoundVolume}
-            onToggleReducedMotion={() => setReducedMotion((prev) => !prev)}
+            onToggleReducedMotion={() => setReducedMotionOverride(!reducedMotion)}
             onToggleFallback={() => controller.setFallback(!useFallback, "manual_toggle")}
             onRecoverError={controller.reset}
             stageSlot={renderGraphicStage(false)}
@@ -338,6 +348,15 @@ export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: Emeral
                 revealed={controller.state.revealed}
                 replayCount={controller.state.replayCount}
                 onReplay={controller.replay}
+              />
+            }
+            stateLabSlot={
+              <EmeraldStateLab
+                visualState={controller.state.visualState}
+                fallbackActive={useFallback}
+                onPreviewState={controller.previewState}
+                onSimulateContextLoss={() => controller.setFallback(true, "webgl_context_lost")}
+                onSimulateInvalidPayload={controller.simulateInvalidPayload}
               />
             }
           />
