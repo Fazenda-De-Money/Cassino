@@ -1,0 +1,93 @@
+/* Proposta B — Atelier Obsidiana & Ouro Mobile & Tablet */
+@import url("../shared/mobile-shell-base.css");
+
+:root {
+  --bg: #0e0d11;
+  --surface: #17151c;
+  --surface-2: #211e28;
+  --border: #332e3d;
+  --text: #f6f3ec;
+  --muted: #b8b1a5;
+  --accent: #d9b468;
+  --accent-hover: #e5c47c;
+  --accent-ink: #120f08;
+  --focus: #d9b468;
+  --notice-bg: #141218;
+  --notice-fg: #ccc5b8;
+  --notice-border: #26222e;
+  --header-bg: rgba(14, 13, 17, 0.94);
+  --font-body: "Noto Sans", "Ubuntu Sans", system-ui, sans-serif;
+  --font-display: "Noto Serif Display", "DejaVu Serif", Georgia, serif;
+  --btn-radius: 999px;
+  --chip-radius: 999px;
+  --input-radius: 999px;
+}
+
+.atelier-header { backdrop-filter: blur(8px); }
+.atelier-brand {
+  font-family: "Ubuntu Sans", sans-serif; font-size: 16px; letter-spacing: 0.1em;
+}
+.atelier-crest { color: var(--accent); font-size: 15px; }
+
+.main-wrap { padding-top: 14px; padding-bottom: 36px; }
+.framed-hero {
+  position: relative; min-height: 244px; border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--border); display: flex; align-items: flex-end; padding: 24px 18px 38px;
+  background: #0a090d;
+}
+.hero-slide { position: absolute; inset: 0; }
+.framed-hero-img { width: 100%; height: 100%; object-fit: cover; object-position: center 26%; }
+.framed-hero-scrim {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(14, 13, 17, 0.1) 0%, rgba(14, 13, 17, 0.78) 54%, #0e0d11 100%);
+}
+.framed-hero-copy { position: relative; z-index: 2; max-width: 440px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.editorial-title {
+  margin: 0; font-family: var(--font-display); font-weight: 600; font-style: normal; font-size: 26px; line-height: 1.12;
+}
+.editorial-sub { margin: 0; font-size: 14px; color: #ddd6c8; max-width: 38ch; }
+.hero-cta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+
+.hero-dots { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; gap: 4px; }
+.dot-btn { min-width: 44px; min-height: 44px; background: transparent; border: 0; padding: 0; display: inline-grid; place-items: center; }
+.dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(246, 243, 236, 0.38); display: block; }
+.dot-btn.is-on .dot { width: 20px; background: var(--accent); }
+
+.curated-bar { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.poster-section { margin-top: 18px; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.section-title { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 600; }
+.section-caption { font-size: 13px; color: var(--muted); }
+.view-all { min-height: 44px; padding: 0 8px; display: inline-flex; align-items: center; font-size: 14px; color: var(--accent); font-weight: 600; }
+
+.poster-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.poster-card {
+  position: relative; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden;
+  border: 1px solid var(--border); background: var(--surface); display: block;
+}
+.poster-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.poster-veil {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(14, 13, 17, 0.04) 36%, rgba(14, 13, 17, 0.94) 100%);
+}
+.poster-overlay {
+  position: relative; z-index: 2; height: 100%; padding: 12px;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 3px;
+}
+.poster-kicker { font-size: 11px; font-weight: 600; color: var(--accent); }
+.poster-name { font-family: var(--font-display); font-size: 18px; font-weight: 600; line-height: 1.18; }
+.poster-detail { font-size: 12px; color: #ddd6c8; margin-bottom: 4px; }
+.poster-cta { min-height: 44px; padding: 0 16px; }
+
+@media (max-width: 375px) {
+  .atelier-brand { font-size: 14px; letter-spacing: 0.06em; }
+}
+@media (min-width: 768px) {
+  .framed-hero { min-height: 300px; align-items: center; padding: 36px 40px; }
+  .framed-hero-scrim {
+    background: linear-gradient(90deg, #0e0d11 0%, rgba(14, 13, 17, 0.84) 50%, rgba(14, 13, 17, 0.16) 100%);
+  }
+  .editorial-title { font-size: 36px; }
+  .poster-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .poster-overlay { padding: 16px; }
+}
