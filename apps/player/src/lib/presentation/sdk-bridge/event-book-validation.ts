@@ -12,6 +12,21 @@ export interface EventBookValidationResult {
 }
 
 const VALID_MODELS = new Set<PresentationModelId>(["roulette_eu", "slots_3x1", "dice", "coinflip"]);
+const ALLOWED_ROOT_KEYS = new Set([
+  "schema_version",
+  "book_id",
+  "synthetic",
+  "real_money_enabled",
+  "experimental_only",
+  "currency",
+  "currency_decimals",
+  "rounding_policy",
+  "model",
+  "presentation",
+  "authoritative_summary",
+  "playback",
+  "ops",
+]);
 const EXPECTED_BUNDLES: Record<PresentationModelId, readonly string[]> = {
   roulette_eu: ["core-zero-roulette-pixi-v1", "core-zero-roulette-svg-v1"],
   slots_3x1: ["core-zero-slots3x1-pixi-v1", "core-zero-slots3x1-svg-v1"],
@@ -55,8 +70,12 @@ export function formatFcredMinor(minor: number): string {
 
 export function validateEventBookV1(raw: unknown): EventBookValidationResult {
   const errors: string[] = [];
-  if (!raw || typeof raw !== "object" || hasForbiddenKeysOrNull(raw)) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || hasForbiddenKeysOrNull(raw)) {
     return { valid: false, errors: ["Payload EventBook ausente, nulo ou inseguro."] };
+  }
+  const unknownRoot = Object.keys(raw as Record<string, unknown>).filter((k) => !ALLOWED_ROOT_KEYS.has(k));
+  if (unknownRoot.length > 0) {
+    errors.push(`Propriedade desconhecida na raiz do EventBook: ${unknownRoot[0]}.`);
   }
 
   const b = raw as Partial<EventBookV1>;
