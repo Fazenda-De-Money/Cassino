@@ -6,14 +6,14 @@ import { HamburgerButton } from "./HamburgerButton";
 import type { MobileHeaderProps } from "./types";
 
 /**
- * Sticky mobile/tablet top header rendered strictly below 1024px (`lg:hidden`).
- * Adapts height across mobile (56px), tablet (60px), and short landscape (44px)
- * while preserving >=44px tap targets and 320px safe brand truncation.
+ * Cabeçalho mobile/tablet (< 1024px) alinhado à identidade Esmeralda Clássica (Proposta A).
+ * Mantém altura responsiva (56px mobile / 60px tablet / 44px short landscape), alvos >= 44px
+ * e recolhimento seguro do wordmark apenas abaixo de 360px.
  */
 export function MobileHeader({
   brandHref = "#main-content",
-  brandBadge = "C0",
-  brandTitle = "CORE_ZERO",
+  brandBadge = "◆",
+  brandTitle = "corezero.",
   drawerOpen,
   drawerId,
   onToggleDrawer,
@@ -21,6 +21,8 @@ export function MobileHeader({
   actions,
   className,
 }: MobileHeaderProps) {
+  const isDefaultBrand = brandTitle === "corezero.";
+
   return (
     <header
       aria-label="Cabeçalho mobile"
@@ -39,19 +41,32 @@ export function MobileHeader({
 
         <Link
           href={brandHref}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-1.5 font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-1 text-[var(--foreground)] hover:opacity-95"
         >
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--primary)] font-mono text-xs font-semibold text-[var(--primary-foreground)]">
+          <span
+            aria-hidden="true"
+            className="inline-grid h-[34px] w-[34px] shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#16b364] to-[#0f8a4b] text-[15px] font-extrabold text-[#06180e]"
+          >
             {brandBadge}
           </span>
-          <span className="cz-brand-text truncate text-sm tracking-tight">
-            {brandTitle}
-          </span>
+          {isDefaultBrand ? (
+            <>
+              <span className="cz-brand-text truncate text-[19px] font-normal tracking-[-0.02em]">
+                core<strong className="font-bold">zero</strong>
+                <span className="font-extrabold text-[var(--primary)]">.</span>
+              </span>
+              <span className="sr-only min-[360px]:hidden">corezero.</span>
+            </>
+          ) : (
+            <span className="cz-brand-text truncate text-base font-semibold tracking-tight">
+              {brandTitle}
+            </span>
+          )}
         </Link>
       </div>
 
       {actions ? (
-        <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">{actions}</div>
       ) : null}
     </header>
   );

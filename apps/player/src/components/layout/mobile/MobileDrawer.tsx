@@ -9,8 +9,7 @@ import type { MobileDrawerProps } from "./types";
 import { useModalAccessibility } from "./useModalAccessibility";
 
 /**
- * Accessible slide-over navigation drawer strictly for mobile and tablet (< 1024px).
- * Provides focus trap, background inert lock, Escape close, focus restoration, and resize teardown.
+ * Drawer lateral Esmeralda Clássica (< 1024px) com focus trap, inert, Escape e fechamento >= 1024px.
  */
 export function MobileDrawer({
   id,
@@ -21,6 +20,7 @@ export function MobileDrawer({
   inertTargetId,
   returnFocusRef,
   onClose,
+  authSlot,
   footerSlot,
 }: MobileDrawerProps) {
   const panelRef = useRef<HTMLElement | null>(null);
@@ -43,7 +43,7 @@ export function MobileDrawer({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 z-[50] bg-black/65"
+        className="fixed inset-0 z-[50] bg-black/70"
       />
 
       <aside
@@ -55,24 +55,40 @@ export function MobileDrawer({
         className="cz-mobile-surface cz-drawer-panel cz-pt-safe cz-pb-safe fixed inset-y-0 left-0 z-[55] flex w-[min(304px,86vw)] flex-col gap-4 overflow-y-auto border-r border-[var(--border)] bg-[var(--card)] px-4 shadow-[var(--elev-2)] md:w-[320px]"
       >
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-          <h2 id={titleId} className="text-base font-semibold text-[var(--foreground)]">
-            {title}
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#16b364] to-[#0f8a4b] text-sm font-extrabold text-[#06180e]"
+            >
+              ◆
+            </span>
+            <h2 id={titleId} className="text-[19px] font-normal tracking-[-0.02em] text-[var(--foreground)]">
+              <span className="sr-only">{title} — </span>
+              core<strong className="font-bold">zero</strong>
+              <span className="font-extrabold text-[var(--primary)]">.</span>
+            </h2>
+          </div>
           <Button
             ref={closeBtnRef}
             variant="secondary"
             aria-label="Fechar menu de navegação"
             onClick={onClose}
-            className="min-h-11 min-w-11 px-0"
+            className="min-h-11 min-w-11 border-[var(--border)] bg-[var(--popover)] px-0"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </Button>
         </div>
 
+        {authSlot ? (
+          <div className="grid grid-cols-2 gap-2" onClick={onClose}>
+            {authSlot}
+          </div>
+        ) : null}
+
         <nav aria-label="Navegação lateral mobile e tablet" className="flex flex-1 flex-col gap-5">
           {groups.map((group) => (
             <div key={group.id} className="space-y-1.5">
-              <p className="px-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+              <p className="px-2 text-xs font-bold uppercase tracking-[0.04em] text-[var(--muted-foreground)]">
                 {group.heading}
               </p>
               <ul className="space-y-1.5">
@@ -87,10 +103,10 @@ export function MobileDrawer({
                         aria-current={active ? "page" : undefined}
                         onClick={onClose}
                         className={cn(
-                          "flex min-h-11 items-center rounded-md border px-3 py-2 text-sm font-semibold",
+                          "flex min-h-12 items-center rounded-lg border px-3.5 py-2 text-sm font-bold transition-colors duration-150",
                           active
                             ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                            : "border-[var(--border)] bg-[var(--muted)] text-[var(--foreground)] hover:bg-[var(--card)]",
+                            : "border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--popover)]",
                         )}
                       >
                         {item.label}
