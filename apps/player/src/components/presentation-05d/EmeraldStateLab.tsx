@@ -3,6 +3,7 @@
 import { ChevronDown, ShieldAlert, Wrench } from "lucide-react";
 import { useState } from "react";
 import type { VisualPresentationState } from "@/lib/presentation/event-book-types";
+import type { ConsumerResourceStats, ConsumerState } from "@/lib/presentation/sdk-bridge";
 
 export interface EmeraldStateLabProps {
   visualState: VisualPresentationState;
@@ -10,6 +11,9 @@ export interface EmeraldStateLabProps {
   onPreviewState: (state: VisualPresentationState) => void;
   onSimulateContextLoss: () => void;
   onSimulateInvalidPayload: () => void;
+  onSimulateAssetFailure?: () => void;
+  consumerState?: ConsumerState;
+  resourceStats?: ConsumerResourceStats | null;
 }
 
 const ALL_STATES: readonly VisualPresentationState[] = [
@@ -29,6 +33,9 @@ export function EmeraldStateLab({
   onPreviewState,
   onSimulateContextLoss,
   onSimulateInvalidPayload,
+  onSimulateAssetFailure,
+  consumerState,
+  resourceStats,
 }: EmeraldStateLabProps) {
   const [open, setOpen] = useState(false);
 
@@ -83,6 +90,13 @@ export function EmeraldStateLab({
             })}
           </div>
 
+          {(consumerState || resourceStats) && (
+            <p data-testid="state-lab-resource-stats" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--muted-foreground)]">
+              consumer={consumerState ?? "-"} · nodes={resourceStats?.primaryAdapter.activeNodes ?? 0} · textures=
+              {resourceStats?.primaryAdapter.activeTextures ?? 0} · tickers={resourceStats?.primaryAdapter.activeTickers ?? 0} · timers={resourceStats?.activeTimers ?? 0}
+            </p>
+          )}
+
           <div className="grid gap-2 sm:grid-cols-2">
             <button
               type="button"
@@ -103,6 +117,18 @@ export function EmeraldStateLab({
               <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5 text-rose-500" />
               <span>Simular Payload Inválido</span>
             </button>
+
+            {onSimulateAssetFailure && (
+              <button
+                type="button"
+                data-testid="simulate-asset-failure-btn"
+                onClick={onSimulateAssetFailure}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--foreground)] hover:border-[var(--accent-gold)] sm:col-span-2"
+              >
+                <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
+                <span>Simular Falha de Assets</span>
+              </button>
+            )}
           </div>
         </div>
       )}
