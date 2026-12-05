@@ -1,0 +1,131 @@
+{
+  "capturedAtIso": "2026-12-04T05:04:45.515Z",
+  "viewportUnderTest": "390x844",
+  "methodology": "Medição rAF 950ms + CDP Performance.getMetrics limpa sem screencast concorrente; demos WebM/GIF gravadas em passagem de replay.",
+  "baseline05d": {
+    "capturedAtIso": "2026-12-04T02:35:45.097Z",
+    "viewportUnderTest": "390x844",
+    "models": {
+      "roulette_eu": {
+        "loadTimeMs": 1087,
+        "fpsDuringPlay": 46.6,
+        "heapBeforeBytes": 7110564,
+        "heapAfterBytes": 11385096,
+        "stageJsChunksCount": 28,
+        "webglCanvasActive": false,
+        "recordedFrames": 75,
+        "activeResourcesAfterUnmount": 0
+      },
+      "slots_3x1": {
+        "loadTimeMs": 1084,
+        "fpsDuringPlay": 60,
+        "heapBeforeBytes": 7028984,
+        "heapAfterBytes": 10676704,
+        "stageJsChunksCount": 28,
+        "webglCanvasActive": false,
+        "recordedFrames": 47,
+        "activeResourcesAfterUnmount": 0
+      },
+      "dice": {
+        "loadTimeMs": 896,
+        "fpsDuringPlay": 60,
+        "heapBeforeBytes": 4353756,
+        "heapAfterBytes": 9981088,
+        "stageJsChunksCount": 14,
+        "webglCanvasActive": false,
+        "recordedFrames": 100,
+        "activeResourcesAfterUnmount": 0
+      },
+      "coinflip": {
+        "loadTimeMs": 898,
+        "fpsDuringPlay": 60,
+        "heapBeforeBytes": 4351036,
+        "heapAfterBytes": 9600460,
+        "stageJsChunksCount": 14,
+        "webglCanvasActive": false,
+        "recordedFrames": 95,
+        "activeResourcesAfterUnmount": 0
+      }
+    },
+    "homeCatalog": {
+      "loadTimeMs": 794,
+      "pixiChunkLoaded": false
+    }
+  },
+  "models": {
+    "roulette_eu": {
+      "loadTimeMs": 1258,
+      "webglCanvasActive": true,
+      "fpsDuringPlay": 60,
+      "baseline05dFps": 46.6,
+      "fpsDelta": 13.4,
+      "playingRenderCount": 1,
+      "layoutCountDelta": 6,
+      "recalcStyleDelta": 29,
+      "scriptDurationDeltaMs": 66.13,
+      "heapBeforeBytes": 9593936,
+      "heapAfterBytes": 14498892,
+      "stageJsChunksCount": 32,
+      "recordedFrames": 117,
+      "activeResourcesAfterUnmount": 0
+    },
+    "slots_3x1": {
+      "loadTimeMs": 1152,
+      "webglCanvasActive": true,
+      "fpsDuringPlay": 60,
+      "baseline05dFps": 60,
+      "fpsDelta": 0,
+      "playingRenderCount": 1,
+      "layoutCountDelta": 6,
+      "recalcStyleDelta": 31,
+      "scriptDurationDeltaMs": 58.73,
+      "heapBeforeBytes": 8695248,
+      "heapAfterBytes": 12428184,
+      "stageJsChunksCount": 32,
+      "recordedFrames": 117,
+      "activeResourcesAfterUnmount": 0
+    },
+    "dice": {
+      "loadTimeMs": 916,
+      "webglCanvasActive": false,
+      "fpsDuringPlay": 60,
+      "baseline05dFps": 60,
+      "fpsDelta": 0,
+      "playingRenderCount": 1,
+      "layoutCountDelta": 6,
+      "recalcStyleDelta": 104,
+      "scriptDurationDeltaMs": 18.87,
+      "heapBeforeBytes": 4445532,
+      "heapAfterBytes": 7011916,
+      "stageJsChunksCount": 14,
+      "recordedFrames": 100,
+      "activeResourcesAfterUnmount": 0
+    },
+    "coinflip": {
+      "loadTimeMs": 937,
+      "webglCanvasActive": false,
+      "fpsDuringPlay": 60,
+      "baseline05dFps": 60,
+      "fpsDelta": 0,
+      "playingRenderCount": 1,
+      "layoutCountDelta": 88,
+      "recalcStyleDelta": 104,
+      "scriptDurationDeltaMs": 20.27,
+      "heapBeforeBytes": 4395668,
+      "heapAfterBytes": 8398492,
+      "stageJsChunksCount": 14,
+      "recordedFrames": 101,
+      "activeResourcesAfterUnmount": 0
+    }
+  },
+  "homeCatalog": {
+    "loadTimeMs": 902,
+    "pixiChunkLoaded": false
+  },
+  "rouletteSvgFallbackComparison": {
+    "baseline05dFps": 46.6,
+    "fpsDuringPlay": 60,
+    "fpsDelta": 13.4,
+    "playingRenderCount": 1
+  }
+}

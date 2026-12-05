@@ -1,0 +1,17 @@
+{
+  "capturedAtIso": "2026-12-04T05:05:49.296Z",
+  "workstationFlags": "--use-gl=angle --use-angle=gl-egl --enable-webgl --ignore-gpu-blocklist",
+  "mobilePhysicalDevice": "NOT_VALIDATED",
+  "models": {
+    "roulette_eu": {
+      "webglRenderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "gpuFps": 60,
+      "contextLostRecovered": true
+    },
+    "slots_3x1": {
+      "webglRenderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "gpuFps": 60,
+      "contextLostRecovered": false
+    }
+  }
+}
