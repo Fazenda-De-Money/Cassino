@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { MobileFilterSheetProps } from "./types";
@@ -39,7 +40,7 @@ export function MobileFilterSheet({
 
   if (!open) return null;
 
-  return (
+  const sheetMarkup = (
     <div className="cz-mobile-only fixed inset-0 z-[60] lg:hidden">
       <div
         aria-hidden="true"
@@ -100,4 +101,6 @@ export function MobileFilterSheet({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(sheetMarkup, document.body) : sheetMarkup;
 }
