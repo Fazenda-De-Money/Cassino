@@ -1,11 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const DOCS_DIR = resolve(process.cwd(), "../../docs/presentation-05d");
 const SHOTS_DIR = resolve(DOCS_DIR, "screenshots");
 const DEMOS_DIR = resolve(DOCS_DIR, "demos");
+const FFMPEG_BIN = "/home/curto-circuito/.local/bin/ffmpeg";
 
 const VIEWPORTS = [
   { w: 320, h: 568, file: "mobile-320x568.png" },
@@ -134,15 +136,17 @@ test.describe("CORE_ZERO Mission 05D — Emerald Presentation & Motion System", 
     await homeCtx.close();
 
     for (const model of MODEL_EXPECTATIONS) {
-      const tmpVideoDir = resolve(DEMOS_DIR, `_tmp_${model.id}`);
-      rmSync(tmpVideoDir, { recursive: true, force: true });
-      mkdirSync(tmpVideoDir, { recursive: true });
+      const tmpFramesDir = resolve(DEMOS_DIR, `_tmp_${model.id}`);
+      rmSync(tmpFramesDir, { recursive: true, force: true });
+      mkdirSync(tmpFramesDir, { recursive: true });
 
-      const ctx = await browser.newContext({
-        viewport: { width: 390, height: 844 },
-        recordVideo: { dir: tmpVideoDir, size: { width: 390, height: 844 } },
-      });
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const page = await ctx.newPage();
+      const stageResources: string[] = [];
+      page.on("response", (res) => {
+        if (res.url().includes(".js")) stageResources.push(res.url());
+      });
+
       const cdp = await ctx.newCDPSession(page);
       await cdp.send("Performance.enable");
 
@@ -156,7 +160,21 @@ test.describe("CORE_ZERO Mission 05D — Emerald Presentation & Motion System", 
 
       const stage = page.getByTestId("emerald-presentation-stage");
       await expect(stage).toHaveAttribute("data-visual-state", "IDLE");
+      const webglCanvasActive = (await page.locator('[data-testid$="-pixi-canvas"]').count()) > 0;
       await page.screenshot({ path: resolve(SHOTS_DIR, `${model.id}-initial.png`) });
+
+      let frameIdx = 0;
+      cdp.on("Page.screencastFrame", (evt) => {
+        const name = `frame_${String(frameIdx++).padStart(4, "0")}.png`;
+        writeFileSync(resolve(tmpFramesDir, name), Buffer.from(evt.data, "base64"));
+        void cdp.send("Page.screencastFrameAck", { sessionId: evt.sessionId }).catch(() => {});
+      });
+      await cdp.send("Page.startScreencast", {
+        format: "png",
+        maxWidth: 390,
+        maxHeight: 844,
+        everyNthFrame: 2,
+      });
 
       // Inicia demonstração e mede FPS real via rAF durante PLAYING
       const fpsPromise = page.evaluate(
@@ -187,8 +205,26 @@ test.describe("CORE_ZERO Mission 05D — Emerald Presentation & Motion System", 
       const fpsSample = await fpsPromise;
 
       await expect(stage).toHaveAttribute("data-visual-state", "COMPLETED", { timeout: 6000 });
+      await page.waitForTimeout(180);
+      await cdp.send("Page.stopScreencast").catch(() => {});
       await expect(page.getByTestId("presented-outcome-value")).toHaveText(model.expectedOutcome);
       await page.screenshot({ path: resolve(SHOTS_DIR, `${model.id}-result.png`) });
+
+      if (frameIdx > 0) {
+        const pattern = resolve(tmpFramesDir, "frame_%04d.png");
+        const webmOut = resolve(DEMOS_DIR, `${model.id}-demo.webm`);
+        const gifOut = resolve(DEMOS_DIR, `${model.id}-demo.gif`);
+        execFileSync(FFMPEG_BIN, [
+          "-y", "-framerate", "12", "-i", pattern,
+          "-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-b:v", "350k", webmOut,
+        ]);
+        execFileSync(FFMPEG_BIN, [
+          "-y", "-framerate", "12", "-i", pattern,
+          "-vf", "fps=12,scale=360:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse",
+          gifOut,
+        ]);
+      }
+      rmSync(tmpFramesDir, { recursive: true, force: true });
 
       const heapAfter = (await cdp.send("Performance.getMetrics")).metrics.find(
         (x) => x.name === "JSHeapUsedSize",
@@ -243,15 +279,13 @@ test.describe("CORE_ZERO Mission 05D — Emerald Presentation & Motion System", 
         fpsDuringPlay: fpsSample.fps,
         heapBeforeBytes: heapBefore,
         heapAfterBytes: heapAfter,
+        stageJsChunksCount: stageResources.length,
+        webglCanvasActive,
+        recordedFrames: frameIdx,
         activeResourcesAfterUnmount,
       };
 
-      const videoPath = await page.video()?.path();
       await ctx.close();
-      if (videoPath) {
-        copyFileSync(videoPath, resolve(DEMOS_DIR, `${model.id}-raw.webm`));
-      }
-      rmSync(tmpVideoDir, { recursive: true, force: true });
     }
 
     // Reduced motion instant completion
