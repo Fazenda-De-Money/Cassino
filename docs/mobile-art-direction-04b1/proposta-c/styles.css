@@ -39,7 +39,7 @@
   position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(13, 18, 32, 0.14) 0%, rgba(13, 18, 32, 0.78) 54%, rgba(13, 18, 32, 0.98) 100%);
 }
-.arena-hero-inner { position: relative; z-index: 2; padding-top: 28px; padding-bottom: 36px; }
+.arena-hero-inner { position: relative; z-index: 2; padding-top: 28px; padding-bottom: 52px; }
 .arena-hero-copy { max-width: 460px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .arena-hero-title { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.12; }
 .arena-hero-sub { margin: 0; font-size: 14px; color: #dbe4f5; max-width: 38ch; }
@@ -79,8 +79,9 @@
 .wide-arrow { font-size: 18px; color: var(--sky); font-weight: 700; }
 .preview-cat { color: var(--sky); }
 
-@media (max-width: 375px) {
-  .arena-brand { font-size: 16px; }
+@media (max-width: 395px) {
+  .arena-brand { font-size: 15px; letter-spacing: 0.02em; }
+  .header-actions .btn { padding: 0 10px; font-size: 12px; }
 }
 @media (min-width: 768px) {
   .arena-hero { min-height: 300px; align-items: center; }
