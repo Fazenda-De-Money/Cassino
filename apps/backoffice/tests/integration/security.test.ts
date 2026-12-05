@@ -21,99 +21,20 @@ import * as pwResetRequestRoute from "@/app/api/v1/auth/password-reset/request/r
 import * as refreshRoute from "@/app/api/v1/auth/refresh/route";
 import * as registerRoute from "@/app/api/v1/auth/register/route";
 import * as pamLimitsRoute from "@/app/api/v1/pam/limits/route";
-import * as pamMfaEnableRoute from "@/app/api/v1/pam/mfa/enable/route";
-import * as pamMfaSetupRoute from "@/app/api/v1/pam/mfa/setup/route";
-import { generateTotpCode } from "@/lib/security/totp";
 import * as pamProfileRoute from "@/app/api/v1/pam/profile/route";
 import * as pamSelfExcludeRoute from "@/app/api/v1/pam/self-exclusion/route";
 import * as pamSessionIdRoute from "@/app/api/v1/pam/sessions/[id]/route";
 import * as pamUserByIdRoute from "@/app/api/v1/pam/users/[id]/route";
 import * as pamWalletRoute from "@/app/api/v1/pam/wallet/route";
 import * as rewardsConvertRoute from "@/app/api/v1/rewards/convert/route";
+import { extractCookies, loginScoped, makeScopedReq, type ScopedSessionJar } from "../helpers/session-06c";
 
 process.env.IGC_ARGON2_MEMORY = "4096";
 process.env.IGC_ARGON2_PASSES = "1";
 
-interface SessionJar {
-  access: string;
-  refresh: string;
-  csrf: string;
-  userId: string;
-  sessionId: string;
-}
-
-function extractCookies(res: Response): Record<string, string> {
-  const out: Record<string, string> = {};
-  const setCookies = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
-  for (const raw of setCookies) {
-    const [pair] = raw.split(";");
-    const eq = pair.indexOf("=");
-    if (eq > 0) {
-      out[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
-    }
-  }
-  return out;
-}
-
-function makeReq(
-  urlPath: string,
-  opts: {
-    method?: string;
-    body?: unknown;
-    jar?: Partial<SessionJar>;
-    headers?: Record<string, string>;
-    omitCsrfHeader?: boolean;
-  } = {},
-): NextRequest {
-  const method = opts.method || "GET";
-  const headers = new Headers(opts.headers);
-  headers.set("host", "localhost:3100");
-
-  const cookieParts: string[] = [];
-  if (opts.jar?.access) cookieParts.push(`igc_access=${opts.jar.access}`);
-  if (opts.jar?.refresh) cookieParts.push(`igc_refresh=${opts.jar.refresh}`);
-  if (opts.jar?.csrf) cookieParts.push(`igc_csrf=${opts.jar.csrf}`);
-  if (cookieParts.length) headers.set("cookie", cookieParts.join("; "));
-
-  if (method !== "GET" && method !== "HEAD" && opts.jar?.csrf && !opts.omitCsrfHeader) {
-    headers.set("x-csrf-token", opts.jar.csrf);
-  }
-  if (opts.body !== undefined) {
-    headers.set("content-type", "application/json");
-  }
-
-  return new NextRequest(`http://localhost:3100${urlPath}`, {
-    method,
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-  });
-}
-
-async function loginAs(email: string, password = LAB_DEFAULT_PASSWORD): Promise<SessionJar> {
-  const res = await loginRoute.POST(
-    makeReq("/api/v1/auth/login", { method: "POST", body: { email, password } }),
-  );
-  expect(res.status).toBe(200);
-  const cookies = extractCookies(res);
-  const body = (await res.json()) as { user: { id: string }; sessionId: string; csrfToken: string };
-  return {
-    access: cookies.igc_access,
-    refresh: cookies.igc_refresh,
-    csrf: cookies.igc_csrf || body.csrfToken,
-    userId: body.user.id,
-    sessionId: body.sessionId,
-  };
-}
-
-async function enrollMfaForJar(jar: SessionJar): Promise<void> {
-  const setupRes = await pamMfaSetupRoute.POST(makeReq("/api/v1/pam/mfa/setup", { method: "POST", jar }));
-  expect(setupRes.status).toBe(200);
-  const { secret } = (await setupRes.json()) as { secret: string };
-  const enRes = await pamMfaEnableRoute.POST(
-    makeReq("/api/v1/pam/mfa/enable", { method: "POST", jar, body: { code: generateTotpCode(secret) } }),
-  );
-  expect(enRes.status).toBe(200);
-}
+const makeReq = makeScopedReq;
+const loginAs = (email: string, password = LAB_DEFAULT_PASSWORD): Promise<ScopedSessionJar> =>
+  loginScoped(email, { password });
 
 describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade + PAM)", () => {
   let dbFile = "";
@@ -182,8 +103,6 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
   it("3. Escalada de privilégios, SoD Maker-Checker e downgrade dinâmico de papel", async () => {
     const admin1 = await loginAs("admin.one@lab.igaming.test");
     const admin2 = await loginAs("admin.two@lab.igaming.test");
-    await enrollMfaForJar(admin1);
-    await enrollMfaForJar(admin2);
 
     // Admin1 não pode autoaprovar apr_seed_001 -> 403 SOD_VIOLATION
     const selfApprove = await approveRoute.POST(
@@ -229,16 +148,17 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
     const res = await loginRoute.POST(
       makeReq("/api/v1/auth/login", {
         method: "POST",
-        headers: { cookie: `igc_access=${preFixedCookie}` },
+        scope: "PLAYER",
+        headers: { cookie: `cz_player_access=${preFixedCookie}` },
         body: { email: "player.alpha@lab.igaming.test", password: LAB_DEFAULT_PASSWORD },
       }),
     );
     expect(res.status).toBe(200);
     const cookies = extractCookies(res);
-    expect(cookies.igc_access).toBeTruthy();
-    expect(cookies.igc_access).not.toBe(preFixedCookie);
+    expect(cookies.cz_player_access).toBeTruthy();
+    expect(cookies.cz_player_access).not.toBe(preFixedCookie);
 
-    const oldCheck = await meRoute.GET(makeReq("/api/v1/auth/me", { jar: { access: preFixedCookie } }));
+    const oldCheck = await meRoute.GET(makeReq("/api/v1/auth/me", { scope: "PLAYER", jar: { access: preFixedCookie, scope: "PLAYER" } }));
     expect(oldCheck.status).toBe(401);
   });
 
@@ -255,12 +175,12 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
     );
     expect(noCsrf.status).toBe(403);
 
-    const evilOrigin = await pamProfileRoute.PATCH(
-      makeReq("/api/v1/pam/profile", {
-        method: "PATCH",
-        jar: playerJar,
+    const adminJar = await loginAs("admin.one@lab.igaming.test");
+    const evilOrigin = await logoutRoute.POST(
+      makeReq("/api/v1/auth/logout", {
+        method: "POST",
+        jar: adminJar,
         headers: { origin: "https://evil.attacker.test" },
-        body: { displayName: "Tentativa Cross Origin" },
       }),
     );
     expect(evilOrigin.status).toBe(403);
@@ -280,11 +200,12 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
     const loginRes = await loginRoute.POST(
       makeReq("/api/v1/auth/login", {
         method: "POST",
+        scope: "PLAYER",
         body: { email: "player.alpha@lab.igaming.test", password: LAB_DEFAULT_PASSWORD },
       }),
     );
     const rawSetCookies = loginRes.headers.getSetCookie().join("\n");
-    expect(rawSetCookies).toContain("igc_access=");
+    expect(rawSetCookies).toContain("cz_player_access=");
     expect(rawSetCookies).toContain("HttpOnly");
   });
 
@@ -335,6 +256,7 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
       const r = await loginRoute.POST(
         makeReq("/api/v1/auth/login", {
           method: "POST",
+          scope: "PLAYER",
           body: { email: "player.beta@lab.igaming.test", password: "WrongPassword#123" },
         }),
       );
@@ -343,6 +265,7 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
     const fifth = await loginRoute.POST(
       makeReq("/api/v1/auth/login", {
         method: "POST",
+        scope: "PLAYER",
         body: { email: "player.beta@lab.igaming.test", password: "WrongPassword#123" },
       }),
     );
@@ -360,17 +283,17 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
     );
     expect(refOk.status).toBe(200);
     const rotatedCookies = extractCookies(refOk);
-    expect(rotatedCookies.igc_refresh).not.toBe(firstRefresh);
+    expect(rotatedCookies.cz_player_refresh).not.toBe(firstRefresh);
 
     // Reuso do refresh token antigo -> 401 + revoga família inteira + alerta CRITICAL
     const reuseRes = await refreshRoute.POST(
-      makeReq("/api/v1/auth/refresh", { method: "POST", jar: { refresh: firstRefresh } }),
+      makeReq("/api/v1/auth/refresh", { method: "POST", scope: "PLAYER", jar: { refresh: firstRefresh, scope: "PLAYER" } }),
     );
     expect(reuseRes.status).toBe(401);
 
     // Sessão da família comprometida não funciona mais
     const meAfterReuse = await meRoute.GET(
-      makeReq("/api/v1/auth/me", { jar: { access: rotatedCookies.igc_access } }),
+      makeReq("/api/v1/auth/me", { scope: "PLAYER", jar: { access: rotatedCookies.cz_player_access, scope: "PLAYER" } }),
     );
     expect(meAfterReuse.status).toBe(401);
 
@@ -387,6 +310,7 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
     const reqRes = await pwResetRequestRoute.POST(
       makeReq("/api/v1/auth/password-reset/request", {
         method: "POST",
+        scope: "PLAYER",
         body: { email: "player.alpha@lab.igaming.test" },
       }),
     );
@@ -398,6 +322,7 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
     const badConfirm = await pwResetConfirmRoute.POST(
       makeReq("/api/v1/auth/password-reset/confirm", {
         method: "POST",
+        scope: "PLAYER",
         body: { token: "00000000000000000000000000000000", newPassword: "NewStrong#Pass2026!" },
       }),
     );
@@ -411,6 +336,7 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
     const okConfirm = await pwResetConfirmRoute.POST(
       makeReq("/api/v1/auth/password-reset/confirm", {
         method: "POST",
+        scope: "PLAYER",
         body: { token: outbox.token_preview_ref, newPassword: "NewStrong#Pass2026!" },
       }),
     );
@@ -424,6 +350,7 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
         await pwResetConfirmRoute.POST(
           makeReq("/api/v1/auth/password-reset/confirm", {
             method: "POST",
+            scope: "PLAYER",
             body: { token: outbox.token_preview_ref, newPassword: "Another#Pass2026!" },
           }),
         )
@@ -493,8 +420,9 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
     const superJar = await loginAs("superadmin@lab.igaming.test");
 
     // AUD-012: requireMfaStepUp deve bloquear conta com mfa_enabled=0 (sem bypass)
+    getDb().prepare("UPDATE users SET mfa_enabled = 0 WHERE id = ?").run(superJar.userId);
     const reqStepUp = makeReq("/api/v1/admin/settings", { method: "GET", jar: superJar });
-    const stepUpRes = authorizeRequest(reqStepUp, { requireAdmin: true, requireMfaStepUp: true, requireCsrf: false });
+    const stepUpRes = authorizeRequest(reqStepUp, { requireAdmin: false, requireMfaStepUp: true, requireCsrf: false });
     expect(stepUpRes.ok).toBe(false);
     if (!stepUpRes.ok) {
       expect(stepUpRes.response.status).toBe(403);
