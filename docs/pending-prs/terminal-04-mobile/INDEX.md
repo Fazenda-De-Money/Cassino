@@ -4,9 +4,11 @@
 - **Repositório:** `core-zero` (`apps/player`)
 - **SHA-base autorizado (comum ao Terminal 3):** `2d380ba018389da22318b788f0a2bb31f9191c3c` (`2d380ba`)
 - **Worktree exclusivo:** `/home/curto-circuito/Documentos/DEV/core-zero-t04-player-mobile`
-- **Bundle local versionado:** `/home/curto-circuito/Documentos/DEV/core-zero-t04-payments/.local-recovery/terminal-04/core-zero-t04-mission04b.bundle`
+- **Bundle local versionado:**
+  - Missão `04B`: `/home/curto-circuito/Documentos/DEV/core-zero-t04-payments/.local-recovery/terminal-04/core-zero-t04-mission04b.bundle`
+  - Correção Visual `04B.1`: `/home/curto-circuito/Documentos/DEV/core-zero-t04-payments/.local-recovery/terminal-04/core-zero-t04-mission04b1.bundle`
 
-## Ordem Futura de Integração (`PR-T04-046` a `PR-T04-053`)
+## Ordem Futura de Integração (`PR-T04-046` a `PR-T04-058`)
 
 | Ordem | Identificador | Branch da Implementação | Branch Base (SHA) | SHA Final | Commits | Status Local |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -17,4 +19,9 @@
 | 50 | [`PR-T04-050`](./PR-T04-050.md) | `feat/t04-50-generic-filter-sheet-and-barrel` | `feat/t04-49-mobile-drawer` (`11a2008`) | `224cab9` | 1 | `pronta_para_integracao_t3_local_only` |
 | 51 | [`PR-T04-051`](./PR-T04-051.md) | `feat/t04-51-mobile-shell-preview-harness` | `feat/t04-50-generic-filter-sheet-and-barrel` (`224cab9`) | `4a6da73` | 1 | `pronta_para_integracao_t3_local_only` |
 | 52 | [`PR-T04-052`](./PR-T04-052.md) | `feat/t04-52-mobile-accessibility-and-responsive-tests` | `feat/t04-51-mobile-shell-preview-harness` (`4a6da73`) | `7e977bf` | 1 | `pronta_para_integracao_t3_local_only` |
-| 53 | [`PR-T04-053`](./PR-T04-053.md) | `feat/t04-53-integration-handoff-and-pending-prs-04b` | `feat/t04-52-mobile-accessibility-and-responsive-tests` (`7e977bf`) | `HEAD (fechamento 04B)` | 3 | `pronta_para_integracao_t3_local_only` |
+| 53 | [`PR-T04-053`](./PR-T04-053.md) | `feat/t04-53-integration-handoff-and-pending-prs-04b` | `feat/t04-52-mobile-accessibility-and-responsive-tests` (`7e977bf`) | `1110ece` | 3 | `pronta_para_integracao_t3_local_only` |
+| 54 | [`PR-T04-054`](./PR-T04-054.md) | `feat/t04-54-mobile-art-direction-assets-and-shared-base` | `feat/t04-53-integration-handoff-and-pending-prs-04b` (`1110ece`) | `af4e83a` | 3 | `aguardando_aprovacao_visual_local_only` |
+| 55 | [`PR-T04-055`](./PR-T04-055.md) | `feat/t04-55-mobile-proposal-a-esmeralda-classica` | `feat/t04-54-mobile-art-direction-assets-and-shared-base` (`af4e83a`) | `95907bd` | 1 | `aguardando_aprovacao_visual_local_only` |
+| 56 | [`PR-T04-056`](./PR-T04-056.md) | `feat/t04-56-mobile-proposal-b-atelier-obsidiana-ouro` | `feat/t04-55-mobile-proposal-a-esmeralda-classica` (`95907bd`) | `f630708` | 1 | `aguardando_aprovacao_visual_local_only` |
+| 57 | [`PR-T04-057`](./PR-T04-057.md) | `feat/t04-57-mobile-proposal-c-arena-cobalto-coral` | `feat/t04-56-mobile-proposal-b-atelier-obsidiana-ouro` (`f630708`) | `8c06de6` | 1 | `aguardando_aprovacao_visual_local_only` |
+| 58 | [`PR-T04-058`](./PR-T04-058.md) | `feat/t04-58-mobile-art-direction-captures-audit-and-coordination` | `feat/t04-57-mobile-proposal-c-arena-cobalto-coral` (`8c06de6`) | `HEAD (fechamento 04B.1)` | 4 | `aguardando_aprovacao_visual_local_only` |
