@@ -60,23 +60,20 @@ export function usePresentationController({
     viewportEpoch: 0,
   }));
 
+  const [trackedBookId, setTrackedBookId] = useState(book.book_id);
   const rafRef = useRef<number | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pausedProgressRef = useRef(0);
   const soundEnabledRef = useRef(soundEnabled);
   const soundVolumeRef = useRef(soundVolume);
   const stateRef = useRef(state);
-  soundEnabledRef.current = soundEnabled;
-  soundVolumeRef.current = soundVolume;
-  stateRef.current = state;
-
   const soundCueRef = useRef<ReturnType<typeof createNeutralSoundCue> | null>(null);
-  if (!soundCueRef.current) {
-    soundCueRef.current = createNeutralSoundCue(
-      () => soundEnabledRef.current,
-      () => soundVolumeRef.current,
-    );
-  }
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+    soundVolumeRef.current = soundVolume;
+    stateRef.current = state;
+  }, [soundEnabled, soundVolume, state]);
 
   const clearScheduled = useCallback(() => {
     if (rafRef.current !== null) {
@@ -89,10 +86,8 @@ export function usePresentationController({
     }
   }, []);
 
-  const bookId = book.book_id;
-  useEffect(() => {
-    clearScheduled();
-    pausedProgressRef.current = 0;
+  if (trackedBookId !== book.book_id) {
+    setTrackedBookId(book.book_id);
     const check = validateEventBookV1(book);
     setState((prev) => ({
       ...prev,
@@ -105,7 +100,12 @@ export function usePresentationController({
       errorMessage: check.valid ? null : check.errors[0] ?? "EventBook inválido.",
       pauseReason: null,
     }));
-  }, [book, bookId, clearScheduled]);
+  }
+
+  useEffect(() => {
+    pausedProgressRef.current = 0;
+    return () => clearScheduled();
+  }, [book.book_id, clearScheduled]);
 
   const finishPresentation = useCallback(() => {
     clearScheduled();
@@ -357,6 +357,11 @@ export function usePresentationController({
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof document === "undefined") return;
+    const cue = createNeutralSoundCue(
+      () => soundEnabledRef.current,
+      () => soundVolumeRef.current,
+    );
+    soundCueRef.current = cue;
     window.__czActivePresentationResources = (window.__czActivePresentationResources ?? 0) + 1;
 
     const handleVisibility = () => {
@@ -378,7 +383,8 @@ export function usePresentationController({
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("resize", handleViewportChange);
       window.removeEventListener("orientationchange", handleViewportChange);
-      soundCueRef.current?.dispose();
+      cue.dispose();
+      soundCueRef.current = null;
       window.__czActivePresentationResources = Math.max(
         0,
         (window.__czActivePresentationResources ?? 1) - 1,
