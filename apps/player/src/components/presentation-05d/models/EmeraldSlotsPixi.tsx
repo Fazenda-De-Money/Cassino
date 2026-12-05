@@ -58,7 +58,7 @@ export function EmeraldSlotsPixi({
 
     async function mount() {
       try {
-        const PIXI = await import("pixi.js");
+        const [PIXI] = await Promise.all([import("pixi.js"), import("pixi.js/unsafe-eval")]);
         if (controller.isDisposed() || !container) return;
 
         const cfg = resolvePixiRuntimeConfig({ maxFps: 60 });
