@@ -99,6 +99,11 @@
   .cz-short-landscape-hide {
     display: none !important;
   }
+
+  .cz-hamburger-btn {
+    height: 44px !important;
+    width: 44px !important;
+  }
 }
 
 body.cz-drawer-locked {
