@@ -1,11 +1,8 @@
-/* CORE_ZERO — Camada Isolada Mobile & Tablet Safe Areas + Utilitários (Terminal 4 · Mission 04B)
- * Compatível com shared-design-tokens.json (z-index 0..70, breakpoints <768 / 768..1023 / >=1024, zero Left Rail).
+/* CORE_ZERO — Camada Isolada Mobile & Tablet Esmeralda Clássica (Terminal 4 · Mission 04B + 04B.2)
+ * Paridade 1:1 com tokens Proposta A do Terminal 3 (z-index 0..70, breakpoints <768 / 768..1023 / >=1024).
  */
 
 :root {
-  --surface: oklch(0.165 0.011 250);
-  --regulatory-bar-bg: oklch(0.2 0.014 250);
-  --regulatory-bar-fg: oklch(0.92 0.01 250);
   --cz-z-content: 1;
   --cz-z-sticky-subnav: 20;
   --cz-z-header: 30;
@@ -17,10 +14,51 @@
   --cz-mobile-header-h: 56px;
 }
 
-:root[data-theme="light"] {
-  --surface: oklch(0.97 0.004 250);
-  --regulatory-bar-bg: oklch(0.95 0.008 250);
-  --regulatory-bar-fg: oklch(0.18 0.012 250);
+.cz-mobile-surface {
+  color-scheme: dark;
+  --background: #181a22;
+  --surface: #1f222e;
+  --card: #222532;
+  --popover: #2b2f40;
+  --muted: #2b2f40;
+  --foreground: #f7f8fa;
+  --muted-foreground: #b4bcd0;
+  --border: #363c52;
+  --input: #363c52;
+  --primary: #16b364;
+  --primary-hover: #129a55;
+  --primary-foreground: #07190f;
+  --accent-gold: #e5b54d;
+  --ring: #16b364;
+  --regulatory-bar-bg: #f3f5f8;
+  --regulatory-bar-fg: #1c1f28;
+  --elev-1: 0 1px 2px 0 rgba(0, 0, 0, 0.28);
+  --elev-2: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+  --font-display: "Ubuntu Sans", "Noto Sans", system-ui, sans-serif;
+  --font-sans: "Ubuntu Sans", "Noto Sans", "Liberation Sans", system-ui, sans-serif;
+  font-family: var(--font-sans);
+}
+
+:root[data-theme="light"] .cz-mobile-surface {
+  color-scheme: light;
+  --background: #f6f8fb;
+  --surface: #edf1f7;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --muted: #e4e9f2;
+  --foreground: #151822;
+  --muted-foreground: #4a5368;
+  --border: #cbd3e1;
+  --input: #b7c2d4;
+  --primary: #0c7c43;
+  --primary-hover: #096436;
+  --primary-foreground: #ffffff;
+  --accent-gold: #8c5e08;
+  --ring: #0c7c43;
+  --regulatory-bar-bg: #181a22;
+  --regulatory-bar-fg: #f3f5f8;
+  --elev-1: 0 1px 2px 0 rgba(21, 24, 34, 0.08);
+  --elev-2: 0 12px 28px -8px rgba(21, 24, 34, 0.16);
 }
 
 .cz-min-h-dvh {
@@ -49,6 +87,10 @@
     padding-left: max(12px, env(safe-area-inset-left, 0px));
     padding-right: max(12px, env(safe-area-inset-right, 0px));
   }
+
+  .cz-brand-text {
+    display: none;
+  }
 }
 
 @media (min-width: 768px) {
@@ -67,10 +109,15 @@
   z-index: var(--cz-z-header);
 }
 
-@media (max-width: 419px) {
-  .cz-brand-text {
-    display: none;
-  }
+.cz-cat-rail {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cz-cat-rail::-webkit-scrollbar {
+  display: none;
 }
 
 /* Handoff estrito para navegação horizontal T3 a partir de 1024px */
