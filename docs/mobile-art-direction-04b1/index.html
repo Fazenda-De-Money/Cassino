@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CORE_ZERO — Direção Visual Mobile &amp; Tablet (3 Propostas)</title>
+  <style>
+    :root {
+      --bg: #12141b;
+      --card: #1b1f2c;
+      --surface-2: #24293a;
+      --border: #31384f;
+      --fg: #f4f6fb;
+      --muted: #b4bdd4;
+      --acc: #16b364;
+      --acc-ink: #07190f;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Ubuntu Sans", "Noto Sans", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+    .notice {
+      background: #171a24;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      padding: 6px calc(16px + env(safe-area-inset-right, 0px)) 6px calc(16px + env(safe-area-inset-left, 0px));
+    }
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px calc(16px + env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+    }
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .badge {
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--acc);
+      color: var(--acc-ink);
+      font-size: 14px;
+      font-weight: 800;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(24px, 4vw, 34px); line-height: 1.15; }
+    .lead { margin: 0 0 24px; color: var(--muted); max-width: 60ch; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    .card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      transition: border-color 150ms ease, transform 150ms ease;
+    }
+    .card:hover { border-color: var(--acc); transform: translateY(-2px); }
+    .card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+    .body { padding: 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .body strong { font-size: 18px; }
+    .body span { font-size: 14px; color: var(--muted); }
+    .cta {
+      margin-top: auto;
+      padding-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding-inline: 16px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 20px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .btn-primary { background: var(--acc); color: var(--acc-ink); }
+    .btn-secondary { background: var(--card); border: 1px solid var(--border); color: var(--fg); }
+    @media (min-width: 768px) {
+      main { padding-inline: 24px; }
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="notice" role="note">
+    Ambiente experimental com créditos fictícios FCRED · Sem dinheiro real · Demonstração educacional.
+  </div>
+  <main>
+    <div class="brand-bar">
+      <div class="brand-mark">
+        <span class="badge" aria-hidden="true">C0</span>
+        <span>CORE_ZERO · Estudo Mobile &amp; Tablet</span>
+      </div>
+      <a class="btn btn-secondary" href="./component-sheet.html">Folha de Componentes</a>
+    </div>
+
+    <h1>Direção Artística Mobile — 3 Propostas</h1>
+    <p class="lead">
+      Protótipos visuais em identidade própria CORE_ZERO pensados para toque com uma mão, leitura imediata e créditos fictícios FCRED. Avalie em 360×800, 390×844, 430×932 e 768×1024.
+    </p>
+
+    <div class="grid">
+      <a class="card" href="./proposta-a/index.html">
+        <img src="./assets/hero-mobile-a-emerald.jpg" alt="Proposta A — Esmeralda Clássica">
+        <div class="body">
+          <strong>Proposta A · Esmeralda Clássica</strong>
+          <span>Evolução autoral direta em antracite e esmeralda, faixa horizontal ágil e destaque assimétrico.</span>
+          <span class="cta">Abrir Proposta A</span>
+        </div>
+      </a>
+
+      <a class="card" href="./proposta-b/index.html">
+        <img src="./assets/hero-mobile-b-atelier.jpg" alt="Proposta B — Atelier Obsidiana &amp; Ouro">
+        <div class="body">
+          <strong>Proposta B · Atelier Obsidiana &amp; Ouro</strong>
+          <span>Galeria noturna serena com tipografia serifada limpa, moldura sutil e pôsteres 3:4.</span>
+          <span class="cta">Abrir Proposta B</span>
+        </div>
+      </a>
+
+      <a class="card" href="./proposta-c/index.html">
+        <img src="./assets/hero-mobile-c-arena.jpg" alt="Proposta C — Arena Cobalto &amp; Coral">
+        <div class="body">
+          <strong>Proposta C · Arena Cobalto &amp; Coral</strong>
+          <span>Alto contraste em cobalto e coral, aba diagonal cinética e vitrine panorâmica responsiva.</span>
+          <span class="cta">Abrir Proposta C</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="./component-sheet.html">Comparar Componentes Mobile (A · B · C)</a>
+      <a class="btn btn-secondary" href="./proposta-a/index.html">Iniciar pela Proposta A</a>
+    </div>
+  </main>
+</body>
+</html>
