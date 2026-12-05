@@ -67,7 +67,7 @@ export function DesktopHeader({
                   <Shield aria-hidden="true" className="h-3.5 w-3.5 text-[var(--primary)]" />
                   <span className="hidden min-[1180px]:inline">Segurança</span>
                 </Link>
-                <Button variant="ghost" onClick={onLogout} aria-label="Encerrar sessão">
+                <Button variant="ghost" onClick={onLogout}>
                   <LogOut aria-hidden="true" className="h-4 w-4" />
                   <span>Sair</span>
                 </Button>
