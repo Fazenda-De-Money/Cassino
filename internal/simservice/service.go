@@ -4,7 +4,9 @@ package simservice
 import (
 	"bufio"
 	"bytes"
+	"crypto/sha256"
 	"encoding/csv"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -23,24 +25,40 @@ import (
 	"core-zero/internal/view"
 )
 
-const maxVerifyBodyBytes = 1 << 20 // 1 MiB
+const (
+	maxVerifyBodyBytes = 1 << 20 // 1 MiB
+
+	// Proveniência explícita para consumidores Studio / Player (T3/T4).
+	DataSourceLiveReadOnly     = "LIVE_READ_ONLY"
+	DataSourceSyntheticFixture = "SYNTHETIC_FIXTURE"
+	DataSourceUnavailable      = "UNAVAILABLE"
+
+	HashIntegrityDisclaimer         = "Integridade de hash e replay confirmam apenas correspondencia deterministica dos bytes/campos registrados; NAO certificam imparcialidade matematica nem seguranca criptografica do RNG."
+	StatisticalConvergenceDisclaimer = "Convergencia estatistica em simulacoes (qui-quadrado, IC, variancia) detecta desvios grosseiros, mas NAO equivale a certificacao formal de seguranca criptografica do RNG."
+)
 
 var allowedLoopbackCORS = map[string]bool{
-	"http://127.0.0.1:3002": true,
-	"http://localhost:3002": true,
+	"http://127.0.0.1:3000":      true,
+	"http://localhost:3000":      true,
+	"http://127.0.0.1:3002":      true,
+	"http://localhost:3002":      true,
+	"http://127.0.0.1:3302":      true,
+	"http://player.localhost:3302": true,
 }
 
 // Config configura o serviço read-only de relatórios matemáticos e verificação independente.
 type Config struct {
-	Registry   *model.Registry
-	ReportsDir string
+	Registry    *model.Registry
+	ReportsDir  string
+	FixturesDir string
 }
 
 // Service disponibiliza metadados matemáticos, resultados de simulações e verificação pública em loopback.
 type Service struct {
-	reg        *model.Registry
-	reportsDir string
-	mux        *http.ServeMux
+	reg         *model.Registry
+	reportsDir  string
+	fixturesDir string
+	mux         *http.ServeMux
 }
 
 // ValidateLoopbackAddr garante bind restrito ao loopback (proíbe 0.0.0.0).
@@ -86,27 +104,34 @@ func NewService(cfg Config) (*Service, error) {
 	if dir == "" {
 		dir = "reports/stats"
 	}
+	fixDir := strings.TrimSpace(cfg.FixturesDir)
+	if fixDir == "" {
+		fixDir = "contracts"
+	}
 	s := &Service{
-		reg:        cfg.Registry,
-		reportsDir: filepath.Clean(dir),
-		mux:        http.NewServeMux(),
+		reg:         cfg.Registry,
+		reportsDir:  filepath.Clean(dir),
+		fixturesDir: filepath.Clean(fixDir),
+		mux:         http.NewServeMux(),
 	}
 	s.registerRoutes()
 	return s, nil
 }
 
-// Handler retorna o http.Handler com headers de segurança e CORS restrito ao Terminal 3 loopback.
+// Handler retorna o http.Handler com headers de segurança, proveniência e CORS restrito ao loopback local.
 func (s *Service) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Core-Zero-Data-Source", DataSourceLiveReadOnly)
 		origin := strings.TrimSpace(r.Header.Get("Origin"))
 		if allowedLoopbackCORS[origin] {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Vary", "Origin")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			w.Header().Set("Access-Control-Expose-Headers", "X-Core-Zero-Data-Source, X-Core-Zero-Hash-Disclaimer")
 		}
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
@@ -126,28 +151,42 @@ func (s *Service) registerRoutes() {
 	s.mux.HandleFunc("GET /v1/simulations", s.handleListSimulations)
 	s.mux.HandleFunc("GET /v1/simulations/{experiment_id}", s.handleGetSimulation)
 	s.mux.HandleFunc("GET /v1/simulations/{experiment_id}/export", s.handleExportSimulation)
+	s.mux.HandleFunc("GET /v1/fixtures", s.handleListFixtures)
+	s.mux.HandleFunc("GET /v1/fixtures/{fixture_id}", s.handleGetFixture)
 	s.mux.HandleFunc("POST /v1/verify", s.handleVerify)
 }
 
 func (s *Service) handleHealthz(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "service": "simulation-report-service", "isolated": true})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status":      "ok",
+		"service":     "simulation-report-service",
+		"isolated":    true,
+		"data_source": DataSourceLiveReadOnly,
+	})
 }
 
 func (s *Service) handleReadyz(w http.ResponseWriter, _ *http.Request) {
 	specs, err := mathsdk.Catalog(s.reg)
 	if err != nil {
+		w.Header().Set("X-Core-Zero-Data-Source", DataSourceUnavailable)
 		writeError(w, http.StatusServiceUnavailable, "catalog_unavailable", err.Error())
 		return
 	}
-	reportsAvailable := false
-	if st, err := os.Stat(s.reportsDir); err == nil && st.IsDir() {
-		reportsAvailable = true
+	exps := s.scanSimulations()
+	reportsAvailable := len(exps) > 0
+	expStatus := DataSourceUnavailable
+	if reportsAvailable {
+		expStatus = DataSourceLiveReadOnly
 	}
+	fixturesAvailable := len(s.scanFixtures()) > 0
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status":            "ready",
-		"models_count":      len(specs),
-		"reports_available": reportsAvailable,
-		"wal_isolated":      true,
+		"status":             "ready",
+		"data_source":        DataSourceLiveReadOnly,
+		"models_count":       len(specs),
+		"reports_available":  reportsAvailable,
+		"experiments_status": expStatus,
+		"fixtures_available": fixturesAvailable,
+		"wal_isolated":       true,
 	})
 }
 
@@ -197,27 +236,36 @@ func (s *Service) handleModelDistribution(w http.ResponseWriter, r *http.Request
 		RuleID         string  `json:"rule_id"`
 		Multiplier     float64 `json:"multiplier"`
 		Probability    float64 `json:"probability"`
-		CumulativeProb float64 `json:"cumulative_prob,omitempty"`
+		CumulativeProb float64 `json:"cumulative_prob"`
 	}
 	ordered := append([]mathsdk.OutcomeDescriptor(nil), spec.PossibleOutcomes...)
 	sort.Slice(ordered, func(i, j int) bool { return ordered[i].Multiplier < ordered[j].Multiplier })
 	cdf := make([]cdfPoint, 0, len(ordered))
 	var cum float64
 	for _, od := range ordered {
-		pt := cdfPoint{RuleID: od.RuleID, Multiplier: od.Multiplier, Probability: od.Probability}
-		if spec.DeclaredDistribution.PartitionsSpace {
-			cum += od.Probability
-			pt.CumulativeProb = cum
+		cum += od.Probability
+		if cum > 1.0 {
+			cum = 1.0
+		} else if cum < 0 {
+			cum = 0
 		}
-		cdf = append(cdf, pt)
+		cdf = append(cdf, cdfPoint{
+			RuleID:         od.RuleID,
+			Multiplier:     od.Multiplier,
+			Probability:    od.Probability,
+			CumulativeProb: cum,
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"model_id":              spec.ModelID,
-		"version":               spec.Version,
-		"spec_digest":           spec.SpecDigest,
-		"declared_distribution": spec.DeclaredDistribution,
-		"modes":                 spec.Modes,
-		"paytable_cdf":          cdf,
+		"data_source":            DataSourceLiveReadOnly,
+		"model_id":               spec.ModelID,
+		"version":                spec.Version,
+		"spec_digest":            spec.SpecDigest,
+		"declared_distribution":  spec.DeclaredDistribution,
+		"possible_outcomes":      spec.PossibleOutcomes,
+		"modes":                  spec.Modes,
+		"paytable_cdf":           cdf,
+		"statistical_disclaimer": StatisticalConvergenceDisclaimer,
 	})
 }
 
@@ -234,45 +282,71 @@ func validSafeExperimentID(id string) bool {
 	return true
 }
 
-func (s *Service) handleListSimulations(w http.ResponseWriter, _ *http.Request) {
+func (s *Service) scanSimulations() []map[string]any {
 	expDir := filepath.Join(s.reportsDir, "experiments")
 	entries, err := os.ReadDir(expDir)
 	items := make([]map[string]any, 0)
-	if err == nil {
-		root, rErr := os.OpenRoot(expDir)
-		if rErr == nil {
-			defer root.Close()
-			for _, ent := range entries {
-				name := ent.Name()
-				if ent.IsDir() || !strings.HasSuffix(name, ".json") || strings.HasSuffix(name, ".verification.json") {
-					continue
-				}
-				if ent.Type()&os.ModeSymlink != 0 {
-					continue
-				}
-				raw, readErr := root.ReadFile(name)
-				if readErr != nil {
-					continue
-				}
-				var parsed struct {
-					RunMetadata map[string]any `json:"run_metadata"`
-					Results     []any          `json:"results"`
-				}
-				if json.Unmarshal(raw, &parsed) != nil || parsed.RunMetadata == nil {
-					continue
-				}
-				expID := strings.TrimSuffix(name, ".json")
-				items = append(items, map[string]any{
-					"experiment_id":           expID,
-					"generated_at_utc":        parsed.RunMetadata["generated_at_utc"],
-					"total_samples_processed": parsed.RunMetadata["total_samples_processed"],
-					"results_count":           len(parsed.Results),
-				})
+	if err != nil {
+		return items
+	}
+	root, rErr := os.OpenRoot(expDir)
+	if rErr != nil {
+		return items
+	}
+	defer root.Close()
+	for _, ent := range entries {
+		name := ent.Name()
+		if ent.IsDir() || !strings.HasSuffix(name, ".json") || strings.HasSuffix(name, ".verification.json") {
+			continue
+		}
+		if ent.Type()&os.ModeSymlink != 0 {
+			continue
+		}
+		raw, readErr := root.ReadFile(name)
+		if readErr != nil {
+			continue
+		}
+		var parsed struct {
+			RunMetadata map[string]any `json:"run_metadata"`
+			Results     []struct {
+				ModelID string `json:"model_id"`
+			} `json:"results"`
+		}
+		if json.Unmarshal(raw, &parsed) != nil || parsed.RunMetadata == nil {
+			continue
+		}
+		seenModels := make(map[string]bool)
+		models := make([]string, 0, len(parsed.Results))
+		for _, res := range parsed.Results {
+			if res.ModelID != "" && !seenModels[res.ModelID] {
+				seenModels[res.ModelID] = true
+				models = append(models, res.ModelID)
 			}
 		}
+		expID := strings.TrimSuffix(name, ".json")
+		items = append(items, map[string]any{
+			"experiment_id":           expID,
+			"generated_at_utc":        parsed.RunMetadata["generated_at_utc"],
+			"total_samples_processed": parsed.RunMetadata["total_samples_processed"],
+			"results_count":           len(parsed.Results),
+			"models":                  models,
+			"data_source":             DataSourceLiveReadOnly,
+		})
+	}
+	return items
+}
+
+func (s *Service) handleListSimulations(w http.ResponseWriter, _ *http.Request) {
+	items := s.scanSimulations()
+	source := DataSourceLiveReadOnly
+	if len(items) == 0 {
+		source = DataSourceUnavailable
+		w.Header().Set("X-Core-Zero-Data-Source", DataSourceUnavailable)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"experiments": items,
+		"data_source":            source,
+		"statistical_disclaimer": StatisticalConvergenceDisclaimer,
+		"experiments":            items,
 	})
 }
 
@@ -373,6 +447,127 @@ func (s *Service) handleExportSimulation(w http.ResponseWriter, r *http.Request)
 	}
 }
 
+type fixtureMeta struct {
+	FixtureID string `json:"fixture_id"`
+	Group     string `json:"group"`
+	ModelID   string `json:"model_id"`
+	BookID    string `json:"book_id"`
+	SHA256    string `json:"sha256"`
+	Source    string `json:"data_source"`
+}
+
+func (s *Service) scanFixtures() []fixtureMeta {
+	groups := []struct {
+		name string
+		dir  string
+	}{
+		{name: "frozen", dir: filepath.Join(s.fixturesDir, "presentation-fixtures")},
+		{name: "projector", dir: filepath.Join(s.fixturesDir, "projector-fixtures")},
+	}
+	out := make([]fixtureMeta, 0, 16)
+	for _, g := range groups {
+		entries, err := os.ReadDir(g.dir)
+		if err != nil {
+			continue
+		}
+		root, rErr := os.OpenRoot(g.dir)
+		if rErr != nil {
+			continue
+		}
+		for _, ent := range entries {
+			name := ent.Name()
+			if ent.IsDir() || !strings.HasSuffix(name, ".fixture.json") || ent.Type()&os.ModeSymlink != 0 {
+				continue
+			}
+			raw, readErr := root.ReadFile(name)
+			if readErr != nil {
+				continue
+			}
+			var parsed struct {
+				BookID string `json:"book_id"`
+				Model  struct {
+					ModelID string `json:"model_id"`
+				} `json:"model"`
+			}
+			if json.Unmarshal(raw, &parsed) != nil || parsed.BookID == "" {
+				continue
+			}
+			sum := sha256.Sum256(raw)
+			out = append(out, fixtureMeta{
+				FixtureID: strings.TrimSuffix(name, ".fixture.json"),
+				Group:     g.name,
+				ModelID:   parsed.Model.ModelID,
+				BookID:    parsed.BookID,
+				SHA256:    hex.EncodeToString(sum[:]),
+				Source:    DataSourceSyntheticFixture,
+			})
+		}
+		_ = root.Close()
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].FixtureID < out[j].FixtureID })
+	return out
+}
+
+func (s *Service) handleListFixtures(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("X-Core-Zero-Data-Source", DataSourceSyntheticFixture)
+	w.Header().Set("X-Core-Zero-Hash-Disclaimer", HashIntegrityDisclaimer)
+	fixtures := s.scanFixtures()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"data_source":               DataSourceSyntheticFixture,
+		"hash_integrity_disclaimer": HashIntegrityDisclaimer,
+		"fixtures":                  fixtures,
+	})
+}
+
+func (s *Service) handleGetFixture(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSpace(r.PathValue("fixture_id"))
+	if !validSafeExperimentID(id) {
+		writeError(w, http.StatusBadRequest, "invalid_fixture_id", "fixture_id invalido")
+		return
+	}
+	groups := []struct {
+		name string
+		dir  string
+	}{
+		{name: "frozen", dir: filepath.Join(s.fixturesDir, "presentation-fixtures")},
+		{name: "projector", dir: filepath.Join(s.fixturesDir, "projector-fixtures")},
+	}
+	fileName := id + ".fixture.json"
+	for _, g := range groups {
+		root, err := os.OpenRoot(g.dir)
+		if err != nil {
+			continue
+		}
+		if info, stErr := root.Lstat(fileName); stErr != nil || info.Mode()&os.ModeSymlink != 0 {
+			_ = root.Close()
+			continue
+		}
+		raw, readErr := root.ReadFile(fileName)
+		_ = root.Close()
+		if readErr != nil {
+			continue
+		}
+		var book map[string]any
+		if json.Unmarshal(raw, &book) != nil {
+			writeError(w, http.StatusInternalServerError, "invalid_fixture", "fixture JSON malformada")
+			return
+		}
+		sum := sha256.Sum256(raw)
+		w.Header().Set("X-Core-Zero-Data-Source", DataSourceSyntheticFixture)
+		w.Header().Set("X-Core-Zero-Hash-Disclaimer", HashIntegrityDisclaimer)
+		writeJSON(w, http.StatusOK, map[string]any{
+			"data_source":               DataSourceSyntheticFixture,
+			"fixture_id":                id,
+			"group":                     g.name,
+			"sha256":                    hex.EncodeToString(sum[:]),
+			"hash_integrity_disclaimer": HashIntegrityDisclaimer,
+			"event_book":                book,
+		})
+		return
+	}
+	writeError(w, http.StatusNotFound, "fixture_not_found", "fixture nao encontrada")
+}
+
 func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxVerifyBodyBytes)
 	var body struct {
@@ -412,6 +607,7 @@ func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) {
 		ExpectedOutcome:        body.ExpectedOutcome,
 		ExpectedPayout:         body.ExpectedPayout,
 	})
+	w.Header().Set("X-Core-Zero-Hash-Disclaimer", HashIntegrityDisclaimer)
 	writeJSON(w, http.StatusOK, rep)
 }
 

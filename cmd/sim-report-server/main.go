@@ -25,9 +25,14 @@ func main() {
 	if defaultDir == "" {
 		defaultDir = "reports/stats"
 	}
+	defaultFixturesDir := os.Getenv("SIM_FIXTURES_DIR")
+	if defaultFixturesDir == "" {
+		defaultFixturesDir = "contracts"
+	}
 
 	addr := flag.String("addr", defaultAddr, "endereço loopback de escuta")
 	reportsDir := flag.String("reports-dir", defaultDir, "diretório somente-leitura dos relatórios")
+	fixturesDir := flag.String("fixtures-dir", defaultFixturesDir, "diretório somente-leitura das fixtures autorizadas")
 	flag.Parse()
 
 	logger := observability.NewRedactedJSONLogger(os.Stdout)
@@ -38,8 +43,9 @@ func main() {
 	}
 
 	svc, err := simservice.NewService(simservice.Config{
-		Registry:   model.NewDefaultRegistry(),
-		ReportsDir: *reportsDir,
+		Registry:    model.NewDefaultRegistry(),
+		ReportsDir:  *reportsDir,
+		FixturesDir: *fixturesDir,
 	})
 	if err != nil {
 		logger.Error("falha ao inicializar simservice", "error", err)
