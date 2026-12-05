@@ -7,8 +7,9 @@
 - **Bundle local versionado:**
   - Missão `04B`: `/home/curto-circuito/Documentos/DEV/core-zero-t04-payments/.local-recovery/terminal-04/core-zero-t04-mission04b.bundle`
   - Correção Visual `04B.1`: `/home/curto-circuito/Documentos/DEV/core-zero-t04-payments/.local-recovery/terminal-04/core-zero-t04-mission04b1.bundle`
+  - Missão `04B.2`: `/home/curto-circuito/Documentos/DEV/core-zero-t04-payments/.local-recovery/terminal-04/core-zero-t04-mission04b2.bundle`
 
-## Ordem Futura de Integração (`PR-T04-046` a `PR-T04-058`)
+## Ordem Futura de Integração (`PR-T04-046` a `PR-T04-063`)
 
 | Ordem | Identificador | Branch da Implementação | Branch Base (SHA) | SHA Final | Commits | Status Local |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -24,4 +25,9 @@
 | 55 | [`PR-T04-055`](./PR-T04-055.md) | `feat/t04-55-mobile-proposal-a-esmeralda-classica` | `feat/t04-54-mobile-art-direction-assets-and-shared-base` (`af4e83a`) | `95907bd` | 1 | `aguardando_aprovacao_visual_local_only` |
 | 56 | [`PR-T04-056`](./PR-T04-056.md) | `feat/t04-56-mobile-proposal-b-atelier-obsidiana-ouro` | `feat/t04-55-mobile-proposal-a-esmeralda-classica` (`95907bd`) | `f630708` | 1 | `aguardando_aprovacao_visual_local_only` |
 | 57 | [`PR-T04-057`](./PR-T04-057.md) | `feat/t04-57-mobile-proposal-c-arena-cobalto-coral` | `feat/t04-56-mobile-proposal-b-atelier-obsidiana-ouro` (`f630708`) | `8c06de6` | 1 | `aguardando_aprovacao_visual_local_only` |
-| 58 | [`PR-T04-058`](./PR-T04-058.md) | `feat/t04-58-mobile-art-direction-captures-audit-and-coordination` | `feat/t04-57-mobile-proposal-c-arena-cobalto-coral` (`8c06de6`) | `HEAD (fechamento 04B.1)` | 4 | `aguardando_aprovacao_visual_local_only` |
+| 58 | [`PR-T04-058`](./PR-T04-058.md) | `feat/t04-58-mobile-art-direction-captures-audit-and-coordination` | `feat/t04-57-mobile-proposal-c-arena-cobalto-coral` (`8c06de6`) | `b4740d3` | 4 | `concluida_04b1_local_only` |
+| 59 | [`PR-T04-059`](./PR-T04-059.md) | `feat/t04-59-emerald-mobile-assets-and-tokens` | `feat/t04-58-mobile-art-direction-captures-audit-and-coordination` (`b4740d3`) | `3c83938` | 1 | `pronta_para_integracao_t3_local_only` |
+| 60 | [`PR-T04-060`](./PR-T04-060.md) | `feat/t04-60-emerald-mobile-header-drawer-sheet` | `feat/t04-59-emerald-mobile-assets-and-tokens` (`3c83938`) | `4c83873` | 1 | `pronta_para_integracao_t3_local_only` |
+| 61 | [`PR-T04-061`](./PR-T04-061.md) | `feat/t04-61-emerald-mobile-hero-categories-showcase` | `feat/t04-60-emerald-mobile-header-drawer-sheet` (`4c83873`) | `650d1f9` | 2 | `pronta_para_integracao_t3_local_only` |
+| 62 | [`PR-T04-062`](./PR-T04-062.md) | `feat/t04-62-emerald-mobile-preview-and-tests` | `feat/t04-61-emerald-mobile-hero-categories-showcase` (`650d1f9`) | `a69ec9b` | 3 | `pronta_para_integracao_t3_local_only` |
+| 63 | [`PR-T04-063`](./PR-T04-063.md) | `feat/t04-63-emerald-mobile-screenshots-handoff-and-prs` | `feat/t04-62-emerald-mobile-preview-and-tests` (`a69ec9b`) | `HEAD (fechamento 04B.2)` | 2 | `pronta_para_integracao_t3_local_only` |
