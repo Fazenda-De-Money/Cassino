@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getDb, resetDbForTests } from "@/db";
 import { LAB_DEFAULT_PASSWORD } from "@/db/seed";
@@ -12,66 +11,15 @@ import * as mfaVerifyRoute from "@/app/api/v1/auth/mfa/verify/route";
 import * as refreshRoute from "@/app/api/v1/auth/refresh/route";
 import * as pamMfaEnableRoute from "@/app/api/v1/pam/mfa/enable/route";
 import * as pamMfaSetupRoute from "@/app/api/v1/pam/mfa/setup/route";
-import * as pamProfileRoute from "@/app/api/v1/pam/profile/route";
+
+import { loginScoped, makeScopedReq, type ScopedSessionJar } from "../helpers/session-06c";
 
 process.env.IGC_ARGON2_MEMORY = "4096";
 process.env.IGC_ARGON2_PASSES = "1";
 
-interface SessionJar {
-  access: string;
-  refresh: string;
-  csrf: string;
-  userId: string;
-  sessionId: string;
-}
-
-function extractCookies(res: Response): Record<string, string> {
-  const out: Record<string, string> = {};
-  const setCookies = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
-  for (const raw of setCookies) {
-    const [pair] = raw.split(";");
-    const eq = pair.indexOf("=");
-    if (eq > 0) out[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
-  }
-  return out;
-}
-
-function makeReq(
-  urlPath: string,
-  opts: { method?: string; body?: unknown; jar?: Partial<SessionJar>; headers?: Record<string, string> } = {},
-): NextRequest {
-  const method = opts.method || "GET";
-  const headers = new Headers(opts.headers);
-  if (!headers.has("host")) headers.set("host", "localhost:3100");
-  const cookieParts: string[] = [];
-  if (opts.jar?.access) cookieParts.push(`igc_access=${opts.jar.access}`);
-  if (opts.jar?.refresh) cookieParts.push(`igc_refresh=${opts.jar.refresh}`);
-  if (opts.jar?.csrf) cookieParts.push(`igc_csrf=${opts.jar.csrf}`);
-  if (cookieParts.length) headers.set("cookie", cookieParts.join("; "));
-  if (method !== "GET" && method !== "HEAD" && opts.jar?.csrf && !headers.has("x-csrf-token")) {
-    headers.set("x-csrf-token", opts.jar.csrf);
-  }
-  if (opts.body !== undefined) headers.set("content-type", "application/json");
-  return new NextRequest(`http://localhost:3100${urlPath}`, {
-    method,
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-  });
-}
-
-async function loginAs(email: string, password = LAB_DEFAULT_PASSWORD): Promise<SessionJar> {
-  const res = await loginRoute.POST(makeReq("/api/v1/auth/login", { method: "POST", body: { email, password } }));
-  expect(res.status).toBe(200);
-  const cookies = extractCookies(res);
-  const body = (await res.json()) as { user: { id: string }; sessionId: string; csrfToken: string };
-  return {
-    access: cookies.igc_access,
-    refresh: cookies.igc_refresh,
-    csrf: cookies.igc_csrf || body.csrfToken,
-    userId: body.user.id,
-    sessionId: body.sessionId,
-  };
-}
+const makeReq = makeScopedReq;
+const loginAs = (email: string, password = LAB_DEFAULT_PASSWORD): Promise<ScopedSessionJar> =>
+  loginScoped(email, { password });
 
 describe("Regressões de Auditoria — Autenticação, MFA, Sessão e JWT", () => {
   let dbFile = "";
@@ -107,6 +55,7 @@ describe("Regressões de Auditoria — Autenticação, MFA, Sessão e JWT", () =
     const loginStep1 = await loginRoute.POST(
       makeReq("/api/v1/auth/login", {
         method: "POST",
+        scope: "PLAYER",
         body: { email: "player.alpha@lab.igaming.test", password: LAB_DEFAULT_PASSWORD },
       }),
     );
@@ -117,6 +66,7 @@ describe("Regressões de Auditoria — Autenticação, MFA, Sessão e JWT", () =
       const bad = await mfaVerifyRoute.POST(
         makeReq("/api/v1/auth/mfa/verify", {
           method: "POST",
+          scope: "PLAYER",
           body: { mfaChallengeToken: step1Body.mfaChallengeToken, totpCode: "000000" },
         }),
       );
@@ -125,6 +75,7 @@ describe("Regressões de Auditoria — Autenticação, MFA, Sessão e JWT", () =
     const locked = await mfaVerifyRoute.POST(
       makeReq("/api/v1/auth/mfa/verify", {
         method: "POST",
+        scope: "PLAYER",
         body: { mfaChallengeToken: step1Body.mfaChallengeToken, totpCode: "000000" },
       }),
     );
@@ -139,6 +90,7 @@ describe("Regressões de Auditoria — Autenticação, MFA, Sessão e JWT", () =
     const okVerify = await mfaVerifyRoute.POST(
       makeReq("/api/v1/auth/mfa/verify", {
         method: "POST",
+        scope: "PLAYER",
         body: { mfaChallengeToken: step1Body.mfaChallengeToken, totpCode: validCode },
       }),
     );
@@ -147,6 +99,7 @@ describe("Regressões de Auditoria — Autenticação, MFA, Sessão e JWT", () =
     const replayChallenge = await mfaVerifyRoute.POST(
       makeReq("/api/v1/auth/mfa/verify", {
         method: "POST",
+        scope: "PLAYER",
         body: { mfaChallengeToken: step1Body.mfaChallengeToken, totpCode: futureCode },
       }),
     );
@@ -154,25 +107,26 @@ describe("Regressões de Auditoria — Autenticação, MFA, Sessão e JWT", () =
     expect(((await replayChallenge.json()) as { error: { code: string } }).error.code).toBe("MFA_CHALLENGE_ALREADY_USED");
   });
 
-  it("AUD-004: aplica admin_require_mfa, idle_expires_at no refresh e Same-Origin no refresh", async () => {
+  it("AUD-004: aplica MFA admin fail-closed, idle_expires_at no refresh e Same-Origin no refresh", async () => {
     const admin1 = await loginAs("admin.one@lab.igaming.test");
     const db = getDb();
 
-    db.prepare("UPDATE env_settings SET value = 'true' WHERE key = 'admin_require_mfa'").run();
+    db.prepare("UPDATE sessions SET mfa_verified = 0 WHERE id = ?").run(admin1.sessionId);
     const blockedAdmin = await adminDashboardRoute.GET(makeReq("/api/v1/admin/dashboard", { jar: admin1 }));
     expect(blockedAdmin.status).toBe(403);
     expect(((await blockedAdmin.json()) as { error: { code: string } }).error.code).toBe("ADMIN_MFA_REQUIRED");
 
-    const playerJar = await loginAs("player.alpha@lab.igaming.test");
+    const admin2 = await loginAs("admin.two@lab.igaming.test");
     const badOriginRefresh = await refreshRoute.POST(
       makeReq("/api/v1/auth/refresh", {
         method: "POST",
-        jar: playerJar,
+        jar: admin2,
         headers: { origin: "https://attacker.example" },
       }),
     );
     expect(badOriginRefresh.status).toBe(403);
 
+    const playerJar = await loginAs("player.alpha@lab.igaming.test");
     db.prepare("UPDATE sessions SET idle_expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(playerJar.sessionId);
     const idleExpiredRefresh = await refreshRoute.POST(
       makeReq("/api/v1/auth/refresh", { method: "POST", jar: playerJar }),
@@ -185,6 +139,7 @@ describe("Regressões de Auditoria — Autenticação, MFA, Sessão e JWT", () =
       const r = await loginRoute.POST(
         makeReq("/api/v1/auth/login", {
           method: "POST",
+          scope: "PLAYER",
           headers: { "x-forwarded-for": `198.51.100.${10 + i}` },
           body: { email: "player.beta@lab.igaming.test", password: "WrongPassword#123" },
         }),
@@ -194,19 +149,19 @@ describe("Regressões de Auditoria — Autenticação, MFA, Sessão e JWT", () =
     const fifthSpoofedIp = await loginRoute.POST(
       makeReq("/api/v1/auth/login", {
         method: "POST",
+        scope: "PLAYER",
         headers: { "x-forwarded-for": "198.51.100.99" },
         body: { email: "player.beta@lab.igaming.test", password: "WrongPassword#123" },
       }),
     );
     expect(fifthSpoofedIp.status).toBe(429);
 
-    const playerJar = await loginAs("player.alpha@lab.igaming.test");
-    const badReferer = await pamProfileRoute.PATCH(
-      makeReq("/api/v1/pam/profile", {
-        method: "PATCH",
-        jar: playerJar,
+    const adminJar = await loginAs("admin.one@lab.igaming.test");
+    const badReferer = await refreshRoute.POST(
+      makeReq("/api/v1/auth/refresh", {
+        method: "POST",
+        jar: adminJar,
         headers: { referer: "https://evil.example/phish" },
-        body: { displayName: "Referer Attack" },
       }),
     );
     expect(badReferer.status).toBe(403);

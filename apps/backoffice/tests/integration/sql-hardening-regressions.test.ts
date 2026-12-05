@@ -1,11 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getDb, resetDbForTests } from "@/db";
-import { LAB_DEFAULT_PASSWORD } from "@/db/seed";
 import * as approvalsRoute from "@/app/api/v1/admin/approvals/route";
-import * as loginRoute from "@/app/api/v1/auth/login/route";
+import { loginScoped, makeScopedReq } from "../helpers/session-06c";
 import {
   listAuditLogsAdmin,
   listRoundsAdmin,
@@ -75,33 +73,16 @@ describe("SQL Hardening Regressions (15 Ocorrências Eliminadas sem Interpolaç�
   });
 
   it("neutralizes SQLi filter on GET /api/v1/admin/approvals", async () => {
-    const loginRes = await loginRoute.POST(
-      new NextRequest("http://127.0.0.1:3000/api/v1/auth/login", {
-        method: "POST",
-        headers: { host: "127.0.0.1:3000", "content-type": "application/json" },
-        body: JSON.stringify({ email: "admin.one@lab.igaming.test", password: LAB_DEFAULT_PASSWORD }),
-      }),
-    );
-    const cookies: Record<string, string> = {};
-    for (const raw of loginRes.headers.getSetCookie()) {
-      const [pair] = raw.split(";");
-      const eq = pair.indexOf("=");
-      if (eq > 0) cookies[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
-    }
-    const cookieHeader = `igc_access=${cookies.igc_access}; igc_refresh=${cookies.igc_refresh}; igc_csrf=${cookies.igc_csrf}`;
+    const adminJar = await loginScoped("admin.one@lab.igaming.test");
 
     const badRes = await approvalsRoute.GET(
-      new NextRequest("http://127.0.0.1:3000/api/v1/admin/approvals?status=' OR 1=1--", {
-        headers: { host: "127.0.0.1:3000", cookie: cookieHeader },
-      }),
+      makeScopedReq("/api/v1/admin/approvals?status=' OR 1=1--", { jar: adminJar }),
     );
     expect(badRes.status).toBe(200);
     expect((await badRes.json()).items).toHaveLength(0);
 
     const pendingRes = await approvalsRoute.GET(
-      new NextRequest("http://127.0.0.1:3000/api/v1/admin/approvals?status=PENDING", {
-        headers: { host: "127.0.0.1:3000", cookie: cookieHeader },
-      }),
+      makeScopedReq("/api/v1/admin/approvals?status=PENDING", { jar: adminJar }),
     );
     expect(pendingRes.status).toBe(200);
     expect((await pendingRes.json()).items.length).toBeGreaterThanOrEqual(1);

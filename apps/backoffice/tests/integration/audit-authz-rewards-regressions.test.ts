@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getDb, resetDbForTests } from "@/db";
 import { LAB_DEFAULT_PASSWORD } from "@/db/seed";
@@ -14,82 +13,18 @@ import * as adminSettingsRoute from "@/app/api/v1/admin/settings/route";
 import * as adminTransactionsRoute from "@/app/api/v1/admin/transactions/route";
 import * as adminUserIdRoute from "@/app/api/v1/admin/users/[id]/route";
 import * as adminWalletsRoute from "@/app/api/v1/admin/wallets/route";
-import * as loginRoute from "@/app/api/v1/auth/login/route";
 import * as refreshRoute from "@/app/api/v1/auth/refresh/route";
-import * as pamMfaEnableRoute from "@/app/api/v1/pam/mfa/enable/route";
-import * as pamMfaSetupRoute from "@/app/api/v1/pam/mfa/setup/route";
 import * as pamPasswordRoute from "@/app/api/v1/pam/password/route";
-import { generateTotpCode } from "@/lib/security/totp";
 import * as pamSelfExcludeRoute from "@/app/api/v1/pam/self-exclusion/route";
+
+import { loginScoped, makeScopedReq, type ScopedSessionJar } from "../helpers/session-06c";
 
 process.env.IGC_ARGON2_MEMORY = "4096";
 process.env.IGC_ARGON2_PASSES = "1";
 
-interface SessionJar {
-  access: string;
-  refresh: string;
-  csrf: string;
-  userId: string;
-  sessionId: string;
-}
-
-function extractCookies(res: Response): Record<string, string> {
-  const out: Record<string, string> = {};
-  const setCookies = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
-  for (const raw of setCookies) {
-    const [pair] = raw.split(";");
-    const eq = pair.indexOf("=");
-    if (eq > 0) out[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
-  }
-  return out;
-}
-
-function makeReq(
-  urlPath: string,
-  opts: { method?: string; body?: unknown; jar?: Partial<SessionJar>; headers?: Record<string, string> } = {},
-): NextRequest {
-  const method = opts.method || "GET";
-  const headers = new Headers(opts.headers);
-  if (!headers.has("host")) headers.set("host", "localhost:3100");
-  const cookieParts: string[] = [];
-  if (opts.jar?.access) cookieParts.push(`igc_access=${opts.jar.access}`);
-  if (opts.jar?.refresh) cookieParts.push(`igc_refresh=${opts.jar.refresh}`);
-  if (opts.jar?.csrf) cookieParts.push(`igc_csrf=${opts.jar.csrf}`);
-  if (cookieParts.length) headers.set("cookie", cookieParts.join("; "));
-  if (method !== "GET" && method !== "HEAD" && opts.jar?.csrf && !headers.has("x-csrf-token")) {
-    headers.set("x-csrf-token", opts.jar.csrf);
-  }
-  if (opts.body !== undefined) headers.set("content-type", "application/json");
-  return new NextRequest(`http://localhost:3100${urlPath}`, {
-    method,
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-  });
-}
-
-async function loginAs(email: string, password = LAB_DEFAULT_PASSWORD): Promise<SessionJar> {
-  const res = await loginRoute.POST(makeReq("/api/v1/auth/login", { method: "POST", body: { email, password } }));
-  expect(res.status).toBe(200);
-  const cookies = extractCookies(res);
-  const body = (await res.json()) as { user: { id: string }; sessionId: string; csrfToken: string };
-  return {
-    access: cookies.igc_access,
-    refresh: cookies.igc_refresh,
-    csrf: cookies.igc_csrf || body.csrfToken,
-    userId: body.user.id,
-    sessionId: body.sessionId,
-  };
-}
-
-async function enrollMfaForJar(jar: SessionJar): Promise<void> {
-  const setupRes = await pamMfaSetupRoute.POST(makeReq("/api/v1/pam/mfa/setup", { method: "POST", jar }));
-  expect(setupRes.status).toBe(200);
-  const { secret } = (await setupRes.json()) as { secret: string };
-  const enRes = await pamMfaEnableRoute.POST(
-    makeReq("/api/v1/pam/mfa/enable", { method: "POST", jar, body: { code: generateTotpCode(secret) } }),
-  );
-  expect(enRes.status).toBe(200);
-}
+const makeReq = makeScopedReq;
+const loginAs = (email: string, password = LAB_DEFAULT_PASSWORD): Promise<ScopedSessionJar> =>
+  loginScoped(email, { password });
 
 describe("Regressões de Auditoria — Autorização, Rewards, Governança e Paginação", () => {
   let dbFile = "";
@@ -108,8 +43,6 @@ describe("Regressões de Auditoria — Autorização, Rewards, Governança e Pag
   it("AUD-001: impede ADMINs de rebaixar SUPER_ADMIN, bloqueia payload parcial e conta CLOSED", async () => {
     const admin1 = await loginAs("admin.one@lab.igaming.test");
     const admin2 = await loginAs("admin.two@lab.igaming.test");
-    await enrollMfaForJar(admin1);
-    await enrollMfaForJar(admin2);
 
     const roleDownAttempt = await adminUserIdRoute.PATCH(
       makeReq("/api/v1/admin/users/usr_superadmin_01", {
@@ -170,8 +103,6 @@ describe("Regressões de Auditoria — Autorização, Rewards, Governança e Pag
   it("AUD-006: rejeição limpa reward_grant/campanha pendente e aprovação revalida risco/autoexclusão", async () => {
     const admin1 = await loginAs("admin.one@lab.igaming.test");
     const admin2 = await loginAs("admin.two@lab.igaming.test");
-    await enrollMfaForJar(admin1);
-    await enrollMfaForJar(admin2);
 
     const act1 = await adminRewardsActivateRoute.POST(
       makeReq("/api/v1/admin/rewards/campaigns/cmp_responsible_2026/activate", {
@@ -310,7 +241,6 @@ describe("Regressões de Auditoria — Autorização, Rewards, Governança e Pag
 
   it("AUD-007 & AUD-008: valida settings/permissões, paginação segura e refresh history em troca de senha", async () => {
     const superJar = await loginAs("superadmin@lab.igaming.test");
-    await enrollMfaForJar(superJar);
 
     expect(
       (
