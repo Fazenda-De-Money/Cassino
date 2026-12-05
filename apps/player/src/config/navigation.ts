@@ -78,7 +78,18 @@ export const SHELL_NAV_GROUPS: readonly ShellNavGroup[] = [
     id: "lab",
     heading: "Simulações & Transparência",
     items: [
-      ...DESKTOP_PRIMARY_NAV_ITEMS.slice(0, 6),
+      ...DESKTOP_PRIMARY_NAV_ITEMS.slice(0, 5),
+      {
+        id: "coinflip",
+        href: "/simulation/coinflip",
+        label: "Cara ou Coroa",
+        desktopLabel: "Cara ou Coroa",
+        shortLabel: "Moeda",
+        icon: "flask",
+        group: "lab",
+        primaryDesktop: false,
+      },
+      DESKTOP_PRIMARY_NAV_ITEMS[5],
       {
         id: "verification",
         href: "/verification",

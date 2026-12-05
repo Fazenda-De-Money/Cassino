@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import "./globals.css";
+import "@/styles/mobile-safe-area.css";
+import "@/styles/motion-tokens.css";
+import "@/styles/presentation-stage-05d.css";
 
 export const metadata: Metadata = {
   title: "CORE_ZERO Player — Laboratório Experimental FCRED",
