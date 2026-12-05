@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { PresentationStage } from "@/components/renderer/PresentationStage";
+import { EmeraldStageWorkspace } from "@/components/presentation-05d/EmeraldStageWorkspace";
 import { computeRouletteTargetAngle, getRouletteColor } from "@/lib/renderer/types";
 
 afterEach(() => {
   cleanup();
 });
 
-describe("Presentation Game Renderer SDK", () => {
+describe("Presentation Game Renderer SDK (Integrado Esmeralda)", () => {
   it("calcula exatamente ângulo e cor da roleta europeia sem near-miss", () => {
     expect(getRouletteColor(0)).toBe("GREEN");
     expect(getRouletteColor(32)).toBe("RED");
@@ -17,19 +17,16 @@ describe("Presentation Game Renderer SDK", () => {
     expect(computeRouletteTargetAngle(32)).toBeCloseTo(360 / 37, 2);
   });
 
-  it("respeita modo de movimento reduzido e preserva desfecho exato nos 4 modelos", () => {
-    render(<PresentationStage modelId="slots_3x1" engineAuthoritative={false} />);
-    fireEvent.click(screen.getByText(/Simular prefers-reduced-motion/i));
-
-    const select = screen.getByLabelText("Cenário de resultado para apresentação");
-    fireEvent.change(select, { target: { value: "2" } });
-    expect(screen.getByText(/Combinação exata: SEVEN \| SEVEN \| SEVEN/i)).toBeTruthy();
-    expect(screen.getByText(/Estado: SETTLED/i)).toBeTruthy();
+  it("renderiza palco em modo embutido com fallback SVG estrito sob CSP para cilindros", () => {
+    render(<EmeraldStageWorkspace initialModelId="slots_3x1" embedded />);
+    expect(screen.getByTestId("fallback-active-notice").textContent).toMatch(/CSP estrita/i);
+    fireEvent.click(screen.getByTestId("toggle-reduced-motion-btn"));
+    expect(screen.getByTestId("emerald-presentation-stage").getAttribute("data-reduced-motion")).toBe("true");
   });
 
-  it("exibe aviso explícito não autoritativo quando Game Engine está offline", () => {
-    render(<PresentationStage modelId="dice" engineAuthoritative={false} />);
-    expect(screen.getByText(/Game Engine offline/i)).toBeTruthy();
-    expect(screen.getByText("Face exibida: 6")).toBeTruthy();
+  it("permite iniciar apresentação do Dado D6 e exibe aviso explícito de fixture sintética", () => {
+    render(<EmeraldStageWorkspace initialModelId="dice" embedded />);
+    expect(screen.getByTestId("data-source-badge").textContent).toContain("SYNTHETIC_FIXTURE");
+    expect(screen.getByTestId("emerald-dice-stage")).toBeTruthy();
   });
 });

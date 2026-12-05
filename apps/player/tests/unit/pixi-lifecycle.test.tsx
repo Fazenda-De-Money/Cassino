@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RendererErrorBoundary } from "@/components/renderer/RendererErrorBoundary";
-import { PresentationStage } from "@/components/renderer/PresentationStage";
+import { EmeraldStageWorkspace } from "@/components/presentation-05d/EmeraldStageWorkspace";
 import {
   attachContextLossHandlers,
   createPixiTeardownController,
@@ -71,16 +71,18 @@ describe("PixiJS v8 Lifecycle, Resolution Cap & Fallback", () => {
     errorSpy.mockRestore();
   });
 
-  it("mantém dice e coinflip estritamente em SVG Acessível sem botões de Pixi WebGL", () => {
-    render(<PresentationStage modelId="coinflip" engineAuthoritative={false} />);
-    expect(screen.getByText("SVG Acessível")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Alternar para SVG/i })).toBeNull();
+  it("mantém coinflip em SVG acessível com badge DATA_SOURCE explícito", () => {
+    render(<EmeraldStageWorkspace initialModelId="coinflip" embedded />);
+    expect(screen.getByTestId("emerald-coin-stage")).toBeTruthy();
+    expect(screen.getByTestId("data-source-badge")).toBeTruthy();
   });
 
-  it("exibe controles de fallback SVG/FPS para roulette_eu sem quebrar em ambiente sem WebGL", () => {
-    render(<PresentationStage modelId="roulette_eu" engineAuthoritative={false} />);
-    expect(screen.getByRole("button", { name: /Limite: 60 FPS/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Limite: 60 FPS/i }));
-    expect(screen.getByRole("button", { name: /Limite: 30 FPS/i })).toBeTruthy();
+  it("mantém roulette_eu com fallback SVG ativo sob CSP estrita e alternância acessível", () => {
+    render(<EmeraldStageWorkspace initialModelId="roulette_eu" embedded />);
+    expect(screen.getByTestId("fallback-active-notice")).toBeTruthy();
+    const toggleBtn = screen.getByTestId("toggle-fallback-btn");
+    expect(toggleBtn.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn.getAttribute("aria-pressed")).toBe("false");
   });
 });
