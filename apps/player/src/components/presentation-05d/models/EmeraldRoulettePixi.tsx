@@ -1,0 +1,238 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { easeOutCubic } from "@/lib/motion/motion-tokens";
+import {
+  attachContextLossHandlers,
+  createPixiTeardownController,
+  detectWebGlSupport,
+  resolvePixiRuntimeConfig,
+} from "@/lib/renderer/pixi-lifecycle";
+import { EUROPEAN_ROULETTE_WHEEL_ORDER, getRouletteColor } from "@/lib/renderer/types";
+import type { FallbackReason } from "@/lib/presentation/use-presentation-controller";
+import { computeEmeraldRouletteWheelDeg, type EmeraldRouletteVisualProps } from "./EmeraldRouletteSvg";
+
+export interface EmeraldRoulettePixiProps extends EmeraldRouletteVisualProps {
+  onFallbackRequired: (reason: Exclude<FallbackReason, null>) => void;
+}
+
+const POCKET_HEX = {
+  RED: 0xb91c1c,
+  BLACK: 0x181d29,
+  GREEN: 0x0e7a45,
+} as const;
+
+export function EmeraldRoulettePixi({
+  pocket,
+  mode,
+  won,
+  visualState,
+  progress,
+  reducedMotion,
+  accessibleText,
+  onFallbackRequired,
+}: EmeraldRoulettePixiProps) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const wheelRef = useRef<{ rotation: number } | null>(null);
+  const ballRef = useRef<{ x: number; y: number; visible: boolean } | null>(null);
+  const highlightRef = useRef<{ visible: boolean; rotation: number } | null>(null);
+  const fallbackRef = useRef(onFallbackRequired);
+  fallbackRef.current = onFallbackRequired;
+
+  const deg = computeEmeraldRouletteWheelDeg(pocket, visualState, progress, reducedMotion);
+  const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
+  const pocketColor = getRouletteColor(pocket);
+  const parityLabel = pocket === 0 ? "ZERO" : pocket % 2 === 0 ? "PAR" : "ÍMPAR";
+
+  useEffect(() => {
+    const container = hostRef.current;
+    if (!container) return;
+    if (!detectWebGlSupport()) {
+      fallbackRef.current("webgl_unavailable");
+      return;
+    }
+
+    const controller = createPixiTeardownController();
+    let ro: ResizeObserver | null = null;
+
+    async function mount() {
+      try {
+        const PIXI = await import("pixi.js");
+        if (controller.isDisposed() || !container) return;
+
+        const cfg = resolvePixiRuntimeConfig({ maxFps: 60 });
+        const app = new PIXI.Application();
+        await app.init({
+          width: 300,
+          height: 300,
+          backgroundAlpha: 0,
+          antialias: cfg.antialias,
+          resolution: cfg.resolution,
+          autoDensity: true,
+          preference: cfg.preference,
+          powerPreference: cfg.powerPreference,
+        });
+        app.ticker.maxFPS = cfg.maxFps;
+
+        const detach = attachContextLossHandlers(app.canvas, () => {
+          fallbackRef.current("webgl_context_lost");
+        });
+        if (!controller.registerApp(app, detach)) return;
+
+        app.canvas.setAttribute("data-testid", "roulette-pixi-canvas");
+        app.canvas.setAttribute("aria-label", `Roleta Europeia WebGL · ${accessibleText}`);
+        app.canvas.style.width = "100%";
+        app.canvas.style.maxWidth = "300px";
+        app.canvas.style.height = "auto";
+        container.replaceChildren(app.canvas);
+
+        const cx = 150;
+        const cy = 150;
+        const rim = new PIXI.Graphics();
+        rim.circle(cx, cy, 142).fill(0x2c1d12).stroke({ width: 3, color: 0xe5b54d });
+        rim.circle(cx, cy, 134).fill(0x181a22).stroke({ width: 1.5, color: 0x363c52 });
+        app.stage.addChild(rim);
+
+        const wheel = new PIXI.Container();
+        wheel.x = cx;
+        wheel.y = cy;
+        const stepRad = (Math.PI * 2) / EUROPEAN_ROULETTE_WHEEL_ORDER.length;
+
+        EUROPEAN_ROULETTE_WHEEL_ORDER.forEach((num, idx) => {
+          const a0 = -Math.PI / 2 + (idx - 0.5) * stepRad;
+          const a1 = -Math.PI / 2 + (idx + 0.5) * stepRad;
+          const g = new PIXI.Graphics();
+          g.moveTo(Math.cos(a0) * 78, Math.sin(a0) * 78)
+            .lineTo(Math.cos(a0) * 128, Math.sin(a0) * 128)
+            .arc(0, 0, 128, a0, a1)
+            .lineTo(Math.cos(a1) * 78, Math.sin(a1) * 78)
+            .arc(0, 0, 78, a1, a0, true)
+            .fill(POCKET_HEX[getRouletteColor(num)])
+            .stroke({ width: 1, color: 0xa88743 });
+          wheel.addChild(g);
+
+          const mid = -Math.PI / 2 + idx * stepRad;
+          const label = new PIXI.Text({
+            text: String(num),
+            style: { fontSize: 9, fontWeight: "700", fill: 0xf7f8fa, fontFamily: "sans-serif" },
+          });
+          label.anchor.set(0.5);
+          label.x = Math.cos(mid) * 107;
+          label.y = Math.sin(mid) * 107;
+          label.rotation = mid + Math.PI / 2;
+          wheel.addChild(label);
+        });
+
+        app.stage.addChild(wheel);
+        wheelRef.current = wheel;
+
+        const highlight = new PIXI.Graphics();
+        highlight.x = cx;
+        highlight.y = cy;
+        highlight
+          .moveTo(Math.cos(-Math.PI / 2 - stepRad / 2) * 78, Math.sin(-Math.PI / 2 - stepRad / 2) * 78)
+          .lineTo(Math.cos(-Math.PI / 2 - stepRad / 2) * 128, Math.sin(-Math.PI / 2 - stepRad / 2) * 128)
+          .arc(0, 0, 128, -Math.PI / 2 - stepRad / 2, -Math.PI / 2 + stepRad / 2)
+          .lineTo(Math.cos(-Math.PI / 2 + stepRad / 2) * 78, Math.sin(-Math.PI / 2 + stepRad / 2) * 78)
+          .stroke({ width: 3, color: 0xe5b54d });
+        highlight.visible = false;
+        app.stage.addChild(highlight);
+        highlightRef.current = highlight;
+
+        const hub = new PIXI.Graphics();
+        hub.circle(cx, cy, 70).fill(0x162b22).stroke({ width: 2.5, color: 0xe5b54d });
+        hub.circle(cx, cy, 48).fill(0x181a22).stroke({ width: 2, color: 0x16b364 });
+        app.stage.addChild(hub);
+
+        const ball = new PIXI.Graphics();
+        ball.circle(0, 0, 5.5).fill(0xf7f8fa).stroke({ width: 1.5, color: 0x181a22 });
+        ball.x = cx;
+        ball.y = cy - 90;
+        ball.visible = false;
+        app.stage.addChild(ball);
+        ballRef.current = ball;
+
+        const pointer = new PIXI.Graphics();
+        pointer.poly([cx, 18, cx - 8, 4, cx + 8, 4]).fill(0xe5b54d).stroke({ width: 1.5, color: 0x181a22 });
+        app.stage.addChild(pointer);
+
+        if (typeof ResizeObserver !== "undefined") {
+          ro = new ResizeObserver(() => {
+            if (!controller.isDisposed()) {
+              app.renderer.render(app.stage);
+            }
+          });
+          ro.observe(container);
+        }
+      } catch {
+        if (!controller.isDisposed()) {
+          fallbackRef.current("webgl_unavailable");
+        }
+      }
+    }
+
+    void mount();
+    return () => {
+      ro?.disconnect();
+      wheelRef.current = null;
+      ballRef.current = null;
+      highlightRef.current = null;
+      controller.dispose();
+    };
+  }, [accessibleText]);
+
+  useEffect(() => {
+    if (wheelRef.current) {
+      wheelRef.current.rotation = (deg * Math.PI) / 180;
+    }
+    if (highlightRef.current) {
+      highlightRef.current.visible = revealed;
+    }
+    if (ballRef.current) {
+      const showBall = visualState === "PLAYING" || revealed;
+      ballRef.current.visible = showBall;
+      if (showBall) {
+        const radius = visualState === "PLAYING" && !reducedMotion ? 124 - easeOutCubic(progress) * 32 : 90;
+        const rad =
+          visualState === "PLAYING" && !reducedMotion
+            ? ((-90 - (1 - easeOutCubic(progress)) * 540) * Math.PI) / 180
+            : -Math.PI / 2;
+        ballRef.current.x = 150 + Math.cos(rad) * radius;
+        ballRef.current.y = 150 + Math.sin(rad) * radius;
+      }
+    }
+  }, [deg, progress, reducedMotion, revealed, visualState]);
+
+  return (
+    <div data-testid="roulette-pixi-stage" className="flex flex-col items-center gap-4">
+      <div className="relative flex w-full max-w-[300px] items-center justify-center">
+        <div ref={hostRef} className="flex min-h-[260px] w-full items-center justify-center" />
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-xl font-extrabold text-[#f7f8fa]">
+            {revealed ? String(pocket) : visualState === "PLAYING" ? "•••" : "0–36"}
+          </span>
+          <span className="text-[10px] font-bold tracking-[0.06em] text-[#e5b54d]">
+            {revealed ? pocketColor : `MODO ${mode}`}
+          </span>
+        </div>
+      </div>
+
+      <div
+        data-testid="roulette-accessible-summary"
+        className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-center"
+      >
+        {revealed ? (
+          <p className="text-sm font-bold text-[var(--foreground)]">
+            Casa confirmada: <span className="text-[var(--accent-gold)]">{pocket}</span> ·{" "}
+            {pocketColor === "GREEN" ? "VERDE (Zero)" : pocketColor === "RED" ? "VERMELHO" : "PRETO"} · Paridade{" "}
+            {parityLabel} · {won ? "Condição atendida" : "Condição não atendida"}
+          </p>
+        ) : (
+          <p className="text-xs font-semibold text-[var(--muted-foreground)]">
+            Roda europeia WebGL de 37 casas pronta · Condição: {mode}.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
