@@ -25,6 +25,7 @@ export type FallbackReason =
   | "webgl_unavailable"
   | "webgl_context_lost"
   | "asset_load_error"
+  | "csp_strict_svg_fallback"
   | null;
 
 export interface PresentationControllerState {
@@ -50,6 +51,7 @@ export interface UseConsumerRuntimeOptions {
   soundVolume: number;
   adapter?: RendererAdapter;
   fallbackAdapter?: SVGAdapter | DOMAdapter;
+  initialFallbackReason?: Exclude<FallbackReason, null>;
 }
 
 function createNoopAdapter(kind: "svg_dom" | "pixi_webgl", name: string): SVGAdapter {
@@ -105,6 +107,7 @@ export function useConsumerRuntime({
   soundVolume,
   adapter,
   fallbackAdapter,
+  initialFallbackReason,
 }: UseConsumerRuntimeOptions) {
   const validation = useMemo(() => validateEventBookV1(book), [book]);
   const [trackedBookId, setTrackedBookId] = useState(book.book_id);
@@ -128,8 +131,8 @@ export function useConsumerRuntime({
     replayCount: 0,
     ariaAnnouncement: "",
     errorMessage: validation.valid ? null : validation.errors[0] ?? "EventBook inválido.",
-    fallbackActive: false,
-    fallbackReason: null,
+    fallbackActive: Boolean(initialFallbackReason),
+    fallbackReason: initialFallbackReason ?? null,
     pauseReason: null,
     viewportEpoch: 0,
     resourceStats: null,
@@ -155,15 +158,18 @@ export function useConsumerRuntime({
       replayCount: 0,
       ariaAnnouncement: "",
       errorMessage: check.valid ? null : check.errors[0] ?? "EventBook inválido.",
-      fallbackActive: false,
-      fallbackReason: null,
+      fallbackActive: Boolean(initialFallbackReason),
+      fallbackReason: initialFallbackReason ?? null,
       pauseReason: null,
     }));
   }
 
   useEffect(() => {
     runtime.resetToIdle();
-  }, [book.book_id, runtime]);
+    if (initialFallbackReason) {
+      runtime.setFallbackState(true, initialFallbackReason);
+    }
+  }, [book.book_id, initialFallbackReason, runtime]);
 
   useEffect(() => {
     const rt = runtime;
