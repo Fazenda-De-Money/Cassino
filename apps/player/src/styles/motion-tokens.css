@@ -1,0 +1,120 @@
+/* CORE_ZERO — Tokens de Movimento Esmeralda Clássica (Terminal 4 · Mission 05D)
+ * Animações limitadas, interrompíveis e informativas usando apenas transform/opacity.
+ * Proibido: bounce exagerado, confetes, near-miss, auto-play ou urgência artificial.
+ */
+
+:root {
+  --cz-motion-hover: 150ms;
+  --cz-motion-press: 100ms;
+  --cz-motion-modal: 210ms;
+  --cz-motion-drawer: 240ms;
+  --cz-motion-screen: 180ms;
+  --cz-motion-expand: 200ms;
+  --cz-motion-state: 180ms;
+  --cz-motion-loading: 900ms;
+  --cz-motion-stage: 1400ms;
+
+  --cz-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --cz-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --cz-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --cz-ease-decelerate: cubic-bezier(0.12, 0.88, 0.24, 1);
+
+  --cz-opacity-hidden: 0;
+  --cz-opacity-muted: 0.72;
+  --cz-opacity-visible: 1;
+
+  --cz-shift-enter-y: 8px;
+  --cz-scale-press: 0.985;
+  --cz-scale-modal: 0.97;
+}
+
+.cz-motion-interactive {
+  transition-property: transform, opacity, background-color, border-color, color;
+  transition-duration: var(--cz-motion-hover);
+  transition-timing-function: var(--cz-ease-out);
+}
+
+.cz-motion-interactive:active:not(:disabled) {
+  transform: scale(var(--cz-scale-press));
+  transition-duration: var(--cz-motion-press);
+}
+
+.cz-motion-enter {
+  animation: cz-enter var(--cz-motion-screen) var(--cz-ease-out) both;
+}
+
+.cz-motion-exit {
+  animation: cz-exit var(--cz-motion-modal) var(--cz-ease-exit) both;
+}
+
+.cz-motion-expand {
+  transition-property: transform, opacity;
+  transition-duration: var(--cz-motion-expand);
+  transition-timing-function: var(--cz-ease-standard);
+}
+
+.cz-motion-modal-close {
+  transition-property: transform, opacity;
+  transition-duration: var(--cz-motion-modal);
+  transition-timing-function: var(--cz-ease-exit);
+}
+
+.cz-motion-state {
+  transition-property: transform, opacity, background-color, border-color;
+  transition-duration: var(--cz-motion-state);
+  transition-timing-function: var(--cz-ease-standard);
+}
+
+.cz-motion-loading {
+  animation: cz-loading-pulse var(--cz-motion-loading) var(--cz-ease-standard) infinite alternate;
+}
+
+@keyframes cz-enter {
+  from {
+    opacity: var(--cz-opacity-hidden);
+    transform: translateY(var(--cz-shift-enter-y));
+  }
+  to {
+    opacity: var(--cz-opacity-visible);
+    transform: translateY(0);
+  }
+}
+
+@keyframes cz-exit {
+  from {
+    opacity: var(--cz-opacity-visible);
+    transform: scale(1);
+  }
+  to {
+    opacity: var(--cz-opacity-hidden);
+    transform: scale(var(--cz-scale-modal));
+  }
+}
+
+@keyframes cz-loading-pulse {
+  from {
+    opacity: var(--cz-opacity-muted);
+  }
+  to {
+    opacity: var(--cz-opacity-visible);
+  }
+}
+
+/* Modo de movimento reduzido (preferência do sistema ou controle local no palco) */
+[data-reduced-motion="true"],
+[data-reduced-motion="true"] * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cz-mobile-surface,
+  .cz-mobile-surface * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

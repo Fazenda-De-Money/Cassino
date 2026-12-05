@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "@/styles/mobile-safe-area.css";
+import "@/styles/motion-tokens.css";
 
 export const metadata: Metadata = {
   title: "corezero. — Esmeralda Clássica Mobile & Tablet",
