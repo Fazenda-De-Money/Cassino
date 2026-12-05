@@ -7,15 +7,17 @@ import { EmeraldRouletteSvg, type EmeraldRouletteVisualProps } from "./EmeraldRo
 export interface EmeraldRouletteStageProps extends EmeraldRouletteVisualProps {
   useFallback: boolean;
   onFallbackRequired: (reason: Exclude<FallbackReason, null>) => void;
+  onGpuStats?: (textures: number, tickers: number) => void;
 }
 
 export function EmeraldRouletteStage({
   useFallback,
   onFallbackRequired,
+  onGpuStats,
   ...props
 }: EmeraldRouletteStageProps) {
   if (useFallback) {
     return <EmeraldRouletteSvg {...props} />;
   }
-  return <EmeraldRoulettePixi {...props} onFallbackRequired={onFallbackRequired} />;
+  return <EmeraldRoulettePixi {...props} onFallbackRequired={onFallbackRequired} onGpuStats={onGpuStats} />;
 }

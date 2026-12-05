@@ -14,6 +14,7 @@ import { computeEmeraldRouletteWheelDeg, type EmeraldRouletteVisualProps } from 
 
 export interface EmeraldRoulettePixiProps extends EmeraldRouletteVisualProps {
   onFallbackRequired: (reason: Exclude<FallbackReason, null>) => void;
+  onGpuStats?: (textures: number, tickers: number) => void;
 }
 
 const POCKET_HEX = {
@@ -28,19 +29,23 @@ export function EmeraldRoulettePixi({
   won,
   visualState,
   progress,
+  subscribeProgress,
   reducedMotion,
   accessibleText,
   onFallbackRequired,
+  onGpuStats,
 }: EmeraldRoulettePixiProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const wheelRef = useRef<{ rotation: number } | null>(null);
   const ballRef = useRef<{ x: number; y: number; visible: boolean } | null>(null);
   const highlightRef = useRef<{ visible: boolean; rotation: number } | null>(null);
   const fallbackRef = useRef(onFallbackRequired);
+  const gpuStatsRef = useRef(onGpuStats);
 
   useEffect(() => {
     fallbackRef.current = onFallbackRequired;
-  }, [onFallbackRequired]);
+    gpuStatsRef.current = onGpuStats;
+  }, [onFallbackRequired, onGpuStats]);
 
   const deg = computeEmeraldRouletteWheelDeg(pocket, visualState, progress, reducedMotion);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
@@ -84,6 +89,14 @@ export function EmeraldRoulettePixi({
 
         app.canvas.setAttribute("data-testid", "roulette-pixi-canvas");
         app.canvas.setAttribute("aria-label", `Roleta Europeia WebGL · ${accessibleText}`);
+        const gl = app.canvas.getContext("webgl2") ?? app.canvas.getContext("webgl");
+        const dbg = gl?.getExtension("WEBGL_debug_renderer_info");
+        if (gl) {
+          app.canvas.dataset.webglRenderer = dbg
+            ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
+            : String(gl.getParameter(gl.RENDERER));
+        }
+        gpuStatsRef.current?.(EUROPEAN_ROULETTE_WHEEL_ORDER.length, 1);
         app.canvas.style.width = "100%";
         app.canvas.style.maxWidth = "300px";
         app.canvas.style.height = "auto";
@@ -180,9 +193,25 @@ export function EmeraldRoulettePixi({
       wheelRef.current = null;
       ballRef.current = null;
       highlightRef.current = null;
+      gpuStatsRef.current?.(0, 0);
       controller.dispose();
     };
   }, [accessibleText]);
+
+  useEffect(() => {
+    if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
+    return subscribeProgress((p) => {
+      const nextDeg = computeEmeraldRouletteWheelDeg(pocket, "PLAYING", p, false);
+      if (wheelRef.current) wheelRef.current.rotation = (nextDeg * Math.PI) / 180;
+      if (ballRef.current) {
+        ballRef.current.visible = true;
+        const radius = 124 - easeOutCubic(p) * 32;
+        const rad = ((-90 - (1 - easeOutCubic(p)) * 540) * Math.PI) / 180;
+        ballRef.current.x = 150 + Math.cos(rad) * radius;
+        ballRef.current.y = 150 + Math.sin(rad) * radius;
+      }
+    });
+  }, [pocket, reducedMotion, subscribeProgress, visualState]);
 
   useEffect(() => {
     if (wheelRef.current) {
