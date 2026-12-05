@@ -8,6 +8,7 @@
   - Missão `04B`: `/home/curto-circuito/Documentos/DEV/core-zero-t04-payments/.local-recovery/terminal-04/core-zero-t04-mission04b.bundle`
   - Correção Visual `04B.1`: `/home/curto-circuito/Documentos/DEV/core-zero-t04-payments/.local-recovery/terminal-04/core-zero-t04-mission04b1.bundle`
   - Missão `04B.2`: `/home/curto-circuito/Documentos/DEV/core-zero-t04-payments/.local-recovery/terminal-04/core-zero-t04-mission04b2.bundle`
+  - Missão `05D`: `/home/curto-circuito/Documentos/DEV/core-zero-t04-payments/.local-recovery/terminal-04/core-zero-t04-mission05d.bundle`
 
 ## Ordem Futura de Integração (`PR-T04-046` a `PR-T04-063`)
 
@@ -30,4 +31,16 @@
 | 60 | [`PR-T04-060`](./PR-T04-060.md) | `feat/t04-60-emerald-mobile-header-drawer-sheet` | `feat/t04-59-emerald-mobile-assets-and-tokens` (`3c83938`) | `4c83873` | 1 | `pronta_para_integracao_t3_local_only` |
 | 61 | [`PR-T04-061`](./PR-T04-061.md) | `feat/t04-61-emerald-mobile-hero-categories-showcase` | `feat/t04-60-emerald-mobile-header-drawer-sheet` (`4c83873`) | `650d1f9` | 2 | `pronta_para_integracao_t3_local_only` |
 | 62 | [`PR-T04-062`](./PR-T04-062.md) | `feat/t04-62-emerald-mobile-preview-and-tests` | `feat/t04-61-emerald-mobile-hero-categories-showcase` (`650d1f9`) | `a69ec9b` | 3 | `pronta_para_integracao_t3_local_only` |
-| 63 | [`PR-T04-063`](./PR-T04-063.md) | `feat/t04-63-emerald-mobile-screenshots-handoff-and-prs` | `feat/t04-62-emerald-mobile-preview-and-tests` (`a69ec9b`) | `HEAD (fechamento 04B.2)` | 2 | `pronta_para_integracao_t3_local_only` |
+| 63 | [`PR-T04-063`](./PR-T04-063.md) | `feat/t04-63-emerald-mobile-screenshots-handoff-and-prs` | `feat/t04-62-emerald-mobile-preview-and-tests` (`a69ec9b`) | `1279bf2` | 2 | `pronta_para_integracao_t3_local_only` |
+| 64 | [`PR-T04-064`](./PR-T04-064.md) | `feat/t04-64-motion-system-tokens` | `feat/t04-63-emerald-mobile-screenshots-handoff-and-prs` (`1279bf2`) | `e76cee5` | 1 | `pronta_para_integracao_t3_local_only` |
+| 65 | [`PR-T04-065`](./PR-T04-065.md) | `feat/t04-65-eventbook-fixtures-and-presentation-infra` | `feat/t04-64-motion-system-tokens` (`e76cee5`) | `57dc6e8` | 3 | `pronta_para_integracao_t3_local_only` |
+| 66 | [`PR-T04-066`](./PR-T04-066.md) | `feat/t04-66-demonstrative-renderer-controller-and-stage` | `feat/t04-65-eventbook-fixtures-and-presentation-infra` (`57dc6e8`) | `533acd0` | 2 | `pronta_para_integracao_t3_local_only` |
+| 67 | [`PR-T04-067`](./PR-T04-067.md) | `feat/t04-67-roulette-visual-demo` | `feat/t04-66-demonstrative-renderer-controller-and-stage` (`533acd0`) | `205ceaa` | 2 | `pronta_para_integracao_t3_local_only` |
+| 68 | [`PR-T04-068`](./PR-T04-068.md) | `feat/t04-68-slots-visual-demo` | `feat/t04-67-roulette-visual-demo` (`205ceaa`) | `e2f9bd0` | 2 | `pronta_para_integracao_t3_local_only` |
+| 69 | [`PR-T04-069`](./PR-T04-069.md) | `feat/t04-69-dice-visual-demo` | `feat/t04-68-slots-visual-demo` (`e2f9bd0`) | `eee18a8` | 1 | `pronta_para_integracao_t3_local_only` |
+| 70 | [`PR-T04-070`](./PR-T04-070.md) | `feat/t04-70-coinflip-visual-demo` | `feat/t04-69-dice-visual-demo` (`eee18a8`) | `e94a146` | 1 | `pronta_para_integracao_t3_local_only` |
+| 71 | [`PR-T04-071`](./PR-T04-071.md) | `feat/t04-71-educational-parameter-panel` | `feat/t04-70-coinflip-visual-demo` (`e94a146`) | `84d138c` | 1 | `pronta_para_integracao_t3_local_only` |
+| 72 | [`PR-T04-072`](./PR-T04-072.md) | `feat/t04-72-replay-timeline-and-math-explanation` | `feat/t04-71-educational-parameter-panel` (`84d138c`) | `bd81ae0` | 1 | `pronta_para_integracao_t3_local_only` |
+| 73 | [`PR-T04-073`](./PR-T04-073.md) | `feat/t04-73-responsive-stage-routes-and-mobile-adaptation` | `feat/t04-72-replay-timeline-and-math-explanation` (`bd81ae0`) | `adcc1a9` | 2 | `pronta_para_integracao_t3_local_only` |
+| 74 | [`PR-T04-074`](./PR-T04-074.md) | `feat/t04-74-accessibility-and-state-recovery-hardening` | `feat/t04-73-responsive-stage-routes-and-mobile-adaptation` (`adcc1a9`) | `87ef28a` | 1 | `pronta_para_integracao_t3_local_only` |
+| 75 | [`PR-T04-075`](./PR-T04-075.md) | `feat/t04-75-tests-metrics-visual-deliverables-and-prs` | `feat/t04-74-accessibility-and-state-recovery-hardening` (`87ef28a`) | `HEAD (fechamento 05D)` | 8 | `pronta_para_integracao_t3_local_only` |
