@@ -3,10 +3,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useRef, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  EmeraldCategoryRail,
+  EmeraldMobileShowcase,
   MobileDrawer,
   MobileFilterSheet,
   MobileHeader,
   MobileSafeArea,
+  type EmeraldCategoryKey,
   type MobileNavGroup,
 } from "@/components/layout/mobile";
 
@@ -77,12 +80,36 @@ function ShellHarness() {
   );
 }
 
+function ShowcaseHarness() {
+  const [cat, setCat] = useState<EmeraldCategoryKey>("all");
+  return (
+    <EmeraldMobileShowcase
+      category={cat}
+      onCategoryChange={setCat}
+      inertTargetId="showcase-only-inert"
+    />
+  );
+}
+
+function CategoryShowcaseHarness() {
+  const [cat, setCat] = useState<EmeraldCategoryKey>("all");
+  return (
+    <>
+      <EmeraldCategoryRail activeCategory={cat} onSelectCategory={setCat} />
+      <EmeraldMobileShowcase
+        category={cat}
+        onCategoryChange={setCat}
+      />
+    </>
+  );
+}
+
 afterEach(() => {
   cleanup();
   document.body.className = "";
 });
 
-describe("Mobile & Tablet AppShell Components (Mission 04B)", () => {
+describe("Mobile & Tablet AppShell Components (Mission 04B + 04B.2)", () => {
   it("aplica classes de safe area e 100dvh em MobileSafeArea", () => {
     const { container } = render(
       <MobileSafeArea top bottom horizontal fullViewport>
@@ -103,13 +130,13 @@ describe("Mobile & Tablet AppShell Components (Mission 04B)", () => {
     expect(ham.getAttribute("aria-expanded")).toBe("false");
 
     fireEvent.click(ham);
-    expect(screen.getByRole("dialog", { name: "Navegação CORE_ZERO" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: /Navegação CORE_ZERO/i })).toBeTruthy();
     expect(bg.getAttribute("aria-hidden")).toBe("true");
     expect(document.body.classList.contains("cz-drawer-locked")).toBe(true);
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Fechar menu de navegação");
 
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "Navegação CORE_ZERO" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /Navegação CORE_ZERO/i })).toBeNull();
     expect(bg.getAttribute("aria-hidden")).toBeNull();
     expect(document.activeElement).toBe(ham);
   });
@@ -135,5 +162,34 @@ describe("Mobile & Tablet AppShell Components (Mission 04B)", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Folha Genérica" })).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it("filtra os 4 modelos Esmeralda pelo trilho de categorias e pela busca", () => {
+    render(<CategoryShowcaseHarness />);
+    expect(screen.getByText("(4 modelos)")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Dados" }));
+    expect(screen.getByText("(1 modelo)")).toBeTruthy();
+    expect(document.querySelector('[data-model-card="dice"]')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Explorar" }));
+    expect(screen.getByText("(4 modelos)")).toBeTruthy();
+
+    const search = screen.getByPlaceholderText("Buscar simulação");
+    fireEvent.change(search, { target: { value: "Moeda" } });
+    expect(screen.getByText("(0 modelos)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(screen.getByText("(4 modelos)")).toBeTruthy();
+  });
+
+  it("abre MobileFilterSheet na vitrine Esmeralda e aplica filtro de dinâmica", () => {
+    render(<ShowcaseHarness />);
+    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    expect(screen.getByRole("dialog", { name: "Filtros de Simulação" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Interação Direta" }));
+    expect(screen.getByText("2 modelos encontrados")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
+    expect(screen.getByText("(2 modelos)")).toBeTruthy();
   });
 });
