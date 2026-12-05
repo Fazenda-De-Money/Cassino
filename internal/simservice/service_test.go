@@ -156,4 +156,73 @@ func TestSimulationReportService_EndpointsExportVerifyAndIsolation(t *testing.T)
 	if err := json.Unmarshal(rrVer.Body.Bytes(), &vrep); err != nil || !vrep.Valid {
 		t.Fatalf("POST /v1/verify inválido: %+v (%v)", vrep, err)
 	}
+	if rrVer.Header().Get("X-Core-Zero-Data-Source") != simservice.DataSourceLiveReadOnly ||
+		rrVer.Header().Get("X-Core-Zero-Hash-Disclaimer") == "" {
+		t.Fatalf("headers de proveniência ausentes em /v1/verify")
+	}
+
+	// 4. Distribuições com possible_outcomes + cumulative_prob em [0,1] nos 4 modelos e CORS player.localhost:3302
+	for _, mid := range []string{"coinflip", "dice", "roulette_eu", "slots_3x1"} {
+		reqDist := httptest.NewRequest(http.MethodGet, "/v1/models/"+mid+"/distribution", nil)
+		reqDist.Header.Set("Origin", "http://player.localhost:3302")
+		rrDist := httptest.NewRecorder()
+		h.ServeHTTP(rrDist, reqDist)
+		if rrDist.Code != http.StatusOK || rrDist.Header().Get("Access-Control-Allow-Origin") != "http://player.localhost:3302" {
+			t.Fatalf("distribution %s falhou: code=%d cors=%q", mid, rrDist.Code, rrDist.Header().Get("Access-Control-Allow-Origin"))
+		}
+		var dist struct {
+			DataSource       string `json:"data_source"`
+			PossibleOutcomes []any  `json:"possible_outcomes"`
+			PaytableCDF      []struct {
+				CumulativeProb float64 `json:"cumulative_prob"`
+			} `json:"paytable_cdf"`
+		}
+		if err := json.Unmarshal(rrDist.Body.Bytes(), &dist); err != nil {
+			t.Fatalf("decode distribution %s: %v", mid, err)
+		}
+		if dist.DataSource != simservice.DataSourceLiveReadOnly || len(dist.PossibleOutcomes) == 0 || len(dist.PaytableCDF) == 0 {
+			t.Fatalf("distribution %s incompleta: %+v", mid, dist)
+		}
+		for _, pt := range dist.PaytableCDF {
+			if pt.CumulativeProb < 0 || pt.CumulativeProb > 1.0 {
+				t.Fatalf("cumulative_prob fora de [0,1] em %s: %f", mid, pt.CumulativeProb)
+			}
+		}
+	}
+
+	// 5. Fixtures read-only (SYNTHETIC_FIXTURE) + UNAVAILABLE quando não há experimentos
+	emptySvc, err := simservice.NewService(simservice.Config{
+		Registry:    reg,
+		ReportsDir:  t.TempDir(),
+		FixturesDir: filepath.Join("..", "..", "contracts"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	eh := emptySvc.Handler()
+	rrEmptySim := httptest.NewRecorder()
+	eh.ServeHTTP(rrEmptySim, httptest.NewRequest(http.MethodGet, "/v1/simulations", nil))
+	if rrEmptySim.Code != http.StatusOK || rrEmptySim.Header().Get("X-Core-Zero-Data-Source") != simservice.DataSourceUnavailable {
+		t.Fatalf("empty simulations deve sinalizar UNAVAILABLE, got code=%d hdr=%q", rrEmptySim.Code, rrEmptySim.Header().Get("X-Core-Zero-Data-Source"))
+	}
+
+	rrFixList := httptest.NewRecorder()
+	eh.ServeHTTP(rrFixList, httptest.NewRequest(http.MethodGet, "/v1/fixtures", nil))
+	if rrFixList.Code != http.StatusOK || rrFixList.Header().Get("X-Core-Zero-Data-Source") != simservice.DataSourceSyntheticFixture {
+		t.Fatalf("GET /v1/fixtures falhou: code=%d hdr=%q", rrFixList.Code, rrFixList.Header().Get("X-Core-Zero-Data-Source"))
+	}
+	if !strings.Contains(rrFixList.Body.String(), `"coinflip-win"`) {
+		t.Fatalf("fixture coinflip-win ausente: %s", rrFixList.Body.String())
+	}
+
+	rrFixGet := httptest.NewRecorder()
+	eh.ServeHTTP(rrFixGet, httptest.NewRequest(http.MethodGet, "/v1/fixtures/coinflip-win", nil))
+	if rrFixGet.Code != http.StatusOK || !strings.Contains(rrFixGet.Body.String(), simservice.DataSourceSyntheticFixture) {
+		t.Fatalf("GET /v1/fixtures/coinflip-win falhou: %d", rrFixGet.Code)
+	}
+	rrBadFix := httptest.NewRecorder()
+	eh.ServeHTTP(rrBadFix, httptest.NewRequest(http.MethodGet, "/v1/fixtures/bad.id", nil))
+	if rrBadFix.Code != http.StatusBadRequest {
+		t.Fatalf("GET /v1/fixtures/bad.id want 400, got %d", rrBadFix.Code)
+	}
 }
