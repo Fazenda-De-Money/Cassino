@@ -91,9 +91,9 @@ function AdminLoginForm() {
             <h1 className="text-xl font-semibold tracking-tight">Console Operacional</h1>
           </div>
         </div>
-        <Button variant="secondary" onClick={toggleTheme} aria-label="Alternar tema">
-          {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          <span>{theme === "dark" ? "Claro" : "Escuro"}</span>
+        <Button variant="secondary" onClick={toggleTheme}>
+          {theme === "dark" ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+          <span>{theme === "dark" ? "Tema Claro" : "Tema Escuro"}</span>
         </Button>
       </header>
 
