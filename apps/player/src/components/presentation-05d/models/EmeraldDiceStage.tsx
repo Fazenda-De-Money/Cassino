@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { easeOutCubic } from "@/lib/motion/motion-tokens";
 import type { VisualPresentationState } from "@/lib/presentation/event-book-types";
 
@@ -9,6 +10,7 @@ export interface EmeraldDiceStageProps {
   won: boolean;
   visualState: VisualPresentationState;
   progress: number;
+  subscribeProgress?: (listener: (progress: number) => void) => () => void;
   reducedMotion: boolean;
   useFallback: boolean;
   accessibleText: string;
@@ -72,16 +74,29 @@ export function EmeraldDiceStage({
   won,
   visualState,
   progress,
+  subscribeProgress,
   reducedMotion,
   useFallback,
   accessibleText,
 }: EmeraldDiceStageProps) {
+  const dieSvgRef = useRef<SVGSVGElement | null>(null);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
   const shownFace = resolveVisibleFace(diceFace, visualState, progress, reducedMotion);
   const tumbleDeg =
     visualState === "PLAYING" && !reducedMotion ? Math.round(easeOutCubic(progress) * 360) : 0;
   const tumbleScale =
     visualState === "PLAYING" && !reducedMotion ? 1 + Math.sin(progress * Math.PI) * 0.08 : 1;
+
+  useEffect(() => {
+    if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
+    return subscribeProgress((p) => {
+      if (!dieSvgRef.current) return;
+      const deg = Math.round(easeOutCubic(p) * 360);
+      const tilt = Math.round(Math.sin(p * Math.PI * 2) * 14);
+      const scale = (1 + Math.sin(p * Math.PI) * 0.09).toFixed(3);
+      dieSvgRef.current.style.transform = `perspective(320px) rotateX(${tilt}deg) rotate(${deg}deg) scale(${scale})`;
+    });
+  }, [reducedMotion, subscribeProgress, visualState]);
 
   return (
     <div data-testid="dice-stage" className="flex flex-col items-center gap-4">
@@ -103,12 +118,13 @@ export function EmeraldDiceStage({
       ) : (
         <div className="flex min-h-[190px] w-full items-center justify-center rounded-2xl border border-[#363c52] bg-[#141720] p-6">
           <svg
+            ref={dieSvgRef}
             viewBox="0 0 120 120"
             className="h-36 w-36 select-none"
             role="img"
             aria-label={revealed ? accessibleText : `Dado D6 pronto para condição ${mode}`}
             style={{
-              transform: `rotate(${tumbleDeg}deg) scale(${tumbleScale})`,
+              transform: `perspective(320px) rotate(${tumbleDeg}deg) scale(${tumbleScale})`,
             }}
           >
             <g transform="translate(10, 10)">

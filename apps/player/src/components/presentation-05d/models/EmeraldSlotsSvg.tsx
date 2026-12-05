@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { SlotSymbol, VisualPresentationState } from "@/lib/presentation/event-book-types";
 
 export interface EmeraldSlotsVisualProps {
@@ -9,6 +10,7 @@ export interface EmeraldSlotsVisualProps {
   won: boolean;
   visualState: VisualPresentationState;
   progress: number;
+  subscribeProgress?: (listener: (progress: number) => void) => () => void;
   reducedMotion: boolean;
   accessibleText: string;
 }
@@ -110,10 +112,30 @@ export function EmeraldSlotsSvg({
   won,
   visualState,
   progress,
+  subscribeProgress,
   reducedMotion,
   accessibleText,
 }: EmeraldSlotsVisualProps) {
+  const reelRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const labelRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
+
+  useEffect(() => {
+    if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
+    return subscribeProgress((p) => {
+      for (let i = 0; i < 3; i++) {
+        const { symbol, settled } = resolveReelSymbolAtProgress(i, symbols[i]!, "PLAYING", p, false);
+        const box = reelRefs.current[i];
+        const lbl = labelRefs.current[i];
+        if (box) {
+          const offsetY = settled ? 0 : Math.sin(p * Math.PI * 16 + i) * 4;
+          box.style.transform = `translateY(${offsetY.toFixed(2)}px)`;
+          box.style.borderColor = settled ? "#16b364" : "#363c52";
+        }
+        if (lbl) lbl.textContent = symbol;
+      }
+    });
+  }, [reducedMotion, subscribeProgress, symbols, visualState]);
 
   return (
     <div data-testid="slots-svg-stage" className="flex flex-col items-center gap-4">
@@ -148,8 +170,11 @@ export function EmeraldSlotsSvg({
             return (
               <div
                 key={`reel-${idx}`}
+                ref={(el) => {
+                  reelRefs.current[idx] = el;
+                }}
                 data-testid={`slot-reel-${idx}`}
-                className={`relative z-[1] flex flex-col items-center gap-2 rounded-xl border p-2.5 transition-transform ${
+                className={`relative z-[1] flex flex-col items-center gap-2 rounded-xl border p-2.5 ${
                   highlighted
                     ? "border-[#e5b54d] bg-[#162b22] ring-2 ring-[#e5b54d]/40"
                     : settled
@@ -161,7 +186,12 @@ export function EmeraldSlotsSvg({
                   Rolo {idx + 1}
                 </span>
                 <SymbolGlyph symbol={symbol} />
-                <span className="text-center text-xs font-extrabold tracking-[0.02em] text-[#f7f8fa]">
+                <span
+                  ref={(el) => {
+                    labelRefs.current[idx] = el;
+                  }}
+                  className="text-center text-xs font-extrabold tracking-[0.02em] text-[#f7f8fa]"
+                >
                   {symbol}
                 </span>
                 <span className="sr-only">{meta.labelPt}</span>

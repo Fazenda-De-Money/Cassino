@@ -17,6 +17,7 @@ import {
 
 export interface EmeraldSlotsPixiProps extends EmeraldSlotsVisualProps {
   onFallbackRequired: (reason: Exclude<FallbackReason, null>) => void;
+  onGpuStats?: (textures: number, tickers: number) => void;
 }
 
 export function EmeraldSlotsPixi({
@@ -26,18 +27,22 @@ export function EmeraldSlotsPixi({
   won,
   visualState,
   progress,
+  subscribeProgress,
   reducedMotion,
   accessibleText,
   onFallbackRequired,
+  onGpuStats,
 }: EmeraldSlotsPixiProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const reelLabelsRef = useRef<PixiText[]>([]);
   const reelFramesRef = useRef<PixiGraphics[]>([]);
   const fallbackRef = useRef(onFallbackRequired);
+  const gpuStatsRef = useRef(onGpuStats);
 
   useEffect(() => {
     fallbackRef.current = onFallbackRequired;
-  }, [onFallbackRequired]);
+    gpuStatsRef.current = onGpuStats;
+  }, [onFallbackRequired, onGpuStats]);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
 
   useEffect(() => {
@@ -77,6 +82,14 @@ export function EmeraldSlotsPixi({
 
         app.canvas.setAttribute("data-testid", "slots-pixi-canvas");
         app.canvas.setAttribute("aria-label", `Cilindros 3x1 WebGL · ${accessibleText}`);
+        const gl = app.canvas.getContext("webgl2") ?? app.canvas.getContext("webgl");
+        const dbg = gl?.getExtension("WEBGL_debug_renderer_info");
+        if (gl) {
+          app.canvas.dataset.webglRenderer = dbg
+            ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
+            : String(gl.getParameter(gl.RENDERER));
+        }
+        gpuStatsRef.current?.(3, 1);
         app.canvas.style.width = "100%";
         app.canvas.style.maxWidth = "360px";
         app.canvas.style.height = "auto";
@@ -145,9 +158,29 @@ export function EmeraldSlotsPixi({
       ro?.disconnect();
       reelLabelsRef.current = [];
       reelFramesRef.current = [];
+      gpuStatsRef.current?.(0, 0);
       controller.dispose();
     };
   }, [accessibleText, symbols]);
+
+  useEffect(() => {
+    if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
+    return subscribeProgress((p) => {
+      for (let i = 0; i < 3; i++) {
+        const { symbol, settled } = resolveReelSymbolAtProgress(i, symbols[i]!, "PLAYING", p, false);
+        const label = reelLabelsRef.current[i];
+        const frame = reelFramesRef.current[i];
+        const meta = SLOT_SYMBOL_META[symbol];
+        if (label) {
+          label.text = `${meta.short}\n${symbol}`;
+          label.style.fill = meta.hex;
+        }
+        if (frame) {
+          frame.tint = settled ? 0x16b364 : 0x363c52;
+        }
+      }
+    });
+  }, [reducedMotion, subscribeProgress, symbols, visualState]);
 
   useEffect(() => {
     for (let i = 0; i < 3; i++) {
