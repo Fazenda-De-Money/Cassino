@@ -199,13 +199,13 @@ export function AppShell({
             </div>
 
             <div className="flex gap-2">
-              <Button variant="secondary" className="flex-1" onClick={toggleTheme} aria-label="Alternar tema claro e escuro">
-                {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                <span>{theme === "dark" ? "Claro" : "Escuro"}</span>
+              <Button variant="secondary" className="flex-1" onClick={toggleTheme}>
+                {theme === "dark" ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+                <span>{theme === "dark" ? "Tema Claro" : "Tema Escuro"}</span>
               </Button>
-              <Button variant="ghost" onClick={handleLogout} aria-label="Encerrar sessão">
-                <LogOut className="h-4 w-4" />
-                <span>Sair</span>
+              <Button variant="ghost" onClick={handleLogout}>
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Encerrar sessão</span>
               </Button>
             </div>
           </div>
