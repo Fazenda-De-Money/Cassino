@@ -64,7 +64,7 @@ export function MobileFilterSheet({
             variant="secondary"
             aria-label="Fechar filtros"
             onClick={onClose}
-            className="min-h-11 min-w-11 px-0"
+            className="min-h-11 min-w-11 border-[var(--border)] bg-[var(--popover)] px-0"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </Button>
@@ -80,14 +80,18 @@ export function MobileFilterSheet({
           ) : null}
           <div className="flex items-center gap-3">
             {onClear ? (
-              <Button variant="secondary" onClick={onClear} className="min-h-12 flex-1">
+              <Button
+                variant="secondary"
+                onClick={onClear}
+                className="min-h-12 flex-1 border-[var(--border)] bg-[var(--popover)] font-bold"
+              >
                 {clearLabel}
               </Button>
             ) : null}
             <Button
               variant="primary"
               onClick={onApply ?? onClose}
-              className="min-h-12 flex-1"
+              className="min-h-12 flex-[1.35] font-bold hover:bg-[var(--primary-hover)]"
             >
               {applyLabel}
             </Button>

@@ -27,7 +27,7 @@ export function HamburgerButton({
       aria-expanded={open}
       onClick={onToggle}
       className={cn(
-        "cz-mobile-only cz-hamburger-btn h-12 w-12 min-h-11 min-w-11 px-0 lg:hidden",
+        "cz-mobile-only cz-hamburger-btn h-12 w-12 min-h-11 min-w-11 border-[var(--border)] bg-[var(--popover)] px-0 text-[var(--foreground)] hover:opacity-90 lg:hidden",
         className,
       )}
     >

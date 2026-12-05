@@ -60,6 +60,7 @@ export interface MobileDrawerProps {
   inertTargetId?: string;
   returnFocusRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
+  authSlot?: ReactNode;
   footerSlot?: ReactNode;
 }
 
