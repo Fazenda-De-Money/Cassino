@@ -1,4 +1,4 @@
-# Manifesto Consolidado de PRs Pendentes — Terminal 2 (Missões 06C + 07B + 09B/09B.1 + 03B/03B.1/03B.2 + 05A + 05A.1 + 06B)
+# Manifesto Consolidado de PRs Pendentes — Terminal 2 (Missões 06C + 07B + 09B/09B.1 + 03B/03B.1/03B.2 + 05A + 05A.1 + 06B + 07B Local Integration)
 
 - **Worktree:** `/home/curto-circuito/Documentos/DEV/core-zero-t02-game-engine`
 - **Base inicial comum (`main`):** `b41235f` (`chore: bootstrap repository and toolchain`)
@@ -71,15 +71,22 @@
 | 60 | `PR-T02-060` | `feat/t02-pr-060-unified-stage-bridge` (`427acfd`) | `PR-T02-059` | Pronto | [PR-T02-060.md](./PR-T02-060.md) |
 | 61 | `PR-T02-061` | `feat/t02-pr-061-consumer-sdk-local-package` (`bf94402`) | `PR-T02-060` | Pronto | [PR-T02-061.md](./PR-T02-061.md) |
 | 62 | `PR-T02-062` | `docs/t02-pr-062-mission-06b-handoffs` (`5c9c4d5`) | `PR-T02-061` | Pronto | [PR-T02-062.md](./PR-T02-062.md) |
-| 63 | `PR-T02-063` | `sec/t02-pr-063-security-audit-and-manifests` (`HEAD`) | `PR-T02-062` | Pronto | [PR-T02-063.md](./PR-T02-063.md) |
+| 63 | `PR-T02-063` | `sec/t02-pr-063-security-audit-and-manifests` (`3b1310f`) | `PR-T02-062` | Pronto | [PR-T02-063.md](./PR-T02-063.md) |
+| 64 | `PR-T02-064` | `sec/t02-pr-064-jwt-contract-alignment-06a` (`2a7f409`) | `PR-T02-063` | Pronto | [PR-T02-064.md](./PR-T02-064.md) |
+| 65 | `PR-T02-065` | `feat/t02-pr-065-simservice-studio-contracts` (`bed18c7`) | `PR-T02-064` | Pronto | [PR-T02-065.md](./PR-T02-065.md) |
+| 66 | `PR-T02-066` | `feat/t02-pr-066-local-service-lifecycle-scripts` (`105593c`) | `PR-T02-065` | Pronto | [PR-T02-066.md](./PR-T02-066.md) |
+| 67 | `PR-T02-067` | `feat/t02-pr-067-integration-lab-and-sdk-verify` (`3d0c105`) | `PR-T02-066` | Pronto | [PR-T02-067.md](./PR-T02-067.md) |
+| 68 | `PR-T02-068` | `docs/t02-pr-068-mission-07b-integration-handoffs` (`02c1e94`) | `PR-T02-067` | Pronto | [PR-T02-068.md](./PR-T02-068.md) |
+| 69 | `PR-T02-069` | `sec/t02-pr-069-audit-manifests-and-bundle-07b` (`HEAD`) | `PR-T02-068` | Pronto | [PR-T02-069.md](./PR-T02-069.md) |
 
 ## Artefatos Consolidados Locais
 
 - Backup Missão 06C (preservado intacto): `reports/bundles/terminal-02-mission-06c.bundle`
-- Backup Missão 07B (preservado intacto): `reports/bundles/terminal-02-mission-07b.bundle`
+- Backup Missão 07B anterior (preservado intacto): `reports/bundles/terminal-02-mission-07b.bundle`
 - Bundle completo Missão 09B + 09B.1: `reports/bundles/terminal-02-mission-09b.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 03B.2: `reports/bundles/terminal-02-mission-03b2.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 05A: `reports/bundles/terminal-02-mission-05a.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 05A.1: `reports/bundles/terminal-02-mission-05a1.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 06B: `reports/bundles/terminal-02-mission-06b.bundle` (ignorado no git, validado via `git bundle verify`)
+- Bundle completo Missão 07B (Local Service Integration): `reports/bundles/terminal-02-mission-07b-local-integration.bundle` (ignorado no git, validado via `git bundle verify`)
 - Release offline SDK: `reports/releases/core-zero-consumer-lab-0.2.0.tgz` (ignorado no git, gerado por `./scripts/t02/build-consumer-sdk-release.sh`)
