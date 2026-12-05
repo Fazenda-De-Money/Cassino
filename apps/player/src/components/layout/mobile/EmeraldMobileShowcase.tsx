@@ -29,7 +29,7 @@ function EmeraldModelCard({
 }) {
   return (
     <Link
-      href={model.href}
+      href={`/mobile-shell-preview/stage/${model.modelId}`}
       data-model-card={model.modelId}
       className="group flex min-h-11 flex-col gap-2 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
     >
