@@ -23,27 +23,17 @@ export interface EmeraldMobileShowcaseProps {
 function EmeraldModelCard({
   model,
   featured = false,
-  spanFullOnMobile = false,
 }: {
   model: EmeraldMobileModel;
   featured?: boolean;
-  spanFullOnMobile?: boolean;
 }) {
   return (
     <Link
       href={model.href}
       data-model-card={model.modelId}
-      className={cn(
-        "group flex min-h-11 flex-col gap-2 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
-        spanFullOnMobile && "col-span-full md:col-span-1",
-      )}
+      className="group flex min-h-11 flex-col gap-2 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
     >
-      <div
-        className={cn(
-          "relative overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--card)]",
-          spanFullOnMobile ? "aspect-[16/10] md:aspect-[4/3] lg:h-[214px] lg:aspect-auto" : "aspect-[4/3] lg:h-[214px] lg:aspect-auto",
-        )}
-      >
+      <div className="relative aspect-[16/10] overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--card)] min-[360px]:aspect-[4/3] md:aspect-[16/10] lg:h-[214px] lg:aspect-auto">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={model.imageSrc}
@@ -135,8 +125,10 @@ export function EmeraldMobileShowcase({
               onClick={() => setFilterOpen(true)}
               className="cz-mobile-only h-12 min-h-12 min-w-[104px] border-[var(--border)] bg-[var(--popover)] px-3.5 text-[13px] font-bold uppercase tracking-[0.03em] lg:hidden"
             >
-              <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
-              <span>{activeFilterCount > 0 ? `Filtros (${activeFilterCount})` : "Filtros"}</span>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span>{activeFilterCount > 0 ? `Filtros (${activeFilterCount})` : "Filtros"}</span>
+              </span>
             </Button>
 
             <label className="hidden lg:block">
@@ -210,13 +202,10 @@ export function EmeraldMobileShowcase({
               </button>
             </div>
           ) : useShowcaseGrid ? (
-            <div className="grid grid-cols-1 gap-3.5 min-[360px]:grid-cols-2 md:gap-4 lg:grid-cols-[310px_minmax(0,1fr)] min-[1180px]:grid-cols-[380px_minmax(0,1fr)]">
-              <EmeraldModelCard model={filteredModels[0]} featured spanFullOnMobile />
-              <div className="col-span-full grid grid-cols-1 gap-3.5 min-[360px]:grid-cols-2 md:col-span-1 lg:col-span-1 lg:grid-cols-3 lg:gap-4">
-                {filteredModels.slice(1).map((model) => (
-                  <EmeraldModelCard key={model.modelId} model={model} />
-                ))}
-              </div>
+            <div className="grid grid-cols-1 gap-3.5 min-[360px]:grid-cols-2 md:gap-4 lg:grid-cols-[1.35fr_1fr_1fr_1fr]">
+              {filteredModels.map((model, idx) => (
+                <EmeraldModelCard key={model.modelId} model={model} featured={idx === 0 && Boolean(model.featured)} />
+              ))}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3.5 min-[360px]:grid-cols-2 lg:grid-cols-4">

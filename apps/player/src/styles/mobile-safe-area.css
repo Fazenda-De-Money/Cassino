@@ -93,6 +93,12 @@
   }
 }
 
+@media (min-width: 360px) and (max-width: 389px) {
+  .cz-brand-text {
+    font-size: 16px !important;
+  }
+}
+
 @media (min-width: 768px) {
   :root {
     --cz-mobile-header-h: 60px;

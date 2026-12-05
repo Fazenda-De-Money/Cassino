@@ -31,7 +31,7 @@ export function MobileHeader({
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 min-[390px]:gap-2">
         <HamburgerButton
           open={drawerOpen}
           controlsId={drawerId}
@@ -41,7 +41,7 @@ export function MobileHeader({
 
         <Link
           href={brandHref}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-1 text-[var(--foreground)] hover:opacity-95"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-0.5 text-[var(--foreground)] hover:opacity-95 min-[390px]:gap-2 min-[390px]:px-1"
         >
           <span
             aria-hidden="true"
@@ -51,7 +51,7 @@ export function MobileHeader({
           </span>
           {isDefaultBrand ? (
             <>
-              <span className="cz-brand-text truncate text-[19px] font-normal tracking-[-0.02em]">
+              <span className="cz-brand-text shrink-0 whitespace-nowrap text-[19px] font-normal tracking-[-0.02em]">
                 core<strong className="font-bold">zero</strong>
                 <span className="font-extrabold text-[var(--primary)]">.</span>
               </span>
