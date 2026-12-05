@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>corezero. — Proposta A · Esmeralda Clássica</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+
+  <div data-app-shell>
+    <div class="top-notice" role="note">
+      Créditos fictícios FCRED · Sem dinheiro real · Demonstração educacional.
+    </div>
+
+    <header class="site-header">
+      <div class="container header-row">
+        <div class="header-left">
+          <button
+            type="button"
+            class="burger-btn"
+            aria-label="Abrir menu de navegação"
+            aria-controls="drawer-a"
+            aria-expanded="false"
+            data-open-drawer
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <a class="brand" href="#conteudo" aria-label="corezero início">
+            <span class="brand-mark" aria-hidden="true">C0</span>
+            <span class="brand-word brand-word-collapse">core<strong>zero</strong><span class="brand-dot">.</span></span>
+          </a>
+        </div>
+
+        <div class="header-actions">
+          <a class="btn btn-secondary" href="#modelos">Entrar</a>
+          <a class="btn btn-primary" href="#modelos">Criar Conta</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+      <section class="hero-band" aria-labelledby="hero-title-a">
+        <div class="hero-slide" data-hero-slide>
+          <img
+            class="hero-bg"
+            src="../assets/hero-mobile-a-emerald.jpg"
+            alt="Roleta europeia artesanal em nogueira e latão com dado cristal esmeralda"
+          >
+        </div>
+        <div class="hero-slide" data-hero-slide hidden>
+          <img
+            class="hero-bg"
+            src="../assets/sim-dice.jpg"
+            alt="Dados lapidados em cristal esmeralda e obsidiana com reflexo dourado"
+          >
+        </div>
+        <div class="hero-slide" data-hero-slide hidden>
+          <img
+            class="hero-bg"
+            src="../assets/sim-coin.jpg"
+            alt="Medalhão cerimonial em ouro escovado girando sobre pedra escura"
+          >
+        </div>
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <h1 id="hero-title-a" class="hero-title">Simulações Clássicas em Alta Definição</h1>
+            <p class="hero-sub">Quatro modelos probabilísticos interativos com créditos fictícios.</p>
+            <div class="hero-cta-row">
+              <a class="btn btn-primary btn-lg" href="#modelos">Explorar</a>
+              <a class="btn btn-surface btn-lg" href="#categorias">Categorias</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-dots" role="group" aria-label="Destaques visuais">
+          <button type="button" class="dot-btn is-on" aria-label="Destaque 1" aria-pressed="true" data-hero-dot><span class="dot"></span></button>
+          <button type="button" class="dot-btn" aria-label="Destaque 2" aria-pressed="false" data-hero-dot><span class="dot"></span></button>
+          <button type="button" class="dot-btn" aria-label="Destaque 3" aria-pressed="false" data-hero-dot><span class="dot"></span></button>
+        </div>
+      </section>
+
+      <nav id="categorias" class="cat-strip-wrap" aria-label="Categorias rápidas">
+        <div class="cat-strip" role="tablist">
+          <button type="button" class="cat-tab is-active" data-cat-filter="todos" aria-pressed="true">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6" /><rect x="11" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6" /><rect x="3" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6" /><rect x="11" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6" /></svg>
+            <span>Explorar</span>
+          </button>
+          <button type="button" class="cat-tab" data-cat-filter="mesa" aria-pressed="false">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.6" /><circle cx="10" cy="10" r="2.2" fill="currentColor" /></svg>
+            <span>Mesa</span>
+          </button>
+          <button type="button" class="cat-tab" data-cat-filter="cilindros" aria-pressed="false">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="5" width="4" height="10" rx="1" stroke="currentColor" stroke-width="1.6" /><rect x="8" y="5" width="4" height="10" rx="1" stroke="currentColor" stroke-width="1.6" /><rect x="13" y="5" width="4" height="10" rx="1" stroke="currentColor" stroke-width="1.6" /></svg>
+            <span>Cilindros</span>
+          </button>
+          <button type="button" class="cat-tab" data-cat-filter="dados" aria-pressed="false">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="2.5" stroke="currentColor" stroke-width="1.6" /><circle cx="7.5" cy="7.5" r="1.1" fill="currentColor" /><circle cx="12.5" cy="12.5" r="1.1" fill="currentColor" /></svg>
+            <span>Dados</span>
+          </button>
+          <button type="button" class="cat-tab" data-cat-filter="moeda" aria-pressed="false">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.6" /><path d="M10 6v8M7 10h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+            <span>Moeda</span>
+          </button>
+        </div>
+      </nav>
+
+      <section class="discovery-wrap container" aria-label="Busca e filtros">
+        <div class="search-row">
+          <label class="search-field">
+            <span class="sr-only">Buscar simulação</span>
+            <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8" />
+              <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <input type="search" placeholder="Buscar simulação" aria-label="Buscar simulação" data-search-input>
+          </label>
+          <button type="button" class="filter-btn" data-open-filters>Filtros</button>
+        </div>
+      </section>
+
+      <section id="modelos" class="catalog-section container" aria-labelledby="section-featured-a">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <span class="section-badge-icon" aria-hidden="true">▶</span>
+            <h2 id="section-featured-a" class="section-title">Simulações</h2>
+            <span class="count-muted" data-result-count>4 modelos</span>
+          </div>
+          <a class="view-all" href="../index.html">Propostas</a>
+        </div>
+
+        <div class="sim-grid">
+          <a
+            class="game-card is-featured"
+            href="#roleta"
+            data-sim-card
+            data-category="mesa"
+            data-title="Roleta Europeia"
+            data-subtitle="Mesa Clássica · 37 Casas"
+            data-summary="Roda europeia tradicional com bolso único zero e distribuição uniforme em 37 posições."
+            data-rule="Créditos FCRED de demonstração · Seleção direta em casas simples, cores ou dezenas."
+            data-image="../assets/sim-roulette.jpg"
+            data-alt="Roleta Europeia em nogueira e latão"
+          >
+            <div class="card-media">
+              <img src="../assets/sim-roulette.jpg" alt="Roleta Europeia em nogueira e latão">
+              <span class="card-pill">Destaque</span>
+            </div>
+            <div class="card-meta">
+              <strong class="card-name">Roleta Europeia</strong>
+              <span class="card-sub">Mesa Clássica · 37 Casas</span>
+            </div>
+          </a>
+
+          <a
+            class="game-card"
+            href="#cilindros"
+            data-sim-card
+            data-category="cilindros"
+            data-title="Cilindros 3×1"
+            data-subtitle="Clássico · 3 Rolos"
+            data-summary="Três rolos mecânicos independentes com leitura direta na linha central de pagamento."
+            data-rule="Créditos FCRED de demonstração · Giro manual com feedback visual instantâneo."
+            data-image="../assets/sim-cylinders.jpg"
+            data-alt="Cilindros mecânicos com rubi, estrela esmeralda e sino dourado"
+          >
+            <div class="card-media">
+              <img src="../assets/sim-cylinders.jpg" alt="Cilindros mecânicos 3x1">
+            </div>
+            <div class="card-meta">
+              <strong class="card-name">Cilindros 3×1</strong>
+              <span class="card-sub">Clássico · 3 Rolos</span>
+            </div>
+          </a>
+
+          <a
+            class="game-card"
+            href="#dados"
+            data-sim-card
+            data-category="dados"
+            data-title="Dado D6"
+            data-subtitle="Probabilidade · 6 Faces"
+            data-summary="Lançamento equilibrado de faces 1 a 6 com leitura clara da chance de cada resultado."
+            data-rule="Créditos FCRED de demonstração · Escolha face exata, paridade ou faixa alta/baixa."
+            data-image="../assets/sim-dice.jpg"
+            data-alt="Dados de obsidiana e cristal esmeralda"
+          >
+            <div class="card-media">
+              <img src="../assets/sim-dice.jpg" alt="Dados de obsidiana e cristal esmeralda">
+            </div>
+            <div class="card-meta">
+              <strong class="card-name">Dado D6</strong>
+              <span class="card-sub">Probabilidade · 6 Faces</span>
+            </div>
+          </a>
+
+          <a
+            class="game-card"
+            href="#moeda"
+            data-sim-card
+            data-category="moeda"
+            data-title="Cara ou Coroa"
+            data-subtitle="Binomial · 50 / 50"
+            data-summary="Experimento binomial simétrico entre dois lados com ritmo rápido para toque com uma mão."
+            data-rule="Créditos FCRED de demonstração · Decisão direta em dois botões principais."
+            data-image="../assets/sim-coin.jpg"
+            data-alt="Medalhão em ouro escovado e grafite"
+          >
+            <div class="card-media">
+              <img src="../assets/sim-coin.jpg" alt="Medalhão em ouro escovado e grafite">
+            </div>
+            <div class="card-meta">
+              <strong class="card-name">Cara ou Coroa</strong>
+              <span class="card-sub">Binomial · 50 / 50</span>
+            </div>
+          </a>
+        </div>
+
+        <div class="empty-state" data-empty-state hidden>
+          <p>Nenhuma simulação corresponde ao filtro atual.</p>
+          <button type="button" class="btn btn-primary" data-reset-all>Mostrar Todas</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <span class="brand-word">core<strong>zero</strong><span class="brand-dot">.</span></span>
+          <p class="footer-note">Proposta A · Esmeralda Clássica · Créditos Fictícios FCRED.</p>
+        </div>
+        <div class="footer-links">
+          <a href="../index.html">Todas as Propostas</a>
+          <a href="../proposta-b/index.html">Proposta B</a>
+          <a href="../proposta-c/index.html">Proposta C</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div class="backdrop" data-drawer-backdrop hidden></div>
+  <aside id="drawer-a" class="mobile-drawer" role="dialog" aria-modal="true" aria-label="Menu principal" aria-hidden="true" data-drawer hidden>
+    <div class="drawer-head">
+      <span class="brand-word">core<strong>zero</strong><span class="brand-dot">.</span></span>
+      <button type="button" class="icon-btn" aria-label="Fechar menu" data-close-drawer>✕</button>
+    </div>
+    <div class="drawer-auth">
+      <a class="btn btn-secondary" href="#modelos" data-close-drawer>Entrar</a>
+      <a class="btn btn-primary" href="#modelos" data-close-drawer>Criar Conta</a>
+    </div>
+    <nav class="drawer-nav" aria-label="Navegação no menu">
+      <a class="drawer-link is-active" href="#modelos" data-nav-category="todos">Explorar Tudo</a>
+      <a class="drawer-link" href="#modelos" data-nav-category="mesa">Mesa Clássica</a>
+      <a class="drawer-link" href="#modelos" data-nav-category="cilindros">Cilindros 3×1</a>
+      <a class="drawer-link" href="#modelos" data-nav-category="dados">Dados D6</a>
+      <a class="drawer-link" href="#modelos" data-nav-category="moeda">Cara ou Coroa</a>
+      <a class="drawer-link" href="../index.html">Comparar A · B · C</a>
+    </nav>
+    <p class="drawer-foot">Créditos Fictícios FCRED · Sem dinheiro real.</p>
+  </aside>
+
+  <section class="filter-sheet" role="dialog" aria-modal="true" aria-label="Filtrar simulações" aria-hidden="true" data-filter-sheet hidden>
+    <div class="sheet-head">
+      <h2>Filtros</h2>
+      <button type="button" class="icon-btn" aria-label="Fechar filtros" data-close-filters>✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="sheet-group-label">Categorias</p>
+      <label class="sheet-check"><input type="checkbox" value="mesa" data-filter-category> <span>Mesa Clássica</span></label>
+      <label class="sheet-check"><input type="checkbox" value="cilindros" data-filter-category> <span>Cilindros 3×1</span></label>
+      <label class="sheet-check"><input type="checkbox" value="dados" data-filter-category> <span>Dados D6</span></label>
+      <label class="sheet-check"><input type="checkbox" value="moeda" data-filter-category> <span>Cara ou Coroa</span></label>
+    </div>
+    <div class="sheet-foot">
+      <p class="sheet-results">Resultados: <strong data-filter-count>4</strong></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-secondary" data-filter-clear>Limpar</button>
+        <button type="button" class="btn btn-primary" data-filter-apply>Aplicar</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="backdrop" data-preview-backdrop hidden></div>
+  <section class="preview-modal" role="dialog" aria-modal="true" aria-label="Prévia da simulação" aria-hidden="true" data-preview-modal hidden>
+    <div class="preview-head">
+      <div>
+        <span class="preview-cat" data-preview-category></span>
+        <h2 data-preview-title>Simulação</h2>
+      </div>
+      <button type="button" class="icon-btn" aria-label="Fechar prévia" data-close-preview>✕</button>
+    </div>
+    <img class="preview-img" src="../assets/sim-roulette.jpg" alt="" data-preview-image>
+    <p class="preview-summary" data-preview-summary></p>
+    <p class="preview-note" data-preview-note></p>
+    <button type="button" class="btn btn-primary btn-block" data-close-preview>Fechar Prévia Visual</button>
+  </section>
+
+  <script src="../shared/mobile-shell-demo.js"></script>
+</body>
+</html>
