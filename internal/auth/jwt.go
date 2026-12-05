@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -9,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -35,12 +37,16 @@ const (
 )
 
 var (
-	ErrMissingBearerToken = errors.New("auth: missing bearer token")
-	ErrInvalidJWT         = errors.New("auth: invalid or expired HS256 token")
-	ErrWeakSigningSecret  = errors.New("auth: signing secret must have at least 32 bytes")
-	ErrInvalidAudience    = errors.New("auth: invalid or cross-service JWT audience")
-	ErrForbiddenOwner     = errors.New("auth: JWT subject does not own target resource")
-	ErrInsufficientScope  = errors.New("auth: JWT missing required scope")
+	ErrMissingBearerToken  = errors.New("auth: missing bearer token")
+	ErrInvalidJWT          = errors.New("auth: invalid or expired HS256 token")
+	ErrTokenNotYetValid    = errors.New("auth: token not yet valid (nbf)")
+	ErrMissingJTI          = errors.New("auth: missing required token jti")
+	ErrTokenRevoked        = errors.New("auth: token revoked")
+	ErrRevocationUnavailable = errors.New("auth: revocation store unavailable")
+	ErrWeakSigningSecret   = errors.New("auth: signing secret must have at least 32 bytes")
+	ErrInvalidAudience     = errors.New("auth: invalid or cross-service JWT audience")
+	ErrForbiddenOwner      = errors.New("auth: JWT subject does not own target resource")
+	ErrInsufficientScope   = errors.New("auth: JWT missing required scope")
 )
 
 // JWTPrincipal representa a identidade autenticada extraída de um JWT HS256 validado.
@@ -120,6 +126,51 @@ func ValidateGameEngineAudience(audience string) error {
 	return nil
 }
 
+// RevocationChecker consulta o estado de revogação por jti de forma fail-closed.
+type RevocationChecker interface {
+	IsRevoked(ctx context.Context, jti string) (bool, error)
+}
+
+// InMemoryRevocationChecker armazena JTIs revogados localmente com segurança concorrente.
+type InMemoryRevocationChecker struct {
+	mu      sync.RWMutex
+	revoked map[string]struct{}
+}
+
+// NewInMemoryRevocationChecker cria um registro local de revogação pré-populado.
+func NewInMemoryRevocationChecker(jtis ...string) *InMemoryRevocationChecker {
+	m := make(map[string]struct{}, len(jtis))
+	for _, jti := range jtis {
+		if t := strings.TrimSpace(jti); t != "" {
+			m[t] = struct{}{}
+		}
+	}
+	return &InMemoryRevocationChecker{revoked: m}
+}
+
+// Revoke registra um jti como revogado.
+func (c *InMemoryRevocationChecker) Revoke(jti string) {
+	if c == nil {
+		return
+	}
+	if t := strings.TrimSpace(jti); t != "" {
+		c.mu.Lock()
+		c.revoked[t] = struct{}{}
+		c.mu.Unlock()
+	}
+}
+
+// IsRevoked retorna true se o jti foi explicitamente revogado.
+func (c *InMemoryRevocationChecker) IsRevoked(_ context.Context, jti string) (bool, error) {
+	if c == nil {
+		return false, ErrRevocationUnavailable
+	}
+	c.mu.RLock()
+	_, ok := c.revoked[strings.TrimSpace(jti)]
+	c.mu.RUnlock()
+	return ok, nil
+}
+
 // JWTClaims define o payload canônico esperado pelo PAM e Financial Core.
 type JWTClaims struct {
 	Issuer    string   `json:"iss"`
@@ -129,15 +180,18 @@ type JWTClaims struct {
 	Scopes    []string `json:"scopes,omitempty"`
 	TokenID   string   `json:"jti,omitempty"`
 	IssuedAt  int64    `json:"iat"`
+	NotBefore int64    `json:"nbf,omitempty"`
 	ExpiresAt int64    `json:"exp"`
 }
 
 // JWTVerifier valida tokens JWT HS256 emitidos pelo PAM para integração loopback.
 type JWTVerifier struct {
-	secret   []byte
-	issuer   string
-	audience string
-	nowFn    func() time.Time
+	secret     []byte
+	issuer     string
+	audience   string
+	requireJTI bool
+	revocation RevocationChecker
+	nowFn      func() time.Time
 }
 
 // NewJWTVerifier cria um verificador HS256 isolado para a audience configurada.
@@ -181,13 +235,34 @@ func (v *JWTVerifier) Audience() string {
 	return v.audience
 }
 
+// SetRequireJTI ativa ou desativa a obrigatoriedade estrita do claim jti.
+func (v *JWTVerifier) SetRequireJTI(required bool) *JWTVerifier {
+	if v != nil {
+		v.requireJTI = required
+	}
+	return v
+}
+
+// SetRevocationChecker conecta um consultor de revogação fail-closed ao verificador.
+func (v *JWTVerifier) SetRevocationChecker(checker RevocationChecker) *JWTVerifier {
+	if v != nil {
+		v.revocation = checker
+	}
+	return v
+}
+
 // Enabled indica se a verificação JWT HS256 está configurada com segredo não vazio e audience válida.
 func (v *JWTVerifier) Enabled() bool {
 	return v != nil && len(v.secret) > 0 && ValidateGameEngineAudience(v.audience) == nil
 }
 
-// Verify valida estritamente assinatura HMAC-SHA256, algoritmo HS256, iss, aud única, exp, iat, sub e role.
+// Verify valida estritamente assinatura HMAC-SHA256, algoritmo HS256, iss, aud única, exp, nbf, iat, jti, sub e role.
 func (v *JWTVerifier) Verify(token string) (JWTPrincipal, error) {
+	return v.VerifyContext(context.Background(), token)
+}
+
+// VerifyContext valida o JWT aplicando nbf, obrigatoriedade de jti e revogação fail-closed com contexto.
+func (v *JWTVerifier) VerifyContext(ctx context.Context, token string) (JWTPrincipal, error) {
 	if !v.Enabled() {
 		return JWTPrincipal{}, ErrInvalidJWT
 	}
@@ -240,6 +315,21 @@ func (v *JWTVerifier) Verify(token string) (JWTPrincipal, error) {
 	}
 	if claims.IssuedAt > now+skew {
 		return JWTPrincipal{}, ErrInvalidJWT
+	}
+	if claims.NotBefore > 0 && now+skew < claims.NotBefore {
+		return JWTPrincipal{}, ErrTokenNotYetValid
+	}
+	if (v.requireJTI || v.revocation != nil) && strings.TrimSpace(claims.TokenID) == "" {
+		return JWTPrincipal{}, ErrMissingJTI
+	}
+	if v.revocation != nil {
+		revoked, err := v.revocation.IsRevoked(ctx, claims.TokenID)
+		if err != nil {
+			return JWTPrincipal{}, ErrRevocationUnavailable
+		}
+		if revoked {
+			return JWTPrincipal{}, ErrTokenRevoked
+		}
 	}
 	if !isValidJWTSubject(claims.Subject) {
 		return JWTPrincipal{}, ErrInvalidJWT

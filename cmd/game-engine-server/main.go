@@ -133,6 +133,13 @@ func main() {
 		logger.Error("configuração JWT do Game Engine inválida (fail-closed)", "error", err)
 		os.Exit(1)
 	}
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("GAME_ENGINE_REQUIRE_JTI")), "true") {
+		jwtVerifier.SetRequireJTI(true)
+	}
+	if revokedRaw := strings.TrimSpace(os.Getenv("GAME_ENGINE_REVOKED_JTIS")); revokedRaw != "" {
+		jwtVerifier.SetRequireJTI(true)
+		jwtVerifier.SetRevocationChecker(auth.NewInMemoryRevocationChecker(strings.Split(revokedRaw, ",")...))
+	}
 
 	sessions := auth.NewSessionRegistry(auth.DefaultMaxSessions, auth.DefaultSessionTTL)
 	prunerDone := sessions.StartPruner(ctx, time.Minute)

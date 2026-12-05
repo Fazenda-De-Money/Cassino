@@ -92,6 +92,8 @@ func TestIntegration_ServiceAuthHS256TwoUsersAndPG17(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	revStore := auth.NewInMemoryRevocationChecker("revoked-live-jti")
+	geVerifier.SetRequireJTI(true).SetRevocationChecker(revStore)
 	srv, err := httpapi.NewServer(httpapi.ServerConfig{
 		Engine:           eng,
 		RNG:              rngProv,
@@ -112,10 +114,19 @@ func TestIntegration_ServiceAuthHS256TwoUsersAndPG17(t *testing.T) {
 	now := time.Now().UTC()
 	playerScopes := []string{auth.ScopeSessionWrite, auth.ScopeRoundPlay, auth.ScopeRoundRead}
 	aliceJWT, _ := auth.SignHS256(geTokenSecret, auth.JWTClaims{
-		Subject: "player-alice", Audience: auth.DefaultAudience, Role: auth.RolePlayer, Scopes: playerScopes, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+		Subject: "player-alice", Audience: auth.DefaultAudience, Role: auth.RolePlayer, TokenID: "jti-alice-live", Scopes: playerScopes, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
 	})
 	bobJWT, _ := auth.SignHS256(geTokenSecret, auth.JWTClaims{
-		Subject: "player-bob", Audience: auth.DefaultAudience, Role: auth.RolePlayer, Scopes: playerScopes, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+		Subject: "player-bob", Audience: auth.DefaultAudience, Role: auth.RolePlayer, TokenID: "jti-bob-live", Scopes: playerScopes, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	badIssuerJWT, _ := auth.SignHS256(geTokenSecret, auth.JWTClaims{
+		Issuer: "rogue-issuer", Subject: "player-alice", Audience: auth.DefaultAudience, Role: auth.RolePlayer, TokenID: "jti-iss", Scopes: playerScopes, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
+	})
+	futureNbfJWT, _ := auth.SignHS256(geTokenSecret, auth.JWTClaims{
+		Subject: "player-alice", Audience: auth.DefaultAudience, Role: auth.RolePlayer, TokenID: "jti-nbf", Scopes: playerScopes, IssuedAt: now.Unix(), NotBefore: now.Add(2 * time.Minute).Unix(), ExpiresAt: now.Add(10 * time.Minute).Unix(),
+	})
+	revokedLiveJWT, _ := auth.SignHS256(geTokenSecret, auth.JWTClaims{
+		Subject: "player-alice", Audience: auth.DefaultAudience, Role: auth.RolePlayer, TokenID: "revoked-live-jti", Scopes: playerScopes, IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(),
 	})
 	expiredJWT, _ := auth.SignHS256(geTokenSecret, auth.JWTClaims{
 		Subject: "player-alice", Audience: auth.DefaultAudience, Role: auth.RolePlayer, Scopes: playerScopes, IssuedAt: now.Add(-10 * time.Minute).Unix(), ExpiresAt: now.Add(-2 * time.Minute).Unix(),
@@ -139,6 +150,9 @@ func TestIntegration_ServiceAuthHS256TwoUsersAndPG17(t *testing.T) {
 		"backoffice_aud":  backofficeJWT,
 		"fc_signed_token": fcSignedWithFCSecret,
 		"alg_none":        algNoneJWT,
+		"bad_issuer":      badIssuerJWT,
+		"future_nbf":      futureNbfJWT,
+		"revoked_jti":     revokedLiveJWT,
 	} {
 		if rr := geJSON(t, h, http.MethodPost, "/v1/sessions", map[string]any{"player_id": "player-alice"}, map[string]string{"Authorization": "Bearer " + badTok}); rr.Code != http.StatusUnauthorized {
 			t.Fatalf("%s JWT want 401, got %d", name, rr.Code)
