@@ -178,6 +178,7 @@ export function useConsumerRuntime({
     const unsubState = rt.subscribeState((evt) => {
       if (evt.to === ConsumerState.PREPARING) cue.playCue("start");
       else if (evt.to === ConsumerState.REVEALING) cue.playCue("reveal");
+      const currentBook = rt.getLastBook();
       setState((prev) => ({
         ...prev,
         visualState: mapToUiState(evt.to),
@@ -187,6 +188,12 @@ export function useConsumerRuntime({
         progress: evt.to === ConsumerState.COMPLETED || evt.to === ConsumerState.REVEALING ? 1 : prev.progress,
         fallbackActive: evt.usedFallback,
         fallbackReason: evt.fallbackReason,
+        ariaAnnouncement:
+          evt.to === ConsumerState.COMPLETED && currentBook
+            ? currentBook.ops[2].accessible_text
+            : evt.to === ConsumerState.CANCELLED
+              ? "Apresentação cancelada pelo usuário. Nenhum dado matemático foi alterado."
+              : prev.ariaAnnouncement,
         resourceStats: rt.getResourceStats(),
       }));
     });
@@ -226,6 +233,7 @@ export function useConsumerRuntime({
         setState((prev) => ({ ...prev, ariaAnnouncement: "", errorMessage: null }));
       }
       void runtime.present(book, { reducedMotion, replay: isReplay }).then((res) => {
+        if (res.status === "SUPERSEDED") return;
         setState((prev) => ({
           ...prev,
           visualState: mapToUiState(res.finalConsumerState),
@@ -233,12 +241,6 @@ export function useConsumerRuntime({
           progress: res.status === "COMPLETED" ? 1 : 0,
           revealed: res.status === "COMPLETED",
           errorMessage: res.errorMessage ?? null,
-          ariaAnnouncement:
-            res.status === "COMPLETED"
-              ? book.ops[2].accessible_text
-              : res.status === "CANCELLED"
-                ? "Apresentação cancelada pelo usuário. Nenhum dado matemático foi alterado."
-                : "",
           resourceStats: runtime.getResourceStats(),
         }));
       });
