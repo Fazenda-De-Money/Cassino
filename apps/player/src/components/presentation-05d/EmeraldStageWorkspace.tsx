@@ -46,6 +46,9 @@ const LazySlotsStage = dynamic(
 
 export interface EmeraldStageWorkspaceProps {
   initialModelId?: PresentationModelId;
+  embedded?: boolean;
+  onNavigateModel?: (nextModel: PresentationModelId) => void;
+  strictCspFallback?: boolean;
 }
 
 function defaultParamsFromFixture(modelId: PresentationModelId, fixtureId?: string): {
@@ -82,17 +85,43 @@ function getReducedMotionSnapshot() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function EmeraldStageWorkspace({ initialModelId = "roulette_eu" }: EmeraldStageWorkspaceProps) {
+export function EmeraldStageWorkspace({
+  initialModelId = "roulette_eu",
+  embedded = false,
+  onNavigateModel,
+  strictCspFallback = true,
+}: EmeraldStageWorkspaceProps) {
   const [modelId, setModelId] = useState<PresentationModelId>(initialModelId);
-  return <EmeraldStageSession key={modelId} modelId={modelId} onSelectModel={setModelId} />;
+
+  const handleSelectModel = (nextModel: PresentationModelId) => {
+    setModelId(nextModel);
+    onNavigateModel?.(nextModel);
+  };
+
+  return (
+    <EmeraldStageSession
+      key={modelId}
+      modelId={modelId}
+      embedded={embedded}
+      strictCspFallback={strictCspFallback}
+      onSelectModel={handleSelectModel}
+    />
+  );
 }
 
 interface EmeraldStageSessionProps {
   modelId: PresentationModelId;
+  embedded: boolean;
+  strictCspFallback: boolean;
   onSelectModel: (nextModel: PresentationModelId) => void;
 }
 
-function EmeraldStageSession({ modelId, onSelectModel }: EmeraldStageSessionProps) {
+function EmeraldStageSession({
+  modelId,
+  embedded,
+  strictCspFallback,
+  onSelectModel,
+}: EmeraldStageSessionProps) {
   const theme = useUiStore((s) => s.theme);
   const toggleTheme = useUiStore((s) => s.toggleTheme);
   const drawerOpen = useUiStore((s) => s.mobileNavOpen);
@@ -134,6 +163,10 @@ function EmeraldStageSession({ modelId, onSelectModel }: EmeraldStageSessionProp
     soundVolume,
     adapter: adapters.primary,
     fallbackAdapter: adapters.fallback,
+    initialFallbackReason:
+      strictCspFallback && (modelId === "roulette_eu" || modelId === "slots_3x1")
+        ? "csp_strict_svg_fallback"
+        : undefined,
   });
 
   useEffect(() => {
@@ -257,6 +290,80 @@ function EmeraldStageSession({ modelId, onSelectModel }: EmeraldStageSessionProp
     );
   };
 
+  const stageContent = (
+    <EmeraldPresentationStage
+      title={spec.title}
+      subtitle={spec.subtitle}
+      visualState={controller.state.visualState}
+      consumerState={controller.state.consumerState}
+      resourceStats={controller.state.resourceStats}
+      ariaAnnouncement={controller.state.ariaAnnouncement}
+      errorMessage={controller.state.errorMessage}
+      soundEnabled={soundEnabled}
+      soundVolume={soundVolume}
+      reducedMotion={reducedMotion}
+      fallbackActive={useFallback}
+      fallbackReason={controller.state.fallbackReason}
+      catalogHref={embedded ? "/catalog" : "/mobile-shell-preview"}
+      headingLevel={embedded ? "h2" : "h1"}
+            onToggleSound={() => setSoundEnabled((prev) => !prev)}
+            onChangeVolume={setSoundVolume}
+            onToggleReducedMotion={() => setReducedMotionOverride(!reducedMotion)}
+            onToggleFallback={() => controller.setFallback(!useFallback, "manual_toggle")}
+            onRecoverError={controller.reset}
+            stageSlot={renderGraphicStage(false)}
+            fallbackSlot={renderGraphicStage(true)}
+            controlsSlot={
+              <EmeraldParameterPanel
+                modelId={modelId}
+                fixtures={fixtures}
+                selectedFixtureId={activeFixture.id}
+                paramInput={paramInput}
+                stakeRawInput={stakeRaw}
+                paramValidation={paramValidation}
+                visualState={controller.state.visualState}
+                onSelectModel={handleSelectModel}
+                onSelectFixture={handleSelectFixture}
+                onChangeMode={(mode) => setParamInput((prev) => ({ ...prev, mode }))}
+                onChangeStakeRaw={handleStakeRaw}
+                onChangeTargetRaw={handleTargetRaw}
+                onChangeChoice={(choice) => setParamInput((prev) => ({ ...prev, choice }))}
+                onStart={controller.start}
+                onPause={controller.pause}
+                onResume={controller.resume}
+                onSkip={controller.skip}
+                onCancel={controller.cancel}
+                onReplay={controller.replay}
+                onRestoreDefaults={handleRestore}
+              />
+            }
+            explanationSlot={
+              <EmeraldReplayAndExplanation
+                book={book}
+                visualState={controller.state.visualState}
+                activeOpSeq={controller.state.activeOpSeq}
+                revealed={controller.state.revealed}
+                replayCount={controller.state.replayCount}
+                onReplay={controller.replay}
+              />
+            }
+            stateLabSlot={
+              <EmeraldStateLab
+                visualState={controller.state.visualState}
+                consumerState={controller.state.consumerState}
+                resourceStats={controller.state.resourceStats}
+                fallbackActive={useFallback}
+                onPreviewState={controller.previewState}
+                onSimulateContextLoss={() => controller.setFallback(true, "webgl_context_lost")}
+                onSimulateAssetFailure={controller.simulateAssetFailure}
+                onSimulateInvalidPayload={controller.simulateInvalidPayload}
+              />
+            }
+          />
+  );
+
+  if (embedded) return stageContent;
+
   return (
     <>
       <a
@@ -336,73 +443,7 @@ function EmeraldStageSession({ modelId, onSelectModel }: EmeraldStageSessionProp
         </header>
 
         <MobileSafeArea as="main" id="main-content" bottom className="mx-auto w-full max-w-[1120px] flex-1">
-          <EmeraldPresentationStage
-            title={spec.title}
-            subtitle={spec.subtitle}
-            visualState={controller.state.visualState}
-            consumerState={controller.state.consumerState}
-            resourceStats={controller.state.resourceStats}
-            ariaAnnouncement={controller.state.ariaAnnouncement}
-            errorMessage={controller.state.errorMessage}
-            soundEnabled={soundEnabled}
-            soundVolume={soundVolume}
-            reducedMotion={reducedMotion}
-            fallbackActive={useFallback}
-            fallbackReason={controller.state.fallbackReason}
-            onToggleSound={() => setSoundEnabled((prev) => !prev)}
-            onChangeVolume={setSoundVolume}
-            onToggleReducedMotion={() => setReducedMotionOverride(!reducedMotion)}
-            onToggleFallback={() => controller.setFallback(!useFallback, "manual_toggle")}
-            onRecoverError={controller.reset}
-            stageSlot={renderGraphicStage(false)}
-            fallbackSlot={renderGraphicStage(true)}
-            controlsSlot={
-              <EmeraldParameterPanel
-                modelId={modelId}
-                fixtures={fixtures}
-                selectedFixtureId={activeFixture.id}
-                paramInput={paramInput}
-                stakeRawInput={stakeRaw}
-                paramValidation={paramValidation}
-                visualState={controller.state.visualState}
-                onSelectModel={handleSelectModel}
-                onSelectFixture={handleSelectFixture}
-                onChangeMode={(mode) => setParamInput((prev) => ({ ...prev, mode }))}
-                onChangeStakeRaw={handleStakeRaw}
-                onChangeTargetRaw={handleTargetRaw}
-                onChangeChoice={(choice) => setParamInput((prev) => ({ ...prev, choice }))}
-                onStart={controller.start}
-                onPause={controller.pause}
-                onResume={controller.resume}
-                onSkip={controller.skip}
-                onCancel={controller.cancel}
-                onReplay={controller.replay}
-                onRestoreDefaults={handleRestore}
-              />
-            }
-            explanationSlot={
-              <EmeraldReplayAndExplanation
-                book={book}
-                visualState={controller.state.visualState}
-                activeOpSeq={controller.state.activeOpSeq}
-                revealed={controller.state.revealed}
-                replayCount={controller.state.replayCount}
-                onReplay={controller.replay}
-              />
-            }
-            stateLabSlot={
-              <EmeraldStateLab
-                visualState={controller.state.visualState}
-                consumerState={controller.state.consumerState}
-                resourceStats={controller.state.resourceStats}
-                fallbackActive={useFallback}
-                onPreviewState={controller.previewState}
-                onSimulateContextLoss={() => controller.setFallback(true, "webgl_context_lost")}
-                onSimulateAssetFailure={controller.simulateAssetFailure}
-                onSimulateInvalidPayload={controller.simulateInvalidPayload}
-              />
-            }
-          />
+          {stageContent}
         </MobileSafeArea>
       </div>
 

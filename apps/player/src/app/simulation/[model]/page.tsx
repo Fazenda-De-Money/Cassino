@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { PlayerShell } from "@/components/layout/PlayerShell";
+import { EmeraldStageWorkspace } from "@/components/presentation-05d/EmeraldStageWorkspace";
 import {
   EmpiricalCdfChart,
   QuantilesAndTailRiskPanel,
@@ -19,18 +19,17 @@ import { DataTable } from "@/components/ui/DataTable";
 import { Select } from "@/components/ui/FormFields";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { playerFetch } from "@/lib/client/api";
-import type { AuthoritativePresentationOutcome } from "@/lib/renderer/types";
+import type { PresentationModelId } from "@/lib/presentation/event-book-types";
 import type { CatalogModelView, EngineAvailability, VerificationRunRecord } from "@/lib/server/game-engine-contracts";
 import type { DataProvenance, ModelDistributionResponse, SimulationReport } from "@/lib/server/t02-contracts";
 import { selectModelDetail } from "@/lib/simulation/types";
 
-const LazyPresentationStage = dynamic(
-  () => import("@/components/renderer/PresentationStage").then((m) => m.PresentationStage),
-  {
-    ssr: false,
-    loading: () => <Skeleton className="h-64" label="Carregando módulo visual desacoplado" />,
-  },
-);
+const CANONICAL_STAGE_MODELS = new Set<PresentationModelId>([
+  "roulette_eu",
+  "slots_3x1",
+  "dice",
+  "coinflip",
+]);
 
 interface SingleCatalogPayload {
   currency: "FCRED";
@@ -41,8 +40,12 @@ interface SingleCatalogPayload {
 }
 
 export default function SimulationModelDetailPage() {
+  const router = useRouter();
   const params = useParams<{ model: string }>();
   const modelId = params?.model ?? "dice";
+  const canonicalModelId: PresentationModelId = CANONICAL_STAGE_MODELS.has(modelId as PresentationModelId)
+    ? (modelId as PresentationModelId)
+    : "dice";
   const [selectedMode, setSelectedMode] = useState<string>("");
   const [experimentId, setExperimentId] = useState<string>("fixture-09b");
 
@@ -211,10 +214,13 @@ export default function SimulationModelDetailPage() {
               </div>
             ) : null}
 
-            <LazyPresentationStage
-              modelId={item.model.id as AuthoritativePresentationOutcome["modelId"]}
-              engineAuthoritative={item.authoritative}
-            />
+            {CANONICAL_STAGE_MODELS.has(modelId as PresentationModelId) ? (
+              <EmeraldStageWorkspace
+                initialModelId={canonicalModelId}
+                embedded
+                onNavigateModel={(nextModel) => router.push(`/simulation/${nextModel}`)}
+              />
+            ) : null}
 
             <Card>
               <CardHeader
