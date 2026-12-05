@@ -6,9 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   Award,
-  CheckCircle2,
+  BarChart3,
+  BookOpen,
   Coins,
   FileSearch,
+  FileText,
   Gamepad2,
   KeyRound,
   LayoutDashboard,
@@ -20,7 +22,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sun,
-  UserCheck,
   Users,
   Wallet,
   X,
@@ -50,23 +51,18 @@ const BACKOFFICE_NAV: NavItem[] = [
   { href: "/backoffice/audit", label: "Trilhas de Auditoria", icon: FileSearch, permission: "admin:audit:read" },
   { href: "/backoffice/permissions", label: "Permissões & Aprovações", icon: KeyRound, permission: "admin:approvals:read" },
   { href: "/backoffice/rewards", label: "Rewards Engine", icon: Award, permission: "admin:rewards:read" },
+  { href: "/backoffice/catalog", label: "Catálogo (Leitura)", icon: BookOpen, permission: "admin:settings:read" },
+  { href: "/backoffice/content", label: "Conteúdo (Leitura)", icon: FileText, permission: "admin:settings:read" },
+  { href: "/backoffice/reports", label: "Relatórios (Leitura)", icon: BarChart3, permission: "admin:dashboard:read" },
   { href: "/backoffice/settings", label: "Configurações Lab", icon: Settings, permission: "admin:settings:read" },
 ];
 
-const PLAYER_NAV: NavItem[] = [
-  { href: "/player", label: "Perfil & Verificações", icon: UserCheck },
-  { href: "/player/sessions", label: "Sessões & MFA", icon: ShieldCheck },
-  { href: "/player/wallet", label: "Carteira & Rewards", icon: Wallet },
-  { href: "/player/rounds", label: "Histórico de Rodadas", icon: Gamepad2 },
-  { href: "/player/controls", label: "Privacidade & Controles", icon: CheckCircle2 },
-];
-
 export function AppShell({
-  mode,
+  mode = "backoffice",
   title,
   children,
 }: {
-  mode: "backoffice" | "player";
+  mode?: "backoffice";
   title: string;
   children: (actor: AuthenticatedActor) => React.ReactNode;
 }) {
@@ -82,8 +78,12 @@ export function AppShell({
     apiFetch<{ actor: AuthenticatedActor }>("/api/v1/auth/me")
       .then((res) => {
         if (!active) return;
-        if (mode === "backoffice" && res.actor.role === "PLAYER") {
-          router.replace("/player");
+        if (res.actor.role === "PLAYER") {
+          router.replace("/login?reason=session_expired");
+          return;
+        }
+        if (!res.actor.mfaVerified) {
+          router.replace("/login?reason=mfa_required");
           return;
         }
         setActor(res.actor);
@@ -107,10 +107,7 @@ export function AppShell({
     }
   }
 
-  const navItems =
-    mode === "backoffice"
-      ? BACKOFFICE_NAV.filter((i) => !i.permission || actor?.permissions.includes(i.permission))
-      : PLAYER_NAV;
+  const navItems = BACKOFFICE_NAV.filter((i) => !i.permission || actor?.permissions.includes(i.permission));
 
   if (loading || !actor) {
     return (
@@ -136,7 +133,7 @@ export function AppShell({
       </a>
 
       <div className="border-b bg-[var(--muted)] px-4 py-2 text-xs text-[var(--muted-foreground)] sm:px-6 lg:px-8">
-        AMBIENTE EXPERIMENTAL SINTÉTICO · IGAMING_CORE · Créditos virtuais sem valor financeiro (`VCR`) e pontos não conversíveis (`PTS`).
+        CORE_ZERO · ADMINISTRAÇÃO · Console Administrativo Isolado · Dados Sintéticos · Sem dinheiro real (`VCR`/`PTS`)
       </div>
 
       <div className="flex min-h-[calc(100vh-33px)]">
@@ -149,10 +146,8 @@ export function AppShell({
         >
           <div className="mb-4 flex items-center justify-between border-b pb-3">
             <div>
-              <p className="font-mono text-sm font-bold tracking-tight">IGAMING_CORE</p>
-              <p className="text-xs text-[var(--muted-foreground)]">
-                {mode === "backoffice" ? "Back-Office Operacional" : "Portal do Jogador (PAM)"}
-              </p>
+              <p className="font-mono text-sm font-bold tracking-tight">CORE_ZERO · ADMIN</p>
+              <p className="text-xs text-[var(--muted-foreground)]">Back-Office Operacional</p>
             </div>
             <button
               type="button"
@@ -192,18 +187,16 @@ export function AppShell({
               <p className="truncate font-mono text-[var(--muted-foreground)]">{actor.email}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <Badge tone="info">{actor.role}</Badge>
-                {actor.mfaEnabled ? <Badge tone="success">MFA ON</Badge> : <Badge tone="warning">MFA OFF</Badge>}
+                {actor.mfaVerified ? (
+                  <Badge tone="success">
+                    <ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />
+                    MFA VERIFICADO
+                  </Badge>
+                ) : (
+                  <Badge tone="warning">MFA PENDENTE</Badge>
+                )}
               </div>
             </div>
-
-            {actor.role !== "PLAYER" ? (
-              <Link
-                href={mode === "backoffice" ? "/player" : "/backoffice"}
-                className="flex min-h-11 w-full items-center justify-center rounded-md border px-3 text-sm font-medium hover:bg-[var(--muted)]"
-              >
-                {mode === "backoffice" ? "Abrir Portal Pessoal" : "Ir para Back-Office"}
-              </Link>
-            ) : null}
 
             <div className="flex gap-2">
               <Button variant="secondary" className="flex-1" onClick={toggleTheme} aria-label="Alternar tema claro e escuro">
