@@ -1,9 +1,17 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LogOut, Moon, Sun } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import {
+  MobileDrawer,
+  MobileHeader,
+  MobileSafeArea,
+  type MobileNavGroup,
+} from "@/components/layout/mobile";
 import type {
   MobileDrawerProps,
   MobileHeaderProps,
@@ -11,6 +19,7 @@ import type {
   ShellServicesSummary,
   ShellSessionActor,
 } from "@/components/layout/shell-contracts";
+import { Button } from "@/components/ui/Button";
 import { readCsrfToken } from "@/lib/client/api";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -32,6 +41,63 @@ async function fetchServicesSummary(): Promise<ShellServicesSummary | null> {
   return { onlineCount, total: json.services.length };
 }
 
+function renderDefaultMobileHeader(p: MobileHeaderProps): ReactNode {
+  return (
+    <div className="lg:hidden">
+      <div
+        role="note"
+        className="cz-pt-safe-compact cz-px-safe border-b border-[var(--border)] bg-[var(--regulatory-bar-bg)] pb-1 text-center text-[11px] font-semibold text-[var(--regulatory-bar-fg)]"
+      >
+        Ambiente experimental CORE_ZERO · Exclusivo em loopback local · Créditos fictícios{" "}
+        <strong>FCRED</strong> (sem dinheiro real)
+      </div>
+      <MobileHeader
+        brandHref="/"
+        drawerOpen={p.mobileNavOpen}
+        drawerId={p.drawerId}
+        onToggleDrawer={p.onOpenDrawer}
+        hamburgerRef={p.triggerRef}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              aria-label={p.theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
+              onClick={p.onToggleTheme}
+              className="min-h-11 min-w-11 px-0"
+            >
+              {p.theme === "dark" ? (
+                <Sun aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <Moon aria-hidden="true" className="h-4 w-4" />
+              )}
+            </Button>
+            {p.actor ? (
+              <Button variant="ghost" onClick={p.onLogout} aria-label="Encerrar sessão" className="min-h-11 min-w-11 px-0">
+                <LogOut aria-hidden="true" className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--muted)] px-3 text-xs font-semibold text-[var(--foreground)]"
+              >
+                Entrar
+              </Link>
+            )}
+          </>
+        }
+      />
+    </div>
+  );
+}
+
+function renderDefaultSafeAreaWrapper(p: MobileSafeAreaProps): ReactNode {
+  return (
+    <MobileSafeArea horizontal={false} fullViewport={p.minFullDynamicViewport ?? false} className={p.className}>
+      {p.children}
+    </MobileSafeArea>
+  );
+}
+
 export interface PlayerShellComponentProps {
   title: string;
   subtitle?: string;
@@ -44,7 +110,7 @@ export interface PlayerShellComponentProps {
   children: ReactNode;
 }
 
-/** Fachada retrocompatível de shell para páginas do Player Frontend. */
+/** Fachada unificada desktop, tablet e mobile do Player Frontend CORE_ZERO. */
 export function PlayerShell({
   title,
   subtitle,
@@ -77,7 +143,7 @@ export function PlayerShell({
     staleTime: 25_000,
   });
 
-  async function handleLogout() {
+  const handleLogout = useCallback(async () => {
     try {
       await fetch("/api/auth/logout", {
         method: "POST",
@@ -88,7 +154,75 @@ export function PlayerShell({
       pushToast({ kind: "info", title: "Sessão encerrada" });
       router.push("/login");
     }
-  }
+  }, [pushToast, queryClient, router]);
+
+  const defaultRenderMobileDrawer = useCallback(
+    (p: MobileDrawerProps) => {
+      const mappedGroups: MobileNavGroup[] = p.groups.map((g) => ({
+        id: g.id,
+        heading: g.heading,
+        items: g.items.map((item) => ({
+          id: item.id,
+          href: item.href,
+          label: item.label,
+          shortLabel: item.shortLabel,
+        })),
+      }));
+
+      const authSlot = actor ? (
+        <>
+          <Link
+            href="/profile"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--foreground)]"
+          >
+            {actor.displayName}
+          </Link>
+          <Button variant="secondary" onClick={handleLogout} className="min-h-11 text-xs font-bold">
+            Sair
+          </Button>
+        </>
+      ) : (
+        <>
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--foreground)]"
+          >
+            Entrar
+          </Link>
+          <Link
+            href="/register"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--primary)] px-3 text-xs font-bold text-[var(--primary-foreground)]"
+          >
+            Criar Conta
+          </Link>
+        </>
+      );
+
+      const footerSlot = (
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
+          <p className="font-semibold text-[var(--foreground)]">Serviços Locais</p>
+          <p className="mt-1 text-[var(--muted-foreground)]">
+            {p.servicesSummary ? `${p.servicesSummary.onlineCount}/${p.servicesSummary.total} respondendo` : "Aguardando verificação"}
+          </p>
+        </div>
+      );
+
+      return (
+        <MobileDrawer
+          id={p.id}
+          open={p.open}
+          groups={mappedGroups}
+          currentPath={p.pathname}
+          inertTargetId={p.appShellElementId}
+          returnFocusRef={p.returnFocusRef}
+          onClose={p.onClose}
+          authSlot={authSlot}
+          footerSlot={footerSlot}
+        />
+      );
+    },
+    [actor, handleLogout],
+  );
 
   return (
     <AppShell
@@ -105,9 +239,9 @@ export function PlayerShell({
       onSetMobileNavOpen={setMobileNavOpen}
       onToggleTheme={toggleTheme}
       onLogout={handleLogout}
-      renderMobileHeader={renderMobileHeader}
-      renderMobileDrawer={renderMobileDrawer}
-      renderSafeAreaWrapper={renderSafeAreaWrapper}
+      renderMobileHeader={renderMobileHeader ?? renderDefaultMobileHeader}
+      renderMobileDrawer={renderMobileDrawer ?? defaultRenderMobileDrawer}
+      renderSafeAreaWrapper={renderSafeAreaWrapper ?? renderDefaultSafeAreaWrapper}
     >
       {children}
     </AppShell>
