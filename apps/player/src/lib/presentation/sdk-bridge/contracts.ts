@@ -40,7 +40,15 @@ export const ConsumerState = {
 } as const;
 
 export type ConsumerState = (typeof ConsumerState)[keyof typeof ConsumerState];
-export type VisualPresentationState = ConsumerState;
+export type VisualPresentationState =
+  | "IDLE"
+  | "PREPARING"
+  | "PLAYING"
+  | "REVEALING"
+  | "COMPLETED"
+  | "PAUSED"
+  | "CANCELLED"
+  | "ERROR";
 
 export const ALLOWED_TRANSITIONS: Readonly<Record<ConsumerState, readonly ConsumerState[]>> = {
   IDLE: [ConsumerState.VALIDATING, ConsumerState.PREPARING, ConsumerState.ERROR],
@@ -99,8 +107,8 @@ export interface MotionStartOp {
 export interface RevealResultPayloadMap {
   european_roulette: { readonly pocket: number; readonly color: RouletteColor };
   slots_3x1: {
-    readonly reel_stops: readonly [number, number, number];
-    readonly symbols: readonly [SlotSymbol, SlotSymbol, SlotSymbol];
+    reel_stops: [number, number, number];
+    symbols: [SlotSymbol, SlotSymbol, SlotSymbol];
   };
   dice_d6: { readonly dice_face: 1 | 2 | 3 | 4 | 5 | 6 };
   coin_toss: { readonly face: "CARA" | "COROA"; readonly draw_index: 0 | 1 };
@@ -207,7 +215,7 @@ export interface EventBookV1 {
     readonly cancellation_policy: "abort_if_pre_reveal_else_snap_final";
     readonly restart_policy: "idempotent_replay_readonly";
   };
-  readonly ops: readonly [StagePrepareOp, MotionStartOp, RevealResultOp, HighlightOutcomeOp, PayoutBannerOp, RoundCompleteOp];
+  readonly ops: [StagePrepareOp, MotionStartOp, RevealResultOp, HighlightOutcomeOp, PayoutBannerOp, RoundCompleteOp];
 }
 
 export interface MotionDispatchPayload {
