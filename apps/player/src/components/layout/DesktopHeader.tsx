@@ -53,15 +53,15 @@ export function DesktopHeader({
               <>
                 <Link
                   href="/profile"
-                  aria-label={`Minha conta: ${actor.displayName}`}
                   className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--popover)] pl-1.5 pr-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)]"
                 >
                   <Avatar name={actor.displayName} size="sm" />
+                  <span className="sr-only">Minha conta: </span>
                   <span className="max-w-[140px] truncate">{actor.displayName}</span>
                 </Link>
                 <Link
                   href="/security"
-                  aria-label="Segurança e sessões"
+                  aria-label="Segurança"
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--popover)] px-3 text-xs font-bold uppercase tracking-[0.03em] text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)]"
                 >
                   <Shield aria-hidden="true" className="h-3.5 w-3.5 text-[var(--primary)]" />
