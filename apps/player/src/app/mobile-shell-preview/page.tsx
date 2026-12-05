@@ -90,9 +90,9 @@ export default function MobileShellPreviewPage() {
         <header
           data-testid="desktop-t3-handoff-header"
           aria-label="Handoff navegação horizontal Terminal 3"
-          className="hidden border-b border-[var(--border)] bg-[var(--card)] lg:block"
+          className="hidden h-16 border-b border-[var(--border)] bg-[var(--card)] lg:block"
         >
-          <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-6">
+          <div className="mx-auto flex h-full max-w-[1120px] items-center justify-between px-6">
             <div className="flex items-center gap-3">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary)] font-mono text-xs font-semibold text-[var(--primary-foreground)]">
                 C0
