@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CORE ZERO — Proposta B · Atelier Obsidiana &amp; Ouro</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+
+  <div data-app-shell>
+    <div class="top-notice" role="note">
+      Créditos fictícios FCRED · Sem dinheiro real · Demonstração educacional.
+    </div>
+
+    <header class="site-header atelier-header">
+      <div class="container header-row">
+        <div class="header-left">
+          <button
+            type="button"
+            class="burger-btn"
+            aria-label="Abrir menu da coleção"
+            aria-controls="drawer-b"
+            aria-expanded="false"
+            data-open-drawer
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+          <a class="brand atelier-brand" href="#conteudo" aria-label="CORE ZERO início">
+            <span class="atelier-crest" aria-hidden="true">◆</span>
+            <span>CORE <strong>ZERO</strong></span>
+          </a>
+        </div>
+        <div class="header-actions">
+          <a class="btn btn-secondary" href="#galeria">Entrar</a>
+          <a class="btn btn-primary" href="#galeria">Criar Conta</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="conteudo" class="container main-wrap" tabindex="-1">
+      <section class="framed-hero" aria-labelledby="hero-title-b">
+        <div class="hero-slide" data-hero-slide>
+          <img class="framed-hero-img" src="../assets/hero-mobile-b-atelier.jpg" alt="Arco em latão escovado sobre monólito de basalto em galeria noturna">
+        </div>
+        <div class="hero-slide" data-hero-slide hidden>
+          <img class="framed-hero-img" src="../assets/sim-coin.jpg" alt="Medalhão em ouro escovado girando sobre pedra escura">
+        </div>
+        <div class="hero-slide" data-hero-slide hidden>
+          <img class="framed-hero-img" src="../assets/sim-roulette.jpg" alt="Roleta artesanal de nogueira escura e latão">
+        </div>
+        <div class="framed-hero-scrim" aria-hidden="true"></div>
+
+        <div class="framed-hero-copy">
+          <h1 id="hero-title-b" class="editorial-title">Elegância em Cada Probabilidade</h1>
+          <p class="editorial-sub">Quatro experiências interativas em ritmo sereno de galeria e créditos fictícios.</p>
+          <div class="hero-cta-row">
+            <a class="btn btn-primary btn-lg" href="#galeria">Iniciar Estúdio</a>
+            <a class="btn btn-secondary btn-lg" href="#colecao">Coleção</a>
+          </div>
+        </div>
+
+        <div class="hero-dots" role="group" aria-label="Destaques da galeria">
+          <button type="button" class="dot-btn is-on" aria-label="Obra 1" aria-pressed="true" data-hero-dot><span class="dot"></span></button>
+          <button type="button" class="dot-btn" aria-label="Obra 2" aria-pressed="false" data-hero-dot><span class="dot"></span></button>
+          <button type="button" class="dot-btn" aria-label="Obra 3" aria-pressed="false" data-hero-dot><span class="dot"></span></button>
+        </div>
+      </section>
+
+      <section id="colecao" class="curated-bar" aria-label="Busca e categorias da coleção">
+        <div class="cat-strip" role="tablist">
+          <button type="button" class="cat-tab is-active" data-cat-filter="todos" aria-pressed="true">Todos (4)</button>
+          <button type="button" class="cat-tab" data-cat-filter="mesa" aria-pressed="false">Mesa Clássica</button>
+          <button type="button" class="cat-tab" data-cat-filter="cilindros" aria-pressed="false">Cilindros</button>
+          <button type="button" class="cat-tab" data-cat-filter="dados" aria-pressed="false">Dados</button>
+          <button type="button" class="cat-tab" data-cat-filter="moeda" aria-pressed="false">Binomial</button>
+        </div>
+        <div class="search-row">
+          <label class="search-field">
+            <span class="sr-only">Filtrar coleção</span>
+            <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.6" />
+              <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <input type="search" placeholder="Filtrar coleção..." aria-label="Filtrar coleção" data-search-input>
+          </label>
+          <button type="button" class="filter-btn" data-open-filters>Filtros</button>
+        </div>
+      </section>
+
+      <section id="galeria" class="poster-section" aria-labelledby="gallery-title">
+        <div class="section-head">
+          <div>
+            <h2 id="gallery-title" class="section-title">Coleção Educacional</h2>
+            <span class="section-caption" data-result-count>4 modelos</span>
+          </div>
+          <a class="view-all" href="../index.html">Propostas</a>
+        </div>
+
+        <div class="poster-grid">
+          <a
+            class="poster-card"
+            href="#roleta"
+            data-sim-card
+            data-category="mesa"
+            data-title="Roleta Europeia"
+            data-subtitle="Mesa Clássica · 37 Casas"
+            data-summary="Peça clássica de roda única em nogueira e latão com distribuição equilibrada de 37 casas."
+            data-rule="Créditos fictícios FCRED · Leitura serena de probabilidades em cada aposta simples."
+            data-image="../assets/sim-roulette.jpg"
+            data-alt="Roleta Europeia em nogueira e latão"
+          >
+            <img src="../assets/sim-roulette.jpg" alt="Roleta Europeia em nogueira e latão">
+            <div class="poster-veil" aria-hidden="true"></div>
+            <div class="poster-overlay">
+              <span class="poster-kicker">Mesa Clássica</span>
+              <strong class="poster-name">Roleta Europeia</strong>
+              <span class="poster-detail">37 Casas</span>
+              <span class="btn btn-primary poster-cta">Abrir</span>
+            </div>
+          </a>
+
+          <a
+            class="poster-card"
+            href="#cilindros"
+            data-sim-card
+            data-category="cilindros"
+            data-title="Cilindros 3×1"
+            data-subtitle="Clássico · 3 Rolos"
+            data-summary="Instrumento mecânico minimalista com três cilindros independentes atrás de visor em safira."
+            data-rule="Créditos fictícios FCRED · Combinações simétricas de rubi, estrela e sino dourado."
+            data-image="../assets/sim-cylinders.jpg"
+            data-alt="Cilindros 3x1 em titânio com rubi e sino dourado"
+          >
+            <img src="../assets/sim-cylinders.jpg" alt="Cilindros 3x1 em titânio">
+            <div class="poster-veil" aria-hidden="true"></div>
+            <div class="poster-overlay">
+              <span class="poster-kicker">Clássico</span>
+              <strong class="poster-name">Cilindros 3×1</strong>
+              <span class="poster-detail">3 Rolos</span>
+              <span class="btn btn-primary poster-cta">Abrir</span>
+            </div>
+          </a>
+
+          <a
+            class="poster-card"
+            href="#dados"
+            data-sim-card
+            data-category="dados"
+            data-title="Dado D6"
+            data-subtitle="Probabilidade · 6 Faces"
+            data-summary="Dois cubos lapidados em obsidiana e cristal com seis faces equilibradas."
+            data-rule="Créditos fictícios FCRED · Lançamento tátil com retorno claro de distribuição."
+            data-image="../assets/sim-dice.jpg"
+            data-alt="Dados de obsidiana e cristal esmeralda"
+          >
+            <img src="../assets/sim-dice.jpg" alt="Dados de obsidiana e cristal esmeralda">
+            <div class="poster-veil" aria-hidden="true"></div>
+            <div class="poster-overlay">
+              <span class="poster-kicker">Probabilidade</span>
+              <strong class="poster-name">Dado D6</strong>
+              <span class="poster-detail">6 Faces</span>
+              <span class="btn btn-primary poster-cta">Abrir</span>
+            </div>
+          </a>
+
+          <a
+            class="poster-card"
+            href="#moeda"
+            data-sim-card
+            data-category="moeda"
+            data-title="Cara ou Coroa"
+            data-subtitle="Binomial · 50 / 50"
+            data-summary="Medalhão em ouro escovado e grafite dedicado ao ensaio binomial clássico."
+            data-rule="Créditos fictícios FCRED · Dois resultados equiprováveis em toque único."
+            data-image="../assets/sim-coin.jpg"
+            data-alt="Medalhão em ouro escovado e grafite"
+          >
+            <img src="../assets/sim-coin.jpg" alt="Medalhão em ouro escovado e grafite">
+            <div class="poster-veil" aria-hidden="true"></div>
+            <div class="poster-overlay">
+              <span class="poster-kicker">Binomial</span>
+              <strong class="poster-name">Cara ou Coroa</strong>
+              <span class="poster-detail">50 / 50</span>
+              <span class="btn btn-primary poster-cta">Abrir</span>
+            </div>
+          </a>
+        </div>
+
+        <div class="empty-state" data-empty-state hidden>
+          <p>Nenhuma peça encontrada com este filtro.</p>
+          <button type="button" class="btn btn-primary" data-reset-all>Exibir Coleção</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <span class="atelier-brand"><span class="atelier-crest" aria-hidden="true">◆</span> CORE <strong>ZERO</strong></span>
+          <p class="footer-note">Proposta B · Atelier Obsidiana &amp; Ouro · Créditos Fictícios FCRED.</p>
+        </div>
+        <div class="footer-links">
+          <a href="../index.html">Todas as Propostas</a>
+          <a href="../proposta-a/index.html">Proposta A</a>
+          <a href="../proposta-c/index.html">Proposta C</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div class="backdrop" data-drawer-backdrop hidden></div>
+  <aside id="drawer-b" class="mobile-drawer" role="dialog" aria-modal="true" aria-label="Menu do Atelier" aria-hidden="true" data-drawer hidden>
+    <div class="drawer-head">
+      <span class="atelier-brand"><span class="atelier-crest" aria-hidden="true">◆</span> CORE <strong>ZERO</strong></span>
+      <button type="button" class="icon-btn" aria-label="Fechar menu" data-close-drawer>✕</button>
+    </div>
+    <div class="drawer-auth">
+      <a class="btn btn-secondary" href="#galeria" data-close-drawer>Entrar</a>
+      <a class="btn btn-primary" href="#galeria" data-close-drawer>Criar Conta</a>
+    </div>
+    <nav class="drawer-nav" aria-label="Navegação da coleção">
+      <a class="drawer-link is-active" href="#galeria" data-nav-category="todos">Toda a Coleção</a>
+      <a class="drawer-link" href="#galeria" data-nav-category="mesa">Mesa Clássica</a>
+      <a class="drawer-link" href="#galeria" data-nav-category="cilindros">Cilindros 3×1</a>
+      <a class="drawer-link" href="#galeria" data-nav-category="dados">Dado D6</a>
+      <a class="drawer-link" href="#galeria" data-nav-category="moeda">Cara ou Coroa</a>
+      <a class="drawer-link" href="../index.html">Comparar A · B · C</a>
+    </nav>
+    <p class="drawer-foot">Créditos Fictícios FCRED · Sem dinheiro real.</p>
+  </aside>
+
+  <section class="filter-sheet" role="dialog" aria-modal="true" aria-label="Filtrar coleção" aria-hidden="true" data-filter-sheet hidden>
+    <div class="sheet-head">
+      <h2>Filtros da Coleção</h2>
+      <button type="button" class="icon-btn" aria-label="Fechar filtros" data-close-filters>✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="sheet-group-label">Categorias</p>
+      <label class="sheet-check"><input type="checkbox" value="mesa" data-filter-category> <span>Mesa Clássica</span></label>
+      <label class="sheet-check"><input type="checkbox" value="cilindros" data-filter-category> <span>Cilindros 3×1</span></label>
+      <label class="sheet-check"><input type="checkbox" value="dados" data-filter-category> <span>Dado D6</span></label>
+      <label class="sheet-check"><input type="checkbox" value="moeda" data-filter-category> <span>Cara ou Coroa</span></label>
+    </div>
+    <div class="sheet-foot">
+      <p class="sheet-results">Peças selecionadas: <strong data-filter-count>4</strong></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-secondary" data-filter-clear>Limpar</button>
+        <button type="button" class="btn btn-primary" data-filter-apply>Aplicar</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="backdrop" data-preview-backdrop hidden></div>
+  <section class="preview-modal" role="dialog" aria-modal="true" aria-label="Prévia da simulação" aria-hidden="true" data-preview-modal hidden>
+    <div class="preview-head">
+      <div>
+        <span class="preview-cat" data-preview-category></span>
+        <h2 data-preview-title>Simulação</h2>
+      </div>
+      <button type="button" class="icon-btn" aria-label="Fechar prévia" data-close-preview>✕</button>
+    </div>
+    <img class="preview-img" src="../assets/sim-roulette.jpg" alt="" data-preview-image>
+    <p class="preview-summary" data-preview-summary></p>
+    <p class="preview-note" data-preview-note></p>
+    <button type="button" class="btn btn-primary btn-block" data-close-preview>Fechar Prévia Visual</button>
+  </section>
+
+  <script src="../shared/mobile-shell-demo.js"></script>
+</body>
+</html>
