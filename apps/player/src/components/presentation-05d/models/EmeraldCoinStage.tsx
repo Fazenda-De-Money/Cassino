@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { easeOutCubic } from "@/lib/motion/motion-tokens";
 import type { VisualPresentationState } from "@/lib/presentation/event-book-types";
 
@@ -9,6 +10,7 @@ export interface EmeraldCoinStageProps {
   won: boolean;
   visualState: VisualPresentationState;
   progress: number;
+  subscribeProgress?: (listener: (progress: number) => void) => () => void;
   reducedMotion: boolean;
   useFallback: boolean;
   accessibleText: string;
@@ -20,16 +22,35 @@ export function EmeraldCoinStage({
   won,
   visualState,
   progress,
+  subscribeProgress,
   reducedMotion,
   useFallback,
   accessibleText,
 }: EmeraldCoinStageProps) {
+  const coinSvgRef = useRef<SVGSVGElement | null>(null);
+  const coinTextRef = useRef<SVGTextElement | null>(null);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
   const isSpinning = visualState === "PLAYING" && !reducedMotion;
   const phaseRad = isSpinning ? easeOutCubic(progress) * Math.PI * 6 : 0;
   const cosVal = Math.cos(phaseRad);
   const scaleX = isSpinning ? Math.max(0.18, Math.abs(cosVal)) : 1;
   const liftY = isSpinning ? -Math.round(Math.sin(progress * Math.PI) * 16) : 0;
+
+  useEffect(() => {
+    if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
+    return subscribeProgress((p) => {
+      const rad = easeOutCubic(p) * Math.PI * 6;
+      const c = Math.cos(rad);
+      const sx = Math.max(0.18, Math.abs(c)).toFixed(3);
+      const y = -Math.round(Math.sin(p * Math.PI) * 16);
+      if (coinSvgRef.current) {
+        coinSvgRef.current.style.transform = `perspective(420px) translateY(${y}px) scaleX(${sx})`;
+      }
+      if (coinTextRef.current) {
+        coinTextRef.current.textContent = p >= 0.85 ? face : c >= 0 ? "CARA" : "COROA";
+      }
+    });
+  }, [face, reducedMotion, subscribeProgress, visualState]);
 
   const shownFace: "CARA" | "COROA" = isSpinning
     ? progress >= 0.85
@@ -63,16 +84,18 @@ export function EmeraldCoinStage({
       ) : (
         <div className="flex min-h-[190px] w-full items-center justify-center rounded-2xl border border-[#363c52] bg-[#141720] p-6">
           <svg
+            ref={coinSvgRef}
             viewBox="0 0 160 160"
             className="h-40 w-40 select-none"
             role="img"
             aria-label={revealed ? accessibleText : `Moeda Cara ou Coroa pronta · escolha ${choice}`}
             style={{
-              transform: `translateY(${liftY}px) scaleX(${scaleX.toFixed(3)})`,
+              transform: `perspective(420px) translateY(${liftY}px) scaleX(${scaleX.toFixed(3)})`,
             }}
           >
-            {/* Aro dourado chanfrado */}
+            {/* Aro dourado chanfrado com borda serrilhada */}
             <circle cx="80" cy="80" r="70" fill="#2c1f09" stroke="#e5b54d" strokeWidth="4" />
+            <circle cx="80" cy="80" r="65" fill="none" stroke="#f7e2a8" strokeWidth="1.2" strokeDasharray="3 5.5" />
             <circle cx="80" cy="80" r="61" fill="#181a22" stroke="#d9a441" strokeWidth="2" />
             <circle
               cx="80"
@@ -100,6 +123,7 @@ export function EmeraldCoinStage({
             )}
 
             <text
+              ref={coinTextRef}
               x="80"
               y="112"
               fill="#f7f8fa"
