@@ -1,0 +1,50 @@
+{
+  "capturedAtIso": "2026-12-04T02:35:45.097Z",
+  "viewportUnderTest": "390x844",
+  "models": {
+    "roulette_eu": {
+      "loadTimeMs": 1087,
+      "fpsDuringPlay": 46.6,
+      "heapBeforeBytes": 7110564,
+      "heapAfterBytes": 11385096,
+      "stageJsChunksCount": 28,
+      "webglCanvasActive": false,
+      "recordedFrames": 75,
+      "activeResourcesAfterUnmount": 0
+    },
+    "slots_3x1": {
+      "loadTimeMs": 1084,
+      "fpsDuringPlay": 60,
+      "heapBeforeBytes": 7028984,
+      "heapAfterBytes": 10676704,
+      "stageJsChunksCount": 28,
+      "webglCanvasActive": false,
+      "recordedFrames": 47,
+      "activeResourcesAfterUnmount": 0
+    },
+    "dice": {
+      "loadTimeMs": 896,
+      "fpsDuringPlay": 60,
+      "heapBeforeBytes": 4353756,
+      "heapAfterBytes": 9981088,
+      "stageJsChunksCount": 14,
+      "webglCanvasActive": false,
+      "recordedFrames": 100,
+      "activeResourcesAfterUnmount": 0
+    },
+    "coinflip": {
+      "loadTimeMs": 898,
+      "fpsDuringPlay": 60,
+      "heapBeforeBytes": 4351036,
+      "heapAfterBytes": 9600460,
+      "stageJsChunksCount": 14,
+      "webglCanvasActive": false,
+      "recordedFrames": 95,
+      "activeResourcesAfterUnmount": 0
+    }
+  },
+  "homeCatalog": {
+    "loadTimeMs": 794,
+    "pixiChunkLoaded": false
+  }
+}
