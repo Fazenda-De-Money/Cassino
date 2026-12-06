@@ -213,7 +213,7 @@ export function AppShell({
   const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const shellContent = (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+    <div className="min-h-[100dvh] bg-[var(--background)] text-[var(--foreground)]">
       <div id={APP_SHELL_ELEMENT_ID}>
         <a
           href="#main-content"

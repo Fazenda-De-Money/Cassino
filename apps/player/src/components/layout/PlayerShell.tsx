@@ -63,7 +63,7 @@ function renderDefaultMobileHeader(p: MobileHeaderProps): ReactNode {
               variant="secondary"
               aria-label={p.theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
               onClick={p.onToggleTheme}
-              className="min-h-11 min-w-11 px-0"
+              className="cz-touch-control min-h-12 min-w-12 px-0"
             >
               {p.theme === "dark" ? (
                 <Sun aria-hidden="true" className="h-4 w-4" />
@@ -72,13 +72,13 @@ function renderDefaultMobileHeader(p: MobileHeaderProps): ReactNode {
               )}
             </Button>
             {p.actor ? (
-              <Button variant="ghost" onClick={p.onLogout} aria-label="Encerrar sessão" className="min-h-11 min-w-11 px-0">
+              <Button variant="ghost" onClick={p.onLogout} aria-label="Encerrar sessão" className="cz-touch-control min-h-12 min-w-12 px-0">
                 <LogOut aria-hidden="true" className="h-4 w-4" />
               </Button>
             ) : (
               <Link
                 href="/login"
-                className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--muted)] px-3 text-xs font-semibold text-[var(--foreground)]"
+                className="cz-touch-control inline-flex min-h-12 items-center rounded-md border border-[var(--border)] bg-[var(--muted)] px-3.5 text-xs font-semibold text-[var(--foreground)]"
               >
                 Entrar
               </Link>
