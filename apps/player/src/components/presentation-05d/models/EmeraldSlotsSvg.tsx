@@ -34,8 +34,8 @@ export const SLOT_SYMBOL_META: Record<
   DIAMOND: { short: "◆", labelPt: "Diamante Esmeralda", accent: "#16b364", hex: 0x16b364 },
   BELL: { short: "▲", labelPt: "Sino Clássico", accent: "#d9a441", hex: 0xd9a441 },
   BAR: { short: "BAR", labelPt: "Barra Dupla", accent: "#b4bcd0", hex: 0xb4bcd0 },
-  LEMON: { short: "●", labelPt: "Limão Cítrico", accent: "#ca8a04", hex: 0xca8a04 },
-  CHERRY: { short: "🍒", labelPt: "Cereja Dupla", accent: "#e11d48", hex: 0xe11d48 },
+  LEMON: { short: "CIT", labelPt: "Limão Cítrico", accent: "#ca8a04", hex: 0xca8a04 },
+  CHERRY: { short: "2×", labelPt: "Cereja Dupla", accent: "#e11d48", hex: 0xe11d48 },
 };
 
 export function resolveReelSymbolAtProgress(
@@ -80,10 +80,15 @@ function SymbolGlyph({ symbol }: { symbol: SlotSymbol }) {
           <path d="M24 34 C28 18, 36 16, 40 34" fill="none" stroke="#16b364" strokeWidth="2.5" />
           <circle cx="23" cy="40" r="8" fill="#e11d48" stroke="#f7f8fa" strokeWidth="1.2" />
           <circle cx="41" cy="40" r="8" fill="#be123c" stroke="#f7f8fa" strokeWidth="1.2" />
+          <circle cx="20.5" cy="37" r="2.1" fill="#ffd6de" />
         </g>
       )}
       {symbol === "LEMON" && (
-        <ellipse cx="32" cy="32" rx="16" ry="11" fill="#eab308" stroke="#fef08a" strokeWidth="1.6" />
+        <g>
+          <ellipse cx="32" cy="33" rx="16" ry="11" fill="#eab308" stroke="#fef08a" strokeWidth="1.6" />
+          <ellipse cx="28" cy="29" rx="6" ry="2.4" fill="#fef9c3" opacity="0.65" />
+          <ellipse cx="44" cy="22" rx="5" ry="2.3" fill="#16b364" />
+        </g>
       )}
       {symbol === "BELL" && (
         <path d="M32 14 C23 14, 19 24, 18 39 L46 39 C45 24, 41 14, 32 14 Z M28 43 A4 4 0 0 0 36 43" fill="#e5b54d" stroke="#f7f8fa" strokeWidth="1.3" />
@@ -149,11 +154,19 @@ export function EmeraldSlotsSvg({
           <span>Linha Central</span>
         </div>
 
-        <div className="relative grid grid-cols-3 gap-2.5 rounded-xl border border-[#363c52] bg-[#1b1f2c] p-3">
-          {/* Marcador da linha central */}
+        <div className="relative grid grid-cols-3 gap-2.5 rounded-xl border border-[#363c52] bg-[#161924] p-3 shadow-inner">
+          {/* Marcador da linha central com pontas douradas */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-1 top-1/2 h-0.5 -translate-y-1/2 bg-[#e5b54d]/40"
+            className="pointer-events-none absolute inset-x-1 top-1/2 h-0.5 -translate-y-1/2 bg-[#e5b54d]/45"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-3 top-3 h-3 rounded-t-lg bg-gradient-to-b from-black/45 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-3 bottom-3 h-3 rounded-b-lg bg-gradient-to-t from-black/45 to-transparent"
           />
 
           {symbols.map((targetSym, idx) => {
