@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512" width="576" height="512">
+  <defs>
+    <radialGradient id="tileGrad" cx="42%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#1e2433"/><stop offset="100%" stop-color="#10131c"/>
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff1bf"/><stop offset="48%" stop-color="#e5b54d"/><stop offset="100%" stop-color="#996b17"/>
+    </linearGradient>
+    <linearGradient id="silverGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <radialGradient id="cherryGrad" cx="38%" cy="32%" r="70%"><stop offset="0%" stop-color="#fb7185"/><stop offset="100%" stop-color="#be123c"/></radialGradient>
+    <radialGradient id="cherryGrad2" cx="38%" cy="32%" r="70%"><stop offset="0%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#9f1239"/></radialGradient>
+    <radialGradient id="lemonGrad" cx="38%" cy="32%" r="70%"><stop offset="0%" stop-color="#fef08a"/><stop offset="65%" stop-color="#eab308"/><stop offset="100%" stop-color="#a16207"/></radialGradient>
+    <linearGradient id="cylShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgba(5,7,12,0.88)"/>
+      <stop offset="22%" stop-color="rgba(5,7,12,0.28)"/>
+      <stop offset="42%" stop-color="rgba(255,255,255,0.06)"/>
+      <stop offset="58%" stop-color="rgba(5,7,12,0.0)"/>
+      <stop offset="78%" stop-color="rgba(5,7,12,0.28)"/>
+      <stop offset="100%" stop-color="rgba(5,7,12,0.88)"/>
+    </linearGradient>
+  </defs>
+  
+  <g transform="translate(0,0)">
+    <rect x="14" y="12" width="164" height="168" rx="22" fill="url(#tileGrad)" stroke="#fb7185" stroke-width="3.2"/>
+    <rect x="20" y="18" width="152" height="156" rx="17" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+    <path d="M 32 22 L 160 22" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(96,84)">
+  <path d="M -18 8 C -8 -34, 8 -38, 18 8" fill="none" stroke="#16b364" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M 0 -22 C 12 -32, 24 -28, 28 -18 C 16 -14, 6 -16, 0 -22 Z" fill="#16b364"/>
+  <circle cx="-18" cy="18" r="18" fill="url(#cherryGrad)" stroke="#f7f8fa" stroke-width="2.2"/>
+  <circle cx="18" cy="18" r="18" fill="url(#cherryGrad2)" stroke="#f7f8fa" stroke-width="2.2"/>
+  <ellipse cx="-24" cy="11" rx="5.5" ry="3.5" transform="rotate(-28 -24 11)" fill="#ffd6de"/>
+  <ellipse cx="12" cy="11" rx="5.5" ry="3.5" transform="rotate(-28 12 11)" fill="#ffd6de"/></g>
+  <text x="96" y="157" fill="#fb7185" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="1.2" text-anchor="middle">CHERRY</text>
+  
+  <g transform="translate(192,0)">
+    <rect x="14" y="12" width="164" height="168" rx="22" fill="url(#tileGrad)" stroke="#facc15" stroke-width="3.2"/>
+    <rect x="20" y="18" width="152" height="156" rx="17" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+    <path d="M 32 22 L 160 22" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(288,84)">
+  <ellipse cx="0" cy="4" rx="34" ry="23" fill="url(#lemonGrad)" stroke="#fef08a" stroke-width="2.5"/>
+  <ellipse cx="-9" cy="-5" rx="13" ry="5" transform="rotate(-15 -9 -5)" fill="#fef9c3" opacity="0.72"/>
+  <path d="M 16 -18 C 28 -28, 40 -22, 36 -10 C 26 -8, 18 -12, 16 -18 Z" fill="#16b364"/></g>
+  <text x="288" y="157" fill="#facc15" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="1.2" text-anchor="middle">LEMON</text>
+  
+  <g transform="translate(384,0)">
+    <rect x="14" y="12" width="164" height="168" rx="22" fill="url(#tileGrad)" stroke="#cbd5e1" stroke-width="3.2"/>
+    <rect x="20" y="18" width="152" height="156" rx="17" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+    <path d="M 32 22 L 160 22" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(480,84)">
+  <rect x="-46" y="-22" width="92" height="44" rx="10" fill="url(#silverGrad)" stroke="#d9e0ec" stroke-width="2.4"/>
+  <rect x="-40" y="-16" width="80" height="32" rx="6" fill="#131622" stroke="#64748b" stroke-width="1.2"/>
+  <text x="0" y="7" fill="#e2e8f0" font-family="sans-serif" font-size="24" font-weight="900" letter-spacing="2" text-anchor="middle">BAR</text></g>
+  <text x="480" y="157" fill="#cbd5e1" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="1.2" text-anchor="middle">BAR</text>
+  
+  <g transform="translate(0,192)">
+    <rect x="14" y="12" width="164" height="168" rx="22" fill="url(#tileGrad)" stroke="#e5b54d" stroke-width="3.2"/>
+    <rect x="20" y="18" width="152" height="156" rx="17" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+    <path d="M 32 22 L 160 22" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(96,276)">
+  <path d="M -28 20 C -26 -24, -12 -32, 0 -32 C 12 -32, 26 -24, 28 20 L 34 26 L -34 26 Z" fill="url(#goldGrad)" stroke="#fff0b8" stroke-width="2.2"/>
+  <circle cx="0" cy="-34" r="5" fill="#e5b54d"/>
+  <circle cx="0" cy="30" r="8" fill="#b98622" stroke="#fff0b8" stroke-width="1.4"/></g>
+  <text x="96" y="349" fill="#e5b54d" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="1.2" text-anchor="middle">BELL</text>
+  
+  <g transform="translate(192,192)">
+    <rect x="14" y="12" width="164" height="168" rx="22" fill="url(#tileGrad)" stroke="#16b364" stroke-width="3.2"/>
+    <rect x="20" y="18" width="152" height="156" rx="17" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+    <path d="M 32 22 L 160 22" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(288,276)">
+  <polygon points="0,-38 36,0 0,38 -36,0" fill="#16b364" stroke="#e5b54d" stroke-width="3.2"/>
+  <polygon points="0,-38 36,0 0,0" fill="#34d399" opacity="0.65"/>
+  <polygon points="0,-20 19,0 0,20 -19,0" fill="#0b6e41"/></g>
+  <text x="288" y="349" fill="#16b364" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="1.2" text-anchor="middle">DIAMOND</text>
+  
+  <g transform="translate(384,192)">
+    <rect x="14" y="12" width="164" height="168" rx="22" fill="url(#tileGrad)" stroke="#f59e0b" stroke-width="3.2"/>
+    <rect x="20" y="18" width="152" height="156" rx="17" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+    <path d="M 32 22 L 160 22" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(480,276)">
+  <text x="2" y="16" fill="#7a530f" font-family="sans-serif" font-size="52" font-weight="900" letter-spacing="-1" text-anchor="middle">777</text>
+  <text x="0" y="13" fill="url(#goldGrad)" stroke="#fff4cc" stroke-width="1.5" font-family="sans-serif" font-size="52" font-weight="900" letter-spacing="-1" text-anchor="middle">777</text></g>
+  <text x="480" y="349" fill="#f59e0b" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="1.2" text-anchor="middle">SEVEN</text>
+  <rect x="0" y="384" width="576" height="128" fill="url(#cylShade)"/>
+</svg>
