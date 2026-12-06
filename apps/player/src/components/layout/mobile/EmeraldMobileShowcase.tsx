@@ -31,14 +31,14 @@ function EmeraldModelCard({
     <Link
       href={`/mobile-shell-preview/stage/${model.modelId}`}
       data-model-card={model.modelId}
-      className="group flex min-h-11 flex-col gap-2 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+      className="cz-card-link cz-touch-control group flex min-h-11 flex-col gap-2 rounded-[10px] transition-transform duration-100 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
     >
       <div className="relative aspect-[16/10] overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--card)] min-[360px]:aspect-[4/3] md:aspect-[16/10] lg:h-[214px] lg:aspect-auto">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={model.imageSrc}
           alt={model.imageAlt}
-          className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          className="cz-card-media-img h-full w-full object-cover motion-reduce:transition-none"
         />
         {featured ? (
           <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-[#181a22]/90 px-2.5 py-1 text-xs font-bold text-[#e5b54d]">
@@ -47,7 +47,7 @@ function EmeraldModelCard({
         ) : null}
         <div
           aria-hidden="true"
-          className="absolute inset-0 grid place-items-center bg-[#101218]/65 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+          className="cz-card-hover-overlay absolute inset-0 grid place-items-center bg-[#101218]/65 motion-reduce:transition-none"
         >
           <span className="inline-flex min-h-11 items-center rounded-md bg-[#16b364] px-5 text-sm font-bold text-[#07190f]">
             Simular
@@ -137,7 +137,7 @@ export function EmeraldMobileShowcase({
                 aria-label="Filtrar por categoria"
                 value={category}
                 onChange={(e) => onCategoryChange(e.target.value as EmeraldCategoryKey)}
-                className="h-12 w-full cursor-pointer rounded-md border border-[var(--border)] bg-[var(--card)] px-4 text-[13px] font-bold uppercase tracking-[0.03em] text-[var(--foreground)]"
+                className="h-12 w-full cursor-pointer rounded-md border border-[var(--border)] bg-[var(--card)] px-4 text-base font-bold text-[var(--foreground)]"
               >
                 <option value="all">Por Categoria</option>
                 <option value="roulette">Mesa Clássica</option>
@@ -153,7 +153,7 @@ export function EmeraldMobileShowcase({
                 aria-label="Filtrar por dinâmica"
                 value={dynamicFilter}
                 onChange={(e) => setDynamicFilter(e.target.value as EmeraldDynamicKey)}
-                className="h-12 w-full cursor-pointer rounded-md border border-[var(--border)] bg-[var(--card)] px-4 text-[13px] font-bold uppercase tracking-[0.03em] text-[var(--foreground)]"
+                className="h-12 w-full cursor-pointer rounded-md border border-[var(--border)] bg-[var(--card)] px-4 text-base font-bold text-[var(--foreground)]"
               >
                 <option value="all">Por Dinâmica</option>
                 <option value="pixi_webgl">Animação Avançada</option>

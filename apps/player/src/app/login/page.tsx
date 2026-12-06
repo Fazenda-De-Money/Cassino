@@ -262,7 +262,7 @@ function LoginContent() {
               </Link>
             </div>
 
-            <Button type="submit" loading={busy} className="w-full">
+            <Button type="submit" loading={busy} className="min-h-12 w-full">
               {busy ? "Verificando credenciais..." : "Entrar"}
             </Button>
           </form>
@@ -281,7 +281,7 @@ function LoginContent() {
               placeholder="000000"
             />
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="submit" loading={busy} className="flex-1">
+              <Button type="submit" loading={busy} className="min-h-12 flex-1">
                 Confirmar MFA
               </Button>
               <Button

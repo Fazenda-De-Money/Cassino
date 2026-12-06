@@ -50,7 +50,7 @@ export function EmeraldReplayAndExplanation({
             </h2>
             <p className="text-xs text-[var(--muted-foreground)]">
               DATA_SOURCE = SYNTHETIC_FIXTURE · round_id:{" "}
-              <code className="font-mono text-[11px] text-[var(--foreground)]">{summary.round_id}</code>
+              <code data-copyable="true" className="select-text font-mono text-[11px] text-[var(--foreground)]">{summary.round_id}</code>
             </p>
           </div>
 
@@ -73,7 +73,8 @@ export function EmeraldReplayAndExplanation({
             </span>
             <strong
               data-testid="presented-outcome-value"
-              className="mt-1 block text-sm font-extrabold text-[var(--foreground)]"
+              data-copyable="true"
+              className="mt-1 block select-text text-sm font-extrabold text-[var(--foreground)]"
             >
               {revealed ? `${summary.value} (${summary.label})` : "Aguardando exibição"}
             </strong>

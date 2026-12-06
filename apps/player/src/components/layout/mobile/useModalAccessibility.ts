@@ -43,8 +43,11 @@ export function useModalAccessibility({
       if (wasOpenRef.current) {
         const trigger = returnFocusRef?.current;
         if (trigger && trigger.isConnected) {
+          trigger.focus();
           requestAnimationFrame(() => {
-            if (trigger.isConnected) trigger.focus();
+            if (trigger.isConnected && document.activeElement !== trigger) {
+              trigger.focus();
+            }
           });
         }
       }

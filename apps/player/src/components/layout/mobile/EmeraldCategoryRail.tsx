@@ -44,7 +44,7 @@ export function EmeraldCategoryRail({
               aria-pressed={active}
               onClick={() => onSelectCategory(item.key)}
               className={cn(
-                "inline-flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-lg border px-3.5 text-[13px] font-bold transition-colors duration-150",
+                "cz-touch-control cz-motion-interactive inline-flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-lg border px-3.5 text-[13px] font-bold",
                 active
                   ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
                   : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--popover)] hover:text-[var(--foreground)]",
