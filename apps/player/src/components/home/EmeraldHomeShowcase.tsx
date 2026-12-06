@@ -9,6 +9,7 @@ import {
   EMERALD_CATEGORY_FILTERS,
   type ShowcaseCategory,
 } from "@/config/emerald-catalog-showcase";
+import { EXPERIMENTAL_VISUAL_DEMOS, toExperimentalDemoCardItem } from "@/config/experimental-demos";
 import { cn } from "@/lib/cn";
 
 function normalizeSearchText(value: string): string {
@@ -46,6 +47,18 @@ export function EmeraldHomeShowcase() {
       if (q.length > 0 && !normalizeSearchText(m.searchKeywords).includes(q)) return false;
       return true;
     });
+    if (sortOrder === "az") {
+      return [...base].sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
+    }
+    return base;
+  }, [query, category, sortOrder]);
+
+  const filteredDemos = useMemo(() => {
+    if (category !== "all") return [];
+    const q = normalizeSearchText(query.trim());
+    const base = EXPERIMENTAL_VISUAL_DEMOS.map(toExperimentalDemoCardItem).filter((d) =>
+      q.length === 0 ? true : normalizeSearchText(d.searchKeywords).includes(q),
+    );
     if (sortOrder === "az") {
       return [...base].sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
     }
@@ -150,7 +163,7 @@ export function EmeraldHomeShowcase() {
           </Link>
         </div>
 
-        {filteredModels.length === 0 ? (
+        {filteredModels.length === 0 && filteredDemos.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-6 text-center">
             <p className="text-sm text-[var(--muted-foreground)]">
               Nenhuma simulação encontrada para os filtros selecionados.
@@ -164,10 +177,43 @@ export function EmeraldHomeShowcase() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-            {filteredModels.map((model, index) => (
-              <EmeraldModelCard key={model.modelId} item={model} priorityImage={index < 2} />
-            ))}
+          <div className="space-y-5">
+            {filteredModels.length > 0 && (
+              <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+                {filteredModels.map((model, index) => (
+                  <EmeraldModelCard
+                    key={model.modelId}
+                    item={model}
+                    kindBadge="Modelo V1"
+                    dataAttrName="model"
+                    priorityImage={index < 2}
+                  />
+                ))}
+              </div>
+            )}
+
+            {filteredDemos.length > 0 && (
+              <section aria-labelledby="section-isolated-demos" className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 id="section-isolated-demos" className="text-sm font-bold text-[var(--foreground)] sm:text-base">
+                    Demonstrações Visuais Isoladas ({filteredDemos.length})
+                  </h3>
+                  <span className="text-xs text-[var(--muted-foreground)]">
+                    Interação local isolada · Sem ledger ou RNG
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+                  {filteredDemos.map((demo) => (
+                    <EmeraldModelCard
+                      key={demo.id}
+                      item={demo}
+                      kindBadge="Demo Visual"
+                      dataAttrName="demo"
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         )}
       </section>

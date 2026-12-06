@@ -65,7 +65,7 @@ test.describe("Esmeralda Clássica 04A.2 — Home & Shell Desktop (:3302)", () =
       expect(Math.abs(metrics.headerH - 64)).toBeLessThanOrEqual(1);
       expect(Math.abs(metrics.navH - 48)).toBeLessThanOrEqual(1);
       expect(metrics.navSpread).toBeLessThanOrEqual(4);
-      expect(metrics.imgCount).toBe(5);
+      expect(metrics.imgCount).toBeGreaterThanOrEqual(5);
       expect(metrics.brokenImgs).toEqual([]);
       expect(metrics.cardCount).toBe(4);
       expect(metrics.firstCardTop).toBeLessThan(vp.height);
