@@ -43,3 +43,21 @@ rules:
     message: "Nunca exponha segredos internos em variáveis NEXT_PUBLIC_*."
     severity: ERROR
     languages: [generic]
+
+  - id: t03-forbid-pixi-unsafe-eval
+    pattern-regex: 'pixi\.js/unsafe-eval'
+    message: "É proibido importar pixi.js/unsafe-eval sem evidência formal aprovada da Missão 07D."
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include:
+        - "apps/player/src/**"
+
+  - id: t03-forbid-csp-unsafe-eval
+    pattern-regex: "'unsafe-eval'"
+    message: "A política CSP de next.config.* não pode habilitar 'unsafe-eval'."
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include:
+        - "**/next.config.*"
