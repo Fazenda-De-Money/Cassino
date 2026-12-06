@@ -242,7 +242,7 @@ function CatalogContent() {
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2">
-          {filtered.map((entry) => {
+          {filtered.map((entry, idx) => {
             const visual = getShowcaseVisual(entry);
             const primaryMode = entry.model.modes[0];
             const showFallbackArt = fallbackIds[entry.model.id] || !visual;
@@ -256,13 +256,30 @@ function CatalogContent() {
                 <div>
                   <div className="relative h-[214px] overflow-hidden bg-[var(--surface)]">
                     {!showFallbackArt && visual ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={visual.imageSrc}
-                        alt={visual.imageAlt}
-                        onError={() => setFallbackIds((prev) => ({ ...prev, [entry.model.id]: true }))}
-                        className="h-full w-full object-cover"
-                      />
+                      <picture>
+                        <source
+                          type="image/avif"
+                          srcSet={visual.avifSrcSet}
+                          sizes="(max-width: 767px) 100vw, 50vw"
+                        />
+                        <source
+                          type="image/webp"
+                          srcSet={visual.webpSrcSet}
+                          sizes="(max-width: 767px) 100vw, 50vw"
+                        />
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={visual.imageSrc}
+                          alt={visual.imageAlt}
+                          width={768}
+                          height={480}
+                          loading={idx < 2 ? "eager" : "lazy"}
+                          fetchPriority={idx === 0 ? "high" : "auto"}
+                          decoding="async"
+                          onError={() => setFallbackIds((prev) => ({ ...prev, [entry.model.id]: true }))}
+                          className="h-full w-full object-cover"
+                        />
+                      </picture>
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#167c53]/30 to-[#181a22] px-6 text-center text-sm font-semibold text-[var(--muted-foreground)]">
                         Arte local ilustrada ({entry.model.id})

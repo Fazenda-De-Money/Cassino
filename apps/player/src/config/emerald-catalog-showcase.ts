@@ -10,6 +10,8 @@ export interface EmeraldShowcaseModel {
   dynamicKind: ShowcaseDynamic;
   dynamicLabel: string;
   imageSrc: string;
+  avifSrcSet: string;
+  webpSrcSet: string;
   imageAlt: string;
   href:
     | "/simulation/roulette_eu"
@@ -30,6 +32,8 @@ export const EMERALD_SHOWCASE_MODELS: readonly EmeraldShowcaseModel[] = [
     dynamicKind: "pixi_webgl",
     dynamicLabel: "Animação Avançada",
     imageSrc: "/art/emerald/model-roulette.jpg",
+    avifSrcSet: "/art/emerald/opt/model-roulette-480.avif 480w, /art/emerald/opt/model-roulette-768.avif 768w",
+    webpSrcSet: "/art/emerald/opt/model-roulette-480.webp 480w, /art/emerald/opt/model-roulette-768.webp 768w",
     imageAlt: "Roleta Europeia em nogueira e latão",
     href: "/simulation/roulette_eu",
     featured: true,
@@ -43,6 +47,8 @@ export const EMERALD_SHOWCASE_MODELS: readonly EmeraldShowcaseModel[] = [
     dynamicKind: "pixi_webgl",
     dynamicLabel: "Animação Avançada",
     imageSrc: "/art/emerald/model-slots.jpg",
+    avifSrcSet: "/art/emerald/opt/model-slots-480.avif 480w, /art/emerald/opt/model-slots-768.avif 768w",
+    webpSrcSet: "/art/emerald/opt/model-slots-480.webp 480w, /art/emerald/opt/model-slots-768.webp 768w",
     imageAlt: "Máquina mecânica de três cilindros com joias e sinos",
     href: "/simulation/slots_3x1",
   },
@@ -55,6 +61,8 @@ export const EMERALD_SHOWCASE_MODELS: readonly EmeraldShowcaseModel[] = [
     dynamicKind: "svg_dom",
     dynamicLabel: "Interação Direta",
     imageSrc: "/art/emerald/model-dice.jpg",
+    avifSrcSet: "/art/emerald/opt/model-dice-480.avif 480w, /art/emerald/opt/model-dice-768.avif 768w",
+    webpSrcSet: "/art/emerald/opt/model-dice-480.webp 480w, /art/emerald/opt/model-dice-768.webp 768w",
     imageAlt: "Dados translúcidos de obsidiana e cristal esmeralda",
     href: "/simulation/dice",
   },
@@ -67,6 +75,8 @@ export const EMERALD_SHOWCASE_MODELS: readonly EmeraldShowcaseModel[] = [
     dynamicKind: "svg_dom",
     dynamicLabel: "Interação Direta",
     imageSrc: "/art/emerald/model-coin.jpg",
+    avifSrcSet: "/art/emerald/opt/model-coin-480.avif 480w, /art/emerald/opt/model-coin-768.avif 768w",
+    webpSrcSet: "/art/emerald/opt/model-coin-480.webp 480w, /art/emerald/opt/model-coin-768.webp 768w",
     imageAlt: "Moeda cerimonial em ouro escovado e grafite",
     href: "/simulation/coinflip",
   },

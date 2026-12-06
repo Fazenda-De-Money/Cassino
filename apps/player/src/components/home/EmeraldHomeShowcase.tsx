@@ -28,12 +28,29 @@ function ModelCard({
       )}
     >
       <div className="relative h-[214px] overflow-hidden bg-[var(--surface)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={model.imageSrc}
-          alt={model.imageAlt}
-          className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-        />
+        <picture>
+          <source
+            type="image/avif"
+            srcSet={model.avifSrcSet}
+            sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 28vw"
+          />
+          <source
+            type="image/webp"
+            srcSet={model.webpSrcSet}
+            sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 28vw"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={model.imageSrc}
+            alt={model.imageAlt}
+            width={768}
+            height={480}
+            loading={featured ? "eager" : "lazy"}
+            fetchPriority={featured ? "high" : "auto"}
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          />
+        </picture>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#12141b]/70 to-transparent"

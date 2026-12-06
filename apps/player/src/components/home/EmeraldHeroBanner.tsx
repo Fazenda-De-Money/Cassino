@@ -9,12 +9,29 @@ export function EmeraldHeroBanner() {
       aria-labelledby="emerald-hero-title"
       className="relative flex min-h-[276px] w-full items-center overflow-hidden bg-[#12141b] py-7 sm:py-8 min-[1280px]:min-h-[300px] min-[1400px]:min-h-[360px] min-[1700px]:min-h-[410px]"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/art/emerald/hero-emerald.jpg"
-        alt="Composição luminosa com roleta em latão e dado esmeralda"
-        className="absolute inset-0 h-full w-full object-cover object-right"
-      />
+      <picture>
+        <source
+          type="image/avif"
+          srcSet="/art/emerald/opt/hero-emerald-768.avif 768w, /art/emerald/opt/hero-emerald-1376.avif 1376w"
+          sizes="100vw"
+        />
+        <source
+          type="image/webp"
+          srcSet="/art/emerald/opt/hero-emerald-768.webp 768w, /art/emerald/opt/hero-emerald-1376.webp 1376w"
+          sizes="100vw"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/art/emerald/hero-emerald.jpg"
+          alt="Composição luminosa com roleta em latão e dado esmeralda"
+          width={1376}
+          height={768}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover object-right"
+        />
+      </picture>
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-[linear-gradient(90deg,var(--scrim-hero-start)_0%,var(--scrim-hero-mid)_50%,var(--scrim-hero-end)_100%)]"

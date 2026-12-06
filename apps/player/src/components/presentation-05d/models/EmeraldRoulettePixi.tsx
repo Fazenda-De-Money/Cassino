@@ -68,10 +68,15 @@ export function EmeraldRoulettePixi({
 
     const controller = createPixiTeardownController();
     let ro: ResizeObserver | null = null;
+    let io: IntersectionObserver | null = null;
+    let labelTexture: { destroy: (destroySource?: boolean) => void } | null = null;
+    let mountedStarted = false;
 
     async function mount() {
+      if (mountedStarted || controller.isDisposed()) return;
+      mountedStarted = true;
       try {
-        const PIXI = await import("pixi.js");
+        const [PIXI] = await Promise.all([import("pixi.js"), import("pixi.js/unsafe-eval")]);
         if (controller.isDisposed() || !container) return;
 
         const cfg = resolvePixiRuntimeConfig({ maxFps: 60 });
@@ -102,7 +107,7 @@ export function EmeraldRoulettePixi({
             ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
             : String(gl.getParameter(gl.RENDERER));
         }
-        gpuStatsRef.current?.(EUROPEAN_ROULETTE_WHEEL_ORDER.length, 1);
+        gpuStatsRef.current?.(2, 1);
         app.canvas.style.width = "100%";
         app.canvas.style.maxWidth = "300px";
         app.canvas.style.height = "auto";
@@ -135,30 +140,54 @@ export function EmeraldRoulettePixi({
         wheel.y = cy;
         const stepRad = (Math.PI * 2) / EUROPEAN_ROULETTE_WHEEL_ORDER.length;
 
+        // Batching único dos 37 setores + atlas único 2D para rótulos reduzem criação síncrona WebGL no mount().
+        const wedges = new PIXI.Graphics();
+        const scale = Math.min(2, cfg.resolution);
+        const labelCanvas = document.createElement("canvas");
+        labelCanvas.width = Math.round(264 * scale);
+        labelCanvas.height = Math.round(264 * scale);
+        const lctx = labelCanvas.getContext("2d");
+        if (lctx) {
+          lctx.scale(scale, scale);
+          lctx.translate(132, 132);
+          lctx.textAlign = "center";
+          lctx.textBaseline = "middle";
+          lctx.font = "700 9px sans-serif";
+          lctx.fillStyle = "#f7f8fa";
+        }
+
         EUROPEAN_ROULETTE_WHEEL_ORDER.forEach((num, idx) => {
           const a0 = -Math.PI / 2 + (idx - 0.5) * stepRad;
           const a1 = -Math.PI / 2 + (idx + 0.5) * stepRad;
-          const g = new PIXI.Graphics();
-          g.moveTo(Math.cos(a0) * 78, Math.sin(a0) * 78)
+          wedges
+            .moveTo(Math.cos(a0) * 78, Math.sin(a0) * 78)
             .lineTo(Math.cos(a0) * 128, Math.sin(a0) * 128)
             .arc(0, 0, 128, a0, a1)
             .lineTo(Math.cos(a1) * 78, Math.sin(a1) * 78)
             .arc(0, 0, 78, a1, a0, true)
             .fill(POCKET_HEX[getRouletteColor(num)])
             .stroke({ width: 1, color: 0xa88743 });
-          wheel.addChild(g);
 
-          const mid = -Math.PI / 2 + idx * stepRad;
-          const label = new PIXI.Text({
-            text: String(num),
-            style: { fontSize: 9, fontWeight: "700", fill: 0xf7f8fa, fontFamily: "sans-serif" },
-          });
-          label.anchor.set(0.5);
-          label.x = Math.cos(mid) * 107;
-          label.y = Math.sin(mid) * 107;
-          label.rotation = mid + Math.PI / 2;
-          wheel.addChild(label);
+          if (lctx) {
+            const mid = -Math.PI / 2 + idx * stepRad;
+            lctx.save();
+            lctx.translate(Math.cos(mid) * 107, Math.sin(mid) * 107);
+            lctx.rotate(mid + Math.PI / 2);
+            lctx.fillText(String(num), 0, 0);
+            lctx.restore();
+          }
         });
+        wheel.addChild(wedges);
+
+        const tex = new PIXI.Texture({
+          source: new PIXI.CanvasSource({ resource: labelCanvas, resolution: scale }),
+        });
+        labelTexture = tex;
+        const labelsSprite = new PIXI.Sprite(tex);
+        labelsSprite.anchor.set(0.5);
+        labelsSprite.width = 264;
+        labelsSprite.height = 264;
+        wheel.addChild(labelsSprite);
 
         app.stage.addChild(wheel);
         wheelRef.current = wheel;
@@ -221,13 +250,35 @@ export function EmeraldRoulettePixi({
       }
     }
 
-    void mount();
+    const inViewportNow =
+      typeof IntersectionObserver === "undefined" ||
+      container.getBoundingClientRect().top < window.innerHeight + 160;
+
+    if (inViewportNow) {
+      void mount();
+    } else {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            io?.disconnect();
+            io = null;
+            void mount();
+          }
+        },
+        { rootMargin: "160px 0px" },
+      );
+      io.observe(container);
+    }
+
     return () => {
+      io?.disconnect();
       ro?.disconnect();
       wheelRef.current = null;
       ballRef.current = null;
       highlightRef.current = null;
       gpuStatsRef.current?.(0, 0);
+      labelTexture?.destroy(true);
+      labelTexture = null;
       controller.dispose();
     };
   }, [accessibleText]);
