@@ -19,6 +19,7 @@ export interface EmeraldParameterPanelProps {
   stakeRawInput: string;
   paramValidation: EducationalParamValidation;
   visualState: VisualPresentationState;
+  playerMode?: boolean;
   onSelectModel: (modelId: PresentationModelId) => void;
   onSelectFixture: (fixtureId: string) => void;
   onChangeMode: (mode: string) => void;
@@ -44,6 +45,7 @@ export function EmeraldParameterPanel({
   stakeRawInput,
   paramValidation,
   visualState,
+  playerMode = false,
   onSelectModel,
   onSelectFixture,
   onChangeMode,
@@ -70,6 +72,188 @@ export function EmeraldParameterPanel({
   const canCancel = visualState === "PREPARING" || visualState === "PLAYING" || visualState === "PAUSED";
   const canRestore = !isRunning;
   const canReplay = (visualState === "COMPLETED" || visualState === "CANCELLED") && Boolean(onReplay);
+
+  if (playerMode) {
+    return (
+      <section
+        data-testid="educational-parameter-panel"
+        aria-label="Controles essenciais"
+        className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-[var(--elev-1)] sm:p-4"
+      >
+        <div className="space-y-3">
+          {spec.requiresChoice ? (
+            <div>
+              <span className="mb-1 block text-xs font-bold text-[var(--foreground)]">Escolha uma face</span>
+              <div className="grid grid-cols-2 gap-2">
+                {spec.requiresChoice.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    data-testid={`param-choice-${c}`}
+                    aria-pressed={paramInput.choice === c}
+                    disabled={isBusy}
+                    onClick={() => onChangeChoice(c)}
+                    className={`min-h-11 rounded-lg border text-xs font-extrabold disabled:opacity-50 ${
+                      paramInput.choice === c
+                        ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
+                        : "border-[var(--border)] bg-[var(--popover)] text-[var(--foreground)]"
+                    }`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <label className="block">
+              <span className="mb-1 block text-xs font-bold text-[var(--foreground)]">Condição</span>
+              <select
+                data-testid="param-mode-select"
+                value={paramInput.mode}
+                disabled={isBusy}
+                onChange={(e) => onChangeMode(e.target.value)}
+                className="min-h-11 w-full rounded-lg border border-[var(--input)] bg-[var(--popover)] px-3 text-base text-[var(--foreground)] disabled:opacity-50"
+              >
+                {spec.allowedModes.map((m) => (
+                  <option key={m} value={m}>
+                    {spec.modeLabels[m] ?? m}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {spec.requiresTargetInt && spec.requiresTargetInt.forModes.includes(paramInput.mode) && (
+            <label className="block">
+              <span className="mb-1 block text-xs font-bold text-[var(--foreground)]">
+                Alvo ({spec.requiresTargetInt.min} a {spec.requiresTargetInt.max})
+              </span>
+              <input
+                data-testid="param-target-input"
+                type="number"
+                inputMode="numeric"
+                min={spec.requiresTargetInt.min}
+                max={spec.requiresTargetInt.max}
+                value={paramInput.target ?? ""}
+                disabled={isBusy}
+                onChange={(e) => onChangeTargetRaw(e.target.value)}
+                className="min-h-11 w-full rounded-lg border border-[var(--input)] bg-[var(--popover)] px-3 text-base text-[var(--foreground)] disabled:opacity-50"
+              />
+            </label>
+          )}
+
+          {!paramValidation.valid && (
+            <div
+              data-testid="param-validation-error"
+              role="alert"
+              className="rounded-lg border border-rose-500/70 bg-rose-500/10 px-3 py-2 text-xs font-bold text-[var(--foreground)]"
+            >
+              {paramValidation.errors[0]}
+            </div>
+          )}
+
+          <button
+            type="button"
+            data-testid="start-demo-btn"
+            disabled={!canStart}
+            onClick={onStart}
+            className="cz-motion-interactive cz-touch-control inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-extrabold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Play aria-hidden="true" className="h-4 w-4" />
+            <span>{isRunning ? "Em execução..." : "Iniciar demonstração"}</span>
+          </button>
+
+          {isBusy && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="skip-result-btn"
+                disabled={!canSkip}
+                onClick={onSkip}
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--popover)] px-2 text-xs font-bold text-[var(--foreground)] disabled:opacity-45"
+              >
+                <SkipForward aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>Mostrar resultado</span>
+              </button>
+              <button
+                type="button"
+                data-testid="cancel-demo-btn"
+                disabled={!canCancel}
+                onClick={onCancel}
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--popover)] px-2 text-xs font-bold text-[var(--foreground)] disabled:opacity-45"
+              >
+                <XCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span>Cancelar</span>
+              </button>
+            </div>
+          )}
+
+          <p className="text-[11px] font-medium text-[var(--muted-foreground)]">
+            Créditos fictícios FCRED · Sem dinheiro real.
+          </p>
+
+          <details className="border-t border-[var(--border)] pt-2">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-[var(--foreground)]">
+              <span>Regras, cenários e referência FCRED</span>
+              <ChevronDown aria-hidden="true" className="h-4 w-4" />
+            </summary>
+            <div className="mt-2 space-y-3 text-xs text-[var(--muted-foreground)]">
+              <p className="font-semibold text-[var(--foreground)]">{spec.distributionSummary}</p>
+              <ul className="list-disc space-y-1 pl-4">
+                {spec.rulesBulletPoints.map((rule) => (
+                  <li key={rule}>{rule}</li>
+                ))}
+              </ul>
+              <label className="block">
+                <span className="mb-1 block font-bold text-[var(--foreground)]">Referência fictícia (centavos FCRED)</span>
+                <input
+                  data-testid="param-stake-input"
+                  type="number"
+                  inputMode="numeric"
+                  min={spec.stakeMinMinor}
+                  max={spec.stakeMaxMinor}
+                  step={spec.stakeStepMinor}
+                  value={stakeRawInput}
+                  disabled={isBusy}
+                  onChange={(e) => onChangeStakeRaw(e.target.value)}
+                  className="min-h-11 w-full rounded-lg border border-[var(--input)] bg-[var(--popover)] px-3 text-base text-[var(--foreground)] disabled:opacity-50"
+                />
+              </label>
+              <div className="grid gap-1.5">
+                {fixtures.map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    data-testid={`select-fixture-${entry.id}`}
+                    aria-pressed={entry.id === selectedFixtureId}
+                    disabled={isBusy}
+                    onClick={() => onSelectFixture(entry.id)}
+                    className={`min-h-11 rounded-lg border px-3 py-1.5 text-left text-xs font-semibold ${
+                      entry.id === selectedFixtureId
+                        ? "border-[var(--accent-gold)] bg-[var(--surface)] text-[var(--foreground)]"
+                        : "border-[var(--border)] bg-[var(--popover)] text-[var(--foreground)]"
+                    }`}
+                  >
+                    {entry.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                data-testid="restore-params-btn"
+                disabled={!canRestore}
+                onClick={onRestoreDefaults}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--popover)] px-3 text-xs font-bold text-[var(--foreground)]"
+              >
+                <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>Restaurar padrão</span>
+              </button>
+            </div>
+          </details>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
