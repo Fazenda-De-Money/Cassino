@@ -24,20 +24,21 @@ function normalizeText(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-function CatalogContent() {
+function CatalogView({
+  initialQuery,
+  initialCategory,
+  initialSort,
+}: {
+  initialQuery: string;
+  initialCategory: "all" | ShowcaseCategory;
+  initialSort: SortOrder;
+}) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
-  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-  const [categoryFilter, setCategoryFilter] = useState<"all" | ShowcaseCategory>(() => {
-    const raw = searchParams.get("category");
-    return raw === "roulette" || raw === "slots" || raw === "dice" || raw === "coinflip" ? raw : "all";
-  });
-  const [sortOrder, setSortOrder] = useState<SortOrder>(() => {
-    const raw = searchParams.get("sort");
-    return raw === "az" || raw === "za" ? raw : "default";
-  });
+  const [query, setQuery] = useState(initialQuery);
+  const [categoryFilter, setCategoryFilter] = useState<"all" | ShowcaseCategory>(initialCategory);
+  const [sortOrder, setSortOrder] = useState<SortOrder>(initialSort);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const filterBtnRef = useRef<HTMLButtonElement | null>(null);
 
@@ -283,11 +284,27 @@ function CatalogContent() {
   );
 }
 
+function CatalogWithParams() {
+  const searchParams = useSearchParams();
+  const rawCat = searchParams.get("category");
+  const rawSort = searchParams.get("sort");
+  const initialCategory: "all" | ShowcaseCategory =
+    rawCat === "roulette" || rawCat === "slots" || rawCat === "dice" || rawCat === "coinflip" ? rawCat : "all";
+  const initialSort: SortOrder = rawSort === "az" || rawSort === "za" ? rawSort : "default";
+  return (
+    <CatalogView
+      initialQuery={searchParams.get("q") ?? ""}
+      initialCategory={initialCategory}
+      initialSort={initialSort}
+    />
+  );
+}
+
 export default function CatalogPage() {
   return (
     <PlayerShell title="Catálogo" subtitle="Escolha uma simulação para abrir o palco." compactMainPadding showFooter>
-      <Suspense fallback={null}>
-        <CatalogContent />
+      <Suspense fallback={<CatalogView initialQuery="" initialCategory="all" initialSort="default" />}>
+        <CatalogWithParams />
       </Suspense>
     </PlayerShell>
   );
