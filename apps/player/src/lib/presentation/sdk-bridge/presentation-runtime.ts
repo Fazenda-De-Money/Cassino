@@ -2,6 +2,8 @@ import { MOTION_DURATION_MS } from "@/lib/motion/motion-tokens";
 import {
   ALLOWED_TRANSITIONS,
   CANONICAL_VISUAL_OP_KINDS,
+  ConsumerError,
+  ConsumerErrorCode,
   ConsumerState,
   type CanonicalVisualOpKind,
   type ConsumerResourceStats,
@@ -164,7 +166,7 @@ export class EmeraldPresentationRuntime {
 
   async present(rawBook: unknown, opts: { reducedMotion?: boolean; replay?: boolean; signal?: AbortSignal } = {}): Promise<PresentationResult> {
     if (this.disposed) {
-      return { status: "ERROR", finalConsumerState: this.state, adapterUsed: this.activeAdapter.adapterName, usedFallback: this.usedFallback, replayed: Boolean(opts.replay), opsExecuted: [], authoritativeSummary: null, book: null, errorMessage: "Runtime já desmontado." };
+      return { status: "ERROR", finalConsumerState: this.state, adapterUsed: this.activeAdapter.adapterName, usedFallback: this.usedFallback, replayed: Boolean(opts.replay), opsExecuted: [], authoritativeSummary: null, book: null, error: new ConsumerError(ConsumerErrorCode.DISPOSED, "Runtime já desmontado.") };
     }
     const gen = ++this.runGeneration;
     this.clearAsyncWait();
@@ -188,14 +190,14 @@ export class EmeraldPresentationRuntime {
     const check = validateEventBookV1(rawBook);
     if (!check.valid || !check.book) {
       this.transition(ConsumerState.ERROR, "validation_failed");
-      return { status: "ERROR", finalConsumerState: this.state, adapterUsed: this.activeAdapter.adapterName, usedFallback: this.usedFallback, replayed: Boolean(opts.replay), opsExecuted: [], authoritativeSummary: null, book: null, errorMessage: check.errors[0] ?? "EventBook inválido." };
+      return { status: "ERROR", finalConsumerState: this.state, adapterUsed: this.activeAdapter.adapterName, usedFallback: this.usedFallback, replayed: Boolean(opts.replay), opsExecuted: [], authoritativeSummary: null, book: null, error: new ConsumerError(ConsumerErrorCode.SCHEMA_VIOLATION, check.errors[0] ?? "EventBook inválido.") };
     }
 
     const book = check.book;
     this.lastBook = book;
     if (opts.replay && !book.playback.replayable) {
       this.transition(ConsumerState.ERROR, "replay_not_allowed");
-      return { status: "ERROR", finalConsumerState: this.state, adapterUsed: this.activeAdapter.adapterName, usedFallback: this.usedFallback, replayed: true, opsExecuted: [], authoritativeSummary: book.authoritative_summary, book, errorMessage: "Replay não autorizado." };
+      return { status: "ERROR", finalConsumerState: this.state, adapterUsed: this.activeAdapter.adapterName, usedFallback: this.usedFallback, replayed: true, opsExecuted: [], authoritativeSummary: book.authoritative_summary, book, error: new ConsumerError(ConsumerErrorCode.INVALID_TRANSITION, "Replay não autorizado.") };
     }
 
     return this.executeBook(book, gen, Boolean(opts.reducedMotion), Boolean(opts.replay), opts.signal);
@@ -297,7 +299,7 @@ export class EmeraldPresentationRuntime {
       return { status: "COMPLETED", finalConsumerState: this.state, adapterUsed: this.activeAdapter.adapterName, usedFallback: this.usedFallback, replayed, opsExecuted, authoritativeSummary: book.authoritative_summary, book };
     } catch (err) {
       if (ALLOWED_TRANSITIONS[this.state].includes(ConsumerState.ERROR)) this.transition(ConsumerState.ERROR, "runtime_error");
-      return { status: "ERROR", finalConsumerState: this.state, adapterUsed: this.activeAdapter.adapterName, usedFallback: this.usedFallback, replayed, opsExecuted, authoritativeSummary: book.authoritative_summary, book, errorMessage: err instanceof Error ? err.message : "Erro no runtime." };
+      return { status: "ERROR", finalConsumerState: this.state, adapterUsed: this.activeAdapter.adapterName, usedFallback: this.usedFallback, replayed, opsExecuted, authoritativeSummary: book.authoritative_summary, book, error: err instanceof ConsumerError ? err : new ConsumerError(ConsumerErrorCode.RENDERER_ERROR, err instanceof Error ? err.message : "Erro no runtime.") };
     } finally {
       signal?.removeEventListener("abort", onAbort);
     }
