@@ -1,0 +1,168 @@
+{
+  "capturedAtIso": "2026-12-04T14:16:18.024Z",
+  "baseHead": "ab9d660",
+  "limitations": {
+    "PLAYWRIGHT_WEBKIT": "UNAVAILABLE_OFFLINE",
+    "MOBILE_PHYSICAL_DEVICE": "NOT_VALIDATED"
+  },
+  "lighthouseBefore": {
+    "homePreview": {
+      "status": "OK",
+      "scores": {
+        "performance": 75,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 11255,
+      "tbtMs": 39,
+      "cls": 0,
+      "speedIndexMs": 905,
+      "totalByteWeight": 3677514,
+      "bootupTimeMs": 334,
+      "imageBytes": 3414989,
+      "scriptBytes": 211528
+    },
+    "coinflip": {
+      "status": "OK",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 904,
+      "tbtMs": 30,
+      "cls": 0,
+      "speedIndexMs": 904,
+      "totalByteWeight": 256770,
+      "bootupTimeMs": 254,
+      "imageBytes": 0,
+      "scriptBytes": 228365
+    },
+    "roulette": {
+      "status": "OK",
+      "scores": {
+        "performance": 70,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 904,
+      "tbtMs": 41075,
+      "cls": 0.0066,
+      "speedIndexMs": 1492,
+      "totalByteWeight": 572453,
+      "bootupTimeMs": 1936,
+      "imageBytes": 0,
+      "scriptBytes": 544741
+    },
+    "login": {
+      "status": "OK",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 756,
+      "tbtMs": 70,
+      "cls": 0,
+      "speedIndexMs": 756,
+      "totalByteWeight": 294511,
+      "bootupTimeMs": 416,
+      "imageBytes": 0,
+      "scriptBytes": 231938
+    }
+  },
+  "homePreview": {
+    "overflowPx": 0,
+    "longTasks": [],
+    "imgResources": [
+      {
+        "url": "/art/emerald/hero-emerald.jpg",
+        "contentLength": 609252
+      },
+      {
+        "url": "/art/emerald/model-roulette.jpg",
+        "contentLength": 688384
+      },
+      {
+        "url": "/art/emerald/model-slots.jpg",
+        "contentLength": 678251
+      },
+      {
+        "url": "/art/emerald/model-dice.jpg",
+        "contentLength": 714111
+      },
+      {
+        "url": "/art/emerald/model-coin.jpg",
+        "contentLength": 721466
+      }
+    ],
+    "jsChunksCount": 18,
+    "decodeStats": [
+      {
+        "src": "/art/emerald/hero-emerald.jpg",
+        "w": 1376,
+        "h": 768,
+        "decodeMs": 0.1,
+        "loading": null
+      },
+      {
+        "src": "/art/emerald/model-roulette.jpg",
+        "w": 1024,
+        "h": 1024,
+        "decodeMs": 0.6,
+        "loading": null
+      },
+      {
+        "src": "/art/emerald/model-slots.jpg",
+        "w": 1024,
+        "h": 1024,
+        "decodeMs": 0,
+        "loading": null
+      },
+      {
+        "src": "/art/emerald/model-dice.jpg",
+        "w": 1024,
+        "h": 1024,
+        "decodeMs": 0,
+        "loading": null
+      },
+      {
+        "src": "/art/emerald/model-coin.jpg",
+        "w": 1024,
+        "h": 1024,
+        "decodeMs": 0.2,
+        "loading": null
+      }
+    ]
+  },
+  "loginBefore": {
+    "inputs": [
+      {
+        "type": "email",
+        "fontSizePx": 14,
+        "autocomplete": "username",
+        "heightPx": 44
+      },
+      {
+        "type": "password",
+        "fontSizePx": 14,
+        "autocomplete": "current-password",
+        "heightPx": 44
+      }
+    ],
+    "viewportMeta": "width=device-width, initial-scale=1",
+    "themeColor": null,
+    "overflowPx": 0
+  },
+  "coinflipBefore": {
+    "frames": 52,
+    "fps": 52.8,
+    "avgFrameTimeMs": 18.95,
+    "p95FrameTimeMs": 16.8,
+    "playingRenderCount": 1,
+    "layoutCountDelta": 49,
+    "recalcStyleDelta": 49,
+    "scriptDurationDeltaMs": 19.71,
+    "heapAfterBytes": 7013920
+  }
+}
