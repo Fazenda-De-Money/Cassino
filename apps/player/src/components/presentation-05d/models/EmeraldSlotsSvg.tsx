@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import type { SlotSymbol, VisualPresentationState } from "@/lib/presentation/event-book-types";
 
 export interface EmeraldSlotsVisualProps {
-  symbols: [SlotSymbol, SlotSymbol, SlotSymbol];
+  symbols: readonly [SlotSymbol, SlotSymbol, SlotSymbol];
   targets: readonly string[];
   ruleId: string;
   won: boolean;
