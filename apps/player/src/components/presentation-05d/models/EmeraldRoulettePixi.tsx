@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { easeOutCubic } from "@/lib/motion/motion-tokens";
 import {
   attachContextLossHandlers,
@@ -49,6 +49,15 @@ export function EmeraldRoulettePixi({
   const gpuStatsRef = useRef(onGpuStats);
   const accessibleTextRef = useRef(accessibleText);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const appRef = useRef<{ renderer: { render: (stage: unknown) => void }; stage: unknown } | null>(null);
+  const disposedRef = useRef(false);
+
+  const renderFrame = useCallback(() => {
+    const app = appRef.current;
+    if (!app || disposedRef.current) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    app.renderer.render(app.stage);
+  }, []);
 
   useEffect(() => {
     fallbackRef.current = onFallbackRequired;
@@ -76,7 +85,11 @@ export function EmeraldRoulettePixi({
     }
 
     const controller = createPixiTeardownController();
+    disposedRef.current = false;
     let ro: ResizeObserver | null = null;
+    const onVisibility = () => {
+      if (!document.hidden) renderFrame();
+    };
 
     async function mount() {
       try {
@@ -89,6 +102,7 @@ export function EmeraldRoulettePixi({
           width: 300,
           height: 300,
           backgroundAlpha: 0,
+          autoStart: false,
           antialias: cfg.antialias,
           resolution: cfg.resolution,
           autoDensity: true,
@@ -96,17 +110,19 @@ export function EmeraldRoulettePixi({
           powerPreference: cfg.powerPreference,
         });
         app.ticker.maxFPS = cfg.maxFps;
+        app.ticker.stop();
 
         const detach = attachContextLossHandlers(app.canvas, () => {
           fallbackRef.current("webgl_context_lost");
         });
         if (!controller.registerApp(app, detach)) return;
 
+        appRef.current = app as unknown as { renderer: { render: (stage: unknown) => void }; stage: unknown };
         canvasRef.current = app.canvas;
         app.canvas.setAttribute("data-testid", "roulette-pixi-canvas");
         app.canvas.setAttribute("aria-label", `Roleta Europeia WebGL · ${accessibleTextRef.current}`);
         app.canvas.dataset.webglActive = "true";
-        gpuStatsRef.current?.(EUROPEAN_ROULETTE_WHEEL_ORDER.length, 1);
+        gpuStatsRef.current?.(EUROPEAN_ROULETTE_WHEEL_ORDER.length, 0);
         app.canvas.style.width = "100%";
         app.canvas.style.maxWidth = "300px";
         app.canvas.style.height = "auto";
@@ -210,11 +226,12 @@ export function EmeraldRoulettePixi({
         pointer.poly([cx, 18, cx - 8, 4, cx + 8, 4]).fill(0xe5b54d).stroke({ width: 1.5, color: 0x181a22 });
         app.stage.addChild(pointer);
 
+        renderFrame();
+        document.addEventListener("visibilitychange", onVisibility);
+
         if (typeof ResizeObserver !== "undefined") {
           ro = new ResizeObserver(() => {
-            if (!controller.isDisposed()) {
-              app.renderer.render(app.stage);
-            }
+            renderFrame();
           });
           ro.observe(container);
         }
@@ -227,7 +244,10 @@ export function EmeraldRoulettePixi({
 
     void mount();
     return () => {
+      disposedRef.current = true;
       ro?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      appRef.current = null;
       canvasRef.current = null;
       wheelRef.current = null;
       ballRef.current = null;
@@ -235,7 +255,7 @@ export function EmeraldRoulettePixi({
       gpuStatsRef.current?.(0, 0);
       controller.dispose();
     };
-  }, []);
+  }, [renderFrame]);
 
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
@@ -249,10 +269,15 @@ export function EmeraldRoulettePixi({
         ballRef.current.x = 150 + Math.cos(rad) * radius;
         ballRef.current.y = 150 + Math.sin(rad) * radius;
       }
+      renderFrame();
     });
-  }, [pocket, reducedMotion, subscribeProgress, visualState]);
+  }, [pocket, reducedMotion, renderFrame, subscribeProgress, visualState]);
 
   useEffect(() => {
+    gpuStatsRef.current?.(
+      EUROPEAN_ROULETTE_WHEEL_ORDER.length,
+      visualState === "PLAYING" && !reducedMotion ? 1 : 0,
+    );
     if (wheelRef.current) {
       wheelRef.current.rotation = (deg * Math.PI) / 180;
     }
@@ -272,7 +297,8 @@ export function EmeraldRoulettePixi({
         ballRef.current.y = 150 + Math.sin(rad) * radius;
       }
     }
-  }, [deg, progress, reducedMotion, revealed, visualState]);
+    renderFrame();
+  }, [deg, progress, reducedMotion, renderFrame, revealed, visualState]);
 
   return (
     <div data-testid="roulette-pixi-stage" className="flex flex-col items-center gap-4">
