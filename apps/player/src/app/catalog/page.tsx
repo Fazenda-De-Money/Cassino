@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { EMERALD_CATALOG_CARDS, EmeraldModelCard } from "@/components/catalog/EmeraldModelCard";
 import { PlayerShell } from "@/components/layout/PlayerShell";
 import { MobileFilterSheet } from "@/components/layout/mobile";
@@ -24,6 +24,18 @@ function normalizeText(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+function subscribeDesktopCatalogMq(cb: () => void) {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia("(min-width: 1024px)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function getDesktopCatalogMqSnapshot() {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  return window.matchMedia("(min-width: 1024px)").matches;
+}
+
 function CatalogView({
   initialQuery,
   initialCategory,
@@ -41,6 +53,7 @@ function CatalogView({
   const [sortOrder, setSortOrder] = useState<SortOrder>(initialSort);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const filterBtnRef = useRef<HTMLButtonElement | null>(null);
+  const isDesktop = useSyncExternalStore(subscribeDesktopCatalogMq, getDesktopCatalogMqSnapshot, () => false);
 
   const { data } = useQuery({
     queryKey: ["catalog"],
@@ -101,41 +114,43 @@ function CatalogView({
             />
           </label>
 
-          <button
-            ref={filterBtnRef}
-            type="button"
-            data-testid="catalog-filters-trigger"
-            aria-expanded={filterSheetOpen}
-            aria-controls="catalog-filter-sheet"
-            onClick={() => setFilterSheetOpen(true)}
-            className="inline-flex h-12 min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] px-3.5 text-sm font-semibold text-[var(--foreground)] hover:border-[var(--border-strong)] lg:hidden"
-          >
-            <SlidersHorizontal aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
-            <span>Filtros</span>
-            {activeFilterCount > 0 ? (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1 text-[11px] font-bold text-[var(--primary-foreground)]">
-                {activeFilterCount}
-              </span>
-            ) : null}
-          </button>
-
-          <label className="hidden lg:block">
-            <span className="sr-only">Ordenar simulações</span>
-            <select
-              aria-label="Ordenar simulações"
-              value={sortOrder}
-              onChange={(e) => {
-                const next = e.target.value as SortOrder;
-                setSortOrder(next);
-                syncUrl(query, categoryFilter, next);
-              }}
-              className="h-12 cursor-pointer rounded-md border border-[var(--border)] bg-[var(--card)] px-4 text-sm font-semibold text-[var(--foreground)]"
+          {!isDesktop ? (
+            <button
+              ref={filterBtnRef}
+              type="button"
+              data-testid="catalog-filters-trigger"
+              aria-expanded={filterSheetOpen}
+              aria-controls="catalog-filter-sheet"
+              onClick={() => setFilterSheetOpen(true)}
+              className="inline-flex h-12 min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] px-3.5 text-sm font-semibold text-[var(--foreground)] hover:border-[var(--border-strong)]"
             >
-              <option value="default">Ordem padrão</option>
-              <option value="az">Ordenar A–Z</option>
-              <option value="za">Ordenar Z–A</option>
-            </select>
-          </label>
+              <SlidersHorizontal aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
+              <span>Filtros</span>
+              {activeFilterCount > 0 ? (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1 text-[11px] font-bold text-[var(--primary-foreground)]">
+                  {activeFilterCount}
+                </span>
+              ) : null}
+            </button>
+          ) : (
+            <label className="block">
+              <span className="sr-only">Ordenar simulações</span>
+              <select
+                aria-label="Ordenar simulações"
+                value={sortOrder}
+                onChange={(e) => {
+                  const next = e.target.value as SortOrder;
+                  setSortOrder(next);
+                  syncUrl(query, categoryFilter, next);
+                }}
+                className="h-12 cursor-pointer rounded-md border border-[var(--border)] bg-[var(--card)] px-4 text-sm font-semibold text-[var(--foreground)]"
+              >
+                <option value="default">Ordem padrão</option>
+                <option value="az">Ordenar A–Z</option>
+                <option value="za">Ordenar Z–A</option>
+              </select>
+            </label>
+          )}
         </div>
 
         <div
