@@ -11,12 +11,28 @@ export function EmeraldMobileHero() {
       aria-labelledby="emerald-hero-title"
       className="relative flex min-h-[248px] w-full items-end overflow-hidden bg-[#12141b] md:min-h-[300px] md:items-center min-[1280px]:min-h-[340px]"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/art/emerald/hero-emerald.jpg"
-        alt="Composição luminosa com roleta em latão e dado esmeralda"
-        className="absolute inset-0 h-full w-full object-cover object-[76%_center] md:object-right"
-      />
+      <picture>
+        <source
+          type="image/avif"
+          srcSet="/art/emerald/opt/hero-emerald-768.avif 768w, /art/emerald/opt/hero-emerald-1376.avif 1376w"
+          sizes="100vw"
+        />
+        <source
+          type="image/webp"
+          srcSet="/art/emerald/opt/hero-emerald-768.webp 768w, /art/emerald/opt/hero-emerald-1376.webp 1376w"
+          sizes="100vw"
+        />
+        <img
+          src="/art/emerald/hero-emerald.jpg"
+          alt="Composição luminosa com roleta em latão e dado esmeralda"
+          width={1376}
+          height={768}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover object-[76%_center] md:object-right"
+        />
+      </picture>
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-[linear-gradient(180deg,rgba(24,26,34,0.16)_0%,rgba(24,26,34,0.78)_54%,rgba(24,26,34,0.96)_100%)] md:bg-[linear-gradient(90deg,rgba(24,26,34,0.95)_0%,rgba(24,26,34,0.74)_50%,rgba(24,26,34,0.14)_100%)]"

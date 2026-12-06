@@ -34,12 +34,27 @@ function EmeraldModelCard({
       className="cz-card-link cz-touch-control group flex min-h-11 flex-col gap-2 rounded-[10px] transition-transform duration-100 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
     >
       <div className="relative aspect-[16/10] overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--card)] min-[360px]:aspect-[4/3] md:aspect-[16/10] lg:h-[214px] lg:aspect-auto">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={model.imageSrc}
-          alt={model.imageAlt}
-          className="cz-card-media-img h-full w-full object-cover motion-reduce:transition-none"
-        />
+        <picture>
+          <source
+            type="image/avif"
+            srcSet={model.avifSrcSet}
+            sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 340px"
+          />
+          <source
+            type="image/webp"
+            srcSet={model.webpSrcSet}
+            sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 340px"
+          />
+          <img
+            src={model.imageSrc}
+            alt={model.imageAlt}
+            width={768}
+            height={768}
+            loading={featured ? "eager" : "lazy"}
+            decoding="async"
+            className="cz-card-media-img h-full w-full object-cover motion-reduce:transition-none"
+          />
+        </picture>
         {featured ? (
           <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-[#181a22]/90 px-2.5 py-1 text-xs font-bold text-[#e5b54d]">
             Destaque
