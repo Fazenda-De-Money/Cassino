@@ -1,0 +1,17 @@
+{
+  "capturedAt": "2026-12-04T16:50:20.490Z",
+  "financialCoreEndpoint": "http://127.0.0.1:8180",
+  "financialCoreStatus": "ONLINE",
+  "walletStatus": "CONNECTED",
+  "walletDataOrigin": "LIVE_FINANCIAL_CORE",
+  "walletProvisioned": false,
+  "ledgerStatus": "CONNECTED",
+  "simReportEndpoint": "http://127.0.0.1:8181",
+  "simReportStatus": "ONLINE",
+  "catalogCount": 4,
+  "fixturesCount": 15,
+  "fixturesSource": "SYNTHETIC_FIXTURE",
+  "verifySource": "LIVE_READ_ONLY",
+  "historyRoundsCount": 2,
+  "zeroSecretLeaks": true
+}

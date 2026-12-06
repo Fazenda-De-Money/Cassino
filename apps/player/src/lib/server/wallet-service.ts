@@ -61,7 +61,8 @@ const RoundItemSchema = z.object({
   status: z.string().min(1),
   wager_credits: z.number().int(),
   payout_credits: z.number().int(),
-  created_at: z.string(),
+  created_at: z.string().optional(),
+  settled_at: z.string().optional(),
 });
 
 export function extractRequestedOwnerId(req: NextRequest): string | undefined {
@@ -127,12 +128,15 @@ export async function getAuthenticatedPlayerHistory(req: NextRequest): Promise<N
     return jsonPlayerError(502, "UPSTREAM_INVALID_RESPONSE", "Contrato de extrato financeiro inválido.");
   }
 
-  let rounds: z.infer<typeof RoundItemSchema>[] = [];
+  let rounds: Array<Omit<z.infer<typeof RoundItemSchema>, "created_at"> & { created_at: string }> = [];
   let roundsStatus: "AVAILABLE" | "UNAVAILABLE" = "UNAVAILABLE";
   if (roundsRes.ok) {
     const parsedRounds = z.object({ rounds: z.array(RoundItemSchema) }).safeParse(roundsRes.data);
     if (parsedRounds.success) {
-      rounds = parsedRounds.data.rounds;
+      rounds = parsedRounds.data.rounds.map((r) => ({
+        ...r,
+        created_at: r.created_at ?? r.settled_at ?? "",
+      }));
       roundsStatus = "AVAILABLE";
     }
   }
