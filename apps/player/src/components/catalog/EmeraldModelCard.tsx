@@ -119,10 +119,10 @@ export function EmeraldModelCard({
             {kindBadge ? (
               <span
                 className={cn(
-                  "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.03em]",
+                  "shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.03em] bg-[var(--surface)]",
                   kindBadge === "Modelo V1"
-                    ? "bg-[var(--primary-soft)] text-[var(--primary)]"
-                    : "bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]",
+                    ? "border-[var(--primary)]/50 text-[var(--foreground)]"
+                    : "border-[var(--border)] text-[var(--muted-foreground)]",
                 )}
               >
                 {kindBadge}
