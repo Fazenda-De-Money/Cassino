@@ -139,7 +139,6 @@ export abstract class BaseEmeraldAdapter<K extends "svg_dom" | "pixi_webgl">
   }
 
   onRevealResult(op: Readonly<RevealResultOp>, book: Readonly<EventBookV1>): void {
-    this.assertOperational();
     this.phase = "REVEALING";
     this.ariaLiveText = op.accessible_text;
     this.summary = book.authoritative_summary;
@@ -148,19 +147,16 @@ export abstract class BaseEmeraldAdapter<K extends "svg_dom" | "pixi_webgl">
   }
 
   onHighlightOutcome(op: Readonly<HighlightOutcomeOp>): void {
-    this.assertOperational();
     this.highlightTargets = [...op.targets];
     this.emitSync();
   }
 
   onPayoutBanner(vm: Readonly<PayoutBannerViewModel>): void {
-    this.assertOperational();
     this.payoutBanner = vm;
     this.emitSync();
   }
 
   onRoundComplete(op: Readonly<RoundCompleteOp>, summary: Readonly<AuthoritativeSummary>): void {
-    this.assertOperational();
     this.summary = summary;
     this.phase = op.final_state;
     this.activeTickers = 0;
