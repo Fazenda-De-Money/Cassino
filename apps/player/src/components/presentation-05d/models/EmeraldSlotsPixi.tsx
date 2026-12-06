@@ -71,6 +71,7 @@ export function EmeraldSlotsPixi({
   onGpuStats,
 }: EmeraldSlotsPixiProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const appRef = useRef<{ renderer: { render: (stage: unknown) => void }; stage: unknown } | null>(null);
   const reelLabelsRef = useRef<PixiText[]>([]);
   const reelFramesRef = useRef<PixiGraphics[]>([]);
   const reelEmblemsRef = useRef<Array<{ container: PixiContainer; map: Record<SlotSymbol, PixiContainer> }>>([]);
@@ -104,6 +105,7 @@ export function EmeraldSlotsPixi({
         await app.init({
           width: 360,
           height: 170,
+          autoStart: false,
           backgroundAlpha: 0,
           antialias: cfg.antialias,
           resolution: cfg.resolution,
@@ -117,6 +119,7 @@ export function EmeraldSlotsPixi({
           fallbackRef.current("webgl_context_lost");
         });
         if (!controller.registerApp(app, detach)) return;
+        appRef.current = app as unknown as { renderer: { render: (stage: unknown) => void }; stage: unknown };
 
         app.canvas.setAttribute("data-testid", "slots-pixi-canvas");
         app.canvas.setAttribute("aria-label", `Cilindros 3x1 WebGL · ${accessibleText}`);
@@ -194,6 +197,7 @@ export function EmeraldSlotsPixi({
           app.stage.addChild(symTxt);
           reelLabelsRef.current.push(symTxt);
         }
+        app.renderer.render(app.stage);
 
         if (typeof ResizeObserver !== "undefined") {
           ro = new ResizeObserver(() => {
@@ -209,6 +213,7 @@ export function EmeraldSlotsPixi({
     void mount();
     return () => {
       ro?.disconnect();
+      appRef.current = null;
       reelLabelsRef.current = [];
       reelFramesRef.current = [];
       reelEmblemsRef.current = [];
@@ -236,6 +241,7 @@ export function EmeraldSlotsPixi({
         }
         if (frame) frame.tint = settled ? 0x16b364 : 0x363c52;
       }
+      appRef.current?.renderer.render(appRef.current.stage);
     });
   }, [reducedMotion, subscribeProgress, symbols, visualState]);
 
@@ -259,6 +265,7 @@ export function EmeraldSlotsPixi({
         frame.tint = highlighted ? 0xe5b54d : settled ? 0x16b364 : 0x363c52;
       }
     }
+    appRef.current?.renderer.render(appRef.current.stage);
   }, [progress, reducedMotion, revealed, symbols, targets, visualState]);
 
   return (

@@ -27,7 +27,7 @@ export function AuthLayout({
   const toggleTheme = useUiStore((s) => s.toggleTheme);
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
+    <div className="relative flex min-h-[100dvh] flex-col bg-[var(--background)] text-[var(--foreground)]">
       <div
         role="note"
         className="relative z-[var(--z-header)] flex min-h-7 items-center justify-center bg-[var(--regulatory-bar-bg)] px-4 py-1 text-center text-xs font-semibold tracking-[0.01em] text-[var(--regulatory-bar-fg)]"
@@ -76,12 +76,26 @@ export function AuthLayout({
 
       <main id="main-content" tabIndex={-1} className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-8 sm:py-12">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/art/emerald/hero-emerald.jpg"
-            alt=""
-            className="h-full w-full object-cover opacity-15 blur-[2px] saturate-75"
-          />
+          <picture className="block h-full w-full">
+            <source
+              type="image/avif"
+              srcSet="/art/emerald/opt/hero-emerald-768.avif 768w, /art/emerald/opt/hero-emerald-1376.avif 1376w"
+              sizes="100vw"
+            />
+            <source
+              type="image/webp"
+              srcSet="/art/emerald/opt/hero-emerald-768.webp 768w, /art/emerald/opt/hero-emerald-1376.webp 1376w"
+              sizes="100vw"
+            />
+            <img
+              src="/art/emerald/hero-emerald.jpg"
+              alt=""
+              width={1376}
+              height={768}
+              decoding="async"
+              className="h-full w-full object-cover opacity-15 blur-[2px] saturate-75"
+            />
+          </picture>
           <div className="absolute inset-0 bg-gradient-to-b from-[var(--background)]/80 via-[var(--background)]/92 to-[var(--background)]" />
         </div>
 
