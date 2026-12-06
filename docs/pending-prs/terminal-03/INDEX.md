@@ -93,3 +93,15 @@
 | 90 | [PR-T03-090](./PR-T03-090.md) | Render Pixi sob demanda, A11y AA, Lighthouse e evidências `08C.1` | `feat/t03-89-canonical-avif-webp-dvh-and-roulette-tbt` (`f4061b7`) | `feat/t03-90-canonical-lighthouse-and-mobile-evidence` (`57a116c`) | Pronto |
 | 91 | [PR-T03-091](./PR-T03-091.md) | QA Semgrep duplo, relatório `08C.1`, manifestos `88..91` e bundle | `feat/t03-90-canonical-lighthouse-and-mobile-evidence` (`57a116c`) | `feat/t03-91-qa-report-manifests-and-bundle-08c1` (`99cf140`) | Pronto |
 | 92 | [PR-T03-092](./PR-T03-092.md) | Validação somente-leitura com `:8180` (Hardened) e `:8181` (SimReport) | `feat/t03-91-qa-report-manifests-and-bundle-08c1` (`99cf140`) | `feat/t03-92-hardened-8180-8181-readonly-validation` (`HEAD`) | Pronto |
+| 93 | [PR-T03-093](./PR-T03-093.md) | Simplifica Home Mobile First e extrai EmeraldModelCard | PR-T03-092 (`5979fc7`) | `11c-PR-T03-093` | Pronto |
+| 94 | [PR-T03-094](./PR-T03-094.md) | Simplifica catálogo definitivo P07 | PR-T03-093 (`ee28ee1`) | `11c-PR-T03-094` | Pronto |
+| 95 | [PR-T03-095](./PR-T03-095.md) | Adota fontes locais SIL-OFL-1.1 via next/font/local P09 | PR-T03-094 (`e72ed5e`) | `11c-PR-T03-095` | Pronto |
+| 96 | [PR-T03-096](./PR-T03-096.md) | Extrai SimulationModelAnalytics para carregamento sob demanda P08 | PR-T03-095 (`adee6e1`) | `11c-PR-T03-096` | Pronto |
+| 97 | [PR-T03-097](./PR-T03-097.md) | Adiciona modo simplificado em controles e resultado do palco | PR-T03-096 (`3d7841a`) | `11c-PR-T03-097` | Pronto |
+| 98 | [PR-T03-098](./PR-T03-098.md) | Prioriza palco em ordem mobile first e alinha placeholders CLS | PR-T03-097 (`b16d60c`) | `11c-PR-T03-098` | Pronto |
+| 99 | [PR-T03-099](./PR-T03-099.md) | Implementa Palco First e lazy analytics em /simulation/[model] | PR-T03-098 (`09e62a8`) | `11c-PR-T03-099` | Pronto |
+| 100 | [PR-T03-100](./PR-T03-100.md) | Elimina CLS no Suspense do catálogo e adia EmeraldStateLab P05/P08 | PR-T03-099 (`1d12029`) | `11c-PR-T03-100` | Pronto |
+| 101 | [PR-T03-101](./PR-T03-101.md) | Evita botão oculto em desktop nos filtros responsivos | PR-T03-100 (`2bbadfd`) | `11c-PR-T03-101` | Pronto |
+| 102 | [PR-T03-102](./PR-T03-102.md) | Adiciona suite E2E simplification-11c, 112 screenshots e vídeo 11C | PR-T03-101 (`feb84f1`) | `11c-PR-T03-102` | Pronto |
+| 103 | [PR-T03-103](./PR-T03-103.md) | Entrega relatório e evidências consolidadas da Missão 11C | PR-T03-102 (`db67714`) | `11c-PR-T03-103` | Pronto |
+| 104 | [PR-T03-104](./PR-T03-104.md) | Registra manifestos PR-T03-093..104 e bundle verificado 11C | PR-T03-103 (`1cf7275`) | `11c-PR-T03-104` | Pronto |
