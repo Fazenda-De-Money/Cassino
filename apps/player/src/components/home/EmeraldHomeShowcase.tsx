@@ -1,6 +1,6 @@
 "use client";
 
-import { Coins, Dices, Disc, LayoutGrid, Play, Search } from "lucide-react";
+import { BarChart3, Play, Search, ShieldCheck, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -24,18 +24,22 @@ function ModelCard({
       href={model.href}
       data-model-card={model.modelId}
       className={cn(
-        "group flex flex-col gap-2 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
+        "group flex h-full flex-col overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--card)] shadow-[var(--elev-card)] transition-[border-color,transform,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--elev-card-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] motion-reduce:transform-none motion-reduce:transition-none",
       )}
     >
-      <div className="relative h-[214px] overflow-hidden rounded-[10px] bg-[var(--card)]">
+      <div className="relative h-[214px] overflow-hidden bg-[var(--surface)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={model.imageSrc}
           alt={model.imageAlt}
           className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#12141b]/70 to-transparent"
+        />
         {featured ? (
-          <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-[#181a22]/90 px-2.5 py-1 text-xs font-bold text-[#e5b54d]">
+          <span className="absolute left-3 top-3 rounded-full border border-[#e5b54d]/35 bg-[#181a22]/90 px-2.5 py-1 text-xs font-bold text-[#e5b54d]">
             Destaque
           </span>
         ) : null}
@@ -49,10 +53,15 @@ function ModelCard({
         </div>
       </div>
 
-      <div className="flex flex-col gap-0.5">
-        <strong className="text-[15px] font-bold leading-snug text-[var(--foreground)]">
-          {model.title}
-        </strong>
+      <div className="flex flex-1 flex-col justify-between gap-1 p-4">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--primary)]">
+            {model.categoryLabel}
+          </span>
+          <strong className="text-base font-bold leading-snug text-[var(--foreground)]">
+            {model.title}
+          </strong>
+        </div>
         <span className="text-[13px] text-[var(--muted-foreground)]">{model.subtitle}</span>
       </div>
     </Link>
@@ -98,7 +107,7 @@ export function EmeraldHomeShowcase() {
   return (
     <div className="space-y-6">
       <section aria-label="Busca e filtros">
-        <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-[minmax(0,1fr)_216px_216px]">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_220px]">
           <label className="relative flex h-12 items-center rounded-md border border-[var(--border)] bg-[var(--card)] pl-10 pr-3.5 focus-within:border-[var(--ring)]">
             <span className="sr-only">Buscar simulação</span>
             <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 h-[18px] w-[18px] text-[var(--muted-foreground)]" />
@@ -110,22 +119,6 @@ export function EmeraldHomeShowcase() {
               aria-label="Buscar simulação"
               className="h-full min-h-11 w-full bg-transparent text-base text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none"
             />
-          </label>
-
-          <label className="block">
-            <span className="sr-only">Filtrar por categoria</span>
-            <select
-              aria-label="Filtrar por categoria"
-              value={category}
-              onChange={(e) => setCategory(e.target.value as "all" | ShowcaseCategory)}
-              className="h-12 w-full cursor-pointer rounded-md border border-[var(--border)] bg-[var(--card)] px-4 text-[13px] font-bold uppercase tracking-[0.03em] text-[var(--foreground)]"
-            >
-              <option value="all">Por Categoria</option>
-              <option value="roulette">Mesa Clássica</option>
-              <option value="slots">Cilindros</option>
-              <option value="dice">Dados</option>
-              <option value="coinflip">Binomial</option>
-            </select>
           </label>
 
           <label className="block">
@@ -143,7 +136,7 @@ export function EmeraldHomeShowcase() {
           </label>
         </div>
 
-        <div className="mt-3.5 flex flex-wrap gap-3" role="group" aria-label="Filtros rápidos">
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtros rápidos">
           {EMERALD_CATEGORY_FILTERS.map((item) => {
             const active = category === item.key;
             return (
@@ -153,21 +146,12 @@ export function EmeraldHomeShowcase() {
                 aria-pressed={active}
                 onClick={() => setCategory(item.key)}
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-md px-1.5 text-sm transition-colors duration-150",
-                  active ? "font-semibold text-[var(--foreground)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
+                  "inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm transition-colors duration-150",
+                  active
+                    ? "border-[var(--primary)] bg-[var(--primary-soft)] font-semibold text-[var(--foreground)]"
+                    : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]",
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "inline-grid h-[18px] w-[18px] place-items-center rounded border text-xs font-extrabold",
-                    active
-                      ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                      : "border-[var(--border)] bg-transparent text-transparent",
-                  )}
-                >
-                  ✓
-                </span>
                 <span>
                   {item.label} <small className="text-xs text-[var(--muted-foreground)]">({item.count})</small>
                 </span>
@@ -179,16 +163,16 @@ export function EmeraldHomeShowcase() {
 
       <section id="modelos" aria-labelledby="section-featured-models">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="inline-grid h-[30px] w-[30px] place-items-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]"
+              className="inline-grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]"
             >
               <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
             </span>
-            <h2 id="section-featured-models" className="text-xl font-bold text-[var(--foreground)]">
+            <h2 id="section-featured-models" className="text-lg font-bold text-[var(--foreground)] sm:text-xl">
               Simulações em Destaque{" "}
-              <span className="text-[15px] font-medium text-[var(--muted-foreground)]">
+              <span className="whitespace-nowrap text-sm font-medium text-[var(--muted-foreground)] sm:text-[15px]">
                 ({filteredModels.length} {filteredModels.length === 1 ? "modelo" : "modelos"})
               </span>
             </h2>
@@ -196,14 +180,14 @@ export function EmeraldHomeShowcase() {
 
           <Link
             href="/catalog"
-            className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-[var(--foreground)] hover:underline"
+            className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-2 text-sm font-semibold text-[var(--foreground)] hover:text-[var(--primary)] hover:underline"
           >
             Ver todos
           </Link>
         </div>
 
         {filteredModels.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--card)] p-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-[12px] border border-[var(--border)] bg-[var(--card)] p-8 text-center">
             <p className="text-sm text-[var(--muted-foreground)]">
               Nenhuma simulação encontrada para os filtros selecionados.
             </p>
@@ -216,50 +200,40 @@ export function EmeraldHomeShowcase() {
             </button>
           </div>
         ) : useAsymmetricGrid ? (
-          <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-[310px_minmax(0,1fr)] min-[1180px]:grid-cols-[380px_minmax(0,1fr)]">
-            <ModelCard model={filteredModels[0]} featured />
-            <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-3">
-              {filteredModels.slice(1).map((model) => (
-                <ModelCard key={model.modelId} model={model} />
-              ))}
-            </div>
+          <div className="grid grid-cols-1 items-stretch gap-[18px] sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr_1fr]">
+            {filteredModels.map((model, index) => (
+              <ModelCard key={model.modelId} model={model} featured={index === 0} />
+            ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 items-stretch gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
             {filteredModels.map((model) => (
               <ModelCard key={model.modelId} model={model} featured={model.featured} />
             ))}
           </div>
         )}
 
-        <div id="categorias" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Categorias">
+        <div id="transparencia" className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Áreas de transparência e consulta">
           <Link
-            href="/simulation/roulette_eu"
-            className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
+            href="/simulation"
+            className="flex min-h-12 items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--popover)]"
           >
-            <Disc aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
-            <span>Roleta Europeia</span>
+            <BarChart3 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--primary)]" />
+            <span>Estúdio Estatístico</span>
           </Link>
           <Link
-            href="/simulation/slots_3x1"
-            className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
+            href="/verification"
+            className="flex min-h-12 items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--popover)]"
           >
-            <LayoutGrid aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
-            <span>Cilindros 3×1</span>
+            <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--primary)]" />
+            <span>Verificação de Rodadas</span>
           </Link>
           <Link
-            href="/simulation/dice"
-            className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
+            href="/wallet"
+            className="flex min-h-12 items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--popover)]"
           >
-            <Dices aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
-            <span>Dado D6</span>
-          </Link>
-          <Link
-            href="/simulation/coinflip"
-            className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--popover)]"
-          >
-            <Coins aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
-            <span>Cara ou Coroa</span>
+            <Wallet aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--primary)]" />
+            <span>Carteira FCRED</span>
           </Link>
         </div>
       </section>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { RefreshCw, Search, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
@@ -24,11 +24,35 @@ const CATEGORY_TABS: ReadonlyArray<{
   label: string;
 }> = [
   { key: "all", label: "Todos" },
-  { key: "roulette", label: "Mesa clássica" },
+  { key: "roulette", label: "Mesa Clássica" },
   { key: "slots", label: "Cilindros" },
   { key: "dice", label: "Dados" },
-  { key: "coinflip", label: "Moeda" },
+  { key: "coinflip", label: "Binomial" },
 ];
+
+function CatalogCardSkeletonGrid() {
+  return (
+    <div className="grid gap-5 md:grid-cols-2" aria-label="Carregando modelos">
+      {[0, 1, 2, 3].map((idx) => (
+        <div
+          key={idx}
+          className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--card)] shadow-[var(--elev-card)]"
+        >
+          <Skeleton className="h-[214px] w-full rounded-none" />
+          <div className="space-y-3 p-5">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-6 w-52" />
+            <Skeleton className="h-10 w-full" />
+            <div className="flex gap-3 pt-2">
+              <Skeleton className="h-11 w-32" />
+              <Skeleton className="h-11 w-36" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function normalizeText(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -115,16 +139,19 @@ function CatalogContent() {
         className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--card)] px-4 py-3 shadow-[var(--elev-1)]"
       >
         <div className="flex items-center gap-2.5 text-sm text-[var(--muted-foreground)]">
-          <Sparkles aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--primary)]" />
           <span>
             {data?.engineStatus === "LIVE_GAME_ENGINE"
-              ? "Modelos oficiais servidos diretamente pelo motor experimental."
-              : "Exemplos estáticos documentados (motor em modo offline). Resultados e regras preservam o contrato CATALOG_V1."}
+              ? "Modelos experimentais ativos com regras probabilísticas verificáveis."
+              : "Catálogo com especificações documentadas de laboratório (créditos fictícios FCRED, sem dinheiro real)."}
           </span>
         </div>
         {data ? (
-          <div className="flex items-center gap-2">
-            <ConnectivityBadge status={data.engineStatus} />
+          <div className="flex items-center gap-2" data-engine-status={data.engineStatus}>
+            <ConnectivityBadge
+              status={data.engineStatus}
+              label={data.engineStatus === "LIVE_GAME_ENGINE" ? "Motor ativo" : "Modo offline documentado"}
+            />
           </div>
         ) : null}
       </section>
@@ -190,8 +217,8 @@ function CatalogContent() {
                 className={cn(
                   "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors duration-150",
                   active
-                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                    : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)]",
+                    ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--foreground)]"
+                    : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]",
                 )}
               >
                 {tab.label}
@@ -202,12 +229,7 @@ function CatalogContent() {
       </section>
 
       {isLoading ? (
-        <div className="grid gap-5 md:grid-cols-2" aria-label="Carregando modelos">
-          <Skeleton className="h-96 rounded-[10px]" />
-          <Skeleton className="h-96 rounded-[10px]" />
-          <Skeleton className="h-96 rounded-[10px]" />
-          <Skeleton className="h-96 rounded-[10px]" />
-        </div>
+        <CatalogCardSkeletonGrid />
       ) : filtered.length === 0 ? (
         <EmptyState
           title="Nenhum modelo corresponde aos filtros"
@@ -229,7 +251,7 @@ function CatalogContent() {
               <article
                 key={entry.model.id}
                 data-catalog-card={entry.model.id}
-                className="flex flex-col justify-between overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--card)] shadow-[var(--elev-1)] transition-colors duration-150 hover:border-[var(--primary)]"
+                className="flex flex-col justify-between overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--card)] shadow-[var(--elev-card)] transition-[border-color,box-shadow] duration-150 hover:border-[var(--border-strong)] hover:shadow-[var(--elev-card-hover)]"
               >
                 <div>
                   <div className="relative h-[214px] overflow-hidden bg-[var(--surface)]">
@@ -248,44 +270,56 @@ function CatalogContent() {
                     )}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 to-transparent"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#12141b]/75 to-transparent"
                     />
                     <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-                      <Badge tone="primary" className="bg-[var(--card)]/95 backdrop-blur-sm">
+                      <span className="inline-flex items-center rounded-full border border-[#16b364]/45 bg-[#12141b]/90 px-2.5 py-1 text-xs font-semibold text-[#6ee7a8]">
                         {visual?.categoryLabel ?? entry.category}
-                      </Badge>
-                      <Badge tone="neutral" className="bg-[var(--card)]/95 backdrop-blur-sm">
+                      </span>
+                      <span className="inline-flex items-center rounded-full border border-white/15 bg-[#12141b]/90 px-2.5 py-1 text-xs font-medium text-[#d6dceb]">
                         {entry.model.version}
-                      </Badge>
+                      </span>
                     </div>
                   </div>
 
                   <div className="space-y-3 p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <h2 className="text-lg font-bold text-[var(--foreground)]">{entry.model.name}</h2>
-                        <p className="text-xs font-medium text-[var(--muted-foreground)]">
-                          {visual?.subtitle ?? entry.model.distribution_summary}
-                        </p>
-                      </div>
-                      <ConnectivityBadge status={entry.dataOrigin} />
+                    <div className="flex flex-wrap items-center justify-between gap-2" data-origin={entry.dataOrigin}>
+                      <span className="text-xs font-semibold text-[var(--muted-foreground)]">
+                        {visual?.subtitle ?? entry.model.distribution_summary}
+                      </span>
+                      <ConnectivityBadge
+                        status={entry.dataOrigin}
+                        label={entry.dataOrigin === "LIVE_GAME_ENGINE" ? "Ao vivo" : "Referência documentada"}
+                      />
                     </div>
 
-                    <p className="max-w-[65ch] text-sm text-[var(--muted-foreground)]">{entry.model.description}</p>
+                    <h2 className="text-lg font-bold leading-snug text-[var(--foreground)]">
+                      {visual?.title ?? entry.model.name}
+                    </h2>
 
-                    <details className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
-                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold text-[var(--foreground)]">
-                        <span>Detalhes matemáticos e verificação ({entry.model.id})</span>
+                    <p className="max-w-[65ch] text-sm leading-relaxed text-[var(--muted-foreground)]">
+                      {entry.model.description}
+                    </p>
+
+                    <details className="border-t border-[var(--border-subtle)] pt-2 text-xs">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold text-[var(--foreground)] hover:text-[var(--primary)]">
+                        <span>Detalhes matemáticos e verificação</span>
                         <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
                       </summary>
-                      <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-3">
+                      <dl className="mt-2 grid grid-cols-2 gap-3 border-t border-[var(--border-subtle)] pt-3">
+                        <div>
+                          <dt className="text-[var(--muted-foreground)]">Identificador</dt>
+                          <dd className="font-mono font-semibold text-[var(--foreground)]">
+                            {entry.model.id} · {entry.model.version}
+                          </dd>
+                        </div>
                         <div>
                           <dt className="text-[var(--muted-foreground)]">RTP teórico</dt>
                           <dd className="font-mono font-semibold tabular-nums text-[var(--foreground)]">
                             {(primaryMode.theoretical_rtp * 100).toFixed(4)}%
                           </dd>
                         </div>
-                        <div>
+                        <div className="col-span-2">
                           <dt className="text-[var(--muted-foreground)]">Espaço amostral</dt>
                           <dd className="font-mono font-semibold tabular-nums text-[var(--foreground)]">
                             {entry.model.outcome_space_size.toLocaleString("pt-BR")} (σ={primaryMode.std_dev.toFixed(3)})
@@ -341,7 +375,7 @@ export default function CatalogPage() {
       subtitle="Quatro modelos matemáticos congelados com regras documentadas e sem sorteio no cliente."
       showFooter
     >
-      <Suspense fallback={<Skeleton className="h-96 rounded-[10px]" />}>
+      <Suspense fallback={<CatalogCardSkeletonGrid />}>
         <CatalogContent />
       </Suspense>
     </PlayerShell>
