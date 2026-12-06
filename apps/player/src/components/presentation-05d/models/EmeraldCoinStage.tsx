@@ -109,10 +109,10 @@ export function EmeraldCoinStage({
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
     return subscribeProgress((p) => {
       const clamped = Math.min(1, Math.max(0, p));
-      const eased = easeOutCubic(clamped);
+      const eased = 1 - Math.pow(1 - clamped, 4);
       const deg = startDeg + eased * (targetSpinsDeg - startDeg);
-      const arc = Math.sin(clamped * Math.PI);
-      const y = -arc * 18;
+      const arc = Math.sin(clamped * Math.PI) * (1 - clamped * 0.15);
+      const y = -arc * 24;
       if (coinBodyRef.current) {
         coinBodyRef.current.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) rotateY(${deg.toFixed(2)}deg)`;
       }

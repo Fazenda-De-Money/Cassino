@@ -25,6 +25,7 @@ export interface EmeraldParameterPanelProps {
   isRequestingRound?: boolean;
   roundError?: string | null;
   onRefillBalance?: () => void;
+  onUiClick?: (kind?: "chip" | "select" | "bet") => void;
   onSelectModel: (modelId: PresentationModelId) => void;
   onSelectFixture: (fixtureId: string) => void;
   onChangeMode: (mode: string) => void;
@@ -117,6 +118,7 @@ export function EmeraldParameterPanel({
   isRequestingRound = false,
   roundError = null,
   onRefillBalance,
+  onUiClick,
   onSelectModel,
   onSelectFixture,
   onChangeMode,
@@ -156,6 +158,7 @@ export function EmeraldParameterPanel({
         : spec.stakeMaxMinor;
 
     const applyStake = (nextMinor: number) => {
+      onUiClick?.("chip");
       const clamped = Math.max(spec.stakeMinMinor, Math.min(spec.stakeMaxMinor, nextMinor));
       const aligned = Math.max(spec.stakeMinMinor, Math.floor(clamped / spec.stakeStepMinor) * spec.stakeStepMinor);
       onChangeStakeRaw(String(aligned));

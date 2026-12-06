@@ -98,8 +98,13 @@ export function EmeraldSlotsPixi({
         const activeSpin = (curState === "PLAYING" || curState === "PAUSED") && !curReduced;
         const localP = activeSpin ? Math.min(1, safeP / stopAt) : 1;
         const settled = revealedNow || curReduced || (activeSpin && localP >= 1);
-        const totalSteps = 12 + i * 4;
-        const floatPos = activeSpin && !settled ? (1 - easeOutCubic(localP)) * totalSteps : 0;
+        const totalSteps = 14 + i * 5;
+        const rawFloat = activeSpin && !settled ? (1 - easeOutCubic(localP)) * totalSteps : 0;
+        const settleOvershoot =
+          activeSpin && localP > 0.88 && localP < 1
+            ? Math.sin(((localP - 0.88) / 0.12) * Math.PI) * 0.08
+            : 0;
+        const floatPos = rawFloat + settleOvershoot;
         const baseIdx = Math.floor(floatPos);
         const frac = floatPos - baseIdx;
 

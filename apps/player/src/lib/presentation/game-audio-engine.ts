@@ -1,0 +1,411 @@
+import type { PresentationModelId } from "./event-book-types";
+
+export interface RoundProgressAudioContext {
+  limboTargetRatio?: number;
+  limboCurrentRatio?: number;
+}
+
+export interface GameAudioEngine {
+  playUiClick: (kind?: "chip" | "select" | "bet") => void;
+  onRoundStart: (modelId: PresentationModelId) => void;
+  onRoundProgress: (
+    modelId: PresentationModelId,
+    progress: number,
+    context?: RoundProgressAudioContext,
+  ) => void;
+  onRoundReveal: (modelId: PresentationModelId, won: boolean, multiplierRatio: number) => void;
+  stopContinuous: () => void;
+  dispose: () => void;
+}
+
+const PLINKO_PENTATONIC_HZ = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51] as const;
+
+/**
+ * Motor Web Audio API sintetizado por jogo (zero assets externos, zero Math.random(),
+ * compatível com CSP estrita e opt-out via controle de áudio).
+ */
+export function createGameAudioEngine(
+  getEnabled: () => boolean,
+  getVolume: () => number,
+): GameAudioEngine {
+  let ctx: AudioContext | null = null;
+  let noiseBuffer: AudioBuffer | null = null;
+  let limboOsc: OscillatorNode | null = null;
+  let limboSubOsc: OscillatorNode | null = null;
+  let limboGain: GainNode | null = null;
+
+  let slotLastTickStep = -1;
+  let slotLockedReels = [false, false, false];
+  let rouletteLastFretIdx = -1;
+  let plinkoLastPeg = -1;
+  let diceLastBounce = -1;
+  let coinLastPulse = -1;
+  let coinLanded = false;
+  let limboCrossedTarget = false;
+
+  const resetProgressTrackers = () => {
+    slotLastTickStep = -1;
+    slotLockedReels = [false, false, false];
+    rouletteLastFretIdx = -1;
+    plinkoLastPeg = -1;
+    diceLastBounce = -1;
+    coinLastPulse = -1;
+    coinLanded = false;
+    limboCrossedTarget = false;
+  };
+
+  const ensureContext = (): AudioContext | null => {
+    if (!getEnabled() || typeof window === "undefined") return null;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx || ctx.state === "closed") {
+      ctx = new AudioCtx();
+      noiseBuffer = null;
+    }
+    if (ctx.state === "suspended") {
+      void ctx.resume().catch(() => {});
+    }
+    return ctx;
+  };
+
+  const baseGain = (): number => Math.min(0.32, Math.max(0.02, getVolume() * 0.28));
+
+  const ensureNoiseBuffer = (audio: AudioContext): AudioBuffer | null => {
+    if (noiseBuffer && noiseBuffer.sampleRate === audio.sampleRate) return noiseBuffer;
+    const len = Math.max(1, Math.floor(audio.sampleRate * 0.14));
+    const buf = audio.createBuffer(1, len, audio.sampleRate);
+    const data = buf.getChannelData(0);
+    // Ruído branco determinístico via LCG (sem Math.random para atender gate CSP)
+    let seed = 0x5f3759df;
+    for (let i = 0; i < len; i += 1) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      data[i] = (seed / 0xffffffff) * 2 - 1;
+    }
+    noiseBuffer = buf;
+    return buf;
+  };
+
+  const playTone = (
+    audio: AudioContext,
+    freqStart: number,
+    freqEnd: number,
+    delaySec: number,
+    durSec: number,
+    type: OscillatorType,
+    level: number,
+  ) => {
+    const t0 = audio.currentTime + delaySec;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(40, freqStart), t0);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t0 + durSec);
+    }
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, level), t0 + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(t0);
+    osc.stop(t0 + durSec + 0.01);
+  };
+
+  const playFilteredClick = (
+    audio: AudioContext,
+    centerHz: number,
+    q: number,
+    durSec: number,
+    level: number,
+    delaySec = 0,
+  ) => {
+    const buf = ensureNoiseBuffer(audio);
+    if (!buf) return;
+    const t0 = audio.currentTime + delaySec;
+    const src = audio.createBufferSource();
+    src.buffer = buf;
+    const filter = audio.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(centerHz, t0);
+    filter.Q.setValueAtTime(q, t0);
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(Math.max(0.001, level), t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(audio.destination);
+    src.start(t0);
+    src.stop(t0 + durSec + 0.01);
+  };
+
+  const stopContinuous = () => {
+    if (limboGain && ctx) {
+      try {
+        const now = ctx.currentTime;
+        limboGain.gain.cancelScheduledValues(now);
+        limboGain.gain.setValueAtTime(Math.max(0.0001, limboGain.gain.value || 0.01), now);
+        limboGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+      } catch {
+        // Ignora caso nó já finalizado
+      }
+    }
+    if (limboOsc) {
+      try {
+        limboOsc.stop((ctx?.currentTime ?? 0) + 0.05);
+      } catch {
+        // Ignora
+      }
+      limboOsc = null;
+    }
+    if (limboSubOsc) {
+      try {
+        limboSubOsc.stop((ctx?.currentTime ?? 0) + 0.05);
+      } catch {
+        // Ignora
+      }
+      limboSubOsc = null;
+    }
+    limboGain = null;
+  };
+
+  return {
+    playUiClick(kind = "select") {
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain() * 0.45;
+      if (kind === "chip") {
+        playTone(audio, 1320, 1760, 0, 0.045, "sine", g);
+        return;
+      }
+      if (kind === "bet") {
+        playTone(audio, 360, 620, 0, 0.08, "triangle", g * 1.25);
+        playFilteredClick(audio, 1800, 3, 0.03, g * 0.6);
+        return;
+      }
+      playTone(audio, 720, 900, 0, 0.035, "triangle", g * 0.8);
+    },
+
+    onRoundStart(modelId) {
+      resetProgressTrackers();
+      stopContinuous();
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain();
+
+      if (modelId === "slots_3x1") {
+        // Alavanca mecânica + arranque dos tambores
+        playFilteredClick(audio, 900, 2.2, 0.06, g * 1.1);
+        playTone(audio, 150, 310, 0.02, 0.14, "sawtooth", g * 0.45);
+        return;
+      }
+
+      if (modelId === "roulette_eu") {
+        // Bola lançada na pista de madeira
+        playFilteredClick(audio, 1900, 4, 0.05, g * 0.85);
+        playTone(audio, 280, 420, 0, 0.11, "sine", g * 0.35);
+        return;
+      }
+
+      if (modelId === "plinko") {
+        // Soltura da esfera no topo
+        playTone(audio, 980, 660, 0, 0.075, "sine", g * 0.75);
+        return;
+      }
+
+      if (modelId === "limbo") {
+        // Synth contínuo de ascensão (sobe em onRoundProgress)
+        const now = audio.currentTime;
+        const osc = audio.createOscillator();
+        const sub = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = "triangle";
+        sub.type = "sine";
+        osc.frequency.setValueAtTime(210, now);
+        sub.frequency.setValueAtTime(105, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(g * 0.42, now + 0.08);
+        osc.connect(gain);
+        sub.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(now);
+        sub.start(now);
+        limboOsc = osc;
+        limboSubOsc = sub;
+        limboGain = gain;
+        return;
+      }
+
+      if (modelId === "dice") {
+        // Chacoalhar inicial no copo
+        playFilteredClick(audio, 1300, 2.6, 0.04, g * 0.85, 0);
+        playFilteredClick(audio, 1650, 3.0, 0.04, g * 0.75, 0.06);
+        return;
+      }
+
+      // coinflip: tinido metálico agudo característico de moeda lançada com o polegar
+      playTone(audio, 2780, 2840, 0, 0.24, "sine", g * 0.6);
+      playTone(audio, 4320, 4260, 0, 0.18, "sine", g * 0.42);
+      playTone(audio, 6180, 6080, 0, 0.13, "sine", g * 0.28);
+    },
+
+    onRoundProgress(modelId, progress, context) {
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain();
+      const p = Math.min(1, Math.max(0, progress));
+
+      if (modelId === "slots_3x1") {
+        const stopThresholds = [0.62, 0.8, 0.96] as const;
+        for (let r = 0; r < 3; r += 1) {
+          if (!slotLockedReels[r] && p >= stopThresholds[r]!) {
+            slotLockedReels[r] = true;
+            // Batida mecânica grave de travamento + clique metálico de cilindro
+            playTone(audio, 135 + r * 24, 65, 0, 0.085, "triangle", g * 1.15);
+            playFilteredClick(audio, 1200 + r * 240, 3.5, 0.045, g * 0.95);
+          }
+        }
+        const activeReels = (p < 0.62 ? 1 : 0) + (p < 0.8 ? 1 : 0) + (p < 0.96 ? 1 : 0);
+        if (activeReels > 0) {
+          const tickStep = Math.floor(p * 24);
+          if (tickStep > slotLastTickStep) {
+            slotLastTickStep = tickStep;
+            playFilteredClick(audio, 2400, 5, 0.018, g * 0.24);
+          }
+        }
+        return;
+      }
+
+      if (modelId === "roulette_eu") {
+        const eased = 1 - Math.pow(1 - p, 3);
+        const fretIdx = Math.floor(eased * 18);
+        if (fretIdx > rouletteLastFretIdx && p < 0.96) {
+          rouletteLastFretIdx = fretIdx;
+          const decayGain = g * (0.48 - eased * 0.22);
+          playFilteredClick(audio, 2800 - eased * 900, 6.5, 0.022, Math.max(0.02, decayGain));
+        }
+        return;
+      }
+
+      if (modelId === "plinko") {
+        const eased = 1 - Math.pow(1 - p, 3);
+        const pegIdx = Math.min(7, Math.floor(eased * 8));
+        if (eased >= 0.05 && pegIdx > plinkoLastPeg && p < 0.96) {
+          plinkoLastPeg = pegIdx;
+          const hz = PLINKO_PENTATONIC_HZ[pegIdx] ?? 783.99;
+          playTone(audio, hz, hz * 1.02, 0, 0.07, "sine", g * 0.55);
+        }
+        return;
+      }
+
+      if (modelId === "limbo") {
+        const curRatio = context?.limboCurrentRatio ?? p;
+        const targetRatio = context?.limboTargetRatio ?? 1;
+        if (limboOsc && limboSubOsc) {
+          const hz = 210 + curRatio * 740;
+          limboOsc.frequency.setTargetAtTime(hz, audio.currentTime, 0.03);
+          limboSubOsc.frequency.setTargetAtTime(hz * 0.5, audio.currentTime, 0.03);
+        }
+        if (!limboCrossedTarget && curRatio >= targetRatio && targetRatio > 0) {
+          limboCrossedTarget = true;
+          playTone(audio, 1046.5, 1318.51, 0, 0.14, "sine", g * 0.65);
+        }
+        return;
+      }
+
+      if (modelId === "dice") {
+        const bounceMarks = [0.22, 0.48, 0.7, 0.86] as const;
+        for (let i = 0; i < bounceMarks.length; i += 1) {
+          if (i > diceLastBounce && p >= bounceMarks[i]!) {
+            diceLastBounce = i;
+            const amp = g * (0.95 - i * 0.2);
+            playFilteredClick(audio, 750 - i * 90, 2.4, 0.04, amp);
+            playTone(audio, 220 - i * 30, 95, 0, 0.05, "triangle", amp * 0.6);
+          }
+        }
+        return;
+      }
+
+      // coinflip
+      const pulse = Math.floor(p * 4);
+      if (pulse > coinLastPulse && p < 0.86) {
+        coinLastPulse = pulse;
+        playTone(audio, 2900 + pulse * 140, 2700, 0, 0.045, "sine", g * 0.22);
+      }
+      if (!coinLanded && p >= 0.92) {
+        coinLanded = true;
+        playFilteredClick(audio, 1400, 3.2, 0.035, g * 0.75);
+      }
+    },
+
+    onRoundReveal(modelId, won, multiplierRatio) {
+      stopContinuous();
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain();
+
+      if (!won) {
+        if (modelId === "limbo") {
+          playTone(audio, 260, 110, 0, 0.18, "sawtooth", g * 0.42);
+        } else {
+          playTone(audio, 310, 210, 0, 0.13, "triangle", g * 0.4);
+        }
+        return;
+      }
+
+      if (modelId === "slots_3x1") {
+        // Sinos dourados + cascata rápida de moedas
+        const fanfare = [523.25, 659.25, 783.99, 1046.5] as const;
+        fanfare.forEach((hz, idx) => {
+          playTone(audio, hz, hz, idx * 0.06, 0.2, "triangle", g * 0.85);
+        });
+        const coinCount = multiplierRatio >= 5 ? 7 : 4;
+        for (let c = 0; c < coinCount; c += 1) {
+          playTone(audio, 2200 + (c % 3) * 320, 2400, 0.16 + c * 0.055, 0.075, "sine", g * 0.42);
+        }
+        return;
+      }
+
+      if (modelId === "roulette_eu") {
+        // Fichas de mesa + acorde quente
+        playTone(audio, 1880, 1950, 0, 0.06, "sine", g * 0.55);
+        playTone(audio, 2240, 2320, 0.045, 0.06, "sine", g * 0.5);
+        playTone(audio, 440, 440, 0.08, 0.22, "triangle", g * 0.75);
+        playTone(audio, 659.25, 659.25, 0.12, 0.24, "triangle", g * 0.7);
+        return;
+      }
+
+      if (modelId === "plinko") {
+        const chord = multiplierRatio >= 3 ? [587.33, 880, 1174.66, 1567.98] : [523.25, 659.25, 783.99];
+        chord.forEach((hz, idx) => {
+          playTone(audio, hz, hz * 1.01, idx * 0.045, 0.22, "sine", g * 0.78);
+        });
+        return;
+      }
+
+      if (modelId === "limbo") {
+        playTone(audio, 523.25, 523.25, 0, 0.16, "triangle", g * 0.8);
+        playTone(audio, 783.99, 783.99, 0.06, 0.2, "triangle", g * 0.8);
+        playTone(audio, 1046.5, 1046.5, 0.12, 0.28, "sine", g * 0.85);
+        return;
+      }
+
+      // dice / coinflip
+      playTone(audio, 587.33, 587.33, 0, 0.12, "triangle", g * 0.75);
+      playTone(audio, 880, 880, 0.065, 0.18, "sine", g * 0.8);
+      playTone(audio, 1760, 1760, 0.12, 0.09, "sine", g * 0.45);
+    },
+
+    stopContinuous,
+
+    dispose() {
+      stopContinuous();
+      if (ctx && ctx.state !== "closed") {
+        void ctx.close().catch(() => {});
+      }
+      ctx = null;
+      noiseBuffer = null;
+    },
+  };
+}

@@ -221,8 +221,8 @@ function EmeraldStageSession({
   const [stakeRaw, setStakeRaw] = useState<string>(
     () => defaultParamsFromFixture(modelId).stakeRaw,
   );
-  const [soundEnabled, setSoundEnabled] = useState(false);
-  const [soundVolume, setSoundVolume] = useState(0.35);
+  const [soundEnabled, setSoundEnabled] = useState(() => playerMode);
+  const [soundVolume, setSoundVolume] = useState(0.5);
   const systemReducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
@@ -373,7 +373,23 @@ function EmeraldStageSession({
     updateBalance((prev) => prev + INITIAL_SESSION_BALANCE_MINOR);
   };
 
+  const handleChangeTarget = (raw: string) => {
+    controller.playUiClick("select");
+    handleTargetRaw(raw);
+  };
+
+  const handleChangeModeWithSound = (mode: string) => {
+    controller.playUiClick("select");
+    handleChangeMode(mode);
+  };
+
+  const handleChangeChoiceWithSound = (choice: "CARA" | "COROA") => {
+    controller.playUiClick("select");
+    handleChangeChoice(choice);
+  };
+
   const handlePlayLiveRound = async () => {
+    controller.playUiClick("bet");
     if (!paramValidation.valid || isRequestingRound) return;
     if (balanceMinor < paramInput.stakeMinor) {
       setRoundError("Saldo FCRED insuficiente para esta aposta.");
@@ -661,12 +677,13 @@ function EmeraldStageSession({
           isRequestingRound={isRequestingRound}
           roundError={roundError}
           onRefillBalance={handleRefillBalance}
+          onUiClick={controller.playUiClick}
           onSelectModel={handleSelectModel}
           onSelectFixture={handleSelectFixture}
-          onChangeMode={handleChangeMode}
+          onChangeMode={handleChangeModeWithSound}
           onChangeStakeRaw={handleStakeRaw}
-          onChangeTargetRaw={handleTargetRaw}
-          onChangeChoice={handleChangeChoice}
+          onChangeTargetRaw={handleChangeTarget}
+          onChangeChoice={handleChangeChoiceWithSound}
           onStart={playerMode ? () => { void handlePlayLiveRound(); } : () => controller.start()}
           onPause={controller.pause}
           onResume={controller.resume}

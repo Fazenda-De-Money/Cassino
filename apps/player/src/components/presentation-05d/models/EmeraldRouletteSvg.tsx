@@ -1,7 +1,6 @@
 "use client";
 
 import { memo, useEffect, useRef } from "react";
-import { easeOutCubic } from "@/lib/motion/motion-tokens";
 import type { VisualPresentationState } from "@/lib/presentation/event-book-types";
 import { EUROPEAN_ROULETTE_WHEEL_ORDER, getRouletteColor } from "@/lib/renderer/types";
 
@@ -58,6 +57,10 @@ function colorLabelPt(color: "RED" | "BLACK" | "GREEN"): string {
   return color === "RED" ? "VERMELHO" : "PRETO";
 }
 
+function easeOutQuart(t: number): number {
+  return 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 4);
+}
+
 export function computeEmeraldRouletteWheelDeg(
   pocket: number,
   visualState: VisualPresentationState,
@@ -68,7 +71,7 @@ export function computeEmeraldRouletteWheelDeg(
     pocket as (typeof EUROPEAN_ROULETTE_WHEEL_ORDER)[number],
   );
   const safeIdx = idx >= 0 ? idx : 0;
-  const finalDeg = 3 * 360 - safeIdx * STEP_DEG;
+  const finalDeg = 4 * 360 - safeIdx * STEP_DEG;
 
   if (visualState === "IDLE" || visualState === "PREPARING" || visualState === "CANCELLED" || visualState === "ERROR") {
     return 0;
@@ -76,7 +79,7 @@ export function computeEmeraldRouletteWheelDeg(
   if (reducedMotion || visualState === "REVEALING" || visualState === "COMPLETED") {
     return finalDeg;
   }
-  return Number((easeOutCubic(progress) * finalDeg).toFixed(2));
+  return Number((easeOutQuart(progress) * finalDeg).toFixed(2));
 }
 
 const StaticRouletteWheelRing = memo(function StaticRouletteWheelRing({
@@ -133,9 +136,9 @@ export function EmeraldRouletteSvg({
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
   const initialWheelDeg = computeEmeraldRouletteWheelDeg(pocket, visualState, progress, reducedMotion);
   const isSpin = visualState === "PLAYING" && !reducedMotion;
-  const ballEased = isSpin ? easeOutCubic(progress) : 1;
+  const ballEased = isSpin ? easeOutQuart(progress) : 1;
   const ballScale = revealed ? 96 / 132 : isSpin ? (132 - ballEased * 34) / 132 : 96 / 132;
-  const ballRotDeg = isSpin ? -(1 - ballEased) * 540 : 0;
+  const ballRotDeg = isSpin ? -(1 - ballEased) * 720 : 0;
   const parityLabel = pocket === 0 ? "ZERO" : pocket % 2 === 0 ? "PAR" : "ÍMPAR";
 
   useEffect(() => {
@@ -146,9 +149,9 @@ export function EmeraldRouletteSvg({
         wheelSvgRef.current.style.transform = `rotate(${deg}deg) translateZ(0)`;
       }
       if (ballSvgRef.current) {
-        const eased = easeOutCubic(p);
+        const eased = easeOutQuart(p);
         const scale = (132 - eased * 34) / 132;
-        const rot = -(1 - eased) * 540;
+        const rot = -(1 - eased) * 720;
         ballSvgRef.current.style.transform = `rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(4)}) translateZ(0)`;
       }
     });

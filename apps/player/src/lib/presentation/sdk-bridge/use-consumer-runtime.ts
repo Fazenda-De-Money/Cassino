@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createNeutralSoundCue } from "../sound-cue";
+import { createGameAudioEngine } from "../game-audio-engine";
 import {
   ConsumerState,
   createStagePresentationSession,
@@ -113,6 +113,7 @@ export function useConsumerRuntime({
   const bookRef = useRef(book);
   const lastSoundPhaseRef = useRef<ConsumerState | null>(null);
   const elapsedMotionMsRef = useRef(0);
+  const audioRef = useRef<ReturnType<typeof createGameAudioEngine> | null>(null);
 
   const [progressListeners] = useState(() => new Set<(progress: number) => void>());
 
@@ -170,10 +171,11 @@ export function useConsumerRuntime({
 
   // Subscreve exclusivamente no StagePresentationSession canônico (@core-zero/consumer-lab@0.2.0)
   useEffect(() => {
-    const cue = createNeutralSoundCue(
+    const audio = createGameAudioEngine(
       () => soundEnabledRef.current,
       () => soundVolumeRef.current,
     );
+    audioRef.current = audio;
     if (typeof window !== "undefined") {
       window.__czActivePresentationResources = (window.__czActivePresentationResources ?? 0) + 1;
     }
@@ -181,9 +183,19 @@ export function useConsumerRuntime({
     const syncFromVm = (vm: StagePresentationViewModel) => {
       if (vm.consumerState !== lastSoundPhaseRef.current) {
         lastSoundPhaseRef.current = vm.consumerState;
-        if (vm.consumerState === ConsumerState.PREPARING) cue.playCue("start");
-        else if (vm.consumerState === ConsumerState.REVEALING) {
-          cue.playCue(bookRef.current.authoritative_summary.won ? "win" : "loss");
+        const activeBook = bookRef.current;
+        if (vm.consumerState === ConsumerState.PREPARING) {
+          audio.onRoundStart(activeBook.model.model_id);
+        } else if (vm.consumerState === ConsumerState.REVEALING) {
+          const s = activeBook.authoritative_summary;
+          audio.onRoundReveal(activeBook.model.model_id, s.won, s.multiplier_num / s.multiplier_den);
+        } else if (
+          vm.consumerState === ConsumerState.PAUSED ||
+          vm.consumerState === ConsumerState.CANCELLED ||
+          vm.consumerState === ConsumerState.ERROR ||
+          vm.consumerState === ConsumerState.IDLE
+        ) {
+          audio.stopContinuous();
         }
       }
 
@@ -252,7 +264,8 @@ export function useConsumerRuntime({
       window.removeEventListener("resize", handleViewportChange);
       window.removeEventListener("orientationchange", handleViewportChange);
       void session.dispose();
-      cue.dispose();
+      audioRef.current = null;
+      audio.dispose();
       if (typeof window !== "undefined") {
         window.__czActivePresentationResources = Math.max(0, (window.__czActivePresentationResources ?? 1) - 1);
       }
@@ -282,13 +295,29 @@ export function useConsumerRuntime({
     }
 
     const durationMs = Math.max(400, book.ops[1].target_duration_ms);
+    const activeModelId = book.model.model_id;
+    let limboTargetRatio = 1;
+    let limboMaxExponent = 0;
+    if (activeModelId === "limbo") {
+      const p = book.ops[2].payload as { result_x100?: number; target_x100?: number };
+      const resX = Math.max(100, p.result_x100 ?? 100);
+      const tarX = Math.max(100, p.target_x100 ?? 200);
+      limboMaxExponent = Math.log(resX / 100);
+      limboTargetRatio = resX >= tarX && limboMaxExponent > 0 ? Math.log(tarX / 100) / limboMaxExponent : 2;
+    }
     let rafId = 0;
     let lastTs = performance.now();
     const tick = (now: number) => {
       const delta = Math.max(0, now - lastTs);
       lastTs = now;
       elapsedMotionMsRef.current = Math.min(durationMs, elapsedMotionMsRef.current + delta);
-      emit(Math.min(0.995, elapsedMotionMsRef.current / durationMs));
+      const rawP = Math.min(0.995, elapsedMotionMsRef.current / durationMs);
+      emit(rawP);
+      const easedInOut = rawP < 0.5 ? 2 * rawP * rawP : 1 - Math.pow(-2 * rawP + 2, 2) / 2;
+      audioRef.current?.onRoundProgress(activeModelId, rawP, {
+        limboTargetRatio,
+        limboCurrentRatio: easedInOut,
+      });
       if (elapsedMotionMsRef.current < durationMs) {
         rafId = requestAnimationFrame(tick);
       }
@@ -297,7 +326,7 @@ export function useConsumerRuntime({
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [book.ops, progressListeners, reducedMotion, state.visualState]);
+  }, [book.model.model_id, book.ops, progressListeners, reducedMotion, state.visualState]);
 
   const start = useCallback(
     (overrideBook?: EventBookV1) => {
@@ -440,6 +469,10 @@ export function useConsumerRuntime({
     [progressListeners],
   );
 
+  const playUiClick = useCallback((kind?: "chip" | "select" | "bet") => {
+    audioRef.current?.playUiClick(kind);
+  }, []);
+
   return {
     state,
     validation,
@@ -455,5 +488,6 @@ export function useConsumerRuntime({
     simulateInvalidPayload,
     simulateAssetFailure,
     subscribeProgress,
+    playUiClick,
   };
 }
