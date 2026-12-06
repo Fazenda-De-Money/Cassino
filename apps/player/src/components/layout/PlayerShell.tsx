@@ -48,8 +48,7 @@ function renderDefaultMobileHeader(p: MobileHeaderProps): ReactNode {
         role="note"
         className="cz-pt-safe-compact cz-px-safe border-b border-[var(--border)] bg-[var(--regulatory-bar-bg)] pb-1 text-center text-[11px] font-semibold text-[var(--regulatory-bar-fg)]"
       >
-        Ambiente experimental CORE_ZERO · Exclusivo em loopback local · Créditos fictícios{" "}
-        <strong>FCRED</strong> (sem dinheiro real)
+        Ambiente experimental CORE_ZERO · Créditos fictícios <strong>FCRED</strong> · Sem dinheiro real
       </div>
       <MobileHeader
         brandHref="/"
@@ -102,6 +101,8 @@ export interface PlayerShellComponentProps {
   title: string;
   subtitle?: string;
   showInformativeBanner?: boolean;
+  hidePageHeader?: boolean;
+  compactMainPadding?: boolean;
   heroSlot?: ReactNode;
   showFooter?: boolean;
   renderMobileHeader?: (props: MobileHeaderProps) => ReactNode;
@@ -115,6 +116,8 @@ export function PlayerShell({
   title,
   subtitle,
   showInformativeBanner = false,
+  hidePageHeader = false,
+  compactMainPadding = false,
   heroSlot,
   showFooter = true,
   renderMobileHeader,
@@ -229,6 +232,8 @@ export function PlayerShell({
       title={title}
       subtitle={subtitle}
       showInformativeBanner={showInformativeBanner}
+      hidePageHeader={hidePageHeader}
+      compactMainPadding={compactMainPadding}
       heroSlot={heroSlot}
       showFooter={showFooter}
       pathname={pathname}
