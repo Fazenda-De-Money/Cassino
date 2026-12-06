@@ -182,7 +182,9 @@ export function useConsumerRuntime({
       if (vm.consumerState !== lastSoundPhaseRef.current) {
         lastSoundPhaseRef.current = vm.consumerState;
         if (vm.consumerState === ConsumerState.PREPARING) cue.playCue("start");
-        else if (vm.consumerState === ConsumerState.REVEALING) cue.playCue("reveal");
+        else if (vm.consumerState === ConsumerState.REVEALING) {
+          cue.playCue(bookRef.current.authoritative_summary.won ? "win" : "loss");
+        }
       }
 
       const nextUiState = mapToUiState(vm.consumerState);
@@ -297,13 +299,37 @@ export function useConsumerRuntime({
     };
   }, [book.ops, progressListeners, reducedMotion, state.visualState]);
 
-  const start = useCallback(() => {
-    const s = stateRef.current.visualState;
-    if (s !== "IDLE" && s !== "COMPLETED" && s !== "CANCELLED") return;
-    elapsedMotionMsRef.current = 0;
-    setState((prev) => ({ ...prev, revealed: false, ariaAnnouncement: "", errorMessage: null, pauseReason: null }));
-    void session.loadAndStart(book, { reducedMotion });
-  }, [book, reducedMotion, session]);
+  const start = useCallback(
+    (overrideBook?: EventBookV1) => {
+      const s = stateRef.current.visualState;
+      if (s !== "IDLE" && s !== "COMPLETED" && s !== "CANCELLED") return;
+      const targetBook = overrideBook ?? book;
+      if (overrideBook) {
+        const check = validateEventBookV1(overrideBook);
+        if (!check.valid) {
+          setState((prev) => ({
+            ...prev,
+            visualState: "ERROR",
+            consumerState: ConsumerState.ERROR,
+            errorMessage: check.errors[0] ?? "EventBook inválido.",
+          }));
+          return;
+        }
+        bookRef.current = targetBook;
+        setTrackedBookId(targetBook.book_id);
+      }
+      elapsedMotionMsRef.current = 0;
+      setState((prev) => ({
+        ...prev,
+        revealed: false,
+        ariaAnnouncement: "",
+        errorMessage: null,
+        pauseReason: null,
+      }));
+      void session.loadAndStart(targetBook, { reducedMotion });
+    },
+    [book, reducedMotion, session],
+  );
 
   const replay = useCallback(() => {
     const s = stateRef.current.visualState;

@@ -2,8 +2,9 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Moon, Sun } from "lucide-react";
+import { Moon, PlusCircle, Sun, Volume2, VolumeX, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { LIMBO_TARGET_X100 } from "@core-zero/consumer-lab";
 import {
   EMERALD_DESKTOP_NAV_ITEMS,
   EMERALD_NAV_GROUPS,
@@ -17,9 +18,10 @@ import {
   validateEducationalParams,
   type EducationalParamInput,
 } from "@/lib/presentation/catalog-v1";
-import type { PlinkoStep, PresentationModelId, RevealResultOp, SlotSymbol } from "@/lib/presentation/event-book-types";
+import type { EventBookV1, PlinkoStep, PresentationModelId, RevealResultOp, SlotSymbol } from "@/lib/presentation/event-book-types";
 import { getDefaultFixture, getFixturesForModel } from "@/lib/presentation/fixtures";
 import { usePresentationController } from "@/lib/presentation/use-presentation-controller";
+import { formatFcredMinor } from "@/lib/presentation/validate-event-book";
 import { useUiStore } from "@/stores/ui-store";
 import { EmeraldParameterPanel } from "./EmeraldParameterPanel";
 import { EmeraldPresentationStage } from "./EmeraldPresentationStage";
@@ -138,6 +140,67 @@ interface EmeraldStageSessionProps {
   onSelectModel: (nextModel: PresentationModelId) => void;
 }
 
+interface RecentSessionRound {
+  id: string;
+  label: string;
+  valueLabel: string;
+  won: boolean;
+  payoutMinor: number;
+  stakeMinor: number;
+}
+
+const SESSION_BALANCE_STORAGE_KEY = "cz_fcred_session_balance_v1";
+const SESSION_BALANCE_EVENT = "cz-fcred-balance-change";
+const INITIAL_SESSION_BALANCE_MINOR = 100000;
+
+function readSessionBalance(): number {
+  if (typeof window === "undefined") return INITIAL_SESSION_BALANCE_MINOR;
+  try {
+    const saved = window.sessionStorage.getItem(SESSION_BALANCE_STORAGE_KEY);
+    if (saved !== null) {
+      const parsed = Number(saved);
+      if (Number.isInteger(parsed) && parsed >= 0) return parsed;
+    }
+  } catch {
+    // Ignora indisponibilidade de sessionStorage
+  }
+  return INITIAL_SESSION_BALANCE_MINOR;
+}
+
+function subscribeSessionBalance(cb: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(SESSION_BALANCE_EVENT, cb);
+  return () => window.removeEventListener(SESSION_BALANCE_EVENT, cb);
+}
+
+function writeSessionBalance(nextMinor: number): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(SESSION_BALANCE_STORAGE_KEY, String(Math.max(0, nextMinor)));
+    window.dispatchEvent(new Event(SESSION_BALANCE_EVENT));
+  } catch {
+    // Ignora indisponibilidade de sessionStorage
+  }
+}
+
+function formatShortOutcomeChip(book: EventBookV1): string {
+  const s = book.authoritative_summary;
+  if (book.model.model_id === "limbo") {
+    const parts = s.value.split(":");
+    const x100 = Number(parts[1] ?? 100);
+    return `${(x100 / 100).toFixed(2).replace(".", ",")}×`;
+  }
+  if (book.model.model_id === "plinko") {
+    const mult = s.multiplier_num / s.multiplier_den;
+    return `${mult % 1 === 0 ? mult.toFixed(0) : mult.toFixed(2).replace(".", ",")}×`;
+  }
+  if (book.model.model_id === "roulette_eu") {
+    const pocket = s.value.split(":")[0] ?? s.value;
+    return `#${pocket}`;
+  }
+  return s.won ? `+${formatFcredMinor(s.payout_minor)}` : s.value;
+}
+
 function EmeraldStageSession({
   modelId,
   embedded,
@@ -173,19 +236,72 @@ function EmeraldStageSession({
     () => fixtures.find((f) => f.id === selectedFixtureId) ?? fixtures[0]!,
     [fixtures, selectedFixtureId],
   );
+  const [liveBook, setLiveBook] = useState<EventBookV1 | null>(null);
+  const balanceMinor = useSyncExternalStore(
+    subscribeSessionBalance,
+    readSessionBalance,
+    () => INITIAL_SESSION_BALANCE_MINOR,
+  );
+  const [lastDeltaMinor, setLastDeltaMinor] = useState<number | null>(null);
+  const [recentRounds, setRecentRounds] = useState<RecentSessionRound[]>([]);
+  const [isRequestingRound, setIsRequestingRound] = useState(false);
+  const [roundError, setRoundError] = useState<string | null>(null);
+
+  const pendingRoundRef = useRef<{
+    roundId: string;
+    stakeMinor: number;
+    payoutMinor: number;
+    won: boolean;
+    valueLabel: string;
+    label: string;
+  } | null>(null);
+  const settledRoundsRef = useRef<Set<string>>(new Set());
+
+  const updateBalance = useCallback((updater: (prev: number) => number) => {
+    const current = readSessionBalance();
+    writeSessionBalance(Math.max(0, updater(current)));
+  }, []);
+
+  const currentBook = liveBook ?? activeFixture.book;
+
   const paramValidation = useMemo(
     () => validateEducationalParams(modelId, paramInput),
     [modelId, paramInput],
   );
 
   const controller = usePresentationController({
-    book: activeFixture.book,
+    book: currentBook,
     reducedMotion,
     soundEnabled,
     soundVolume,
     adapter: adapters.primary,
     fallbackAdapter: adapters.fallback,
   });
+
+  useEffect(() => {
+    if (!playerMode) return;
+    const vs = controller.state.visualState;
+    if (vs !== "REVEALING" && vs !== "COMPLETED") return;
+    const pending = pendingRoundRef.current;
+    if (!pending || settledRoundsRef.current.has(pending.roundId)) return;
+    settledRoundsRef.current.add(pending.roundId);
+    pendingRoundRef.current = null;
+    if (pending.payoutMinor > 0) {
+      updateBalance((prev) => prev + pending.payoutMinor);
+    }
+    setLastDeltaMinor(pending.payoutMinor - pending.stakeMinor);
+    setRecentRounds((prev) => [
+      {
+        id: pending.roundId,
+        label: pending.label,
+        valueLabel: pending.valueLabel,
+        won: pending.won,
+        payoutMinor: pending.payoutMinor,
+        stakeMinor: pending.stakeMinor,
+      },
+      ...prev.slice(0, 9),
+    ]);
+  }, [controller.state.visualState, playerMode, updateBalance]);
 
   useEffect(() => {
     if (controller.state.visualState === "PREPARING") {
@@ -209,34 +325,121 @@ function EmeraldStageSession({
 
   const handleSelectFixture = (nextFixtureId: string) => {
     const def = defaultParamsFromFixture(modelId, nextFixtureId);
+    setLiveBook(null);
+    setRoundError(null);
     setSelectedFixtureId(def.fixtureId);
     setParamInput(def.input);
     setStakeRaw(def.stakeRaw);
   };
 
+  const resetIdleAfterOutcome = () => {
+    if (
+      playerMode &&
+      (controller.state.visualState === "COMPLETED" || controller.state.visualState === "CANCELLED")
+    ) {
+      setLiveBook(null);
+      controller.reset();
+    }
+  };
+
   const handleStakeRaw = (raw: string) => {
     setStakeRaw(raw);
+    setRoundError(null);
     const parsed = raw.trim() === "" ? Number.NaN : Number(raw);
     setParamInput((prev) => ({ ...prev, stakeMinor: parsed }));
   };
 
   const handleTargetRaw = (raw: string) => {
+    resetIdleAfterOutcome();
+    setRoundError(null);
     const parsed = raw.trim() === "" ? undefined : Number(raw);
     setParamInput((prev) => ({ ...prev, target: parsed }));
   };
 
+  const handleChangeMode = (mode: string) => {
+    resetIdleAfterOutcome();
+    setRoundError(null);
+    setParamInput((prev) => ({ ...prev, mode }));
+  };
+
+  const handleChangeChoice = (choice: "CARA" | "COROA") => {
+    resetIdleAfterOutcome();
+    setRoundError(null);
+    setParamInput((prev) => ({ ...prev, choice }));
+  };
+
+  const handleRefillBalance = () => {
+    setRoundError(null);
+    updateBalance((prev) => prev + INITIAL_SESSION_BALANCE_MINOR);
+  };
+
+  const handlePlayLiveRound = async () => {
+    if (!paramValidation.valid || isRequestingRound) return;
+    if (balanceMinor < paramInput.stakeMinor) {
+      setRoundError("Saldo FCRED insuficiente para esta aposta.");
+      return;
+    }
+
+    const debitMinor = paramInput.stakeMinor;
+    setRoundError(null);
+    setLastDeltaMinor(null);
+    setIsRequestingRound(true);
+    updateBalance((prev) => prev - debitMinor);
+
+    try {
+      const response = await fetch("/api/play/round", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          modelId,
+          mode: paramInput.mode,
+          stakeMinor: debitMinor,
+          target: paramInput.target,
+          choice: modelId === "coinflip" ? paramInput.choice ?? "CARA" : undefined,
+        }),
+      });
+      const json = (await response.json()) as { book?: EventBookV1; error?: string };
+      if (!response.ok || !json.book) {
+        updateBalance((prev) => prev + debitMinor);
+        setRoundError(json.error ?? "Não foi possível sortear a rodada.");
+        return;
+      }
+
+      const nextBook = json.book;
+      pendingRoundRef.current = {
+        roundId: nextBook.authoritative_summary.round_id,
+        stakeMinor: nextBook.authoritative_summary.stake_minor,
+        payoutMinor: nextBook.authoritative_summary.payout_minor,
+        won: nextBook.authoritative_summary.won,
+        valueLabel: formatShortOutcomeChip(nextBook),
+        label: nextBook.authoritative_summary.label,
+      };
+      setLiveBook(nextBook);
+      controller.start(nextBook);
+    } catch {
+      updateBalance((prev) => prev + debitMinor);
+      setRoundError("Falha de conexão com o servidor de rodadas.");
+    } finally {
+      setIsRequestingRound(false);
+    }
+  };
+
   const handleRestore = () => {
     const def = defaultParamsFromFixture(modelId, activeFixture.id);
+    setLiveBook(null);
+    setRoundError(null);
     setParamInput(def.input);
     setStakeRaw(def.stakeRaw);
     controller.reset();
   };
 
-  const book = activeFixture.book;
+  const book = currentBook;
   const spec = CATALOG_V1_MODELS[modelId];
   const revealOp = book.ops[2] as RevealResultOp;
   const highlightOp = book.ops[3];
   const useFallback = controller.state.fallbackActive;
+  const activeVisualMode =
+    controller.state.visualState === "IDLE" ? paramInput.mode : book.model.mode;
 
   const renderGraphicStage = (forceFallback: boolean) => {
     if (modelId === "roulette_eu") {
@@ -245,7 +448,7 @@ function EmeraldStageSession({
         <div className="min-h-[370px]">
           <LazyRouletteStage
             pocket={payload.pocket}
-            mode={paramInput.mode}
+            mode={activeVisualMode}
             won={book.authoritative_summary.won}
             visualState={controller.state.visualState}
             progress={controller.state.progress}
@@ -285,7 +488,7 @@ function EmeraldStageSession({
       return (
         <EmeraldDiceStage
           diceFace={payload.dice_face}
-          mode={paramInput.mode}
+          mode={activeVisualMode}
           won={book.authoritative_summary.won}
           visualState={controller.state.visualState}
           progress={controller.state.progress}
@@ -318,7 +521,7 @@ function EmeraldStageSession({
         <EmeraldPlinkoStage
           path={payload.path}
           bucket={payload.bucket}
-          mode={paramInput.mode}
+          mode={activeVisualMode}
           won={book.authoritative_summary.won}
           visualState={controller.state.visualState}
           progress={controller.state.progress}
@@ -330,12 +533,16 @@ function EmeraldStageSession({
       );
     }
     const payload = revealOp.payload as { roll: number; result_x100: number; target_x100: number };
+    const effectiveTargetX100 =
+      controller.state.visualState === "IDLE"
+        ? (LIMBO_TARGET_X100[paramInput.mode] ?? payload.target_x100)
+        : payload.target_x100;
     return (
       <EmeraldLimboStage
         roll={payload.roll}
         resultX100={payload.result_x100}
-        targetX100={payload.target_x100}
-        mode={paramInput.mode}
+        targetX100={effectiveTargetX100}
+        mode={activeVisualMode}
         won={book.authoritative_summary.won}
         visualState={controller.state.visualState}
         progress={controller.state.progress}
@@ -346,6 +553,74 @@ function EmeraldStageSession({
       />
     );
   };
+
+  const sessionBarNode = playerMode ? (
+    <div
+      data-testid="live-session-bar"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2f384e] bg-[#161a26] px-3.5 py-2.5"
+    >
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#94a3b8]">
+          <Wallet aria-hidden="true" className="h-4 w-4 text-[#16b364]" />
+          <span>Banca</span>
+        </span>
+        <strong data-testid="session-balance-value" className="font-mono text-base font-black tabular-nums text-[#f8fafc]">
+          {formatFcredMinor(balanceMinor)}
+        </strong>
+        {lastDeltaMinor !== null && (
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-black tabular-nums ${
+              lastDeltaMinor >= 0
+                ? "bg-[#12452b] text-[#34d399]"
+                : "bg-[#2e2111] text-[#fbbf24]"
+            }`}
+          >
+            {lastDeltaMinor >= 0 ? `+${formatFcredMinor(lastDeltaMinor)}` : formatFcredMinor(lastDeltaMinor)}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={handleRefillBalance}
+          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[#343c52] bg-[#1f2536] px-2.5 text-xs font-bold text-[#fde68a] hover:border-[#e5b54d]"
+        >
+          <PlusCircle aria-hidden="true" className="h-3.5 w-3.5" />
+          <span>+1.000 F</span>
+        </button>
+      </div>
+
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+        {recentRounds.length > 0 && (
+          <div aria-label="Últimas rodadas" className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+            {recentRounds.slice(0, 6).map((r) => (
+              <span
+                key={r.id}
+                className={`inline-flex shrink-0 items-center rounded-md border px-2 py-1 font-mono text-[11px] font-black tabular-nums ${
+                  r.won
+                    ? "border-[#16b364]/60 bg-[#12452b] text-[#86efac]"
+                    : "border-[#343c52] bg-[#1c2130] text-[#94a3b8]"
+                }`}
+              >
+                {r.valueLabel}
+              </span>
+            ))}
+          </div>
+        )}
+        <button
+          type="button"
+          aria-pressed={soundEnabled}
+          aria-label={soundEnabled ? "Silenciar efeitos sonoros" : "Ativar efeitos sonoros"}
+          onClick={() => setSoundEnabled((prev) => !prev)}
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-[#343c52] bg-[#1f2536] text-[#f8fafc] hover:border-[#16b364]"
+        >
+          {soundEnabled ? (
+            <Volume2 aria-hidden="true" className="h-4 w-4 text-[#16b364]" />
+          ) : (
+            <VolumeX aria-hidden="true" className="h-4 w-4 text-[#94a3b8]" />
+          )}
+        </button>
+      </div>
+    </div>
+  ) : undefined;
 
   const stageContent = (
     <EmeraldPresentationStage
@@ -364,38 +639,43 @@ function EmeraldStageSession({
       catalogHref={embedded ? "/catalog" : "/mobile-shell-preview"}
       headingLevel={embedded && !playerMode ? "h2" : "h1"}
       playerMode={playerMode}
-            onToggleSound={() => setSoundEnabled((prev) => !prev)}
-            onChangeVolume={setSoundVolume}
-            onToggleReducedMotion={() => setReducedMotionOverride(!reducedMotion)}
-            onToggleFallback={() => controller.setFallback(!useFallback, "manual_toggle")}
-            onRecoverError={controller.reset}
-            stageSlot={renderGraphicStage(false)}
-            fallbackSlot={renderGraphicStage(true)}
-            controlsSlot={
-              <EmeraldParameterPanel
-                modelId={modelId}
-                fixtures={fixtures}
-                selectedFixtureId={activeFixture.id}
-                paramInput={paramInput}
-                stakeRawInput={stakeRaw}
-                paramValidation={paramValidation}
-                visualState={controller.state.visualState}
-                playerMode={playerMode}
-                onSelectModel={handleSelectModel}
-                onSelectFixture={handleSelectFixture}
-                onChangeMode={(mode) => setParamInput((prev) => ({ ...prev, mode }))}
-                onChangeStakeRaw={handleStakeRaw}
-                onChangeTargetRaw={handleTargetRaw}
-                onChangeChoice={(choice) => setParamInput((prev) => ({ ...prev, choice }))}
-                onStart={controller.start}
-                onPause={controller.pause}
-                onResume={controller.resume}
-                onSkip={controller.skip}
-                onCancel={controller.cancel}
-                onReplay={controller.replay}
-                onRestoreDefaults={handleRestore}
-              />
-            }
+      onToggleSound={() => setSoundEnabled((prev) => !prev)}
+      onChangeVolume={setSoundVolume}
+      onToggleReducedMotion={() => setReducedMotionOverride(!reducedMotion)}
+      onToggleFallback={() => controller.setFallback(!useFallback, "manual_toggle")}
+      onRecoverError={controller.reset}
+      sessionBarSlot={sessionBarNode}
+      stageSlot={renderGraphicStage(false)}
+      fallbackSlot={renderGraphicStage(true)}
+      controlsSlot={
+        <EmeraldParameterPanel
+          modelId={modelId}
+          fixtures={fixtures}
+          selectedFixtureId={activeFixture.id}
+          paramInput={paramInput}
+          stakeRawInput={stakeRaw}
+          paramValidation={paramValidation}
+          visualState={controller.state.visualState}
+          playerMode={playerMode}
+          balanceMinor={playerMode ? balanceMinor : undefined}
+          isRequestingRound={isRequestingRound}
+          roundError={roundError}
+          onRefillBalance={handleRefillBalance}
+          onSelectModel={handleSelectModel}
+          onSelectFixture={handleSelectFixture}
+          onChangeMode={handleChangeMode}
+          onChangeStakeRaw={handleStakeRaw}
+          onChangeTargetRaw={handleTargetRaw}
+          onChangeChoice={handleChangeChoice}
+          onStart={playerMode ? () => { void handlePlayLiveRound(); } : () => controller.start()}
+          onPause={controller.pause}
+          onResume={controller.resume}
+          onSkip={controller.skip}
+          onCancel={controller.cancel}
+          onReplay={controller.replay}
+          onRestoreDefaults={handleRestore}
+        />
+      }
             explanationSlot={
               <EmeraldReplayAndExplanation
                 book={book}
