@@ -48,7 +48,6 @@ export interface EmeraldStageWorkspaceProps {
   initialModelId?: PresentationModelId;
   embedded?: boolean;
   onNavigateModel?: (nextModel: PresentationModelId) => void;
-  strictCspFallback?: boolean;
 }
 
 function defaultParamsFromFixture(modelId: PresentationModelId, fixtureId?: string): {
@@ -89,7 +88,6 @@ export function EmeraldStageWorkspace({
   initialModelId = "roulette_eu",
   embedded = false,
   onNavigateModel,
-  strictCspFallback = true,
 }: EmeraldStageWorkspaceProps) {
   const [modelId, setModelId] = useState<PresentationModelId>(initialModelId);
 
@@ -103,7 +101,6 @@ export function EmeraldStageWorkspace({
       key={modelId}
       modelId={modelId}
       embedded={embedded}
-      strictCspFallback={strictCspFallback}
       onSelectModel={handleSelectModel}
     />
   );
@@ -112,14 +109,12 @@ export function EmeraldStageWorkspace({
 interface EmeraldStageSessionProps {
   modelId: PresentationModelId;
   embedded: boolean;
-  strictCspFallback: boolean;
   onSelectModel: (nextModel: PresentationModelId) => void;
 }
 
 function EmeraldStageSession({
   modelId,
   embedded,
-  strictCspFallback,
   onSelectModel,
 }: EmeraldStageSessionProps) {
   const theme = useUiStore((s) => s.theme);
@@ -163,10 +158,6 @@ function EmeraldStageSession({
     soundVolume,
     adapter: adapters.primary,
     fallbackAdapter: adapters.fallback,
-    initialFallbackReason:
-      strictCspFallback && (modelId === "roulette_eu" || modelId === "slots_3x1")
-        ? "csp_strict_svg_fallback"
-        : undefined,
   });
 
   useEffect(() => {
