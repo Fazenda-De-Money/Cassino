@@ -1,0 +1,40 @@
+{
+  "capturedAt": "2026-12-04T17:57:59.379Z",
+  "fpsReport": {
+    "roulette_eu": {
+      "fps": 59.8,
+      "frames": 58,
+      "durationMs": 970
+    },
+    "slots_3x1": {
+      "fps": 58.4,
+      "frames": 57,
+      "durationMs": 976
+    },
+    "dice": {
+      "fps": 60.9,
+      "frames": 58,
+      "durationMs": 953
+    },
+    "coinflip": {
+      "fps": 60.2,
+      "frames": 58,
+      "durationMs": 964
+    },
+    "wheel": {
+      "fps": 60.7,
+      "frames": 58,
+      "durationMs": 956
+    },
+    "crash": {
+      "fps": 60.7,
+      "frames": 58,
+      "durationMs": 956
+    },
+    "jackpot": {
+      "fps": 60.8,
+      "frames": 58,
+      "durationMs": 954
+    }
+  }
+}
