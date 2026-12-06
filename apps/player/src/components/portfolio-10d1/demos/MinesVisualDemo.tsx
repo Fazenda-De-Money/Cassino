@@ -62,7 +62,7 @@ export function MinesVisualDemo() {
         <span className="tabular-nums text-[var(--foreground)]">Gemas: {gemsCount}</span>
       </div>
 
-      <div role="grid" aria-label="Tabuleiro 5 por 5 de Minas Esmeralda" className="grid w-full grid-cols-5 gap-2">
+      <div role="group" aria-label="Tabuleiro 5 por 5 de Minas Esmeralda" className="grid w-full grid-cols-5 gap-2">
         {Array.from({ length: GRID_SIZE }, (_, idx) => {
           const isOpen = revealedSet.has(idx);
           const isMine = mineSet.has(idx);
