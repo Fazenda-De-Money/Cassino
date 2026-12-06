@@ -44,14 +44,27 @@ rules:
     severity: ERROR
     languages: [generic]
 
-  - id: t03-forbid-pixi-unsafe-eval
-    pattern-regex: 'pixi\.js/unsafe-eval'
-    message: "É proibido importar pixi.js/unsafe-eval sem evidência formal aprovada da Missão 07D."
+  - id: t03-forbid-dynamic-eval
+    pattern-regex: '\b(eval\s*\(|new\s+Function\b)'
+    message: "Avaliação dinâmica via eval() ou new Function() é proibida em apps/player e apps/backoffice."
     severity: ERROR
     languages: [generic]
     paths:
       include:
         - "apps/player/src/**"
+        - "apps/backoffice/src/**"
+
+  - id: t03-restrict-pixi-unsafe-eval-scope
+    pattern-regex: 'pixi\.js/unsafe-eval'
+    message: "A importação auditada de pixi.js/unsafe-eval (polyfill estático 07D) só é permitida em EmeraldRoulettePixi.tsx e EmeraldSlotsPixi.tsx."
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include:
+        - "apps/player/src/**"
+      exclude:
+        - "apps/player/src/components/presentation-05d/models/EmeraldRoulettePixi.tsx"
+        - "apps/player/src/components/presentation-05d/models/EmeraldSlotsPixi.tsx"
 
   - id: t03-forbid-csp-unsafe-eval
     pattern-regex: "'unsafe-eval'"

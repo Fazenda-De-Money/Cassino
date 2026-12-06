@@ -10,15 +10,13 @@ export interface EmeraldSlotsStageProps extends EmeraldSlotsVisualProps {
   onGpuStats?: (textures: number, tickers: number) => void;
 }
 
-export const STRICT_CSP_SVG_FALLBACK_ACTIVE = true;
-
 export function EmeraldSlotsStage({
   useFallback,
   onFallbackRequired,
   onGpuStats,
   ...props
 }: EmeraldSlotsStageProps) {
-  if (useFallback || STRICT_CSP_SVG_FALLBACK_ACTIVE) {
+  if (useFallback) {
     return <EmeraldSlotsSvg {...props} />;
   }
   return <EmeraldSlotsPixi {...props} onFallbackRequired={onFallbackRequired} onGpuStats={onGpuStats} />;

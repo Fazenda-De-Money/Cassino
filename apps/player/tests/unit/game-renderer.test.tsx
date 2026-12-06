@@ -17,9 +17,14 @@ describe("Presentation Game Renderer SDK (Integrado Esmeralda)", () => {
     expect(computeRouletteTargetAngle(32)).toBeCloseTo(360 / 37, 2);
   });
 
-  it("renderiza palco em modo embutido com fallback SVG estrito sob CSP para cilindros", () => {
+  it("permite alternar para fallback SVG acessível em cilindros sob CSP estrita", async () => {
     render(<EmeraldStageWorkspace initialModelId="slots_3x1" embedded />);
-    expect(screen.getByTestId("fallback-active-notice").textContent).toMatch(/CSP estrita/i);
+    const toggleBtn = screen.getByTestId("toggle-fallback-btn");
+    expect(toggleBtn.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("fallback-active-notice").textContent).toMatch(/alternado manualmente/i);
+    expect(await screen.findByTestId("slots-svg-stage")).toBeTruthy();
     fireEvent.click(screen.getByTestId("toggle-reduced-motion-btn"));
     expect(screen.getByTestId("emerald-presentation-stage").getAttribute("data-reduced-motion")).toBe("true");
   });
