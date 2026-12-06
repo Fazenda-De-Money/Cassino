@@ -55,9 +55,9 @@ export function EmeraldReplayAndExplanation({
               <strong
                 data-testid="presented-outcome-value"
                 data-copyable="true"
-                className="mt-0.5 block select-text text-sm font-extrabold text-[var(--foreground)]"
+                className="mt-0.5 block min-h-[20px] select-text text-sm font-extrabold text-[var(--foreground)]"
               >
-                {revealed ? `${summary.value} (${summary.label})` : "Aguardando execução"}
+                {showOutcome ? `${summary.value} (${summary.label})` : isInFlight ? "Em apresentação..." : "Aguardando execução"}
               </strong>
             </div>
 
