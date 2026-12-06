@@ -24,16 +24,18 @@ function CoinFaceSvg({ side }: { side: "CARA" | "COROA" }) {
     <svg viewBox="0 0 160 160" aria-hidden="true" className="h-full w-full select-none">
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fbe39c" />
-          <stop offset="50%" stopColor="#e5b54d" />
-          <stop offset="100%" stopColor="#996b17" />
+          <stop offset="0%" stopColor="#fff1bf" />
+          <stop offset="35%" stopColor="#e5b54d" />
+          <stop offset="72%" stopColor="#b98622" />
+          <stop offset="100%" stopColor="#7a530f" />
         </linearGradient>
-        <radialGradient id={faceFillId} cx="40%" cy="35%" r="70%">
-          <stop offset="0%" stopColor={side === "CARA" ? "#1e3d2f" : "#272c3c"} />
-          <stop offset="100%" stopColor={side === "CARA" ? "#0f1f18" : "#151822"} />
+        <radialGradient id={faceFillId} cx="36%" cy="30%" r="72%">
+          <stop offset="0%" stopColor={side === "CARA" ? "#264d3b" : "#31384c"} />
+          <stop offset="65%" stopColor={side === "CARA" ? "#132920" : "#1c202e"} />
+          <stop offset="100%" stopColor={side === "CARA" ? "#0b1712" : "#11141d"} />
         </radialGradient>
       </defs>
-      <circle cx="80" cy="80" r="70" fill="#2c1f09" stroke={`url(#${gradId})`} strokeWidth="4.5" />
+      <circle cx="80" cy="80" r="70" fill="#2c1f09" stroke={`url(#${gradId})`} strokeWidth="5" />
       <circle cx="80" cy="80" r="65" fill="none" stroke="#f7e2a8" strokeWidth="1.3" strokeDasharray="3 5.5" />
       <circle cx="80" cy="80" r="60" fill="#141720" stroke="#d9a441" strokeWidth="2" />
       <circle
@@ -95,6 +97,8 @@ export function EmeraldCoinStage({
 }: EmeraldCoinStageProps) {
   const coinBodyRef = useRef<HTMLDivElement | null>(null);
   const coinShadowRef = useRef<HTMLDivElement | null>(null);
+  const coinFrontSheenRef = useRef<HTMLDivElement | null>(null);
+  const coinBackSheenRef = useRef<HTMLDivElement | null>(null);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
   const isSpinning = visualState === "PLAYING" && !reducedMotion;
 
@@ -104,9 +108,10 @@ export function EmeraldCoinStage({
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
     return subscribeProgress((p) => {
-      const eased = easeOutCubic(p);
+      const clamped = Math.min(1, Math.max(0, p));
+      const eased = easeOutCubic(clamped);
       const deg = startDeg + eased * (targetSpinsDeg - startDeg);
-      const arc = Math.sin(Math.min(1, Math.max(0, p)) * Math.PI);
+      const arc = Math.sin(clamped * Math.PI);
       const y = -arc * 18;
       if (coinBodyRef.current) {
         coinBodyRef.current.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) rotateY(${deg.toFixed(2)}deg)`;
@@ -114,7 +119,17 @@ export function EmeraldCoinStage({
       if (coinShadowRef.current) {
         const sx = (1 - arc * 0.28).toFixed(3);
         coinShadowRef.current.style.transform = `translate3d(0, 0, 0) scale3d(${sx}, 1, 1)`;
-        coinShadowRef.current.style.opacity = (0.55 - arc * 0.25).toFixed(3);
+        coinShadowRef.current.style.opacity = (0.58 - arc * 0.26).toFixed(3);
+      }
+      const sheenAlpha = (0.18 + Math.abs(Math.sin((deg * Math.PI) / 180)) * 0.72).toFixed(3);
+      const sheenShift = (Math.cos((deg * Math.PI) / 180) * 6).toFixed(2);
+      if (coinFrontSheenRef.current) {
+        coinFrontSheenRef.current.style.opacity = sheenAlpha;
+        coinFrontSheenRef.current.style.transform = `translate3d(${sheenShift}px, 0, 0)`;
+      }
+      if (coinBackSheenRef.current) {
+        coinBackSheenRef.current.style.opacity = sheenAlpha;
+        coinBackSheenRef.current.style.transform = `translate3d(${sheenShift}px, 0, 0)`;
       }
     });
   }, [reducedMotion, startDeg, subscribeProgress, targetSpinsDeg, visualState]);
@@ -160,11 +175,22 @@ export function EmeraldCoinStage({
                 transform: `translate3d(0, ${(-staticArc * 18).toFixed(2)}px, 0) rotateY(${staticDeg.toFixed(2)}deg)`,
               }}
             >
-              <div className="cz-coin-face">
+              {[-2, 0, 2].map((zOffset) => (
+                <div
+                  key={zOffset}
+                  data-testid="coinflip-rim-edge"
+                  aria-hidden="true"
+                  className="cz-coin-rim-layer"
+                  style={{ transform: `translateZ(${zOffset}px)` }}
+                />
+              ))}
+              <div className="cz-coin-face cz-coin-face-front">
                 <CoinFaceSvg side="CARA" />
+                <div ref={coinFrontSheenRef} aria-hidden="true" className="cz-coin-sheen opacity-25" />
               </div>
               <div className="cz-coin-face cz-coin-face-back">
                 <CoinFaceSvg side="COROA" />
+                <div ref={coinBackSheenRef} aria-hidden="true" className="cz-coin-sheen opacity-25" />
               </div>
             </div>
             <div
@@ -202,7 +228,7 @@ export function EmeraldCoinStage({
 
       <div
         data-testid="coinflip-accessible-summary"
-        className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-center"
+        className="flex min-h-[56px] w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-center"
       >
         {revealed ? (
           <p className="text-sm font-bold text-[var(--foreground)]">
