@@ -1,0 +1,26 @@
+{
+  "capturedAtIso": "2026-12-04T13:42:16.811Z",
+  "workstationFlags": "--use-gl=angle --use-angle=gl-egl --enable-webgl --ignore-gpu-blocklist",
+  "mobilePhysicalDevice": "NOT_VALIDATED",
+  "models": {
+    "roulette_eu": {
+      "webglRenderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "frames": 58,
+      "fps": 60,
+      "avgFrameTimeMs": 16.67,
+      "p95FrameTimeMs": 16.8,
+      "contextLostRecovered": true,
+      "cspViolations": 0
+    },
+    "slots_3x1": {
+      "webglRenderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "frames": 58,
+      "fps": 60,
+      "avgFrameTimeMs": 16.67,
+      "p95FrameTimeMs": 16.7,
+      "contextLostRecovered": false,
+      "cspViolations": 0
+    }
+  },
+  "cspViolations": 0
+}
