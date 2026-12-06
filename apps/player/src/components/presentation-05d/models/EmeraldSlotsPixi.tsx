@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { Container as PixiContainer, Graphics as PixiGraphics, Text as PixiText } from "pixi.js";
 import type { SlotSymbol } from "@/lib/presentation/event-book-types";
 import {
@@ -79,6 +79,15 @@ export function EmeraldSlotsPixi({
   const accessibleTextRef = useRef(accessibleText);
   const initialSymbolsRef = useRef(symbols);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const appRef = useRef<{ renderer: { render: (stage: unknown) => void }; stage: unknown } | null>(null);
+  const disposedRef = useRef(false);
+
+  const renderFrame = useCallback(() => {
+    const app = appRef.current;
+    if (!app || disposedRef.current) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    app.renderer.render(app.stage);
+  }, []);
 
   useEffect(() => {
     fallbackRef.current = onFallbackRequired;
@@ -103,7 +112,11 @@ export function EmeraldSlotsPixi({
     }
 
     const controller = createPixiTeardownController();
+    disposedRef.current = false;
     let ro: ResizeObserver | null = null;
+    const onVisibility = () => {
+      if (!document.hidden) renderFrame();
+    };
 
     async function mount() {
       try {
@@ -116,6 +129,7 @@ export function EmeraldSlotsPixi({
           width: 360,
           height: 170,
           backgroundAlpha: 0,
+          autoStart: false,
           antialias: cfg.antialias,
           resolution: cfg.resolution,
           autoDensity: true,
@@ -123,17 +137,19 @@ export function EmeraldSlotsPixi({
           powerPreference: cfg.powerPreference,
         });
         app.ticker.maxFPS = cfg.maxFps;
+        app.ticker.stop();
 
         const detach = attachContextLossHandlers(app.canvas, () => {
           fallbackRef.current("webgl_context_lost");
         });
         if (!controller.registerApp(app, detach)) return;
 
+        appRef.current = app as unknown as { renderer: { render: (stage: unknown) => void }; stage: unknown };
         canvasRef.current = app.canvas;
         app.canvas.setAttribute("data-testid", "slots-pixi-canvas");
         app.canvas.setAttribute("aria-label", `Cilindros 3x1 WebGL · ${accessibleTextRef.current}`);
         app.canvas.dataset.webglActive = "true";
-        gpuStatsRef.current?.(3, 1);
+        gpuStatsRef.current?.(3, 0);
         app.canvas.style.width = "100%";
         app.canvas.style.maxWidth = "360px";
         app.canvas.style.height = "auto";
@@ -201,9 +217,12 @@ export function EmeraldSlotsPixi({
           reelLabelsRef.current.push(symTxt);
         }
 
+        renderFrame();
+        document.addEventListener("visibilitychange", onVisibility);
+
         if (typeof ResizeObserver !== "undefined") {
           ro = new ResizeObserver(() => {
-            if (!controller.isDisposed()) app.renderer.render(app.stage);
+            renderFrame();
           });
           ro.observe(container);
         }
@@ -214,7 +233,10 @@ export function EmeraldSlotsPixi({
 
     void mount();
     return () => {
+      disposedRef.current = true;
       ro?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      appRef.current = null;
       canvasRef.current = null;
       reelLabelsRef.current = [];
       reelFramesRef.current = [];
@@ -222,7 +244,7 @@ export function EmeraldSlotsPixi({
       gpuStatsRef.current?.(0, 0);
       controller.dispose();
     };
-  }, []);
+  }, [renderFrame]);
 
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
@@ -243,10 +265,12 @@ export function EmeraldSlotsPixi({
         }
         if (frame) frame.tint = settled ? 0x16b364 : 0x363c52;
       }
+      renderFrame();
     });
-  }, [reducedMotion, subscribeProgress, symbols, visualState]);
+  }, [reducedMotion, renderFrame, subscribeProgress, symbols, visualState]);
 
   useEffect(() => {
+    gpuStatsRef.current?.(3, visualState === "PLAYING" && !reducedMotion ? 1 : 0);
     for (let i = 0; i < 3; i++) {
       const { symbol, settled } = resolveReelSymbolAtProgress(i, symbols[i]!, visualState, progress, reducedMotion);
       const label = reelLabelsRef.current[i];
@@ -266,7 +290,8 @@ export function EmeraldSlotsPixi({
         frame.tint = highlighted ? 0xe5b54d : settled ? 0x16b364 : 0x363c52;
       }
     }
-  }, [progress, reducedMotion, revealed, symbols, targets, visualState]);
+    renderFrame();
+  }, [progress, reducedMotion, renderFrame, revealed, symbols, targets, visualState]);
 
   return (
     <div data-testid="slots-pixi-stage" className="flex flex-col items-center gap-4">
