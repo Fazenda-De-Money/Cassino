@@ -119,3 +119,4 @@
 | 116 | [PR-T03-116](./PR-T03-116.md) | Adiciona QA unit/E2E, FPS, 20 screenshots e vídeo da 11C.1 | PR-T03-115 (`f837029`) | `11c1-PR-T03-116` | Pronto |
 | 117 | [PR-T03-117](./PR-T03-117.md) | Entrega relatório final da Missão 11C.1 | PR-T03-116 (`33fc442`) | `11c1-PR-T03-117` | Pronto |
 | 118 | [PR-T03-118](./PR-T03-118.md) | Registra manifestos PR-T03-105..118 e bundle verificado 11C.1 | PR-T03-117 (`4580d73`) | `11c1-PR-T03-118` | Pronto |
+| 119 | [PR-T03-119](./PR-T03-119.md) | Plinko/Limbo V1, CSPRNG ao vivo, /admin, áudio, VFX e 4 jogos arcade | PR-T03-118 (`d404487`) | `feat/t03-119-plinko-limbo-v1-stages` (`e54a7d2`) | Publicado (PR #31) |

@@ -78,6 +78,7 @@
 | 67 | `PR-T02-067` | `feat/t02-pr-067-integration-lab-and-sdk-verify` (`3d0c105`) | `PR-T02-066` | Pronto | [PR-T02-067.md](./PR-T02-067.md) |
 | 68 | `PR-T02-068` | `docs/t02-pr-068-mission-07b-integration-handoffs` (`02c1e94`) | `PR-T02-067` | Pronto | [PR-T02-068.md](./PR-T02-068.md) |
 | 69 | `PR-T02-069` | `sec/t02-pr-069-audit-manifests-and-bundle-07b` (`HEAD`) | `PR-T02-068` | Pronto | [PR-T02-069.md](./PR-T02-069.md) |
+| 70 | `PR-T02-070` | `feat/t02-pr-070-plinko-limbo-v1` (`6fa3bac`) | `PR-T02-069` | Publicado (PR #31) | [PR-T02-070.md](./PR-T02-070.md) |
 
 ## Artefatos Consolidados Locais
 
