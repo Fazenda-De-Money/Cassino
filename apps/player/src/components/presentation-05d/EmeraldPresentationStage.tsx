@@ -254,15 +254,13 @@ export function EmeraldPresentationStage({
                 className="mb-3 rounded-lg border border-[var(--accent-gold)]/50 bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--foreground)]"
               >
                 Visualização em modo fallback acessível (
-                {fallbackReason === "csp_strict_svg_fallback"
-                  ? "SVG/DOM ativo sob CSP estrita (sem unsafe-eval, aguardando evidência 07D)"
-                  : fallbackReason === "webgl_context_lost"
-                    ? "recuperado após perda de contexto WebGL"
-                    : fallbackReason === "webgl_unavailable"
-                      ? "WebGL indisponível"
-                      : fallbackReason === "asset_load_error"
-                        ? "recuperado após falha no carregamento de assets"
-                        : "alternado manualmente"}
+                {fallbackReason === "webgl_context_lost"
+                  ? "recuperado após perda de contexto WebGL"
+                  : fallbackReason === "webgl_unavailable"
+                    ? "WebGL indisponível"
+                    : fallbackReason === "asset_load_error"
+                      ? "recuperado após falha no carregamento de assets"
+                      : "alternado manualmente"}
                 ). O resultado da fixture permanece idêntico.
               </div>
             )}
