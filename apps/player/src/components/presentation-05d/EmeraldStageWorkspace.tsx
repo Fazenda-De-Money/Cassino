@@ -149,39 +149,8 @@ interface RecentSessionRound {
   stakeMinor: number;
 }
 
-const SESSION_BALANCE_STORAGE_KEY = "cz_fcred_session_balance_v1";
-const SESSION_BALANCE_EVENT = "cz-fcred-balance-change";
-const INITIAL_SESSION_BALANCE_MINOR = 100000;
-
-function readSessionBalance(): number {
-  if (typeof window === "undefined") return INITIAL_SESSION_BALANCE_MINOR;
-  try {
-    const saved = window.sessionStorage.getItem(SESSION_BALANCE_STORAGE_KEY);
-    if (saved !== null) {
-      const parsed = Number(saved);
-      if (Number.isInteger(parsed) && parsed >= 0) return parsed;
-    }
-  } catch {
-    // Ignora indisponibilidade de sessionStorage
-  }
-  return INITIAL_SESSION_BALANCE_MINOR;
-}
-
-function subscribeSessionBalance(cb: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(SESSION_BALANCE_EVENT, cb);
-  return () => window.removeEventListener(SESSION_BALANCE_EVENT, cb);
-}
-
-function writeSessionBalance(nextMinor: number): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.setItem(SESSION_BALANCE_STORAGE_KEY, String(Math.max(0, nextMinor)));
-    window.dispatchEvent(new Event(SESSION_BALANCE_EVENT));
-  } catch {
-    // Ignora indisponibilidade de sessionStorage
-  }
-}
+import { WinCelebrationOverlay } from "@/components/vfx/WinCelebrationOverlay";
+import { INITIAL_SESSION_BALANCE_MINOR, useSessionBankroll } from "@/lib/client/session-bankroll";
 
 function formatShortOutcomeChip(book: EventBookV1): string {
   const s = book.authoritative_summary;
@@ -237,11 +206,7 @@ function EmeraldStageSession({
     [fixtures, selectedFixtureId],
   );
   const [liveBook, setLiveBook] = useState<EventBookV1 | null>(null);
-  const balanceMinor = useSyncExternalStore(
-    subscribeSessionBalance,
-    readSessionBalance,
-    () => INITIAL_SESSION_BALANCE_MINOR,
-  );
+  const { balanceMinor, updateBalance } = useSessionBankroll();
   const [lastDeltaMinor, setLastDeltaMinor] = useState<number | null>(null);
   const [recentRounds, setRecentRounds] = useState<RecentSessionRound[]>([]);
   const [isRequestingRound, setIsRequestingRound] = useState(false);
@@ -256,11 +221,6 @@ function EmeraldStageSession({
     label: string;
   } | null>(null);
   const settledRoundsRef = useRef<Set<string>>(new Set());
-
-  const updateBalance = useCallback((updater: (prev: number) => number) => {
-    const current = readSessionBalance();
-    writeSessionBalance(Math.max(0, updater(current)));
-  }, []);
 
   const currentBook = liveBook ?? activeFixture.book;
 
@@ -661,6 +621,19 @@ function EmeraldStageSession({
       onToggleFallback={() => controller.setFallback(!useFallback, "manual_toggle")}
       onRecoverError={controller.reset}
       sessionBarSlot={sessionBarNode}
+      winVfxSlot={
+        playerMode &&
+        (controller.state.visualState === "REVEALING" || controller.state.visualState === "COMPLETED") &&
+        book.authoritative_summary.won &&
+        liveBook !== null ? (
+          <WinCelebrationOverlay
+            triggerKey={book.authoritative_summary.round_id}
+            payoutMinor={book.authoritative_summary.payout_minor}
+            multiplierRatio={book.authoritative_summary.multiplier_num / book.authoritative_summary.multiplier_den}
+            reducedMotion={reducedMotion}
+          />
+        ) : undefined
+      }
       stageSlot={renderGraphicStage(false)}
       fallbackSlot={renderGraphicStage(true)}
       controlsSlot={

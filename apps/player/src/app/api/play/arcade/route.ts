@@ -1,0 +1,90 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  ArcadeValidationError,
+  cashoutMinesRound,
+  pickMinesTile,
+  settleCrashRound,
+  spinJackpotRound,
+  spinWheelRound,
+  startCrashRound,
+  startMinesRound,
+} from "@/lib/server/arcade-round-engine";
+
+const ArcadeActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("mines_start"),
+    stakeMinor: z.number().int().positive(),
+    mineCount: z.number().int(),
+  }),
+  z.object({
+    action: z.literal("mines_pick"),
+    gameId: z.string().min(1),
+    tileIndex: z.number().int(),
+  }),
+  z.object({
+    action: z.literal("mines_cashout"),
+    gameId: z.string().min(1),
+  }),
+  z.object({
+    action: z.literal("crash_start"),
+    stakeMinor: z.number().int().positive(),
+  }),
+  z.object({
+    action: z.literal("crash_settle"),
+    gameId: z.string().min(1),
+    cashedOutAtX100: z.number().int().nullable(),
+  }),
+  z.object({
+    action: z.literal("wheel_spin"),
+    stakeMinor: z.number().int().positive(),
+    risk: z.enum(["CLASSIC", "GOLD", "TURBO"]),
+  }),
+  z.object({
+    action: z.literal("jackpot_spin"),
+    stakeMinor: z.number().int().positive(),
+    chosenGroupId: z.string().min(1),
+  }),
+]);
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corpo JSON inválido." }, { status: 400 });
+  }
+
+  const parsed = ArcadeActionSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Parâmetros inválidos para a jogada.", issues: parsed.error.flatten() },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const req = parsed.data;
+    switch (req.action) {
+      case "mines_start":
+        return NextResponse.json(startMinesRound(req));
+      case "mines_pick":
+        return NextResponse.json(pickMinesTile(req));
+      case "mines_cashout":
+        return NextResponse.json(cashoutMinesRound(req));
+      case "crash_start":
+        return NextResponse.json(startCrashRound(req));
+      case "crash_settle":
+        return NextResponse.json(settleCrashRound(req));
+      case "wheel_spin":
+        return NextResponse.json(spinWheelRound(req));
+      case "jackpot_spin":
+        return NextResponse.json(spinJackpotRound(req));
+    }
+  } catch (err) {
+    if (err instanceof ArcadeValidationError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "Erro interno no servidor de jogos." }, { status: 500 });
+  }
+}

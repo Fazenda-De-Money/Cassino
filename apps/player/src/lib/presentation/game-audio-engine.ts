@@ -14,6 +14,14 @@ export interface GameAudioEngine {
     context?: RoundProgressAudioContext,
   ) => void;
   onRoundReveal: (modelId: PresentationModelId, won: boolean, multiplierRatio: number) => void;
+  playMinesGem: (streak: number) => void;
+  playMinesBoom: () => void;
+  playCrashStart: () => void;
+  updateCrashPitch: (multiplierRatio: number) => void;
+  playCrashBoom: () => void;
+  playCashout: (bigWin: boolean) => void;
+  playWheelTick: (speedNorm: number) => void;
+  playWinFanfare: (multiplierRatio: number, style?: "slots" | "arcade" | "table") => void;
   stopContinuous: () => void;
   dispose: () => void;
 }
@@ -398,6 +406,109 @@ export function createGameAudioEngine(
     },
 
     stopContinuous,
+
+    playMinesGem(streak) {
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain();
+      const idx = Math.min(PLINKO_PENTATONIC_HZ.length - 1, Math.max(0, streak - 1));
+      const hz = PLINKO_PENTATONIC_HZ[idx] ?? 523.25;
+      playTone(audio, hz, hz * 1.04, 0, 0.14, "sine", g * 0.78);
+      playTone(audio, hz * 2, hz * 2.02, 0.02, 0.09, "triangle", g * 0.35);
+    },
+
+    playMinesBoom() {
+      stopContinuous();
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain();
+      playTone(audio, 145, 38, 0, 0.34, "sawtooth", g * 0.95);
+      playFilteredClick(audio, 340, 1.1, 0.28, g * 1.15);
+    },
+
+    playCrashStart() {
+      stopContinuous();
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain();
+      const now = audio.currentTime;
+      const osc = audio.createOscillator();
+      const sub = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = "triangle";
+      sub.type = "sine";
+      osc.frequency.setValueAtTime(190, now);
+      sub.frequency.setValueAtTime(95, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(g * 0.38, now + 0.09);
+      osc.connect(gain);
+      sub.connect(gain);
+      gain.connect(audio.destination);
+      osc.start(now);
+      sub.start(now);
+      limboOsc = osc;
+      limboSubOsc = sub;
+      limboGain = gain;
+    },
+
+    updateCrashPitch(multiplierRatio) {
+      const audio = ensureContext();
+      if (!audio || !limboOsc || !limboSubOsc) return;
+      const clamped = Math.max(1, Math.min(20, multiplierRatio));
+      const hz = 190 + Math.log2(clamped) * 195;
+      limboOsc.frequency.setTargetAtTime(hz, audio.currentTime, 0.035);
+      limboSubOsc.frequency.setTargetAtTime(hz * 0.5, audio.currentTime, 0.035);
+    },
+
+    playCrashBoom() {
+      stopContinuous();
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain();
+      playTone(audio, 165, 42, 0, 0.32, "sawtooth", g * 0.9);
+      playFilteredClick(audio, 420, 1.3, 0.24, g * 1.1);
+    },
+
+    playCashout(bigWin) {
+      stopContinuous();
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain();
+      playTone(audio, 587.33, 587.33, 0, 0.14, "triangle", g * 0.85);
+      playTone(audio, 880, 880, 0.055, 0.18, "sine", g * 0.85);
+      playTone(audio, 1174.66, 1174.66, 0.11, 0.24, "sine", g * 0.82);
+      if (bigWin) {
+        for (let c = 0; c < 6; c += 1) {
+          playTone(audio, 2200 + (c % 3) * 340, 2460, 0.14 + c * 0.05, 0.08, "sine", g * 0.44);
+        }
+      }
+    },
+
+    playWheelTick(speedNorm) {
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain();
+      const amp = Math.max(0.03, g * (0.35 + speedNorm * 0.4));
+      playFilteredClick(audio, 1950 + speedNorm * 700, 5.2, 0.022, amp);
+    },
+
+    playWinFanfare(multiplierRatio, style = "arcade") {
+      stopContinuous();
+      const audio = ensureContext();
+      if (!audio) return;
+      const g = baseGain();
+      const notes =
+        style === "slots"
+          ? [523.25, 659.25, 783.99, 1046.5, 1318.51]
+          : [587.33, 739.99, 880, 1174.66];
+      notes.forEach((hz, idx) => {
+        playTone(audio, hz, hz * 1.006, idx * 0.055, 0.22, "triangle", g * 0.82);
+      });
+      const coinCount = multiplierRatio >= 5 ? 8 : 4;
+      for (let c = 0; c < coinCount; c += 1) {
+        playTone(audio, 2180 + (c % 4) * 290, 2380, 0.16 + c * 0.052, 0.075, "sine", g * 0.4);
+      }
+    },
 
     dispose() {
       stopContinuous();

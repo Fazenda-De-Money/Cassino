@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, Info, Moon, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { WinCelebrationOverlay } from "@/components/vfx/WinCelebrationOverlay";
 import { useModalAccessibility } from "@/components/layout/mobile/useModalAccessibility";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -21,6 +22,12 @@ export interface PortfolioGameShellProps {
   onToggleFallback: () => void;
   outcomeText: string;
   outcomeTone?: "idle" | "active" | "win" | "neutral";
+  balanceBarSlot?: ReactNode;
+  winVfx?: {
+    triggerKey: string | null;
+    payoutMinor: number;
+    multiplierRatio: number;
+  };
   stageSlot: ReactNode;
   fallbackSlot: ReactNode;
   controlsSlot: ReactNode;
@@ -41,6 +48,8 @@ export function PortfolioGameShell({
   onToggleFallback,
   outcomeText,
   outcomeTone = "idle",
+  balanceBarSlot,
+  winVfx,
   stageSlot,
   fallbackSlot,
   controlsSlot,
@@ -138,10 +147,20 @@ export function PortfolioGameShell({
           id="main-content"
           className="mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center gap-3 px-3 py-3 sm:px-4"
         >
+          {balanceBarSlot}
+
           <section
             aria-label={`Palco visual ${title}`}
-            className="w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2.5 shadow-sm sm:p-4"
+            className="relative w-full overflow-hidden rounded-2xl border border-[#2f384e] bg-gradient-to-b from-[#1a202d] to-[#131722] p-2.5 shadow-sm sm:p-4"
           >
+            {winVfx && (
+              <WinCelebrationOverlay
+                triggerKey={winVfx.triggerKey}
+                payoutMinor={winVfx.payoutMinor}
+                multiplierRatio={winVfx.multiplierRatio}
+                reducedMotion={reducedMotion}
+              />
+            )}
             {fallbackActive ? fallbackSlot : stageSlot}
           </section>
 
