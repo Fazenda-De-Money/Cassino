@@ -18,20 +18,29 @@
   --cz-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --cz-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --cz-ease-decelerate: cubic-bezier(0.12, 0.88, 0.24, 1);
+  --cz-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   --cz-opacity-hidden: 0;
   --cz-opacity-muted: 0.72;
   --cz-opacity-visible: 1;
 
   --cz-shift-enter-y: 8px;
-  --cz-scale-press: 0.985;
+  --cz-scale-press: 0.97;
   --cz-scale-modal: 0.97;
 }
 
 .cz-motion-interactive {
-  transition-property: transform, opacity, background-color, border-color, color;
+  transition-property: transform, opacity;
   transition-duration: var(--cz-motion-hover);
   transition-timing-function: var(--cz-ease-out);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cz-motion-interactive {
+    transition-property: transform, opacity, background-color, border-color, color;
+  }
 }
 
 .cz-motion-interactive:active:not(:disabled) {
@@ -117,4 +126,26 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Cena 3D CSS compositor-only para Cara ou Coroa (60 FPS, zero layout reflow) */
+.cz-coin-scene {
+  perspective: 520px;
+}
+
+.cz-coin-body {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.cz-coin-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.cz-coin-face-back {
+  transform: rotateY(180deg);
 }
