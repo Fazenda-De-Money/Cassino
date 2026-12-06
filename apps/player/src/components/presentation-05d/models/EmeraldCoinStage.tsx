@@ -16,6 +16,72 @@ export interface EmeraldCoinStageProps {
   accessibleText: string;
 }
 
+function CoinFaceSvg({ side }: { side: "CARA" | "COROA" }) {
+  const gradId = `czGoldRim-${side}`;
+  const faceFillId = `czFaceFill-${side}`;
+
+  return (
+    <svg viewBox="0 0 160 160" aria-hidden="true" className="h-full w-full select-none">
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fbe39c" />
+          <stop offset="50%" stopColor="#e5b54d" />
+          <stop offset="100%" stopColor="#996b17" />
+        </linearGradient>
+        <radialGradient id={faceFillId} cx="40%" cy="35%" r="70%">
+          <stop offset="0%" stopColor={side === "CARA" ? "#1e3d2f" : "#272c3c"} />
+          <stop offset="100%" stopColor={side === "CARA" ? "#0f1f18" : "#151822"} />
+        </radialGradient>
+      </defs>
+      <circle cx="80" cy="80" r="70" fill="#2c1f09" stroke={`url(#${gradId})`} strokeWidth="4.5" />
+      <circle cx="80" cy="80" r="65" fill="none" stroke="#f7e2a8" strokeWidth="1.3" strokeDasharray="3 5.5" />
+      <circle cx="80" cy="80" r="60" fill="#141720" stroke="#d9a441" strokeWidth="2" />
+      <circle
+        cx="80"
+        cy="80"
+        r="53"
+        fill={`url(#${faceFillId})`}
+        stroke={side === "CARA" ? "#16b364" : "#e5b54d"}
+        strokeWidth="1.6"
+      />
+      <circle cx="80" cy="80" r="47" fill="none" stroke="rgba(229,181,77,0.3)" strokeWidth="0.9" strokeDasharray="2 3" />
+
+      {side === "CARA" ? (
+        <g>
+          <polygon points="80,34 108,61 80,88 52,61" fill="#16b364" stroke="#e5b54d" strokeWidth="2" />
+          <polygon points="80,34 108,61 80,61" fill="#34d399" opacity="0.55" />
+          <polygon points="80,46 95,61 80,76 65,61" fill="#0d7a47" />
+        </g>
+      ) : (
+        <g>
+          <path
+            d="M50 78 L56 44 L71 58 L80 39 L89 58 L104 44 L110 78 Z"
+            fill={`url(#${gradId})`}
+            stroke="#f7f8fa"
+            strokeWidth="1.4"
+          />
+          <circle cx="56" cy="42" r="2.6" fill="#16b364" />
+          <circle cx="80" cy="37" r="3" fill="#16b364" />
+          <circle cx="104" cy="42" r="2.6" fill="#16b364" />
+        </g>
+      )}
+
+      <text
+        x="80"
+        y="112"
+        fill="#f7f8fa"
+        fontSize="16"
+        fontWeight="800"
+        letterSpacing="1.2"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        {side}
+      </text>
+    </svg>
+  );
+}
+
 export function EmeraldCoinStage({
   face,
   choice,
@@ -27,42 +93,39 @@ export function EmeraldCoinStage({
   useFallback,
   accessibleText,
 }: EmeraldCoinStageProps) {
-  const coinSvgRef = useRef<SVGSVGElement | null>(null);
-  const coinTextRef = useRef<SVGTextElement | null>(null);
+  const coinBodyRef = useRef<HTMLDivElement | null>(null);
+  const coinShadowRef = useRef<HTMLDivElement | null>(null);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
   const isSpinning = visualState === "PLAYING" && !reducedMotion;
-  const phaseRad = isSpinning ? easeOutCubic(progress) * Math.PI * 6 : 0;
-  const cosVal = Math.cos(phaseRad);
-  const scaleX = isSpinning ? Math.max(0.18, Math.abs(cosVal)) : 1;
-  const liftY = isSpinning ? -Math.round(Math.sin(progress * Math.PI) * 16) : 0;
+
+  const startDeg = choice === "COROA" ? 180 : 0;
+  const targetSpinsDeg = face === "CARA" ? 1080 : 1260;
 
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
     return subscribeProgress((p) => {
-      const rad = easeOutCubic(p) * Math.PI * 6;
-      const c = Math.cos(rad);
-      const sx = Math.max(0.18, Math.abs(c)).toFixed(3);
-      const y = -Math.round(Math.sin(p * Math.PI) * 16);
-      if (coinSvgRef.current) {
-        coinSvgRef.current.style.transform = `perspective(420px) translateY(${y}px) scaleX(${sx})`;
+      const eased = easeOutCubic(p);
+      const deg = startDeg + eased * (targetSpinsDeg - startDeg);
+      const arc = Math.sin(Math.min(1, Math.max(0, p)) * Math.PI);
+      const y = -arc * 18;
+      if (coinBodyRef.current) {
+        coinBodyRef.current.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) rotateY(${deg.toFixed(2)}deg)`;
       }
-      if (coinTextRef.current) {
-        coinTextRef.current.textContent = p >= 0.85 ? face : c >= 0 ? "CARA" : "COROA";
+      if (coinShadowRef.current) {
+        const sx = (1 - arc * 0.28).toFixed(3);
+        coinShadowRef.current.style.transform = `translate3d(0, 0, 0) scale3d(${sx}, 1, 1)`;
+        coinShadowRef.current.style.opacity = (0.55 - arc * 0.25).toFixed(3);
       }
     });
-  }, [face, reducedMotion, subscribeProgress, visualState]);
+  }, [reducedMotion, startDeg, subscribeProgress, targetSpinsDeg, visualState]);
 
-  const shownFace: "CARA" | "COROA" = isSpinning
-    ? progress >= 0.85
-      ? face
-      : cosVal >= 0
-        ? "CARA"
-        : "COROA"
-    : revealed
-      ? face
-      : choice === "COROA"
-        ? "COROA"
-        : "CARA";
+  const staticFace: "CARA" | "COROA" = revealed ? face : choice === "COROA" ? "COROA" : "CARA";
+  const staticDeg = isSpinning
+    ? startDeg + easeOutCubic(progress) * (targetSpinsDeg - startDeg)
+    : staticFace === "COROA"
+      ? 180
+      : 0;
+  const staticArc = isSpinning ? Math.sin(Math.min(1, Math.max(0, progress)) * Math.PI) : 0;
 
   return (
     <div data-testid="coinflip-stage" className="flex flex-col items-center gap-4">
@@ -82,87 +145,38 @@ export function EmeraldCoinStage({
           </p>
         </div>
       ) : (
-        <div className="flex min-h-[190px] w-full items-center justify-center rounded-2xl border border-[#363c52] bg-[#141720] p-6">
-          <svg
-            ref={coinSvgRef}
-            viewBox="0 0 160 160"
-            className="h-40 w-40 select-none"
+        <div className="flex min-h-[196px] w-full flex-col items-center justify-center rounded-2xl border border-[#363c52] bg-[#141720] p-6">
+          <div
+            data-testid="coinflip-visual"
             role="img"
             aria-label={revealed ? accessibleText : `Moeda Cara ou Coroa pronta · escolha ${choice}`}
-            style={{
-              transform: `perspective(420px) translateY(${liftY}px) scaleX(${scaleX.toFixed(3)})`,
-            }}
+            className="cz-coin-scene flex flex-col items-center"
           >
-            <defs>
-              <linearGradient id="czGoldRim" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#fbe39c" />
-                <stop offset="50%" stopColor="#e5b54d" />
-                <stop offset="100%" stopColor="#996b17" />
-              </linearGradient>
-              <radialGradient id="czCaraFace" cx="40%" cy="35%" r="70%">
-                <stop offset="0%" stopColor="#1e3d2f" />
-                <stop offset="100%" stopColor="#0f1f18" />
-              </radialGradient>
-              <radialGradient id="czCoroaFace" cx="40%" cy="35%" r="70%">
-                <stop offset="0%" stopColor="#272c3c" />
-                <stop offset="100%" stopColor="#151822" />
-              </radialGradient>
-            </defs>
-            {/* Sombra projetada e espessura da moeda metálica */}
-            <ellipse cx="80" cy="152" rx="44" ry="5" fill="rgba(0,0,0,0.45)" />
-            <circle cx="84" cy="83" r="69" fill="#6b4910" />
-            <circle cx="80" cy="80" r="70" fill="#2c1f09" stroke="url(#czGoldRim)" strokeWidth="4.2" />
-            <circle cx="80" cy="80" r="65" fill="none" stroke="#f7e2a8" strokeWidth="1.3" strokeDasharray="3 5.5" />
-            <circle cx="80" cy="80" r="60" fill="#141720" stroke="#d9a441" strokeWidth="2" />
-            <circle
-              cx="80"
-              cy="80"
-              r="53"
-              fill={shownFace === "CARA" ? "url(#czCaraFace)" : "url(#czCoroaFace)"}
-              stroke={shownFace === "CARA" ? "#16b364" : "#e5b54d"}
-              strokeWidth="1.6"
-            />
-            <circle cx="80" cy="80" r="47" fill="none" stroke="rgba(229,181,77,0.3)" strokeWidth="0.9" strokeDasharray="2 3" />
-
-            {shownFace === "CARA" ? (
-              <g>
-                <polygon
-                  points="80,34 108,61 80,88 52,61"
-                  fill="#16b364"
-                  stroke="#e5b54d"
-                  strokeWidth="2"
-                />
-                <polygon points="80,34 108,61 80,61" fill="#34d399" opacity="0.55" />
-                <polygon points="80,46 95,61 80,76 65,61" fill="#0d7a47" />
-              </g>
-            ) : (
-              <g>
-                <path
-                  d="M50 78 L56 44 L71 58 L80 39 L89 58 L104 44 L110 78 Z"
-                  fill="url(#czGoldRim)"
-                  stroke="#f7f8fa"
-                  strokeWidth="1.4"
-                />
-                <circle cx="56" cy="42" r="2.6" fill="#16b364" />
-                <circle cx="80" cy="37" r="3" fill="#16b364" />
-                <circle cx="104" cy="42" r="2.6" fill="#16b364" />
-              </g>
-            )}
-
-            <text
-              ref={coinTextRef}
-              x="80"
-              y="112"
-              fill="#f7f8fa"
-              fontSize="16"
-              fontWeight="800"
-              letterSpacing="1.2"
-              textAnchor="middle"
-              dominantBaseline="central"
+            <div
+              ref={coinBodyRef}
+              data-testid="coinflip-3d-body"
+              className="cz-coin-body h-36 w-36"
+              style={{
+                transform: `translate3d(0, ${(-staticArc * 18).toFixed(2)}px, 0) rotateY(${staticDeg.toFixed(2)}deg)`,
+              }}
             >
-              {shownFace}
-            </text>
-          </svg>
+              <div className="cz-coin-face">
+                <CoinFaceSvg side="CARA" />
+              </div>
+              <div className="cz-coin-face cz-coin-face-back">
+                <CoinFaceSvg side="COROA" />
+              </div>
+            </div>
+            <div
+              ref={coinShadowRef}
+              aria-hidden="true"
+              className="mt-2 h-2.5 w-24 rounded-full bg-black/70 blur-[2px]"
+              style={{
+                transform: `translate3d(0, 0, 0) scale3d(${(1 - staticArc * 0.28).toFixed(3)}, 1, 1)`,
+                opacity: Number((0.55 - staticArc * 0.25).toFixed(3)),
+              }}
+            />
+          </div>
         </div>
       )}
 
