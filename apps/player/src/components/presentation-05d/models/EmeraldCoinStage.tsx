@@ -170,7 +170,7 @@ export function EmeraldCoinStage({
             <div
               ref={coinShadowRef}
               aria-hidden="true"
-              className="mt-2 h-2.5 w-24 rounded-full bg-black/70 blur-[2px]"
+              className="mt-2 h-3 w-24 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0)_74%)]"
               style={{
                 transform: `translate3d(0, 0, 0) scale3d(${(1 - staticArc * 0.28).toFixed(3)}, 1, 1)`,
                 opacity: Number((0.55 - staticArc * 0.25).toFixed(3)),

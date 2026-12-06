@@ -37,12 +37,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .cz-motion-interactive {
-    transition-property: transform, opacity, background-color, border-color, color;
-  }
-}
-
 .cz-motion-interactive:active:not(:disabled) {
   transform: scale(var(--cz-scale-press));
   transition-duration: var(--cz-motion-press);
@@ -69,7 +63,7 @@
 }
 
 .cz-motion-state {
-  transition-property: transform, opacity, background-color, border-color;
+  transition-property: transform, opacity;
   transition-duration: var(--cz-motion-state);
   transition-timing-function: var(--cz-ease-standard);
 }
