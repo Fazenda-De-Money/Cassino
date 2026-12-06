@@ -46,13 +46,13 @@ export default function WalletPage() {
   return (
     <PlayerShell
       title="Carteira Experimental FCRED"
-      subtitle="Consulta server-side em tempo real ao Financial Core sem segunda fonte de saldo."
+      subtitle="Saldo virtual FCRED consultado diretamente no ledger experimental."
     >
       <div className="space-y-6">
         <AlertBanner
           kind="info"
           title="Créditos virtuais FCRED sem valor financeiro"
-          detail="Não existem depósitos nem saques reais neste ambiente. Saldo exibido exclusivamente a partir do ledger autoritativo (127.0.0.1:8080)."
+          detail="Não existem depósitos nem saques reais neste ambiente. Saldo exibido exclusivamente a partir do ledger autoritativo de laboratório."
         />
 
         {isLoading ? (
@@ -63,7 +63,7 @@ export default function WalletPage() {
           </div>
         ) : isAuthError ? (
           <EmptyState
-            title="Autenticação necessária no PAM"
+            title="Entre na sua conta para consultar o saldo FCRED"
             description={(error as ApiClientError).message}
             action={
               <Link

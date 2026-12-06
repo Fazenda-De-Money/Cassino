@@ -56,8 +56,8 @@ export default function SimulationStudioPage() {
       <div className="space-y-6">
         <AlertBanner
           kind="info"
-          title="Zero fabricação estatística no navegador"
-          detail="As métricas observadas exibidas abaixo vêm de :8181/v1/simulations quando ativo ou de artefatos validados T2 09B marcados como DOCUMENTED_FIXTURE (seed=20260402)."
+          title="Transparência estatística e origem dos dados"
+          detail="Os experimentos abaixo diferenciam explicitamente medições LIVE_READ_ONLY do serviço de relatórios e artefatos DOCUMENTED_FIXTURE (PCG64 offline, sem certificação formal de RNG)."
         />
 
         {error ? (
