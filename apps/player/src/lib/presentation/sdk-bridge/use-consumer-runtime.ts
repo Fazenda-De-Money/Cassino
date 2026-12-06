@@ -255,7 +255,7 @@ export function useConsumerRuntime({
           consumerState: res.finalConsumerState,
           progress: res.status === "COMPLETED" ? 1 : 0,
           revealed: res.status === "COMPLETED",
-          errorMessage: res.errorMessage ?? null,
+          errorMessage: res.error?.message ?? null,
           resourceStats: runtime.getResourceStats(),
         }));
       });
