@@ -24,9 +24,13 @@ import { useUiStore } from "@/stores/ui-store";
 import { EmeraldParameterPanel } from "./EmeraldParameterPanel";
 import { EmeraldPresentationStage } from "./EmeraldPresentationStage";
 import { EmeraldReplayAndExplanation } from "./EmeraldReplayAndExplanation";
-import { EmeraldStateLab } from "./EmeraldStateLab";
 import { EmeraldCoinStage } from "./models/EmeraldCoinStage";
 import { EmeraldDiceStage } from "./models/EmeraldDiceStage";
+
+const LazyEmeraldStateLab = dynamic(
+  () => import("./EmeraldStateLab").then((m) => m.EmeraldStateLab),
+  { ssr: false },
+);
 
 declare global {
   interface Window {
@@ -368,7 +372,7 @@ function EmeraldStageSession({
             }
             stateLabSlot={
               playerMode ? undefined : (
-                <EmeraldStateLab
+                <LazyEmeraldStateLab
                   visualState={controller.state.visualState}
                   consumerState={controller.state.consumerState}
                   resourceStats={controller.state.resourceStats}
