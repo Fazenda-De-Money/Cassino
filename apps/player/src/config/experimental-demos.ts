@@ -1,0 +1,96 @@
+import type { EmeraldCatalogCardItem } from "@/components/catalog/EmeraldModelCard";
+
+export type ExperimentalDemoSlug = "mines" | "wheel" | "crash" | "jackpot";
+
+export interface ExperimentalDemoEntry {
+  readonly slug: ExperimentalDemoSlug;
+  readonly title: string;
+  readonly categoryLabel: string;
+  readonly href: `/demos/${ExperimentalDemoSlug}`;
+  readonly imageSrc: string;
+  readonly avifSrcSet: string;
+  readonly webpSrcSet: string;
+  readonly imageAlt: string;
+  readonly searchKeywords: string;
+}
+
+/**
+ * Registro visual separado para as 4 demonstrações isoladas (Missão 11C.1).
+ * NÃO compõe CATALOG_V1 nem se conecta a RNG, ledger ou backend financeiro.
+ */
+export const EXPERIMENTAL_VISUAL_DEMOS: readonly ExperimentalDemoEntry[] = [
+  {
+    slug: "mines",
+    title: "Mines Esmeralda",
+    categoryLabel: "Tabuleiro 5×5",
+    href: "/demos/mines",
+    imageSrc: "/art/emerald/portfolio/card-mines.jpg",
+    avifSrcSet:
+      "/art/emerald/portfolio/opt/card-mines-480.avif 480w, /art/emerald/portfolio/opt/card-mines-768.avif 768w",
+    webpSrcSet:
+      "/art/emerald/portfolio/opt/card-mines-480.webp 480w, /art/emerald/portfolio/opt/card-mines-768.webp 768w",
+    imageAlt: "Tabuleiro isométrico esmeralda com gemas e esfera dourada",
+    searchKeywords: "Mines Esmeralda Tabuleiro 5x5 gemas isolado visual",
+  },
+  {
+    slug: "wheel",
+    title: "Roda Esmeralda",
+    categoryLabel: "Roda 12 Setores",
+    href: "/demos/wheel",
+    imageSrc: "/art/emerald/portfolio/card-wheel.jpg",
+    avifSrcSet:
+      "/art/emerald/portfolio/opt/card-wheel-480.avif 480w, /art/emerald/portfolio/opt/card-wheel-768.avif 768w",
+    webpSrcSet:
+      "/art/emerald/portfolio/opt/card-wheel-480.webp 480w, /art/emerald/portfolio/opt/card-wheel-768.webp 768w",
+    imageAlt: "Roda mecânica em nogueira, esmeralda e ouro",
+    searchKeywords: "Roda Esmeralda Wheel setores giro isolado visual",
+  },
+  {
+    slug: "crash",
+    title: "Trajetória Crash",
+    categoryLabel: "Curva Visual",
+    href: "/demos/crash",
+    imageSrc: "/art/emerald/portfolio/card-crash.jpg",
+    avifSrcSet:
+      "/art/emerald/portfolio/opt/card-crash-480.avif 480w, /art/emerald/portfolio/opt/card-crash-768.avif 768w",
+    webpSrcSet:
+      "/art/emerald/portfolio/opt/card-crash-480.webp 480w, /art/emerald/portfolio/opt/card-crash-768.webp 768w",
+    imageAlt: "Arco ascendente luminoso esmeralda e ouro sobre vidro escuro",
+    searchKeywords: "Trajetória Crash curva parada fixa isolado visual",
+  },
+  {
+    slug: "jackpot",
+    title: "Anel Jackpot",
+    categoryLabel: "Seleção Circular",
+    href: "/demos/jackpot",
+    imageSrc: "/art/emerald/portfolio/card-jackpot.jpg",
+    avifSrcSet:
+      "/art/emerald/portfolio/opt/card-jackpot-480.avif 480w, /art/emerald/portfolio/opt/card-jackpot-768.avif 768w",
+    webpSrcSet:
+      "/art/emerald/portfolio/opt/card-jackpot-480.webp 480w, /art/emerald/portfolio/opt/card-jackpot-768.webp 768w",
+    imageAlt: "Anel prismático segmentado esmeralda, ouro e jade",
+    searchKeywords: "Anel Jackpot seleção circular simbólica isolado visual",
+  },
+];
+
+export function toExperimentalDemoCardItem(
+  demo: ExperimentalDemoEntry,
+): Omit<EmeraldCatalogCardItem, "modelId" | "category" | "href"> & {
+  id: ExperimentalDemoSlug;
+  href: `/demos/${ExperimentalDemoSlug}`;
+  kind: "VISUAL_DEMO";
+} {
+  return {
+    id: demo.slug,
+    title: demo.title,
+    categoryLabel: demo.categoryLabel,
+    href: demo.href,
+    imageSrc: demo.imageSrc,
+    avifSrcSet: demo.avifSrcSet,
+    webpSrcSet: demo.webpSrcSet,
+    imageAlt: demo.imageAlt,
+    searchKeywords: demo.searchKeywords,
+    availability: "available",
+    kind: "VISUAL_DEMO",
+  };
+}
