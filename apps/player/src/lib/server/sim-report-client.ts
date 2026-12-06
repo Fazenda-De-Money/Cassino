@@ -20,6 +20,19 @@ import {
 } from "./t02-contracts";
 
 export type RemoteSimStatus = "LIVE_SERVICE" | "NOT_CONFIGURED" | "UNAVAILABLE" | "INVALID_RESPONSE";
+export type StudioDataSourceHeader = "LIVE_READ_ONLY" | "SYNTHETIC_FIXTURE" | "UNAVAILABLE";
+
+/** Resolve a taxonomia oficial X-Core-Zero-Data-Source (07B T2) com fallback seguro. */
+export function resolveStudioDataSource(
+  header: string | null | undefined,
+  fallback: StudioDataSourceHeader,
+): StudioDataSourceHeader {
+  const normalized = header?.trim().toUpperCase();
+  if (normalized === "LIVE_READ_ONLY" || normalized === "SYNTHETIC_FIXTURE" || normalized === "UNAVAILABLE") {
+    return normalized;
+  }
+  return fallback;
+}
 
 type FixtureId = (typeof DOCUMENTED_09B_SIMULATION_EXPERIMENTS)[number]["experiment_id"];
 const FIXTURE_IDS = new Set<string>(DOCUMENTED_09B_SIMULATION_EXPERIMENTS.map((item) => item.experiment_id));
@@ -41,6 +54,7 @@ export async function listSimulations() {
         if (parsed.success) {
           return {
             dataOrigin: "LIVE_SERVICE" as DataProvenance,
+            studioDataSource: resolveStudioDataSource(res.headers.get("x-core-zero-data-source"), "LIVE_READ_ONLY"),
             serviceStatus: "LIVE_SERVICE" as RemoteSimStatus,
             endpoint: cfg.simReport.url,
             detail: "Lista oficial de experimentos obtida do Simulation Report Service (8181).",
@@ -56,6 +70,7 @@ export async function listSimulations() {
 
   return {
     dataOrigin: "DOCUMENTED_FIXTURE" as DataProvenance,
+    studioDataSource: (cfg.simReport.url ? "UNAVAILABLE" : "SYNTHETIC_FIXTURE") as StudioDataSourceHeader,
     serviceStatus: (cfg.simReport.url ? "UNAVAILABLE" : "NOT_CONFIGURED") as RemoteSimStatus,
     endpoint: cfg.simReport.url ?? "http://127.0.0.1:8181",
     detail:
@@ -72,6 +87,7 @@ export async function listSimulations() {
 
 export async function getSimulationReport(experimentId: string): Promise<{
   dataOrigin: DataProvenance;
+  studioDataSource: StudioDataSourceHeader;
   serviceStatus: RemoteSimStatus;
   endpoint: string;
   detail: string;
@@ -92,6 +108,7 @@ export async function getSimulationReport(experimentId: string): Promise<{
       if (res.status === 404) {
         return {
           dataOrigin: "LIVE_SERVICE",
+          studioDataSource: resolveStudioDataSource(res.headers.get("x-core-zero-data-source"), "UNAVAILABLE"),
           serviceStatus: "LIVE_SERVICE",
           endpoint: cfg.simReport.url,
           detail: `Experimento '${experimentId}' não encontrado em :8181.`,
@@ -104,6 +121,7 @@ export async function getSimulationReport(experimentId: string): Promise<{
         if (parsed.success) {
           return {
             dataOrigin: "LIVE_SERVICE",
+            studioDataSource: resolveStudioDataSource(res.headers.get("x-core-zero-data-source"), "LIVE_READ_ONLY"),
             serviceStatus: "LIVE_SERVICE",
             endpoint: cfg.simReport.url,
             detail: "Relatório oficial obtido do Simulation Report Service.",
@@ -120,6 +138,7 @@ export async function getSimulationReport(experimentId: string): Promise<{
   if (FIXTURE_IDS.has(experimentId)) {
     return {
       dataOrigin: "DOCUMENTED_FIXTURE",
+      studioDataSource: cfg.simReport.url ? "UNAVAILABLE" : "SYNTHETIC_FIXTURE",
       serviceStatus: cfg.simReport.url ? "UNAVAILABLE" : "NOT_CONFIGURED",
       endpoint: cfg.simReport.url ?? "http://127.0.0.1:8181",
       detail: "Exibindo referência estatística documentada 09B (PCG64 offline).",
@@ -130,6 +149,7 @@ export async function getSimulationReport(experimentId: string): Promise<{
 
   return {
     dataOrigin: "DOCUMENTED_FIXTURE",
+    studioDataSource: "UNAVAILABLE",
     serviceStatus: cfg.simReport.url ? "UNAVAILABLE" : "NOT_CONFIGURED",
     endpoint: cfg.simReport.url ?? "http://127.0.0.1:8181",
     detail: `Experimento '${experimentId}' indisponível.`,
@@ -237,6 +257,7 @@ export async function exportSimulationReport(experimentId: string, format: "json
 
 export async function getModelDistribution(modelId: string): Promise<{
   dataOrigin: DataProvenance;
+  studioDataSource: StudioDataSourceHeader;
   serviceStatus: RemoteSimStatus;
   detail: string;
   distribution: ModelDistributionResponse | null;
@@ -255,6 +276,7 @@ export async function getModelDistribution(modelId: string): Promise<{
         if (parsed.success) {
           return {
             dataOrigin: "LIVE_SERVICE",
+            studioDataSource: resolveStudioDataSource(res.headers.get("x-core-zero-data-source"), "LIVE_READ_ONLY"),
             serviceStatus: "LIVE_SERVICE",
             detail: "Distribuição analítica e CDF teórica carregadas de :8181.",
             distribution: parsed.data,
@@ -268,6 +290,7 @@ export async function getModelDistribution(modelId: string): Promise<{
   const fixture = buildDocumentedDistributionFixture(modelId);
   return {
     dataOrigin: "DOCUMENTED_FIXTURE",
+    studioDataSource: cfg.simReport.url ? "UNAVAILABLE" : fixture ? "SYNTHETIC_FIXTURE" : "UNAVAILABLE",
     serviceStatus: cfg.simReport.url ? "UNAVAILABLE" : "NOT_CONFIGURED",
     detail: fixture
       ? "Simulation Report Service offline; exibindo distribuição teórica documentada do modelo."
@@ -277,8 +300,8 @@ export async function getModelDistribution(modelId: string): Promise<{
 }
 
 export async function verifyRoundIndependently(payload: IndependentVerificationRequest): Promise<
-  | { ok: true; dataOrigin: "LIVE_SERVICE"; report: IndependentVerificationReport }
-  | { ok: false; status: number; code: string; message: string }
+  | { ok: true; dataOrigin: "LIVE_SERVICE"; studioDataSource: StudioDataSourceHeader; report: IndependentVerificationReport }
+  | { ok: false; status: number; code: string; studioDataSource: "UNAVAILABLE"; message: string }
 > {
   const cfg = getPlayerServerConfig();
   if (!cfg.simReport.url) {
@@ -286,6 +309,7 @@ export async function verifyRoundIndependently(payload: IndependentVerificationR
       ok: false,
       status: 503,
       code: "SIM_REPORT_UNAVAILABLE",
+      studioDataSource: "UNAVAILABLE",
       message: "SIM_REPORT_BASE_URL não configurada (127.0.0.1:8181). Verificação matemática independente exige serviço ativo.",
     };
   }
@@ -303,19 +327,26 @@ export async function verifyRoundIndependently(payload: IndependentVerificationR
         ok: false,
         status: res.status === 400 ? 400 : 502,
         code: "VERIFY_REJECTED",
+        studioDataSource: "UNAVAILABLE",
         message: (raw as { error?: { message?: string } } | null)?.error?.message ?? `Serviço de verificação retornou HTTP ${res.status}.`,
       };
     }
     const parsed = IndependentVerificationReportSchema.safeParse(raw);
     if (!parsed.success) {
-      return { ok: false, status: 502, code: "VERIFY_INVALID_RESPONSE", message: "Resposta de /v1/verify fora do contrato 09B." };
+      return { ok: false, status: 502, code: "VERIFY_INVALID_RESPONSE", studioDataSource: "UNAVAILABLE", message: "Resposta de /v1/verify fora do contrato 09B." };
     }
-    return { ok: true, dataOrigin: "LIVE_SERVICE", report: parsed.data };
+    return {
+      ok: true,
+      dataOrigin: "LIVE_SERVICE",
+      studioDataSource: resolveStudioDataSource(res.headers.get("x-core-zero-data-source"), "LIVE_READ_ONLY"),
+      report: parsed.data,
+    };
   } catch {
     return {
       ok: false,
       status: 503,
       code: "SIM_REPORT_OFFLINE",
+      studioDataSource: "UNAVAILABLE",
       message: "Simulation Report Service (127.0.0.1:8181) offline. Não foi possível recomputar draws sem o verificador remoto.",
     };
   }
