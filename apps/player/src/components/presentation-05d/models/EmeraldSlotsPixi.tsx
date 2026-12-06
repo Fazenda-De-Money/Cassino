@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Graphics as PixiGraphics, Text as PixiText } from "pixi.js";
+import type { Container as PixiContainer, Graphics as PixiGraphics, Text as PixiText } from "pixi.js";
+import type { SlotSymbol } from "@/lib/presentation/event-book-types";
 import {
   attachContextLossHandlers,
   createPixiTeardownController,
@@ -12,12 +13,48 @@ import type { FallbackReason } from "@/lib/presentation/use-presentation-control
 import {
   resolveReelSymbolAtProgress,
   SLOT_SYMBOL_META,
+  SLOT_SYMBOL_RING,
   type EmeraldSlotsVisualProps,
 } from "./EmeraldSlotsSvg";
 
 export interface EmeraldSlotsPixiProps extends EmeraldSlotsVisualProps {
   onFallbackRequired: (reason: Exclude<FallbackReason, null>) => void;
   onGpuStats?: (textures: number, tickers: number) => void;
+}
+
+function drawSymbolEmblem(PIXI: typeof import("pixi.js"), sym: SlotSymbol): PixiContainer {
+  const wrap = new PIXI.Container();
+  const g = new PIXI.Graphics();
+  const accent = SLOT_SYMBOL_META[sym].hex;
+  g.roundRect(-22, -22, 44, 44, 10).fill(0x131620).stroke({ width: 1.8, color: accent });
+
+  if (sym === "DIAMOND") {
+    g.poly([0, -14, 14, 0, 0, 14, -14, 0]).fill(0x16b364).stroke({ width: 1.6, color: 0xe5b54d });
+    g.poly([0, -7, 7, 0, 0, 7, -7, 0]).fill(0x34d399);
+  } else if (sym === "CHERRY") {
+    g.moveTo(-6, 2).quadraticCurveTo(0, -13, 6, 2).stroke({ width: 2, color: 0x16b364 });
+    g.circle(-7, 6, 6.2).fill(0xe11d48).stroke({ width: 1.1, color: 0xf7f8fa });
+    g.circle(7, 6, 6.2).fill(0xbe123c).stroke({ width: 1.1, color: 0xf7f8fa });
+    g.circle(-9, 4, 1.8).fill(0xffccd5);
+  } else if (sym === "LEMON") {
+    g.ellipse(0, 1, 13, 8.8).fill(0xeab308).stroke({ width: 1.4, color: 0xfef08a });
+    g.ellipse(-3, -2, 5, 2.2).fill({ color: 0xfef9c3, alpha: 0.65 });
+    g.ellipse(9, -8, 4.2, 2).fill(0x16b364);
+  } else if (sym === "BELL") {
+    g.moveTo(-10, 7).bezierCurveTo(-9, -9, -4, -12, 0, -12).bezierCurveTo(4, -12, 9, -9, 10, 7).closePath().fill(0xe5b54d).stroke({ width: 1.2, color: 0xf7f8fa });
+    g.circle(0, 11, 3.2).fill(0xd9a441);
+  } else {
+    const txt = new PIXI.Text({
+      text: sym === "SEVEN" ? "777" : "BAR",
+      style: { fontSize: sym === "SEVEN" ? 15 : 12, fontWeight: "800", fill: accent, fontFamily: "sans-serif" },
+    });
+    txt.anchor.set(0.5);
+    wrap.addChild(g, txt);
+    return wrap;
+  }
+
+  wrap.addChild(g);
+  return wrap;
 }
 
 export function EmeraldSlotsPixi({
@@ -36,6 +73,7 @@ export function EmeraldSlotsPixi({
   const hostRef = useRef<HTMLDivElement | null>(null);
   const reelLabelsRef = useRef<PixiText[]>([]);
   const reelFramesRef = useRef<PixiGraphics[]>([]);
+  const reelEmblemsRef = useRef<Array<{ container: PixiContainer; map: Record<SlotSymbol, PixiContainer> }>>([]);
   const fallbackRef = useRef(onFallbackRequired);
   const gpuStatsRef = useRef(onGpuStats);
 
@@ -96,20 +134,26 @@ export function EmeraldSlotsPixi({
         container.replaceChildren(app.canvas);
 
         const housing = new PIXI.Graphics();
-        housing.roundRect(4, 4, 352, 162, 16).fill(0x141720).stroke({ width: 2, color: 0xe5b54d });
+        housing.roundRect(4, 4, 352, 162, 16).fill(0x11141c).stroke({ width: 2.2, color: 0xe5b54d });
+        housing.roundRect(10, 10, 340, 150, 12).stroke({ width: 1, color: 0x363c52 });
         app.stage.addChild(housing);
 
         const payline = new PIXI.Graphics();
         payline.rect(14, 84, 332, 2).fill({ color: 0xe5b54d, alpha: 0.45 });
+        payline.poly([8, 79, 15, 85, 8, 91]).fill(0xe5b54d);
+        payline.poly([352, 79, 345, 85, 352, 91]).fill(0xe5b54d);
         app.stage.addChild(payline);
 
         reelLabelsRef.current = [];
         reelFramesRef.current = [];
+        reelEmblemsRef.current = [];
 
         for (let i = 0; i < 3; i++) {
           const x = 18 + i * 112;
           const cardBg = new PIXI.Graphics();
           cardBg.roundRect(x, 18, 100, 134, 12).fill(0x181a22).stroke({ width: 1.5, color: 0x363c52 });
+          cardBg.roundRect(x + 2, 20, 96, 20, 9).fill({ color: 0x090b10, alpha: 0.55 });
+          cardBg.roundRect(x + 2, 130, 96, 20, 9).fill({ color: 0x090b10, alpha: 0.55 });
           app.stage.addChild(cardBg);
 
           const card = new PIXI.Graphics();
@@ -120,36 +164,45 @@ export function EmeraldSlotsPixi({
 
           const header = new PIXI.Text({
             text: `ROLO ${i + 1}`,
-            style: { fontSize: 10, fontWeight: "700", fill: 0xb4bcd0, fontFamily: "sans-serif" },
+            style: { fontSize: 9.5, fontWeight: "700", fill: 0xb4bcd0, fontFamily: "sans-serif" },
           });
           header.anchor.set(0.5);
           header.x = x + 50;
-          header.y = 34;
+          header.y = 32;
           app.stage.addChild(header);
+
+          const emblemHost = new PIXI.Container();
+          emblemHost.x = x + 50;
+          emblemHost.y = 77;
+          const map = {} as Record<SlotSymbol, PixiContainer>;
+          for (const sym of SLOT_SYMBOL_RING) {
+            const gSym = drawSymbolEmblem(PIXI, sym);
+            gSym.visible = sym === symbols[i];
+            emblemHost.addChild(gSym);
+            map[sym] = gSym;
+          }
+          app.stage.addChild(emblemHost);
+          reelEmblemsRef.current.push({ container: emblemHost, map });
 
           const symTxt = new PIXI.Text({
             text: symbols[i]!,
-            style: { fontSize: 14, fontWeight: "800", fill: 0xf7f8fa, fontFamily: "sans-serif" },
+            style: { fontSize: 11.5, fontWeight: "800", fill: 0xf7f8fa, fontFamily: "sans-serif" },
           });
           symTxt.anchor.set(0.5);
           symTxt.x = x + 50;
-          symTxt.y = 85;
+          symTxt.y = 128;
           app.stage.addChild(symTxt);
           reelLabelsRef.current.push(symTxt);
         }
 
         if (typeof ResizeObserver !== "undefined") {
           ro = new ResizeObserver(() => {
-            if (!controller.isDisposed()) {
-              app.renderer.render(app.stage);
-            }
+            if (!controller.isDisposed()) app.renderer.render(app.stage);
           });
           ro.observe(container);
         }
       } catch {
-        if (!controller.isDisposed()) {
-          fallbackRef.current("webgl_unavailable");
-        }
+        if (!controller.isDisposed()) fallbackRef.current("webgl_unavailable");
       }
     }
 
@@ -158,6 +211,7 @@ export function EmeraldSlotsPixi({
       ro?.disconnect();
       reelLabelsRef.current = [];
       reelFramesRef.current = [];
+      reelEmblemsRef.current = [];
       gpuStatsRef.current?.(0, 0);
       controller.dispose();
     };
@@ -170,32 +224,34 @@ export function EmeraldSlotsPixi({
         const { symbol, settled } = resolveReelSymbolAtProgress(i, symbols[i]!, "PLAYING", p, false);
         const label = reelLabelsRef.current[i];
         const frame = reelFramesRef.current[i];
+        const emblem = reelEmblemsRef.current[i];
         const meta = SLOT_SYMBOL_META[symbol];
+        if (emblem) {
+          emblem.container.y = 77 + (settled ? 0 : Math.sin(p * Math.PI * 16 + i) * 4);
+          for (const sym of SLOT_SYMBOL_RING) emblem.map[sym].visible = sym === symbol;
+        }
         if (label) {
-          label.text = `${meta.short}\n${symbol}`;
+          label.text = symbol;
           label.style.fill = meta.hex;
         }
-        if (frame) {
-          frame.tint = settled ? 0x16b364 : 0x363c52;
-        }
+        if (frame) frame.tint = settled ? 0x16b364 : 0x363c52;
       }
     });
   }, [reducedMotion, subscribeProgress, symbols, visualState]);
 
   useEffect(() => {
     for (let i = 0; i < 3; i++) {
-      const { symbol, settled } = resolveReelSymbolAtProgress(
-        i,
-        symbols[i]!,
-        visualState,
-        progress,
-        reducedMotion,
-      );
+      const { symbol, settled } = resolveReelSymbolAtProgress(i, symbols[i]!, visualState, progress, reducedMotion);
       const label = reelLabelsRef.current[i];
       const frame = reelFramesRef.current[i];
+      const emblem = reelEmblemsRef.current[i];
       const meta = SLOT_SYMBOL_META[symbol];
+      if (emblem) {
+        emblem.container.y = 77;
+        for (const sym of SLOT_SYMBOL_RING) emblem.map[sym].visible = sym === symbol;
+      }
       if (label) {
-        label.text = `${meta.short}\n${symbol}`;
+        label.text = symbol;
         label.style.fill = meta.hex;
       }
       if (frame) {
@@ -207,10 +263,7 @@ export function EmeraldSlotsPixi({
 
   return (
     <div data-testid="slots-pixi-stage" className="flex flex-col items-center gap-4">
-      <div
-        ref={hostRef}
-        className="flex min-h-[170px] w-full max-w-[380px] items-center justify-center"
-      />
+      <div ref={hostRef} className="flex min-h-[170px] w-full max-w-[380px] items-center justify-center" />
       <div
         data-testid="slots-accessible-summary"
         className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-center"
