@@ -2,7 +2,7 @@
 
 import { Play, Search, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { EMERALD_CATALOG_CARDS, EmeraldModelCard } from "@/components/catalog/EmeraldModelCard";
 import { MobileFilterSheet } from "@/components/layout/mobile";
 import {
@@ -18,6 +18,18 @@ function normalizeSearchText(value: string): string {
     .toLowerCase();
 }
 
+function subscribeDesktopMq(cb: () => void) {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia("(min-width: 1024px)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function getDesktopMqSnapshot() {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  return window.matchMedia("(min-width: 1024px)").matches;
+}
+
 /** Vitrine principal Esmeralda Clássica simplificada Mobile First com os 4 modelos congelados. */
 export function EmeraldHomeShowcase() {
   const [query, setQuery] = useState("");
@@ -25,6 +37,7 @@ export function EmeraldHomeShowcase() {
   const [sortOrder, setSortOrder] = useState<"default" | "az">("default");
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const filterBtnRef = useRef<HTMLButtonElement | null>(null);
+  const isDesktop = useSyncExternalStore(subscribeDesktopMq, getDesktopMqSnapshot, () => false);
 
   const filteredModels = useMemo(() => {
     const q = normalizeSearchText(query.trim());
@@ -67,23 +80,25 @@ export function EmeraldHomeShowcase() {
             />
           </label>
 
-          <button
-            ref={filterBtnRef}
-            type="button"
-            data-testid="home-filters-trigger"
-            aria-expanded={filterSheetOpen}
-            aria-controls="home-filter-sheet"
-            onClick={() => setFilterSheetOpen(true)}
-            className="inline-flex h-12 min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] px-3.5 text-sm font-semibold text-[var(--foreground)] hover:border-[var(--border-strong)] lg:hidden"
-          >
-            <SlidersHorizontal aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
-            <span>Filtros</span>
-            {activeFilterCount > 0 ? (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1 text-[11px] font-bold text-[var(--primary-foreground)]">
-                {activeFilterCount}
-              </span>
-            ) : null}
-          </button>
+          {!isDesktop ? (
+            <button
+              ref={filterBtnRef}
+              type="button"
+              data-testid="home-filters-trigger"
+              aria-expanded={filterSheetOpen}
+              aria-controls="home-filter-sheet"
+              onClick={() => setFilterSheetOpen(true)}
+              className="inline-flex h-12 min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] px-3.5 text-sm font-semibold text-[var(--foreground)] hover:border-[var(--border-strong)]"
+            >
+              <SlidersHorizontal aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
+              <span>Filtros</span>
+              {activeFilterCount > 0 ? (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1 text-[11px] font-bold text-[var(--primary-foreground)]">
+                  {activeFilterCount}
+                </span>
+              ) : null}
+            </button>
+          ) : null}
         </div>
 
         <div
