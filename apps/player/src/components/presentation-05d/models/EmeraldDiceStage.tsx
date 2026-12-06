@@ -80,23 +80,32 @@ export function EmeraldDiceStage({
   accessibleText,
 }: EmeraldDiceStageProps) {
   const dieSvgRef = useRef<SVGSVGElement | null>(null);
+  const dieShadowRef = useRef<HTMLDivElement | null>(null);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
   const shownFace = resolveVisibleFace(diceFace, visualState, progress, reducedMotion);
-  const tumbleDeg =
-    visualState === "PLAYING" && !reducedMotion ? Math.round(easeOutCubic(progress) * 360) : 0;
-  const tumbleScale =
-    visualState === "PLAYING" && !reducedMotion ? 1 + Math.sin(progress * Math.PI) * 0.08 : 1;
+  const isPlaying = visualState === "PLAYING" && !reducedMotion;
+  const tumbleDeg = isPlaying ? Math.round(easeOutCubic(progress) * 360) : 0;
+  const arc = isPlaying ? Math.sin(Math.min(1, Math.max(0, progress)) * Math.PI) : 0;
+  const tumbleScale = 1 + arc * 0.08;
 
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
     return subscribeProgress((p) => {
-      if (!dieSvgRef.current) return;
-      const deg = Math.round(easeOutCubic(p) * 360);
-      const tiltX = Math.round(Math.sin(p * Math.PI * 2) * 16);
-      const tiltY = Math.round(Math.cos(p * Math.PI * 2) * 14);
-      const lift = -Math.round(Math.sin(p * Math.PI) * 12);
-      const scale = (1 + Math.sin(p * Math.PI) * 0.08).toFixed(3);
-      dieSvgRef.current.style.transform = `perspective(480px) translateY(${lift}px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) rotate(${deg}deg) scale(${scale})`;
+      const clamped = Math.min(1, Math.max(0, p));
+      const a = Math.sin(clamped * Math.PI);
+      if (dieSvgRef.current) {
+        const deg = Math.round(easeOutCubic(clamped) * 360);
+        const tiltX = Math.round(Math.sin(clamped * Math.PI * 2) * 16);
+        const tiltY = Math.round(Math.cos(clamped * Math.PI * 2) * 14);
+        const lift = -Math.round(a * 12);
+        const scale = (1 + a * 0.08).toFixed(3);
+        dieSvgRef.current.style.transform = `perspective(480px) translate3d(0, ${lift}px, 0) rotateX(${tiltX}deg) rotateY(${tiltY}deg) rotate(${deg}deg) scale3d(${scale}, ${scale}, 1)`;
+      }
+      if (dieShadowRef.current) {
+        const sx = (1 - a * 0.24).toFixed(3);
+        dieShadowRef.current.style.transform = `translate3d(0, 0, 0) scale3d(${sx}, 1, 1)`;
+        dieShadowRef.current.style.opacity = (0.58 - a * 0.24).toFixed(3);
+      }
     });
   }, [reducedMotion, subscribeProgress, visualState]);
 
@@ -118,30 +127,29 @@ export function EmeraldDiceStage({
           </p>
         </div>
       ) : (
-        <div className="flex min-h-[190px] w-full items-center justify-center rounded-2xl border border-[#363c52] bg-[#141720] p-6">
+        <div className="flex min-h-[196px] w-full flex-col items-center justify-center rounded-2xl border border-[#363c52] bg-[#141720] p-6">
           <svg
             ref={dieSvgRef}
             viewBox="0 0 120 120"
-            className="h-36 w-36 select-none"
+            className="h-32 w-32 select-none"
             role="img"
             aria-label={revealed ? accessibleText : `Dado D6 pronto para condição ${mode}`}
             style={{
-              transform: `perspective(320px) rotate(${tumbleDeg}deg) scale(${tumbleScale})`,
+              transform: `perspective(480px) translate3d(0, ${-Math.round(arc * 12)}px, 0) rotate(${tumbleDeg}deg) scale3d(${tumbleScale.toFixed(3)}, ${tumbleScale.toFixed(3)}, 1)`,
             }}
           >
             <defs>
               <linearGradient id="czDiceShell" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#1e3c2f" />
+                <stop offset="0%" stopColor="#264b3a" />
                 <stop offset="55%" stopColor="#13251d" />
                 <stop offset="100%" stopColor="#0b1511" />
               </linearGradient>
               <linearGradient id="czDiceWell" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#181b25" />
+                <stop offset="0%" stopColor="#1d2230" />
                 <stop offset="100%" stopColor="#0f1219" />
               </linearGradient>
             </defs>
-            <ellipse cx="60" cy="111" rx="34" ry="5.5" fill="rgba(0,0,0,0.48)" />
-            <g transform="translate(10, 8)">
+            <g transform="translate(11, 10)">
               <rect x="6" y="10" width="90" height="90" rx="18" fill="#09130f" stroke="#2c3548" strokeWidth="1.5" />
               <rect
                 x="4"
@@ -160,7 +168,7 @@ export function EmeraldDiceStage({
                 height="76"
                 rx="13"
                 fill="url(#czDiceWell)"
-                stroke="#363c52"
+                stroke="rgba(229,181,77,0.35)"
                 strokeWidth="1.2"
               />
               {PIP_COORDS[shownFace].map(([cx, cy], i) => (
@@ -184,6 +192,16 @@ export function EmeraldDiceStage({
               ))}
             </g>
           </svg>
+          <div
+            ref={dieShadowRef}
+            data-testid="dice-ground-shadow"
+            aria-hidden="true"
+            className="mt-1 h-3 w-24 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.62)_0%,rgba(0,0,0,0)_74%)]"
+            style={{
+              transform: `translate3d(0, 0, 0) scale3d(${(1 - arc * 0.24).toFixed(3)}, 1, 1)`,
+              opacity: Number((0.58 - arc * 0.24).toFixed(3)),
+            }}
+          />
         </div>
       )}
 
@@ -209,7 +227,7 @@ export function EmeraldDiceStage({
 
       <div
         data-testid="dice-accessible-summary"
-        className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-center"
+        className="flex min-h-[56px] w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-center"
       >
         {revealed ? (
           <p className="text-sm font-bold text-[var(--foreground)]">
