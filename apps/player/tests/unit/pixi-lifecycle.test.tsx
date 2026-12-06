@@ -6,6 +6,8 @@ import { EmeraldStageWorkspace } from "@/components/presentation-05d/EmeraldStag
 import {
   attachContextLossHandlers,
   createPixiTeardownController,
+  detectWebGlSupport,
+  hasWebGlRuntimeApi,
   resetWebGlSupportCacheForTests,
   resolvePixiRuntimeConfig,
 } from "@/lib/renderer/pixi-lifecycle";
@@ -86,5 +88,29 @@ describe("PixiJS v8 Lifecycle, Resolution Cap & Fallback", () => {
     expect(toggleBtn.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("fallback-active-notice")).toBeTruthy();
     expect(await screen.findByTestId("roulette-svg-stage")).toBeTruthy();
+  });
+
+  it("evita sondagem de contexto no check de runtime e libera WEBGL_lose_context no detect", () => {
+    expect(hasWebGlRuntimeApi()).toBe(false);
+    expect(detectWebGlSupport()).toBe(false);
+    const origGetCtx = HTMLCanvasElement.prototype.getContext;
+    const origNav = Object.getOwnPropertyDescriptor(navigator, "userAgent");
+    Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 Chrome/158", configurable: true });
+    const loseContext = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      (() => ({ getExtension: () => ({ loseContext }) })) as unknown as typeof HTMLCanvasElement.prototype.getContext,
+    );
+    resetWebGlSupportCacheForTests();
+    const g = globalThis as { WebGL2RenderingContext?: unknown };
+    const hadGl = "WebGL2RenderingContext" in g;
+    const prevGl = g.WebGL2RenderingContext;
+    g.WebGL2RenderingContext = function MockWebGL2() {};
+    expect(hasWebGlRuntimeApi()).toBe(true);
+    expect(detectWebGlSupport()).toBe(true);
+    expect(loseContext).toHaveBeenCalledTimes(1);
+    if (hadGl) g.WebGL2RenderingContext = prevGl;
+    else delete g.WebGL2RenderingContext;
+    if (origNav) Object.defineProperty(navigator, "userAgent", origNav);
+    HTMLCanvasElement.prototype.getContext = origGetCtx;
   });
 });

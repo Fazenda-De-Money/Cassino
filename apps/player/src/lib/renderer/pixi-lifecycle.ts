@@ -16,9 +16,17 @@ export interface PixiDisposableApp {
 
 let cachedWebGlSupport: boolean | null = null;
 
-export function detectWebGlSupport(): boolean {
+export function hasWebGlRuntimeApi(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") return false;
   if (typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent)) return false;
+  return (
+    typeof WebGL2RenderingContext !== "undefined" ||
+    typeof WebGLRenderingContext !== "undefined"
+  );
+}
+
+export function detectWebGlSupport(): boolean {
+  if (!hasWebGlRuntimeApi()) return false;
   if (cachedWebGlSupport !== null) return cachedWebGlSupport;
   try {
     const canvas = document.createElement("canvas");
@@ -26,6 +34,9 @@ export function detectWebGlSupport(): boolean {
       canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ??
       canvas.getContext("webgl", { failIfMajorPerformanceCaveat: false });
     cachedWebGlSupport = Boolean(gl);
+    if (gl && typeof gl.getExtension === "function") {
+      (gl.getExtension("WEBGL_lose_context") as { loseContext?: () => void } | null)?.loseContext?.();
+    }
     return cachedWebGlSupport;
   } catch {
     cachedWebGlSupport = false;
