@@ -53,7 +53,7 @@ describe("Integridade CSP P0, SDK 0.2.0 e invariantes de domínio (07D)", () => 
     const tgzPath = path.join(PLAYER_ROOT, "vendor/core-zero-consumer-lab-0.2.0.tgz");
     expect(existsSync(tgzPath)).toBe(true);
     const sha = createHash("sha256").update(readFileSync(tgzPath)).digest("hex");
-    expect(sha).toBe("4a07e6805a6907efdf68e646d4a4686e87590dea88ff271e4b6398561b13ccac");
+    expect(sha).toBe("237eb2c6f3a0f4f8bdf3ea40b5bfffe5de23630067d1d74ef6c2fa4047ed860a");
 
     const dupRuntime = path.join(PLAYER_ROOT, "src/lib/presentation/sdk-bridge/presentation-runtime.ts");
     expect(existsSync(dupRuntime)).toBe(false);

@@ -2,6 +2,10 @@ import coinflipLoss from "./coinflip-loss.fixture.json";
 import coinflipWin from "./coinflip-win.fixture.json";
 import diceExactWin from "./dice-exact-win.fixture.json";
 import diceHighLoss from "./dice-high-loss.fixture.json";
+import limboTarget4xWin from "./limbo-target4x-win.fixture.json";
+import limboTarget10xLoss from "./limbo-target10x-loss.fixture.json";
+import plinkoMediumLoss from "./plinko-medium-loss.fixture.json";
+import plinkoMediumWin from "./plinko-medium-win.fixture.json";
 import rouletteRedWin from "./roulette-red-win.fixture.json";
 import rouletteZeroLoss from "./roulette-zero-loss.fixture.json";
 import slotsDoubleCherryWin from "./slots-double-cherry-win.fixture.json";
@@ -34,6 +38,14 @@ export const SYNTHETIC_FIXTURES_BY_MODEL: Record<PresentationModelId, readonly S
   coinflip: [
     { id: "coinflip-win", label: "Resultado CARA (CARA)", description: "Correspondência binária CARA (49/25)", dataSource: DATA_SOURCE, book: coinflipWin as unknown as EventBookV1 },
     { id: "coinflip-loss", label: "Resultado COROA (CARA)", description: "Divergência binária COROA (0/1)", dataSource: DATA_SOURCE, book: coinflipLoss as unknown as EventBookV1 },
+  ],
+  plinko: [
+    { id: "plinko-medium-win", label: "Cesto 1 (MEDIUM 3x)", description: "Desvio à esquerda no risco MEDIUM (3/1)", dataSource: DATA_SOURCE, book: plinkoMediumWin as unknown as EventBookV1 },
+    { id: "plinko-medium-loss", label: "Cesto 4 (MEDIUM 0x)", description: "Cesto central sem retorno no risco MEDIUM (0/1)", dataSource: DATA_SOURCE, book: plinkoMediumLoss as unknown as EventBookV1 },
+  ],
+  limbo: [
+    { id: "limbo-target4x-win", label: "4,36x >= Alvo 4,00x", description: "Multiplicador acima do alvo 4x (4/1)", dataSource: DATA_SOURCE, book: limboTarget4xWin as unknown as EventBookV1 },
+    { id: "limbo-target10x-loss", label: "1,60x < Alvo 10,00x", description: "Multiplicador abaixo do alvo 10x (0/1)", dataSource: DATA_SOURCE, book: limboTarget10xLoss as unknown as EventBookV1 },
   ],
 };
 
