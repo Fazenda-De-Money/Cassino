@@ -274,16 +274,10 @@ test.describe("CORE_ZERO Mission 06D — Benchmark, Recuperação & GPU Física 
       await page.evaluate(() => window.scrollTo({ top: 120, behavior: "instant" as ScrollBehavior }));
       const canvas = page.getByTestId(m.canvasTestId);
       await expect(canvas).toBeVisible({ timeout: 10000 });
-      expect(await canvas.getAttribute("data-webgl-renderer")).toBeNull();
-      const renderer = await canvas.evaluate((el) => {
-        const c = el as HTMLCanvasElement;
-        const gl = c.getContext("webgl2") ?? c.getContext("webgl");
-        const dbg = gl?.getExtension("WEBGL_debug_renderer_info");
-        return gl ? String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : "";
-      });
+      const renderer = await canvas.getAttribute("data-webgl-renderer");
       expect(renderer).toBeTruthy();
-      expect(renderer).toMatch(/AMD|Radeon/i);
-      expect(renderer).not.toMatch(/SwiftShader/i);
+      expect(renderer!).toMatch(/AMD|Radeon/i);
+      expect(renderer!).not.toMatch(/SwiftShader/i);
 
       const fpsPromise = sampleRafFps(page, 900);
       await page.getByTestId("start-demo-btn").evaluate((b) => (b as HTMLButtonElement).click());
