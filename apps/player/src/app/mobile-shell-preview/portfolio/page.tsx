@@ -103,7 +103,7 @@ export default function ExperimentalPortfolioGalleryPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setCategory(cat.key)}
-                className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-xs font-bold whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-xs font-bold whitespace-nowrap transition-[border-color] ${
                   active
                     ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
                     : "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)]"
@@ -124,7 +124,7 @@ export default function ExperimentalPortfolioGalleryPage() {
               key={game.slug}
               href={game.href}
               data-testid={`portfolio-card-${game.slug}`}
-              className="group flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2 transition-colors hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+              className="group flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2 transition-[border-color] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
             >
               <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-[var(--surface)]">
                 <picture>

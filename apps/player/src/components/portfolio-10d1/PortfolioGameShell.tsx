@@ -71,7 +71,7 @@ export function PortfolioGameShell({
       <div
         id="portfolio-game-surface"
         data-testid="portfolio-game-shell"
-        className="cz-mobile-surface cz-min-h-dvh flex flex-col bg-[var(--background)] text-[var(--foreground)]"
+        className="cz-mobile-surface cz-min-h-dvh flex flex-col overflow-x-clip bg-[var(--background)] text-[var(--foreground)]"
       >
         {/* Header compacto */}
         <header className="cz-pt-safe-compact sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur">
@@ -136,7 +136,7 @@ export function PortfolioGameShell({
         >
           <section
             aria-label={`Palco visual ${title}`}
-            className="w-full rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2.5 shadow-sm sm:p-4"
+            className="w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2.5 shadow-sm sm:p-4"
           >
             {fallbackActive ? fallbackSlot : stageSlot}
           </section>
