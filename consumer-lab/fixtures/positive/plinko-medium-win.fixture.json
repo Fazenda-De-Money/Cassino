@@ -1,0 +1,123 @@
+{
+  "schema_version": "event-book-v1",
+  "book_id": "plinko-medium-win",
+  "synthetic": true,
+  "real_money_enabled": false,
+  "experimental_only": true,
+  "currency": "FCRED",
+  "currency_decimals": 2,
+  "rounding_policy": "HALF_EVEN",
+  "model": {
+    "model_id": "plinko",
+    "category": "plinko",
+    "math_version": "1.0.0",
+    "model_version_tag": "v1.0.0",
+    "presentation_version": "1.0.0",
+    "spec_digest": "38148e5e48772a16b3e61bf5695e7aba6a1b41746cd1a16c9414b2316377529b",
+    "mode": "MEDIUM"
+  },
+  "presentation": {
+    "renderer_kind": "svg_dom",
+    "fallback_renderer": "text_summary",
+    "scene_profile": "plinko_8",
+    "asset_bundle_id": "core-zero-plinko8-svg-v1",
+    "max_fps_options": [
+      30,
+      60
+    ],
+    "accessibility": {
+      "min_touch_target_px": 44,
+      "prefers_reduced_motion_supported": true,
+      "non_webgl_fallback": "svg_dom",
+      "aria_live_announcement": true,
+      "color_only_meaning_avoided": true,
+      "audio_required": false
+    }
+  },
+  "authoritative_summary": {
+    "round_id": "round-plinko-medium-win-001",
+    "won": true,
+    "label": "MEDIUM_BUCKET_1",
+    "value": "1:LLLLLLRL",
+    "stake_minor": 1000,
+    "payout_minor": 3000,
+    "multiplier_num": 300,
+    "multiplier_den": 100,
+    "multiplier_rational": "3/1",
+    "outcome_integrity_hash": "synth-4782fc568eb2af69aa07252fbefa52d6"
+  },
+  "playback": {
+    "allow_skip": true,
+    "reduced_motion_policy": "skip_motion_to_reveal",
+    "max_duration_ms": 3000,
+    "replayable": true,
+    "interruption_policy": "snap_to_authoritative_final",
+    "cancellation_policy": "abort_if_pre_reveal_else_snap_final",
+    "restart_policy": "idempotent_replay_readonly"
+  },
+  "ops": [
+    {
+      "seq": 0,
+      "kind": "stage_prepare",
+      "bet_params": {
+        "mode": "MEDIUM"
+      },
+      "initial_phase": "IDLE"
+    },
+    {
+      "seq": 1,
+      "kind": "motion_start",
+      "animation_key": "plinko_drop_8",
+      "target_duration_ms": 1600,
+      "skippable": true,
+      "reduced_motion_action": "skip"
+    },
+    {
+      "seq": 2,
+      "kind": "reveal_result",
+      "scene_profile": "plinko_8",
+      "payload": {
+        "path": [
+          "L",
+          "L",
+          "L",
+          "L",
+          "L",
+          "L",
+          "R",
+          "L"
+        ],
+        "bucket": 1
+      },
+      "accessible_text": "Plinko MEDIUM: canaleta 1 (LLLLLLRL). Prêmio com multiplicador 3/1."
+    },
+    {
+      "seq": 3,
+      "kind": "highlight_outcome",
+      "won": true,
+      "rule_id": "MEDIUM_BUCKET_1",
+      "multiplier_num": 300,
+      "multiplier_den": 100,
+      "targets": [
+        "bucket:1",
+        "mode:MEDIUM"
+      ]
+    },
+    {
+      "seq": 4,
+      "kind": "payout_banner",
+      "stake_minor": 1000,
+      "payout_minor": 3000,
+      "multiplier_rational": "3/1",
+      "tier": "standard_win"
+    },
+    {
+      "seq": 5,
+      "kind": "round_complete",
+      "authoritative_hash": "synth-4782fc568eb2af69aa07252fbefa52d6",
+      "final_state": "COMPLETED_DISPLAY",
+      "can_reset_idle": true
+    }
+  ]
+}
+

@@ -40,14 +40,14 @@ def main() -> int:
     frozen = sorted((CONTRACTS / "presentation-fixtures").glob("*.fixture.json"))
     projector_pos = sorted((CONTRACTS / "projector-fixtures").glob("*.fixture.json"))
     consumer_pos = sorted((CONSUMER_FIXTURES / "positive").glob("*.fixture.json"))
-    if len(frozen) != 8 or len(projector_pos) != 7 or len(consumer_pos) != 4:
-        print(f"FAIL: expected 8+7+4 positive fixtures, got {len(frozen)}+{len(projector_pos)}+{len(consumer_pos)}")
+    if len(frozen) != 8 or len(projector_pos) != 7 or len(consumer_pos) != 8:
+        print(f"FAIL: expected 8+7+8 positive fixtures, got {len(frozen)}+{len(projector_pos)}+{len(consumer_pos)}")
         return 1
 
     for path in frozen + projector_pos + consumer_pos:
         data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys)
         validator.validate(data)
-    print(f"CONSUMER_PY_POS_OK: {len(frozen) + len(projector_pos) + len(consumer_pos)}/19")
+    print(f"CONSUMER_PY_POS_OK: {len(frozen) + len(projector_pos) + len(consumer_pos)}/23")
 
     layer_a_schema_rejects = {
         "03-incomplete-eventbook.rejected.json",

@@ -2,9 +2,11 @@ import {
   DEFAULT_SLOT_STRIP,
   FORBIDDEN_FIAT_TOKENS,
   FORBIDDEN_SECRET_SUBSTRINGS,
+  LIMBO_TARGET_X100,
   MAX_JS_SAFE_INT,
   MAX_STAKE_SCHEMA,
   MIN_STAKE_MINOR,
+  PLINKO_MULTIPLIERS_X100,
   ROULETTE_RED_POCKETS,
 } from "./constants.ts";
 import { ConsumerError, ConsumerErrorCode } from "./errors.ts";
@@ -14,7 +16,9 @@ import type {
   DiceD6Payload,
   EuropeanRoulettePayload,
   EventBook,
+  LimboTargetPayload,
   PayoutTier,
+  Plinko8Payload,
   RevealPayload,
   RouletteColor,
   Slots3x1Payload,
@@ -280,6 +284,62 @@ export function validateModelOutcomeParity(
       }
     }
     checkOutcomeConsistency(book, won, won ? `WIN_${mode}` : "LOSS", won ? multWin : 0, 100);
+    return;
+  }
+
+  if (modelId === "plinko") {
+    const p = payload as Plinko8Payload;
+    if (betParams.choice !== undefined || betParams.target !== undefined || betParams.number !== undefined) {
+      throw new ConsumerError(ConsumerErrorCode.OUTCOME_DIVERGENCE, "plinko rejeita choice, target e number");
+    }
+    const mults = PLINKO_MULTIPLIERS_X100[mode as "LOW" | "MEDIUM" | "HIGH"];
+    if (!mults) {
+      throw new ConsumerError(ConsumerErrorCode.OUTCOME_DIVERGENCE, `modo plinko nao suportado: ${mode}`);
+    }
+    if (!Array.isArray(p.path) || p.path.length !== 8 || !Number.isSafeInteger(p.bucket) || p.bucket < 0 || p.bucket > 8) {
+      throw new ConsumerError(ConsumerErrorCode.OUTCOME_DIVERGENCE, "plinko_8 payload invalido");
+    }
+    let rCount = 0;
+    for (const step of p.path) {
+      if (step !== "L" && step !== "R") {
+        throw new ConsumerError(ConsumerErrorCode.OUTCOME_DIVERGENCE, `passo plinko invalido: ${String(step)}`);
+      }
+      if (step === "R") {
+        rCount++;
+      }
+    }
+    if (rCount !== p.bucket || `${p.bucket}:${p.path.join("")}` !== value) {
+      throw new ConsumerError(ConsumerErrorCode.OUTCOME_DIVERGENCE, "plinko_8 payload diverge de bucket/path/value");
+    }
+    const multNum = mults[p.bucket]!;
+    const won = multNum > 0;
+    checkOutcomeConsistency(book, won, won ? `${mode}_BUCKET_${p.bucket}` : "NO_WIN", multNum, 100);
+    return;
+  }
+
+  if (modelId === "limbo") {
+    const p = payload as LimboTargetPayload;
+    if (betParams.choice !== undefined || betParams.target !== undefined || betParams.number !== undefined) {
+      throw new ConsumerError(ConsumerErrorCode.OUTCOME_DIVERGENCE, "limbo rejeita choice, target e number");
+    }
+    const targetX100 = LIMBO_TARGET_X100[mode];
+    if (targetX100 === undefined) {
+      throw new ConsumerError(ConsumerErrorCode.OUTCOME_DIVERGENCE, `modo limbo nao suportado: ${mode}`);
+    }
+    if (
+      !Number.isSafeInteger(p.roll) ||
+      p.roll < 0 ||
+      p.roll > 9999 ||
+      p.target_x100 !== targetX100
+    ) {
+      throw new ConsumerError(ConsumerErrorCode.OUTCOME_DIVERGENCE, "limbo_target roll/target_x100 invalido");
+    }
+    const expectedResult = p.roll < 9600 ? Math.floor(960000 / (p.roll + 1)) : 100;
+    if (p.result_x100 !== expectedResult || `${p.roll}:${p.result_x100}` !== value) {
+      throw new ConsumerError(ConsumerErrorCode.OUTCOME_DIVERGENCE, "limbo_target result_x100 diverge de roll/value");
+    }
+    const won = expectedResult >= targetX100;
+    checkOutcomeConsistency(book, won, won ? `WIN_${mode}` : "LOSS", won ? targetX100 : 0, 100);
     return;
   }
 

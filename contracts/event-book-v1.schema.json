@@ -42,8 +42,8 @@
       ],
       "additionalProperties": false,
       "properties": {
-        "model_id": { "type": "string", "enum": ["coinflip", "dice", "roulette_eu", "slots_3x1"] },
-        "category": { "type": "string", "enum": ["coinflip", "dice", "roulette", "slots"] },
+        "model_id": { "type": "string", "enum": ["coinflip", "dice", "roulette_eu", "slots_3x1", "plinko", "limbo"] },
+        "category": { "type": "string", "enum": ["coinflip", "dice", "roulette", "slots", "plinko", "limbo"] },
         "math_version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
         "model_version_tag": { "type": "string", "pattern": "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
         "presentation_version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
@@ -67,7 +67,7 @@
         "fallback_renderer": { "type": "string", "enum": ["text_summary", "svg_dom"] },
         "scene_profile": {
           "type": "string",
-          "enum": ["coin_toss", "dice_d6", "european_roulette", "slots_3x1"]
+          "enum": ["coin_toss", "dice_d6", "european_roulette", "slots_3x1", "plinko_8", "limbo_target"]
         },
         "asset_bundle_id": { "type": "string", "minLength": 1 },
         "max_fps_options": {

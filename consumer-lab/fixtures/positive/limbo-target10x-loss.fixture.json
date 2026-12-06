@@ -1,0 +1,115 @@
+{
+  "schema_version": "event-book-v1",
+  "book_id": "limbo-target10x-loss",
+  "synthetic": true,
+  "real_money_enabled": false,
+  "experimental_only": true,
+  "currency": "FCRED",
+  "currency_decimals": 2,
+  "rounding_policy": "HALF_EVEN",
+  "model": {
+    "model_id": "limbo",
+    "category": "limbo",
+    "math_version": "1.0.0",
+    "model_version_tag": "v1.0.0",
+    "presentation_version": "1.0.0",
+    "spec_digest": "b145a7f3886c07df0c7fba3e4093c64bbbf33c88a3d6b49f3ef56c5ba0af79cb",
+    "mode": "TARGET_10X"
+  },
+  "presentation": {
+    "renderer_kind": "svg_dom",
+    "fallback_renderer": "text_summary",
+    "scene_profile": "limbo_target",
+    "asset_bundle_id": "core-zero-limbo-svg-v1",
+    "max_fps_options": [
+      30,
+      60
+    ],
+    "accessibility": {
+      "min_touch_target_px": 44,
+      "prefers_reduced_motion_supported": true,
+      "non_webgl_fallback": "svg_dom",
+      "aria_live_announcement": true,
+      "color_only_meaning_avoided": true,
+      "audio_required": false
+    }
+  },
+  "authoritative_summary": {
+    "round_id": "round-limbo-10x-loss-002",
+    "won": false,
+    "label": "LOSS",
+    "value": "3000:319",
+    "stake_minor": 1000,
+    "payout_minor": 0,
+    "multiplier_num": 0,
+    "multiplier_den": 100,
+    "multiplier_rational": "0/1",
+    "outcome_integrity_hash": "synth-5bebe15f958eada4baba4b46ebbfaae7"
+  },
+  "playback": {
+    "allow_skip": true,
+    "reduced_motion_policy": "skip_motion_to_reveal",
+    "max_duration_ms": 2500,
+    "replayable": true,
+    "interruption_policy": "snap_to_authoritative_final",
+    "cancellation_policy": "abort_if_pre_reveal_else_snap_final",
+    "restart_policy": "idempotent_replay_readonly"
+  },
+  "ops": [
+    {
+      "seq": 0,
+      "kind": "stage_prepare",
+      "bet_params": {
+        "mode": "TARGET_10X"
+      },
+      "initial_phase": "IDLE"
+    },
+    {
+      "seq": 1,
+      "kind": "motion_start",
+      "animation_key": "limbo_multiplier_rise",
+      "target_duration_ms": 1100,
+      "skippable": true,
+      "reduced_motion_action": "skip"
+    },
+    {
+      "seq": 2,
+      "kind": "reveal_result",
+      "scene_profile": "limbo_target",
+      "payload": {
+        "roll": 3000,
+        "result_x100": 319,
+        "target_x100": 1000
+      },
+      "accessible_text": "Limbo TARGET_10X: resultado 3.19x abaixo do alvo 10.00x. Sem prêmio."
+    },
+    {
+      "seq": 3,
+      "kind": "highlight_outcome",
+      "won": false,
+      "rule_id": "LOSS",
+      "multiplier_num": 0,
+      "multiplier_den": 100,
+      "targets": [
+        "target:1000",
+        "result:319"
+      ]
+    },
+    {
+      "seq": 4,
+      "kind": "payout_banner",
+      "stake_minor": 1000,
+      "payout_minor": 0,
+      "multiplier_rational": "0/1",
+      "tier": "no_win"
+    },
+    {
+      "seq": 5,
+      "kind": "round_complete",
+      "authoritative_hash": "synth-5bebe15f958eada4baba4b46ebbfaae7",
+      "final_state": "COMPLETED_DISPLAY",
+      "can_reset_idle": true
+    }
+  ]
+}
+
