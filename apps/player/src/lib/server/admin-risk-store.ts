@@ -7,26 +7,107 @@ import { LIMBO_TARGET_X100 } from "@core-zero/consumer-lab";
 import { CATALOG_V1_MODELS } from "@/lib/presentation/catalog-v1";
 import type { EventBookV1, PresentationModelId } from "@/lib/presentation/event-book-types";
 
-export const ADMIN_MODEL_IDS: readonly PresentationModelId[] = [
+export type ArcadeGameId = "mines" | "crash" | "wheel" | "jackpot";
+export type AdminManagedGameId = PresentationModelId | ArcadeGameId;
+
+export const ADMIN_ARCADE_IDS: readonly ArcadeGameId[] = ["mines", "crash", "wheel", "jackpot"];
+
+export const ADMIN_MODEL_IDS: readonly AdminManagedGameId[] = [
   "roulette_eu",
   "slots_3x1",
   "dice",
   "coinflip",
   "plinko",
   "limbo",
+  "mines",
+  "crash",
+  "wheel",
+  "jackpot",
 ];
 
-const THEORETICAL_RTP: Record<PresentationModelId, number> = {
-  roulette_eu: 36 / 37,
-  slots_3x1: 125597 / 131072,
-  dice: 0.96,
-  coinflip: 0.98,
-  plinko: 619 / 640,
-  limbo: 0.96,
+interface ManagedGameMeta {
+  title: string;
+  theoreticalRtp: number;
+  stakeMinMinor: number;
+  stakeMaxMinor: number;
+  routeHref: string;
+}
+
+const MANAGED_GAME_META: Record<AdminManagedGameId, ManagedGameMeta> = {
+  roulette_eu: {
+    title: CATALOG_V1_MODELS.roulette_eu.title,
+    theoreticalRtp: 36 / 37,
+    stakeMinMinor: CATALOG_V1_MODELS.roulette_eu.stakeMinMinor,
+    stakeMaxMinor: CATALOG_V1_MODELS.roulette_eu.stakeMaxMinor,
+    routeHref: "/simulation/roulette_eu",
+  },
+  slots_3x1: {
+    title: CATALOG_V1_MODELS.slots_3x1.title,
+    theoreticalRtp: 125597 / 131072,
+    stakeMinMinor: CATALOG_V1_MODELS.slots_3x1.stakeMinMinor,
+    stakeMaxMinor: CATALOG_V1_MODELS.slots_3x1.stakeMaxMinor,
+    routeHref: "/simulation/slots_3x1",
+  },
+  dice: {
+    title: CATALOG_V1_MODELS.dice.title,
+    theoreticalRtp: 0.96,
+    stakeMinMinor: CATALOG_V1_MODELS.dice.stakeMinMinor,
+    stakeMaxMinor: CATALOG_V1_MODELS.dice.stakeMaxMinor,
+    routeHref: "/simulation/dice",
+  },
+  coinflip: {
+    title: CATALOG_V1_MODELS.coinflip.title,
+    theoreticalRtp: 0.98,
+    stakeMinMinor: CATALOG_V1_MODELS.coinflip.stakeMinMinor,
+    stakeMaxMinor: CATALOG_V1_MODELS.coinflip.stakeMaxMinor,
+    routeHref: "/simulation/coinflip",
+  },
+  plinko: {
+    title: CATALOG_V1_MODELS.plinko.title,
+    theoreticalRtp: 619 / 640,
+    stakeMinMinor: CATALOG_V1_MODELS.plinko.stakeMinMinor,
+    stakeMaxMinor: CATALOG_V1_MODELS.plinko.stakeMaxMinor,
+    routeHref: "/simulation/plinko",
+  },
+  limbo: {
+    title: CATALOG_V1_MODELS.limbo.title,
+    theoreticalRtp: 0.96,
+    stakeMinMinor: CATALOG_V1_MODELS.limbo.stakeMinMinor,
+    stakeMaxMinor: CATALOG_V1_MODELS.limbo.stakeMaxMinor,
+    routeHref: "/simulation/limbo",
+  },
+  mines: {
+    title: "Minas Esmeralda",
+    theoreticalRtp: 0.96,
+    stakeMinMinor: 100,
+    stakeMaxMinor: 100000,
+    routeHref: "/demos/mines",
+  },
+  crash: {
+    title: "Crash Multiplicador",
+    theoreticalRtp: 0.96,
+    stakeMinMinor: 100,
+    stakeMaxMinor: 100000,
+    routeHref: "/demos/crash",
+  },
+  wheel: {
+    title: "Roda Esmeralda",
+    theoreticalRtp: 0.96,
+    stakeMinMinor: 100,
+    stakeMaxMinor: 100000,
+    routeHref: "/demos/wheel",
+  },
+  jackpot: {
+    title: "Anel Jackpot",
+    theoreticalRtp: 0.96,
+    stakeMinMinor: 100,
+    stakeMaxMinor: 100000,
+    routeHref: "/demos/jackpot",
+  },
 };
 
 export interface GameRiskConfig {
-  modelId: PresentationModelId;
+  modelId: AdminManagedGameId;
   enabled: boolean;
   minStakeMinor: number;
   maxStakeMinor: number;
@@ -48,7 +129,7 @@ export interface GameRiskStats {
 
 export interface AdminRiskRoundEntry {
   roundId: string;
-  modelId: PresentationModelId;
+  modelId: AdminManagedGameId;
   mode: string;
   stakeMinor: number;
   payoutMinor: number;
@@ -59,14 +140,15 @@ export interface AdminRiskRoundEntry {
 }
 
 interface PersistedRiskState {
-  configs: Record<PresentationModelId, GameRiskConfig>;
-  stats: Record<PresentationModelId, GameRiskStats>;
+  configs: Record<AdminManagedGameId, GameRiskConfig>;
+  stats: Record<AdminManagedGameId, GameRiskStats>;
   recentRounds: AdminRiskRoundEntry[];
 }
 
 export interface AdminRiskGameView {
-  modelId: PresentationModelId;
+  modelId: AdminManagedGameId;
   title: string;
+  routeHref: string;
   theoreticalRtp: number;
   config: GameRiskConfig;
   stats: GameRiskStats;
@@ -91,13 +173,13 @@ function resolveStorePath(): string {
   return process.env.CORE_ZERO_RISK_STORE_PATH?.trim() || DEFAULT_STORE_PATH;
 }
 
-function createDefaultConfig(modelId: PresentationModelId): GameRiskConfig {
-  const spec = CATALOG_V1_MODELS[modelId];
+function createDefaultConfig(modelId: AdminManagedGameId): GameRiskConfig {
+  const meta = MANAGED_GAME_META[modelId];
   return {
     modelId,
     enabled: true,
-    minStakeMinor: spec.stakeMinMinor,
-    maxStakeMinor: spec.stakeMaxMinor,
+    minStakeMinor: meta.stakeMinMinor,
+    maxStakeMinor: meta.stakeMaxMinor,
     maxPayoutCapMinor: 0,
     maxHouseLossMinor: 0,
   };
@@ -118,8 +200,8 @@ function createEmptyStats(): GameRiskStats {
 }
 
 function buildDefaultState(): PersistedRiskState {
-  const configs = {} as Record<PresentationModelId, GameRiskConfig>;
-  const stats = {} as Record<PresentationModelId, GameRiskStats>;
+  const configs = {} as Record<AdminManagedGameId, GameRiskConfig>;
+  const stats = {} as Record<AdminManagedGameId, GameRiskStats>;
   for (const id of ADMIN_MODEL_IDS) {
     configs[id] = createDefaultConfig(id);
     stats[id] = createEmptyStats();
@@ -137,18 +219,18 @@ function loadState(): PersistedRiskState {
   const filePath = resolveStorePath();
   const base = buildDefaultState();
   try {
-    if (!existsSync(filePath)) return base;
-    const raw = readFileSync(filePath, "utf8");
+    if (!existsSync(/*turbopackIgnore: true*/ filePath)) return base;
+    const raw = readFileSync(/*turbopackIgnore: true*/ filePath, "utf8");
     const parsed = JSON.parse(raw) as Partial<PersistedRiskState>;
     for (const id of ADMIN_MODEL_IDS) {
+      const meta = MANAGED_GAME_META[id];
       if (parsed.configs?.[id]) {
         const c = parsed.configs[id];
-        const spec = CATALOG_V1_MODELS[id];
         base.configs[id] = {
           modelId: id,
           enabled: Boolean(c.enabled),
-          minStakeMinor: Math.max(spec.stakeMinMinor, Number(c.minStakeMinor) || spec.stakeMinMinor),
-          maxStakeMinor: Math.min(spec.stakeMaxMinor, Math.max(spec.stakeMinMinor, Number(c.maxStakeMinor) || spec.stakeMaxMinor)),
+          minStakeMinor: Math.max(meta.stakeMinMinor, Number(c.minStakeMinor) || meta.stakeMinMinor),
+          maxStakeMinor: Math.min(meta.stakeMaxMinor, Math.max(meta.stakeMinMinor, Number(c.maxStakeMinor) || meta.stakeMaxMinor)),
           maxPayoutCapMinor: Math.max(0, Number(c.maxPayoutCapMinor) || 0),
           maxHouseLossMinor: Math.max(0, Number(c.maxHouseLossMinor) || 0),
         };
@@ -193,7 +275,7 @@ function saveState(state: PersistedRiskState): void {
   }
 }
 
-export function estimateMaxMultiplierX100ForRisk(modelId: PresentationModelId, mode: string): number {
+export function estimateMaxMultiplierX100ForRisk(modelId: AdminManagedGameId, mode: string): number {
   if (modelId === "plinko") {
     return mode === "HIGH" ? 2900 : mode === "LOW" ? 550 : 1300;
   }
@@ -211,6 +293,22 @@ export function estimateMaxMultiplierX100ForRisk(modelId: PresentationModelId, m
     return 192;
   }
   if (modelId === "coinflip") return 196;
+  if (modelId === "wheel") {
+    if (mode === "TURBO") return 600;
+    if (mode === "GOLD") return 400;
+    return 300;
+  }
+  if (modelId === "jackpot") {
+    const map: Record<string, number> = {
+      esmeralda: 320,
+      ouro: 384,
+      jade: 480,
+      ambar: 640,
+      onix: 960,
+    };
+    return map[mode] ?? 960;
+  }
+  if (modelId === "mines" || modelId === "crash") return 2500;
   return 80000;
 }
 
@@ -232,6 +330,7 @@ export function getAdminRiskSnapshot(): AdminRiskSnapshot {
   const games: AdminRiskGameView[] = ADMIN_MODEL_IDS.map((modelId) => {
     const cfg = state.configs[modelId];
     const st = state.stats[modelId];
+    const meta = MANAGED_GAME_META[modelId];
     st.pausedByRiskLimit = isRiskBreached(cfg, st);
     totalRounds += st.rounds;
     totalStakedMinor += st.totalStakedMinor;
@@ -239,8 +338,9 @@ export function getAdminRiskSnapshot(): AdminRiskSnapshot {
 
     return {
       modelId,
-      title: CATALOG_V1_MODELS[modelId].title,
-      theoreticalRtp: THEORETICAL_RTP[modelId],
+      title: meta.title,
+      routeHref: meta.routeHref,
+      theoreticalRtp: meta.theoreticalRtp,
       config: cfg,
       stats: st,
     };
@@ -265,7 +365,7 @@ export type RiskPreCheckResult =
   | { allowed: false; status: 400 | 409; reason: string };
 
 export function evaluateRiskBeforeRound(input: {
-  modelId: PresentationModelId;
+  modelId: AdminManagedGameId;
   mode: string;
   stakeMinor: number;
 }): RiskPreCheckResult {
@@ -308,30 +408,33 @@ export function evaluateRiskBeforeRound(input: {
   return { allowed: true };
 }
 
-export function recordCompletedRound(book: EventBookV1): void {
+function appendRoundStat(entry: AdminRiskRoundEntry): void {
   const state = loadState();
-  const modelId = book.model.model_id;
-  const st = state.stats[modelId];
-  const cfg = state.configs[modelId];
-  const s = book.authoritative_summary;
+  const st = state.stats[entry.modelId];
+  const cfg = state.configs[entry.modelId];
 
   st.rounds += 1;
-  if (s.won) st.wins += 1;
+  if (entry.won) st.wins += 1;
   else st.losses += 1;
 
-  st.totalStakedMinor += s.stake_minor;
-  st.totalPayoutMinor += s.payout_minor;
+  st.totalStakedMinor += entry.stakeMinor;
+  st.totalPayoutMinor += entry.payoutMinor;
   st.houseNetMinor = st.totalStakedMinor - st.totalPayoutMinor;
   st.observedRtp = st.totalStakedMinor > 0 ? st.totalPayoutMinor / st.totalStakedMinor : null;
-  if (s.payout_minor > st.maxSinglePayoutMinor) {
-    st.maxSinglePayoutMinor = s.payout_minor;
+  if (entry.payoutMinor > st.maxSinglePayoutMinor) {
+    st.maxSinglePayoutMinor = entry.payoutMinor;
   }
   st.pausedByRiskLimit = isRiskBreached(cfg, st);
+  state.recentRounds = [entry, ...state.recentRounds.slice(0, 29)];
+  saveState(state);
+}
 
+export function recordCompletedRound(book: EventBookV1): void {
+  const s = book.authoritative_summary;
   const multNum = (s.multiplier_num / s.multiplier_den).toFixed(2).replace(".", ",");
-  const entry: AdminRiskRoundEntry = {
+  appendRoundStat({
     roundId: s.round_id,
-    modelId,
+    modelId: book.model.model_id,
     mode: book.model.mode,
     stakeMinor: s.stake_minor,
     payoutMinor: s.payout_minor,
@@ -339,25 +442,38 @@ export function recordCompletedRound(book: EventBookV1): void {
     multiplierLabel: `${multNum}×`,
     integrityHash: s.outcome_integrity_hash,
     createdAt: new Date().toISOString(),
-  };
+  });
+}
 
-  state.recentRounds = [entry, ...state.recentRounds.slice(0, 29)];
-  saveState(state);
+export function recordArcadeRound(input: {
+  roundId: string;
+  modelId: ArcadeGameId;
+  mode: string;
+  stakeMinor: number;
+  payoutMinor: number;
+  won: boolean;
+  multiplierLabel: string;
+  integrityHash: string;
+}): void {
+  appendRoundStat({
+    ...input,
+    createdAt: new Date().toISOString(),
+  });
 }
 
 export function updateGameRiskConfig(
-  modelId: PresentationModelId,
+  modelId: AdminManagedGameId,
   patch: Partial<Omit<GameRiskConfig, "modelId">>,
 ): AdminRiskSnapshot {
   const state = loadState();
-  const spec = CATALOG_V1_MODELS[modelId];
+  const meta = MANAGED_GAME_META[modelId];
   const prev = state.configs[modelId];
 
   const minStake = patch.minStakeMinor !== undefined
-    ? Math.max(spec.stakeMinMinor, Math.min(spec.stakeMaxMinor, Math.round(patch.minStakeMinor)))
+    ? Math.max(meta.stakeMinMinor, Math.min(meta.stakeMaxMinor, Math.round(patch.minStakeMinor)))
     : prev.minStakeMinor;
   const maxStake = patch.maxStakeMinor !== undefined
-    ? Math.max(minStake, Math.min(spec.stakeMaxMinor, Math.round(patch.maxStakeMinor)))
+    ? Math.max(minStake, Math.min(meta.stakeMaxMinor, Math.round(patch.maxStakeMinor)))
     : Math.max(minStake, prev.maxStakeMinor);
 
   state.configs[modelId] = {
@@ -373,7 +489,7 @@ export function updateGameRiskConfig(
   return getAdminRiskSnapshot();
 }
 
-export function resetAdminRiskStats(modelId?: PresentationModelId): AdminRiskSnapshot {
+export function resetAdminRiskStats(modelId?: AdminManagedGameId): AdminRiskSnapshot {
   const state = loadState();
   if (modelId) {
     state.stats[modelId] = createEmptyStats();

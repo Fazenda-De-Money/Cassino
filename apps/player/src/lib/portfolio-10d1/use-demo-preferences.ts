@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createNeutralSoundCue, type SoundCueController } from "@/lib/presentation/sound-cue";
+import { createGameAudioEngine, type GameAudioEngine } from "@/lib/presentation/game-audio-engine";
 
 function subscribeReducedMotion(cb: () => void) {
   if (typeof window === "undefined" || !window.matchMedia) return () => {};
@@ -16,30 +16,37 @@ function getReducedMotionSnapshot() {
 }
 
 export function useDemoPreferences() {
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [fallbackActive, setFallbackActive] = useState(false);
   const systemReduced = useSyncExternalStore(subscribeReducedMotion, getReducedMotionSnapshot, () => false);
   const [reducedOverride, setReducedOverride] = useState<boolean | null>(null);
   const reducedMotion = reducedOverride ?? systemReduced;
 
   const soundEnabledRef = useRef(soundEnabled);
-  const soundRef = useRef<SoundCueController | null>(null);
+  const audioRef = useRef<GameAudioEngine | null>(null);
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
+    if (!soundEnabled) {
+      audioRef.current?.stopContinuous();
+    }
   }, [soundEnabled]);
 
   useEffect(() => {
-    soundRef.current = createNeutralSoundCue(() => soundEnabledRef.current, () => 0.3);
+    const engine = createGameAudioEngine(() => soundEnabledRef.current, () => 0.5);
+    audioRef.current = engine;
     return () => {
-      soundRef.current?.dispose();
-      soundRef.current = null;
+      engine.dispose();
+      audioRef.current = null;
     };
   }, []);
 
   const playCue = useCallback((kind: "start" | "reveal") => {
-    soundRef.current?.playCue(kind);
+    if (kind === "start") audioRef.current?.playUiClick("bet");
+    else audioRef.current?.playWinFanfare(2, "arcade");
   }, []);
+
+  const getAudio = useCallback(() => audioRef.current, []);
 
   return {
     soundEnabled,
@@ -49,5 +56,6 @@ export function useDemoPreferences() {
     fallbackActive,
     toggleFallback: () => setFallbackActive((prev) => !prev),
     playCue,
+    getAudio,
   };
 }

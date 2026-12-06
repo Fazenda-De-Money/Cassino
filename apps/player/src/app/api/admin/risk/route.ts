@@ -7,7 +7,18 @@ import {
   verifyAdminPin,
 } from "@/lib/server/admin-risk-store";
 
-const MODEL_ENUM = z.enum(["roulette_eu", "slots_3x1", "dice", "coinflip", "plinko", "limbo"]);
+const MODEL_ENUM = z.enum([
+  "roulette_eu",
+  "slots_3x1",
+  "dice",
+  "coinflip",
+  "plinko",
+  "limbo",
+  "mines",
+  "crash",
+  "wheel",
+  "jackpot",
+]);
 
 const PatchConfigSchema = z.object({
   modelId: MODEL_ENUM,

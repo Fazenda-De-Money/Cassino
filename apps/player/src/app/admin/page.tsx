@@ -78,7 +78,7 @@ function GameRiskCard({
           </div>
           <p className="text-xs text-[var(--muted-foreground)]">
             ID: <code>{game.modelId}</code> · RTP Teórico: <strong className="text-[var(--foreground)]">{rtpTheoPct}</strong> ·{" "}
-            <Link href={`/simulation/${game.modelId}`} className="font-semibold text-[var(--primary)] hover:underline">
+            <Link href={game.routeHref} className="font-semibold text-[var(--primary)] hover:underline">
               Abrir jogo
             </Link>
           </p>
