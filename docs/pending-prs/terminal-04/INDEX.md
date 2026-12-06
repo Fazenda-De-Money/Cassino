@@ -1,4 +1,4 @@
-# Índice de Futuras PRs — Terminal 4 (`CORE_ZERO` — Missões 04, 06D & 08B)
+# Índice de Futuras PRs — Terminal 4 (`CORE_ZERO` — Missões 04, 06D, 08B & 09D)
 
 - **Política Permanente:** `LOCAL_ONLY = TRUE` | `REMOTE_PUBLICATION_ALLOWED = FALSE` | `REMOTE_DEPLOYMENT_ALLOWED = FALSE` | `REAL_MONEY_ENABLED = FALSE`
 - **Branch base original no monorepo:** `main` (`b41235f`)
@@ -7,7 +7,9 @@
   - Missão 06D (`PR-T04-001..017`): `.local-recovery/terminal-04/core-zero-t04-mission06d.bundle`
   - Missão 08B (`PR-T04-001..031`): `.local-recovery/terminal-04/core-zero-t04-mission08b.bundle`
 
-## Ordem Futura de Publicação (`PR-T04-001` a `PR-T04-031`)
+  - Missão 09D (`PR-T04-001..045`): `.local-recovery/terminal-04/core-zero-t04-mission09d.bundle`
+
+## Ordem Futura de Publicação (`PR-T04-001` a `PR-T04-045`)
 
 | Ordem | Identificador | Branch da Implementação | Branch Base (SHA) | SHA Final | Commits | Status Local |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -42,3 +44,17 @@
 | 29 | [`PR-T04-029`](./PR-T04-029.md) | `feat/t04-29-release-reports-and-graphs` | `feat/t04-28-release-graph-and-cli` (`8cf2c30`) | `78b7a9c` | 5 | `pronta_para_publicacao_futura_local_only` |
 | 30 | [`PR-T04-030`](./PR-T04-030.md) | `feat/t04-30-security-regression-and-sbom` | `feat/t04-29-release-reports-and-graphs` (`78b7a9c`) | `904a904` | 2 | `pronta_para_publicacao_futura_local_only` |
 | 31 | [`PR-T04-031`](./PR-T04-031.md) | `feat/t04-31-pending-prs-and-audit-08b` | `feat/t04-30-security-regression-and-sbom` (`904a904`) | `HEAD (fechamento 08B)` | 5 | `pronta_para_publicacao_futura_local_only` |
+| 32 | [`PR-T04-032`](./PR-T04-032.md) | `feat/t04-32-research-09d-and-worktree-inventory-v2` | `feat/t04-31-pending-prs-and-audit-08b` (`6da12e9`) | `19dbb64` | 2 | `pronta_para_publicacao_futura_local_only` |
+| 33 | [`PR-T04-033`](./PR-T04-033.md) | `feat/t04-33-consistent-snapshots` | `feat/t04-32-research-09d-and-worktree-inventory-v2` (`19dbb64`) | `96dec84` | 2 | `pronta_para_publicacao_futura_local_only` |
+| 34 | [`PR-T04-034`](./PR-T04-034.md) | `feat/t04-34-historical-secret-classification-and-gate` | `feat/t04-33-consistent-snapshots` (`96dec84`) | `e9d6c50` | 2 | `pronta_para_publicacao_futura_local_only` |
+| 35 | [`PR-T04-035`](./PR-T04-035.md) | `feat/t04-35-secret-prevention-and-remediation-plan` | `feat/t04-34-historical-secret-classification-and-gate` (`e9d6c50`) | `404f10c` | 2 | `pronta_para_publicacao_futura_local_only` |
+| 36 | [`PR-T04-036`](./PR-T04-036.md) | `feat/t04-36-advanced-bundle-audit-and-recovery-matrix` | `feat/t04-35-secret-prevention-and-remediation-plan` (`404f10c`) | `2bbf958` | 3 | `pronta_para_publicacao_futura_local_only` |
+| 37 | [`PR-T04-037`](./PR-T04-037.md) | `feat/t04-37-release-manager-v2-integration` | `feat/t04-36-advanced-bundle-audit-and-recovery-matrix` (`2bbf958`) | `224888b` | 2 | `pronta_para_publicacao_futura_local_only` |
+| 38 | [`PR-T04-038`](./PR-T04-038.md) | `feat/t04-38-standard-webhooks` | `feat/t04-37-release-manager-v2-integration` (`224888b`) | `aa2edda` | 3 | `pronta_para_publicacao_futura_local_only` |
+| 39 | [`PR-T04-039`](./PR-T04-039.md) | `feat/t04-39-advanced-chaos-qa` | `feat/t04-38-standard-webhooks` (`aa2edda`) | `5f003d1` | 2 | `pronta_para_publicacao_futura_local_only` |
+| 40 | [`PR-T04-040`](./PR-T04-040.md) | `feat/t04-40-control-plane-nextgen` | `feat/t04-39-advanced-chaos-qa` (`5f003d1`) | `3febe9f` | 3 | `pronta_para_publicacao_futura_local_only` |
+| 41 | [`PR-T04-041`](./PR-T04-041.md) | `feat/t04-41-local-observability` | `feat/t04-40-control-plane-nextgen` (`3febe9f`) | `ec53ab5` | 2 | `pronta_para_publicacao_futura_local_only` |
+| 42 | [`PR-T04-042`](./PR-T04-042.md) | `feat/t04-42-local-release-dashboard` | `feat/t04-41-local-observability` (`ec53ab5`) | `362177d` | 2 | `pronta_para_publicacao_futura_local_only` |
+| 43 | [`PR-T04-043`](./PR-T04-043.md) | `feat/t04-43-release-artifacts-v2` | `feat/t04-42-local-release-dashboard` (`362177d`) | `96c463b` | 4 | `pronta_para_publicacao_futura_local_only` |
+| 44 | [`PR-T04-044`](./PR-T04-044.md) | `feat/t04-44-security-audit-09d` | `feat/t04-43-release-artifacts-v2` (`96c463b`) | `f05e2f2` | 3 | `pronta_para_publicacao_futura_local_only` |
+| 45 | [`PR-T04-045`](./PR-T04-045.md) | `feat/t04-45-pending-prs-and-bundle-09d` | `feat/t04-44-security-audit-09d` (`f05e2f2`) | `HEAD (fechamento 09D)` | 4 | `pronta_para_publicacao_futura_local_only` |
