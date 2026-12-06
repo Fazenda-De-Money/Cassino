@@ -51,9 +51,9 @@
   --regulatory-height: 28px;
   --header-height-desktop: 64px;
   --nav-height-desktop: 48px;
-  --font-display: "Ubuntu Sans", "Noto Sans", system-ui, sans-serif;
-  --font-sans: "Ubuntu Sans", "Noto Sans", "Liberation Sans", system-ui, sans-serif;
-  --font-mono: "Ubuntu Sans Mono", "JetBrains Mono", ui-monospace, monospace;
+  --font-display: var(--font-emerald-sans), "Ubuntu Sans", "Noto Sans", system-ui, sans-serif;
+  --font-sans: var(--font-emerald-sans), "Ubuntu Sans", "Noto Sans", "Liberation Sans", system-ui, sans-serif;
+  --font-mono: var(--font-emerald-mono), "Liberation Mono", ui-monospace, monospace;
 }
 
 :root[data-theme="light"] {
