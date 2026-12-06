@@ -66,7 +66,7 @@ describe("CORE_ZERO Esmeralda Clássica — Componentes & Home (04A.2)", () => {
         <EmeraldHomeShowcase />
       </div>,
     );
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Simulações Clássicas em Alta Definição");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Simulações Interativas");
     expect(container.querySelectorAll("[data-model-card]")).toHaveLength(4);
 
     fireEvent.change(screen.getByLabelText("Buscar simulação"), { target: { value: "Dado" } });
