@@ -36,17 +36,34 @@ declare global {
 
 const LazyRouletteStage = dynamic(
   () => import("./models/EmeraldRouletteStage").then((m) => m.EmeraldRouletteStage),
-  { ssr: false, loading: () => <div className="h-[260px] animate-pulse rounded-xl bg-[var(--surface)]" /> },
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[370px] flex-col items-center gap-4">
+        <div className="h-[300px] w-[300px] animate-pulse rounded-full bg-[var(--surface)]" />
+        <div className="h-[54px] w-full animate-pulse rounded-xl bg-[var(--surface)]" />
+      </div>
+    ),
+  },
 );
 
 const LazySlotsStage = dynamic(
   () => import("./models/EmeraldSlotsStage").then((m) => m.EmeraldSlotsStage),
-  { ssr: false, loading: () => <div className="h-[170px] animate-pulse rounded-xl bg-[var(--surface)]" /> },
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[240px] flex-col items-center gap-4">
+        <div className="h-[170px] w-full max-w-[380px] animate-pulse rounded-xl bg-[var(--surface)]" />
+        <div className="h-[54px] w-full animate-pulse rounded-xl bg-[var(--surface)]" />
+      </div>
+    ),
+  },
 );
 
 export interface EmeraldStageWorkspaceProps {
   initialModelId?: PresentationModelId;
   embedded?: boolean;
+  playerMode?: boolean;
   onNavigateModel?: (nextModel: PresentationModelId) => void;
 }
 
@@ -87,6 +104,7 @@ function getReducedMotionSnapshot() {
 export function EmeraldStageWorkspace({
   initialModelId = "roulette_eu",
   embedded = false,
+  playerMode = false,
   onNavigateModel,
 }: EmeraldStageWorkspaceProps) {
   const [modelId, setModelId] = useState<PresentationModelId>(initialModelId);
@@ -101,6 +119,7 @@ export function EmeraldStageWorkspace({
       key={modelId}
       modelId={modelId}
       embedded={embedded}
+      playerMode={playerMode}
       onSelectModel={handleSelectModel}
     />
   );
@@ -109,12 +128,14 @@ export function EmeraldStageWorkspace({
 interface EmeraldStageSessionProps {
   modelId: PresentationModelId;
   embedded: boolean;
+  playerMode: boolean;
   onSelectModel: (nextModel: PresentationModelId) => void;
 }
 
 function EmeraldStageSession({
   modelId,
   embedded,
+  playerMode,
   onSelectModel,
 }: EmeraldStageSessionProps) {
   const theme = useUiStore((s) => s.theme);
@@ -215,38 +236,42 @@ function EmeraldStageSession({
     if (modelId === "roulette_eu") {
       const payload = revealOp.payload as { pocket: number };
       return (
-        <LazyRouletteStage
-          pocket={payload.pocket}
-          mode={paramInput.mode}
-          won={book.authoritative_summary.won}
-          visualState={controller.state.visualState}
-          progress={controller.state.progress}
-          subscribeProgress={controller.subscribeProgress}
-          reducedMotion={reducedMotion}
-          accessibleText={revealOp.accessible_text}
-          useFallback={forceFallback}
-          onFallbackRequired={(reason) => controller.setFallback(true, reason)}
-          onGpuStats={reportGpu}
-        />
+        <div className="min-h-[370px]">
+          <LazyRouletteStage
+            pocket={payload.pocket}
+            mode={paramInput.mode}
+            won={book.authoritative_summary.won}
+            visualState={controller.state.visualState}
+            progress={controller.state.progress}
+            subscribeProgress={controller.subscribeProgress}
+            reducedMotion={reducedMotion}
+            accessibleText={revealOp.accessible_text}
+            useFallback={forceFallback}
+            onFallbackRequired={(reason) => controller.setFallback(true, reason)}
+            onGpuStats={reportGpu}
+          />
+        </div>
       );
     }
     if (modelId === "slots_3x1") {
       const payload = revealOp.payload as { symbols: readonly [SlotSymbol, SlotSymbol, SlotSymbol] };
       return (
-        <LazySlotsStage
-          symbols={payload.symbols}
-          targets={highlightOp.targets}
-          ruleId={highlightOp.rule_id}
-          won={book.authoritative_summary.won}
-          visualState={controller.state.visualState}
-          progress={controller.state.progress}
-          subscribeProgress={controller.subscribeProgress}
-          reducedMotion={reducedMotion}
-          accessibleText={revealOp.accessible_text}
-          useFallback={forceFallback}
-          onFallbackRequired={(reason) => controller.setFallback(true, reason)}
-          onGpuStats={reportGpu}
-        />
+        <div className="min-h-[240px]">
+          <LazySlotsStage
+            symbols={payload.symbols}
+            targets={highlightOp.targets}
+            ruleId={highlightOp.rule_id}
+            won={book.authoritative_summary.won}
+            visualState={controller.state.visualState}
+            progress={controller.state.progress}
+            subscribeProgress={controller.subscribeProgress}
+            reducedMotion={reducedMotion}
+            accessibleText={revealOp.accessible_text}
+            useFallback={forceFallback}
+            onFallbackRequired={(reason) => controller.setFallback(true, reason)}
+            onGpuStats={reportGpu}
+          />
+        </div>
       );
     }
     if (modelId === "dice") {
@@ -296,7 +321,8 @@ function EmeraldStageSession({
       fallbackActive={useFallback}
       fallbackReason={controller.state.fallbackReason}
       catalogHref={embedded ? "/catalog" : "/mobile-shell-preview"}
-      headingLevel={embedded ? "h2" : "h1"}
+      headingLevel={embedded && !playerMode ? "h2" : "h1"}
+      playerMode={playerMode}
             onToggleSound={() => setSoundEnabled((prev) => !prev)}
             onChangeVolume={setSoundVolume}
             onToggleReducedMotion={() => setReducedMotionOverride(!reducedMotion)}
@@ -313,6 +339,7 @@ function EmeraldStageSession({
                 stakeRawInput={stakeRaw}
                 paramValidation={paramValidation}
                 visualState={controller.state.visualState}
+                playerMode={playerMode}
                 onSelectModel={handleSelectModel}
                 onSelectFixture={handleSelectFixture}
                 onChangeMode={(mode) => setParamInput((prev) => ({ ...prev, mode }))}
@@ -335,20 +362,23 @@ function EmeraldStageSession({
                 activeOpSeq={controller.state.activeOpSeq}
                 revealed={controller.state.revealed}
                 replayCount={controller.state.replayCount}
+                playerMode={playerMode}
                 onReplay={controller.replay}
               />
             }
             stateLabSlot={
-              <EmeraldStateLab
-                visualState={controller.state.visualState}
-                consumerState={controller.state.consumerState}
-                resourceStats={controller.state.resourceStats}
-                fallbackActive={useFallback}
-                onPreviewState={controller.previewState}
-                onSimulateContextLoss={() => controller.setFallback(true, "webgl_context_lost")}
-                onSimulateAssetFailure={controller.simulateAssetFailure}
-                onSimulateInvalidPayload={controller.simulateInvalidPayload}
-              />
+              playerMode ? undefined : (
+                <EmeraldStateLab
+                  visualState={controller.state.visualState}
+                  consumerState={controller.state.consumerState}
+                  resourceStats={controller.state.resourceStats}
+                  fallbackActive={useFallback}
+                  onPreviewState={controller.previewState}
+                  onSimulateContextLoss={() => controller.setFallback(true, "webgl_context_lost")}
+                  onSimulateAssetFailure={controller.simulateAssetFailure}
+                  onSimulateInvalidPayload={controller.simulateInvalidPayload}
+                />
+              )
             }
           />
   );
