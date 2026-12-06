@@ -289,6 +289,18 @@ func bindRevealPayload(recon *SyntheticOutcome, modelID string, payload RevealPa
 		}
 		recon.Symbols = append([]string(nil), p.Symbols...)
 		recon.ReelStops = append([]int(nil), p.ReelStops...)
+	case "plinko":
+		p, ok := payload.(Plinko8Payload)
+		if !ok || len(p.Path) != 8 || fmt.Sprintf("%d:%s", p.Bucket, strings.Join(p.Path, "")) != recon.Value {
+			return fmt.Errorf("%w: reveal_result plinko_8 payload diverges from value", ErrSemanticViolation)
+		}
+		recon.Symbols = append([]string(nil), p.Path...)
+	case "limbo":
+		p, ok := payload.(LimboTargetPayload)
+		expectedTarget, okMode := limboTargetForMode(recon.Mode)
+		if !ok || !okMode || p.TargetX100 != expectedTarget || fmt.Sprintf("%d:%d", p.Roll, p.ResultX100) != recon.Value {
+			return fmt.Errorf("%w: reveal_result limbo_target payload diverges from value", ErrSemanticViolation)
+		}
 	default:
 		return ErrUnsupportedModel
 	}

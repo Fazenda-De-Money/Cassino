@@ -78,6 +78,36 @@ var modelProfiles = map[string]ModelProfile{
 		MaxStakeMinor:           50_000,
 		AllowedModes:            []string{"STANDARD"},
 	},
+	"plinko": {
+		ModelID:                 "plinko",
+		Category:                "plinko",
+		SpecDigest:              "38148e5e48772a16b3e61bf5695e7aba6a1b41746cd1a16c9414b2316377529b",
+		SceneProfile:            "plinko_8",
+		DefaultRendererKind:     "svg_dom",
+		DefaultFallbackRenderer: "text_summary",
+		AssetBundleID:           "core-zero-plinko8-svg-v1",
+		SimplifiedAssetBundleID: "core-zero-plinko8-svg-v1",
+		AnimationKey:            "plinko_drop_8",
+		DefaultMotionMS:         1600,
+		DefaultMaxDurationMS:    3000,
+		MaxStakeMinor:           100_000,
+		AllowedModes:            []string{"LOW", "MEDIUM", "HIGH"},
+	},
+	"limbo": {
+		ModelID:                 "limbo",
+		Category:                "limbo",
+		SpecDigest:              "b145a7f3886c07df0c7fba3e4093c64bbbf33c88a3d6b49f3ef56c5ba0af79cb",
+		SceneProfile:            "limbo_target",
+		DefaultRendererKind:     "svg_dom",
+		DefaultFallbackRenderer: "text_summary",
+		AssetBundleID:           "core-zero-limbo-svg-v1",
+		SimplifiedAssetBundleID: "core-zero-limbo-svg-v1",
+		AnimationKey:            "limbo_multiplier_rise",
+		DefaultMotionMS:         1100,
+		DefaultMaxDurationMS:    2500,
+		MaxStakeMinor:           100_000,
+		AllowedModes:            []string{"TARGET_2X", "TARGET_4X", "TARGET_10X", "TARGET_25X", "TARGET_100X"},
+	},
 }
 
 var rouletteRedSet = map[int]bool{
@@ -137,4 +167,47 @@ func (p ModelProfile) allowsMode(mode string) bool {
 		}
 	}
 	return false
+}
+
+func plinkoBucketMult(mode string, bucket int) (int64, bool) {
+	if bucket < 0 || bucket > 8 {
+		return 0, false
+	}
+	switch mode {
+	case "LOW":
+		mults := [9]int64{550, 210, 110, 100, 42, 100, 110, 210, 550}
+		return mults[bucket], true
+	case "MEDIUM":
+		mults := [9]int64{1300, 300, 140, 85, 0, 85, 140, 300, 1300}
+		return mults[bucket], true
+	case "HIGH":
+		mults := [9]int64{2900, 450, 150, 30, 0, 30, 150, 450, 2900}
+		return mults[bucket], true
+	default:
+		return 0, false
+	}
+}
+
+func limboTargetForMode(mode string) (int64, bool) {
+	switch mode {
+	case "TARGET_2X":
+		return 200, true
+	case "TARGET_4X":
+		return 400, true
+	case "TARGET_10X":
+		return 1000, true
+	case "TARGET_25X":
+		return 2500, true
+	case "TARGET_100X":
+		return 10000, true
+	default:
+		return 0, false
+	}
+}
+
+func computeLimboResultX100(roll int) int64 {
+	if roll < 0 || roll >= 9600 {
+		return 100
+	}
+	return 960000 / int64(roll+1)
 }

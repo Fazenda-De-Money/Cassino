@@ -181,6 +181,78 @@ func TestExhaustiveModelsParity(t *testing.T) {
 		assertClose(t, "slots Var", er2-er*er, a.Variance)
 		assertClose(t, "slots HitFreq", hits, a.HitFrequency)
 	})
+
+	// 5. Plinko (256 trajetórias x 3 modos)
+	t.Run("plinko", func(t *testing.T) {
+		m, err := reg.Get("plinko", "v1.0.0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _, digest := m.Identity()
+		if digest != "38148e5e48772a16b3e61bf5695e7aba6a1b41746cd1a16c9414b2316377529b" {
+			t.Fatalf("plinko digest mismatch: %s", digest)
+		}
+		for _, ma := range m.Metadata().Modes {
+			p, err := m.ValidateParams(map[string]any{"mode": ma.Mode})
+			if err != nil {
+				t.Fatalf("plinko validate %s failed: %v", ma.Mode, err)
+			}
+			var er, er2, hits float64
+			for mask := 0; mask < 256; mask++ {
+				vals := make([]uint64, 8)
+				for row := 0; row < 8; row++ {
+					vals[row] = uint64((mask >> row) & 1)
+				}
+				out, err := m.Evaluate(&fixedStream{values: vals}, p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				r := float64(out.MultiplierNum) / float64(out.MultiplierDen)
+				er += r / 256.0
+				er2 += r * r / 256.0
+				if out.Won {
+					hits += 1.0 / 256.0
+				}
+			}
+			assertClose(t, "plinko RTP "+ma.Mode, er, ma.TheoreticalRTP)
+			assertClose(t, "plinko Var "+ma.Mode, er2-er*er, ma.Variance)
+			assertClose(t, "plinko HitFreq "+ma.Mode, hits, ma.HitFrequency)
+		}
+	})
+
+	// 6. Limbo (10.000 estados x 5 modos)
+	t.Run("limbo", func(t *testing.T) {
+		m, err := reg.Get("limbo", "v1.0.0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _, digest := m.Identity()
+		if digest != "b145a7f3886c07df0c7fba3e4093c64bbbf33c88a3d6b49f3ef56c5ba0af79cb" {
+			t.Fatalf("limbo digest mismatch: %s", digest)
+		}
+		for _, ma := range m.Metadata().Modes {
+			p, err := m.ValidateParams(map[string]any{"mode": ma.Mode})
+			if err != nil {
+				t.Fatalf("limbo validate %s failed: %v", ma.Mode, err)
+			}
+			var er, er2, hits float64
+			for roll := uint64(0); roll < 10000; roll++ {
+				out, err := m.Evaluate(&fixedStream{values: []uint64{roll}}, p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				r := float64(out.MultiplierNum) / float64(out.MultiplierDen)
+				er += r / 10000.0
+				er2 += r * r / 10000.0
+				if out.Won {
+					hits += 1.0 / 10000.0
+				}
+			}
+			assertClose(t, "limbo RTP "+ma.Mode, er, ma.TheoreticalRTP)
+			assertClose(t, "limbo Var "+ma.Mode, er2-er*er, ma.Variance)
+			assertClose(t, "limbo HitFreq "+ma.Mode, hits, ma.HitFrequency)
+		}
+	})
 }
 
 func TestRegistryImmutabilityAndParamGuards(t *testing.T) {

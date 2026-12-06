@@ -27,6 +27,10 @@ func adapterForModel(modelID string) (modelAdapter, error) {
 		return rouletteAdapter{}, nil
 	case "slots_3x1":
 		return slotsAdapter{}, nil
+	case "plinko":
+		return plinkoAdapter{}, nil
+	case "limbo":
+		return limboAdapter{}, nil
 	default:
 		return nil, ErrUnsupportedModel
 	}
@@ -332,4 +336,127 @@ func parseStrictIntRange(s string, minV, maxV int) (int, error) {
 		return 0, ErrInvalidOutcome
 	}
 	return n, nil
+}
+
+type plinkoAdapter struct{}
+
+func (plinkoAdapter) adapt(in SyntheticOutcome, rational string) (adaptedOutcome, error) {
+	bp, err := resolveBetMode(in)
+	if err != nil {
+		return adaptedOutcome{}, err
+	}
+	if bp.Choice != "" || bp.Target != nil || bp.Number != nil {
+		return adaptedOutcome{}, fmt.Errorf("%w: plinko rejects choice/target/number", ErrInvalidBetParams)
+	}
+	parts := strings.Split(in.Value, ":")
+	if len(parts) != 2 {
+		return adaptedOutcome{}, fmt.Errorf("%w: plinko value %q must be <bucket>:<path>", ErrInvalidOutcome, in.Value)
+	}
+	bucket, err := parseStrictIntRange(parts[0], 0, 8)
+	if err != nil {
+		return adaptedOutcome{}, fmt.Errorf("%w: plinko bucket %q out of 0..8", ErrInvalidOutcome, parts[0])
+	}
+	pathStr := parts[1]
+	if len(pathStr) != 8 {
+		return adaptedOutcome{}, fmt.Errorf("%w: plinko path %q must have 8 steps", ErrInvalidOutcome, pathStr)
+	}
+	path := make([]string, 8)
+	rCount := 0
+	for i := 0; i < 8; i++ {
+		ch := pathStr[i : i+1]
+		if ch != "L" && ch != "R" {
+			return adaptedOutcome{}, fmt.Errorf("%w: invalid plinko step %q", ErrInvalidOutcome, ch)
+		}
+		if ch == "R" {
+			rCount++
+		}
+		path[i] = ch
+	}
+	if rCount != bucket {
+		return adaptedOutcome{}, fmt.Errorf("%w: plinko bucket %d != R count %d", ErrInvalidOutcome, bucket, rCount)
+	}
+	if len(in.Symbols) > 0 && (len(in.Symbols) != 8 || strings.Join(in.Symbols, "") != pathStr) {
+		return adaptedOutcome{}, fmt.Errorf("%w: plinko symbols diverge from path %q", ErrInvalidOutcome, pathStr)
+	}
+
+	multNum, ok := plinkoBucketMult(in.Mode, bucket)
+	if !ok {
+		return adaptedOutcome{}, fmt.Errorf("%w: unsupported plinko mode %q", ErrInvalidBetParams, in.Mode)
+	}
+	won := multNum > 0
+	expectedLabel := "NO_WIN"
+	if won {
+		expectedLabel = fmt.Sprintf("%s_BUCKET_%d", in.Mode, bucket)
+	}
+	if err := checkOutcomeConsistency(in, won, expectedLabel, multNum, 100); err != nil {
+		return adaptedOutcome{}, err
+	}
+
+	targets := []string{fmt.Sprintf("bucket:%d", bucket)}
+	if won {
+		targets = []string{fmt.Sprintf("bucket:%d", bucket), "mode:" + in.Mode}
+	}
+	text := fmt.Sprintf("Plinko %s: canaleta %d (%s). Sem prêmio nesta rodada.", in.Mode, bucket, pathStr)
+	if won {
+		text = fmt.Sprintf("Plinko %s: canaleta %d (%s). Prêmio com multiplicador %s.", in.Mode, bucket, pathStr, rational)
+	}
+	return adaptedOutcome{
+		betParams:      bp,
+		payload:        Plinko8Payload{Path: path, Bucket: bucket},
+		targets:        targets,
+		accessibleText: text,
+	}, nil
+}
+
+type limboAdapter struct{}
+
+func (limboAdapter) adapt(in SyntheticOutcome, rational string) (adaptedOutcome, error) {
+	bp, err := resolveBetMode(in)
+	if err != nil {
+		return adaptedOutcome{}, err
+	}
+	if bp.Choice != "" || bp.Target != nil || bp.Number != nil {
+		return adaptedOutcome{}, fmt.Errorf("%w: limbo rejects choice/target/number", ErrInvalidBetParams)
+	}
+	targetX100, ok := limboTargetForMode(in.Mode)
+	if !ok {
+		return adaptedOutcome{}, fmt.Errorf("%w: unsupported limbo mode %q", ErrInvalidBetParams, in.Mode)
+	}
+	parts := strings.Split(in.Value, ":")
+	if len(parts) != 2 {
+		return adaptedOutcome{}, fmt.Errorf("%w: limbo value %q must be <roll>:<result_x100>", ErrInvalidOutcome, in.Value)
+	}
+	roll, err := parseStrictIntRange(parts[0], 0, 9999)
+	if err != nil {
+		return adaptedOutcome{}, fmt.Errorf("%w: limbo roll %q out of 0..9999", ErrInvalidOutcome, parts[0])
+	}
+	expectedResult := computeLimboResultX100(roll)
+	if strconv.FormatInt(expectedResult, 10) != parts[1] {
+		return adaptedOutcome{}, fmt.Errorf("%w: limbo result_x100 %q != expected %d", ErrInvalidOutcome, parts[1], expectedResult)
+	}
+	won := expectedResult >= targetX100
+	expectedLabel, expectedMult := "LOSS", int64(0)
+	if won {
+		expectedLabel, expectedMult = "WIN_"+in.Mode, targetX100
+	}
+	if err := checkOutcomeConsistency(in, won, expectedLabel, expectedMult, 100); err != nil {
+		return adaptedOutcome{}, err
+	}
+
+	targets := []string{
+		fmt.Sprintf("target:%d", targetX100),
+		fmt.Sprintf("result:%d", expectedResult),
+	}
+	text := fmt.Sprintf("Limbo %s: resultado %d.%02dx abaixo do alvo %d.%02dx. Sem prêmio.",
+		in.Mode, expectedResult/100, expectedResult%100, targetX100/100, targetX100%100)
+	if won {
+		text = fmt.Sprintf("Limbo %s: resultado %d.%02dx atingiu alvo %d.%02dx. Vitória com multiplicador %s.",
+			in.Mode, expectedResult/100, expectedResult%100, targetX100/100, targetX100%100, rational)
+	}
+	return adaptedOutcome{
+		betParams:      bp,
+		payload:        LimboTargetPayload{Roll: roll, ResultX100: expectedResult, TargetX100: targetX100},
+		targets:        targets,
+		accessibleText: text,
+	}, nil
 }

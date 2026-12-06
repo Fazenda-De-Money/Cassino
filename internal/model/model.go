@@ -207,7 +207,7 @@ func NewRegistry() *Registry {
 	}
 }
 
-// NewDefaultRegistry cria e congela o registro padrão com os 4 modelos experimentais v1.0.0.
+// NewDefaultRegistry cria e congela o registro padrão com os 6 modelos experimentais v1.0.0.
 func NewDefaultRegistry() *Registry {
 	reg := NewRegistry()
 	for _, m := range []MathModel{
@@ -215,6 +215,8 @@ func NewDefaultRegistry() *Registry {
 		NewDiceModel(),
 		NewRouletteModel(),
 		NewSlotsModel(),
+		NewPlinkoModel(),
+		NewLimboModel(),
 	} {
 		if err := reg.Register(m); err != nil {
 			panic(err)
