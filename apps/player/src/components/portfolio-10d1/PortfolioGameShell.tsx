@@ -9,6 +9,8 @@ import { useUiStore } from "@/stores/ui-store";
 export interface PortfolioGameShellProps {
   title: string;
   kindLabel: "Modelo V1 · SDK 0.2.0" | "Demonstração Visual Isolada";
+  backHref?: string;
+  backLabel?: string;
   rules: readonly string[];
   technicalStudioHref?: string;
   soundEnabled: boolean;
@@ -27,6 +29,8 @@ export interface PortfolioGameShellProps {
 export function PortfolioGameShell({
   title,
   kindLabel,
+  backHref = "/catalog",
+  backLabel = "Catálogo",
   rules,
   technicalStudioHref,
   soundEnabled,
@@ -78,13 +82,13 @@ export function PortfolioGameShell({
           <div className="mx-auto flex h-[54px] max-w-[680px] items-center justify-between gap-2 px-3">
             <div className="flex min-w-0 items-center gap-2">
               <Link
-                href="/mobile-shell-preview/portfolio"
+                href={backHref}
                 data-testid="portfolio-back-link"
-                aria-label="Voltar para a galeria"
+                aria-label={`Voltar para ${backLabel}`}
                 className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--popover)] px-2.5 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)]"
               >
                 <ArrowLeft aria-hidden="true" className="h-4 w-4 shrink-0" />
-                <span className="hidden min-[380px]:inline">Galeria</span>
+                <span className="hidden min-[380px]:inline">{backLabel}</span>
               </Link>
               <h1 className="truncate font-[var(--font-display)] text-base font-extrabold tracking-[-0.02em] sm:text-lg">
                 {title}
