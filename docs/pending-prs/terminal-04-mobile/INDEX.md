@@ -69,3 +69,20 @@
 | 98 | [`PR-T04-098`](./PR-T04-098.md) | `feat/t04-98-emerald-assets-avif-webp-optimization` | `feat/t04-97-motion-tokens-and-coinflip-60fps` (`f8dcca1`) | `4eb8742..2859110` | 2 | `pronta_para_integracao_t3_local_only` |
 | 99 | [`PR-T04-099`](./PR-T04-099.md) | `feat/t04-99-mobile-visual-qa-11-viewports-and-lighthouse` | `feat/t04-98-emerald-assets-avif-webp-optimization` (`2859110`) | `c709193..5d3ca6c` | 3 | `pronta_para_integracao_t3_local_only` |
 | 100 | [`PR-T04-100`](./PR-T04-100.md) | `feat/t04-100-3d-spec-security-handoff-manifests-bundle` | `feat/t04-99-mobile-visual-qa-11-viewports-and-lighthouse` (`5d3ca6c`) | `HEAD (fechamento 08D.1)` | 2 | `pronta_para_integracao_t3_local_only` |
+| 101 | [`PR-T04-101`](./PR-T04-101.md) | `feat/t04-101-graphics-baseline-before-10d` | `feat/t04-100 (`19a3443`)` | `abcaad7` | 1 | `pronta_local_only` |
+| 102 | [`PR-T04-102`](./PR-T04-102.md) | `feat/t04-102-phase2a-webgl-hygiene` | `feat/t04-101 (`abcaad7`)` | `1cbd71d` | 1 | `pronta_local_only` |
+| 103 | [`PR-T04-103`](./PR-T04-103.md) | `feat/t04-103-phase2a-render-on-demand` | `feat/t04-102 (`1cbd71d`)` | `77f990e` | 1 | `pronta_local_only` |
+| 104 | [`PR-T04-104`](./PR-T04-104.md) | `feat/t04-104-phase2a-dice-shadow-and-replay-fix` | `feat/t04-103 (`77f990e`)` | `7481b60` | 1 | `pronta_local_only` |
+| 105 | [`PR-T04-105`](./PR-T04-105.md) | `feat/t04-105-phase2a-coinflip-material-polish` | `feat/t04-104 (`7481b60`)` | `4ab6e72` | 1 | `pronta_local_only` |
+| 106 | [`PR-T04-106`](./PR-T04-106.md) | `feat/t04-106-phase2b-roulette-25d-assets` | `feat/t04-105 (`4ab6e72`)` | `417dc60` | 1 | `pronta_local_only` |
+| 107 | [`PR-T04-107`](./PR-T04-107.md) | `feat/t04-107-phase2b-roulette-25d-renderer` | `feat/t04-106 (`417dc60`)` | `3c072ec` | 1 | `pronta_local_only` |
+| 108 | [`PR-T04-108`](./PR-T04-108.md) | `feat/t04-108-phase2b-slots-25d-atlas` | `feat/t04-107 (`3c072ec`)` | `c1b062b` | 1 | `pronta_local_only` |
+| 109 | [`PR-T04-109`](./PR-T04-109.md) | `feat/t04-109-phase2b-slots-25d-renderer` | `feat/t04-108 (`c1b062b`)` | `5087717` | 1 | `pronta_local_only` |
+| 110 | [`PR-T04-110`](./PR-T04-110.md) | `feat/t04-110-graphics-qa-visuals-and-regressions` | `feat/t04-109 (`5087717`)` | `5c47019, d976705, 662d123` | 3 | `pronta_local_only` |
+| 111 | [`PR-T04-111`](./PR-T04-111.md) | `feat/t04-111-10d-reports-and-10d1-repo-audit` | `feat/t04-110 (`662d123`)` | `361d0b3` | 1 | `pronta_local_only` |
+| 112 | [`PR-T04-112`](./PR-T04-112.md) | `feat/t04-112-simplified-portfolio-shell-and-existing-4` | `feat/t04-111 (`361d0b3`)` | `7013572, 7a6c9e2` | 2 | `pronta_local_only` |
+| 113 | [`PR-T04-113`](./PR-T04-113.md) | `feat/t04-113-mines-and-wheel-interactive-demos` | `feat/t04-112 (`7a6c9e2`)` | `433f10b, 7bceefc` | 2 | `pronta_local_only` |
+| 114 | [`PR-T04-114`](./PR-T04-114.md) | `feat/t04-114-crash-and-jackpot-visual-demos` | `feat/t04-113 (`7bceefc`)` | `e158321, f7aec0c` | 2 | `pronta_local_only` |
+| 115 | [`PR-T04-115`](./PR-T04-115.md) | `feat/t04-115-eight-original-cards-and-gallery-routes` | `feat/t04-114 (`f7aec0c`)` | `33aad77, e5ad818` | 2 | `pronta_local_only` |
+| 116 | [`PR-T04-116`](./PR-T04-116.md) | `feat/t04-116-portfolio-qa-videos-and-regressions` | `feat/t04-115 (`e5ad818`)` | `ca1edf1, 4bc1357` | 2 | `pronta_local_only` |
+| 117 | [`PR-T04-117`](./PR-T04-117.md) | `feat/t04-117-handoff-manifests-and-bundle-10d1` | `feat/t04-116 (`4bc1357`)` | `HEAD (fechamento 10D + 10D.1)` | 1 | `pronta_para_integracao_t3_local_only` |
