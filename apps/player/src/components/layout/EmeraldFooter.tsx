@@ -20,31 +20,34 @@ export function EmeraldFooter() {
         </div>
 
         <div>
-          <strong className="mb-2 block text-[13px] uppercase tracking-[0.04em] text-[var(--muted-foreground)]">
+          <strong className="mb-2 block text-xs font-bold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
             Modelos
           </strong>
-          <Link href="/simulation/roulette_eu" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:underline">
+          <Link href="/simulation/roulette_eu" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
             Roleta Europeia
           </Link>
-          <Link href="/simulation/slots_3x1" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:underline">
+          <Link href="/simulation/slots_3x1" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
             Cilindros 3×1
           </Link>
-          <Link href="/simulation/dice" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:underline">
-            Dado D6 &amp; Cara ou Coroa
+          <Link href="/simulation/dice" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
+            Dado D6
+          </Link>
+          <Link href="/simulation/coinflip" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
+            Cara ou Coroa
           </Link>
         </div>
 
         <div>
-          <strong className="mb-2 block text-[13px] uppercase tracking-[0.04em] text-[var(--muted-foreground)]">
+          <strong className="mb-2 block text-xs font-bold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
             Transparência
           </strong>
-          <Link href="/verification" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:underline">
+          <Link href="/verification" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
             Regras Probabilísticas
           </Link>
-          <Link href="/history" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:underline">
+          <Link href="/history" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
             Auditoria de Rodadas
           </Link>
-          <Link href="/settings" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:underline">
+          <Link href="/settings" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
             Limites Educacionais
           </Link>
         </div>

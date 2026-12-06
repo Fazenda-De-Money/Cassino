@@ -21,7 +21,7 @@ export function DesktopHeader({
     >
       <div
         role="note"
-        className="flex min-h-7 items-center justify-center bg-[var(--regulatory-bar-bg)] px-4 py-1 text-center text-xs font-semibold tracking-[0.01em] text-[var(--regulatory-bar-fg)]"
+        className="flex min-h-7 items-center justify-center border-b border-[var(--border-subtle)] bg-[var(--regulatory-bar-bg)] px-4 py-1 text-center text-xs font-medium tracking-[0.01em] text-[var(--regulatory-bar-fg)]"
       >
         Ambiente experimental CORE_ZERO com créditos fictícios FCRED · Sem dinheiro real · Demonstração educacional.
       </div>
@@ -38,7 +38,7 @@ export function DesktopHeader({
           >
             <span
               aria-hidden="true"
-              className="inline-grid h-[34px] w-[34px] place-items-center rounded-lg bg-gradient-to-br from-[#16b364] to-[#0f8a4b] text-[15px] font-extrabold text-[#06180e]"
+              className="inline-grid h-[34px] w-[34px] place-items-center rounded-lg bg-gradient-to-br from-[#16b364] to-[#0f8a4b] text-[15px] font-extrabold text-[#06180e] shadow-[0_2px_10px_-2px_rgba(22,179,100,0.45)]"
             >
               ◆
             </span>
@@ -93,7 +93,7 @@ export function DesktopHeader({
               variant="secondary"
               aria-label={theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
               onClick={onToggleTheme}
-              className="w-11 rounded-full bg-[var(--popover)] px-0"
+              className="w-11 rounded-full bg-[var(--popover)] px-0 hover:border-[var(--border-strong)]"
             >
               {theme === "dark" ? (
                 <Sun aria-hidden="true" className="h-4 w-4" />
@@ -105,7 +105,7 @@ export function DesktopHeader({
             <Link
               href="/help"
               aria-label="Central educacional"
-              className="inline-flex min-h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--popover)] text-sm font-bold text-[var(--foreground)] transition-colors duration-150 hover:opacity-90"
+              className="inline-flex min-h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--popover)] text-sm font-bold text-[var(--foreground)] transition-colors duration-150 hover:border-[var(--border-strong)]"
             >
               ?
             </Link>
