@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@core-zero/consumer-lab": "file:vendor/core-zero-consumer-lab-0.2.0.tgz",
     "@tanstack/react-query": "^5.76.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.0.1",
