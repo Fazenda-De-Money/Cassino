@@ -1,11 +1,13 @@
 import "server-only";
 import type { GameEngineModel, VerificationRunRecord } from "./game-engine-contracts";
 
-export const MODEL_CATEGORY_MAP: Record<string, "dice" | "coinflip" | "roulette" | "slots"> = {
+export const MODEL_CATEGORY_MAP: Record<string, "dice" | "coinflip" | "roulette" | "slots" | "plinko" | "limbo"> = {
   dice: "dice",
   coinflip: "coinflip",
   roulette_eu: "roulette",
   slots_3x1: "slots",
+  plinko: "plinko",
+  limbo: "limbo",
 };
 
 export const MODEL_DOC_SUMMARY: Record<string, string> = {
@@ -13,6 +15,8 @@ export const MODEL_DOC_SUMMARY: Record<string, string> = {
   coinflip: "Ensaio Bernoulli uniforme em {0, 1} (CARA/COROA); multiplicador 1,96x e RTP teórico de 98,0000%.",
   roulette_eu: "Roleta europeia single-zero em 37 casas equiprováveis (0..36: 18 RED, 18 BLACK, 1 GREEN) com RTP 36/37 (~97,2973%).",
   slots_3x1: "3 rolos independentes de 32 paradas (32^3 = 32.768 combinações) com tira fixa e sem near-miss artificial (RTS 7C).",
+  plinko: "8 sorteios binários independentes L/R formando distribuição Binomial B(8, 1/2) sobre 9 cestos simétricos (LOW, MEDIUM, HIGH) com RTP exato 619/640 (~96,7188%).",
+  limbo: "Sorteio uniforme discreto em {0..9999} convertido para multiplicadores Pareto discretos de 1,00x a 9.600,00x nos alvos 2x..100x com RTP exato 96,0000%.",
 };
 
 /**
@@ -35,6 +39,12 @@ export const DOCUMENTED_VERIFICATIONS: Record<string, VerificationRunRecord[]> =
   slots_3x1: [
     { runId: "t2-py-10m", suite: "Python PCG64 (10M)", sampleSize: 10_000_000, observedRtp: 0.958407, zScore: 0.11, chiSquarePValue: 0.2958, ci95HalfWidth: 0.00326, withinCi95: true, sourceKind: "DOCUMENTED_FIXTURE" },
     { runId: "t2-go-100k", suite: "Go CSPRNG + HMAC (100k)", sampleSize: 100_000, observedRtp: 0.950597, zScore: -0.46, chiSquarePValue: 0.5024, ci95HalfWidth: 0.03264, withinCi95: true, sourceKind: "DOCUMENTED_FIXTURE" },
+  ],
+  plinko: [
+    { runId: "t2-go-binomial", suite: "Analítico B(8, 1/2) (256 estados)", sampleSize: 256, observedRtp: 0.967188, zScore: 0, chiSquarePValue: 1, ci95HalfWidth: 0, withinCi95: true, sourceKind: "DOCUMENTED_FIXTURE" },
+  ],
+  limbo: [
+    { runId: "t2-go-pareto", suite: "Analítico Discreto (10.000 estados)", sampleSize: 10_000, observedRtp: 0.96, zScore: 0, chiSquarePValue: 1, ci95HalfWidth: 0, withinCi95: true, sourceKind: "DOCUMENTED_FIXTURE" },
   ],
 };
 
@@ -126,5 +136,50 @@ export const DOCUMENTED_MODEL_FIXTURES: GameEngineModel[] = [
       { rule_id: "NO_WIN", description: "Sem combinação premiada", probability_num: 20265, probability_den: 32768, multiplier_num: 0, multiplier_den: 100 },
     ],
     modes: [{ mode: "STANDARD", theoretical_rtp: 0.958229, house_edge: 0.041771, variance: 27.7349, std_dev: 5.2664, hit_frequency: 0.381561 }],
+  },
+  {
+    id: "plinko",
+    version: "v1.0.0",
+    name: "Pirâmide Plinko Experimental",
+    description: "8 bifurcações binárias independentes formando distribuição Binomial B(8, 1/2) sobre 9 cestos simétricos.",
+    outcome_space_size: 256,
+    distribution_summary: "Binomial B(8, 1/2) em 9 cestos (0..8) após 8 desvios independentes L/R",
+    default_mode: "MEDIUM",
+    spec_digest: "38148e5e48772a16b3e61bf5695e7aba6a1b41746cd1a16c9414b2316377529b",
+    paytable: [
+      { rule_id: "MEDIUM_BUCKET_0", description: "Extremo esquerdo/direito (MEDIUM 13x)", probability_num: 2, probability_den: 256, multiplier_num: 1300, multiplier_den: 100 },
+      { rule_id: "MEDIUM_BUCKET_1", description: "Lateral interna (MEDIUM 3x)", probability_num: 16, probability_den: 256, multiplier_num: 300, multiplier_den: 100 },
+      { rule_id: "MEDIUM_BUCKET_2", description: "Intermediário (MEDIUM 1.4x)", probability_num: 56, probability_den: 256, multiplier_num: 140, multiplier_den: 100 },
+      { rule_id: "MEDIUM_BUCKET_3", description: "Centro próximo (MEDIUM 0.85x)", probability_num: 112, probability_den: 256, multiplier_num: 85, multiplier_den: 100 },
+    ],
+    modes: [
+      { mode: "LOW", theoretical_rtp: 619 / 640, house_edge: 21 / 640, variance: 0.402, std_dev: 0.634, hit_frequency: 1 },
+      { mode: "MEDIUM", theoretical_rtp: 619 / 640, house_edge: 21 / 640, variance: 1.564, std_dev: 1.251, hit_frequency: 186 / 256 },
+      { mode: "HIGH", theoretical_rtp: 619 / 640, house_edge: 21 / 640, variance: 6.412, std_dev: 2.532, hit_frequency: 186 / 256 },
+    ],
+  },
+  {
+    id: "limbo",
+    version: "v1.0.0",
+    name: "Multiplicador Alvo Experimental",
+    description: "Espaço uniforme discreto em {0..9999} com projeção Pareto discreta de 1,00x até 9.600,00x.",
+    outcome_space_size: 10000,
+    distribution_summary: "Uniforme discreta em {0..9999} com mapeamento exato floor(960000/(roll+1))",
+    default_mode: "TARGET_2X",
+    spec_digest: "b145a7f3886c07df0c7fba3e4093c64bbbf33c88a3d6b49f3ef56c5ba0af79cb",
+    paytable: [
+      { rule_id: "TARGET_2X", description: "Resultado >= 2,00x", probability_num: 4800, probability_den: 10000, multiplier_num: 200, multiplier_den: 100 },
+      { rule_id: "TARGET_4X", description: "Resultado >= 4,00x", probability_num: 2400, probability_den: 10000, multiplier_num: 400, multiplier_den: 100 },
+      { rule_id: "TARGET_10X", description: "Resultado >= 10,00x", probability_num: 960, probability_den: 10000, multiplier_num: 1000, multiplier_den: 100 },
+      { rule_id: "TARGET_25X", description: "Resultado >= 25,00x", probability_num: 384, probability_den: 10000, multiplier_num: 2500, multiplier_den: 100 },
+      { rule_id: "TARGET_100X", description: "Resultado >= 100,00x", probability_num: 96, probability_den: 10000, multiplier_num: 10000, multiplier_den: 100 },
+    ],
+    modes: [
+      { mode: "TARGET_2X", theoretical_rtp: 0.96, house_edge: 0.04, variance: 0.9984, std_dev: 0.9992, hit_frequency: 0.48 },
+      { mode: "TARGET_4X", theoretical_rtp: 0.96, house_edge: 0.04, variance: 2.9184, std_dev: 1.7083, hit_frequency: 0.24 },
+      { mode: "TARGET_10X", theoretical_rtp: 0.96, house_edge: 0.04, variance: 8.6784, std_dev: 2.9459, hit_frequency: 0.096 },
+      { mode: "TARGET_25X", theoretical_rtp: 0.96, house_edge: 0.04, variance: 23.0784, std_dev: 4.804, hit_frequency: 0.0384 },
+      { mode: "TARGET_100X", theoretical_rtp: 0.96, house_edge: 0.04, variance: 95.0784, std_dev: 9.7508, hit_frequency: 0.0096 },
+    ],
   },
 ];

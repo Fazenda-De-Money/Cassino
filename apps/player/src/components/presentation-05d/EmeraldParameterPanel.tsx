@@ -35,7 +35,7 @@ export interface EmeraldParameterPanelProps {
   onReplay?: () => void;
 }
 
-const MODEL_IDS: readonly PresentationModelId[] = ["roulette_eu", "slots_3x1", "dice", "coinflip"];
+const MODEL_IDS: readonly PresentationModelId[] = ["roulette_eu", "slots_3x1", "dice", "coinflip", "plinko", "limbo"];
 
 export function EmeraldParameterPanel({
   modelId,

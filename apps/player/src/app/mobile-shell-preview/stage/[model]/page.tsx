@@ -7,6 +7,8 @@ const ALLOWED_MODELS = new Set<PresentationModelId>([
   "slots_3x1",
   "dice",
   "coinflip",
+  "plinko",
+  "limbo",
 ]);
 
 export default async function MobileShellStageByModelPage({

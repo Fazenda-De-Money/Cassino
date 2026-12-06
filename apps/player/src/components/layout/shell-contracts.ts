@@ -34,6 +34,8 @@ export interface ShellNavItem {
     | "/simulation/slots_3x1"
     | "/simulation/dice"
     | "/simulation/coinflip"
+    | "/simulation/plinko"
+    | "/simulation/limbo"
     | "/verification"
     | "/wallet"
     | "/history"

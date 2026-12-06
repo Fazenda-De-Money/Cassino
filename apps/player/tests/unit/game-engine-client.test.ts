@@ -13,7 +13,14 @@ describe("Game Engine Catalog Adapter", () => {
   it("retorna NOT_CONFIGURED com fixtures documentadas quando GAME_ENGINE_BASE_URL não está definida", async () => {
     const res = await getExperimentalCatalog();
     expect(res.engineStatus).toBe("NOT_CONFIGURED");
-    expect(res.models.map((m) => m.model.id)).toEqual(["dice", "coinflip", "roulette_eu", "slots_3x1"]);
+    expect(res.models.map((m) => m.model.id)).toEqual([
+      "dice",
+      "coinflip",
+      "roulette_eu",
+      "slots_3x1",
+      "plinko",
+      "limbo",
+    ]);
     expect(res.models.every((m) => m.authoritative === false && m.dataOrigin === "DOCUMENTED_FIXTURE")).toBe(true);
   });
 

@@ -59,7 +59,7 @@ import type { PublicModelView } from "./t02-contracts";
 
 export interface CatalogModelView {
   model: GameEngineModel;
-  category: "dice" | "coinflip" | "roulette" | "slots";
+  category: "dice" | "coinflip" | "roulette" | "slots" | "plinko" | "limbo";
   authoritative: boolean;
   dataOrigin: "LIVE_GAME_ENGINE" | "LIVE_SIM_REPORT" | "DOCUMENTED_FIXTURE";
   availability: EngineAvailability;

@@ -56,6 +56,9 @@ export {
   type RoundCompleteOp,
   type SceneProfile,
   type CoinTossPayload,
+  type LimboTargetPayload,
+  type Plinko8Payload,
+  type PlinkoStep,
   type SlotSymbol,
   type Slots3x1Payload,
   type StagePrepareOp,
@@ -71,6 +74,8 @@ export {
 import {
   CANONICAL_OP_ORDER,
   type CoinTossPayload,
+  type LimboTargetPayload,
+  type Plinko8Payload,
   type DiceD6Payload,
   type EuropeanRoulettePayload,
   type EventBook as SdkEventBook,
@@ -91,6 +96,8 @@ export interface RevealResultPayloadMap {
   slots_3x1: Slots3x1Payload;
   dice_d6: DiceD6Payload;
   coin_toss: CoinTossPayload;
+  plinko_8: Plinko8Payload;
+  limbo_target: LimboTargetPayload;
 }
 
 export type DataSourceTag = "SYNTHETIC_FIXTURE";

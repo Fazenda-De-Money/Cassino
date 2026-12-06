@@ -35,6 +35,12 @@ export function EmeraldFooter() {
           <Link href="/simulation/coinflip" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
             Cara ou Coroa
           </Link>
+          <Link href="/simulation/plinko" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
+            Pirâmide Plinko
+          </Link>
+          <Link href="/simulation/limbo" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
+            Multiplicador Alvo
+          </Link>
         </div>
 
         <div>

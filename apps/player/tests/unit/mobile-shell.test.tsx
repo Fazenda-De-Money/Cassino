@@ -164,22 +164,22 @@ describe("Mobile & Tablet AppShell Components (Mission 04B + 04B.2)", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("filtra os 4 modelos Esmeralda pelo trilho de categorias e pela busca", () => {
+  it("filtra os 6 modelos Esmeralda pelo trilho de categorias e pela busca", () => {
     render(<CategoryShowcaseHarness />);
-    expect(screen.getByText("(4 modelos)")).toBeTruthy();
+    expect(screen.getByText("(6 modelos)")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Dados" }));
     expect(screen.getByText("(1 modelo)")).toBeTruthy();
     expect(document.querySelector('[data-model-card="dice"]')).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Explorar" }));
-    expect(screen.getByText("(4 modelos)")).toBeTruthy();
+    expect(screen.getByText("(6 modelos)")).toBeTruthy();
 
     const search = screen.getByPlaceholderText("Buscar simulação");
     fireEvent.change(search, { target: { value: "Moeda" } });
     expect(screen.getByText("(0 modelos)")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
-    expect(screen.getByText("(4 modelos)")).toBeTruthy();
+    expect(screen.getByText("(6 modelos)")).toBeTruthy();
   });
 
   it("abre MobileFilterSheet na vitrine Esmeralda e aplica filtro de dinâmica", () => {
@@ -188,8 +188,8 @@ describe("Mobile & Tablet AppShell Components (Mission 04B + 04B.2)", () => {
     expect(screen.getByRole("dialog", { name: "Filtros de Simulação" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Interação Direta" }));
-    expect(screen.getByText("2 modelos encontrados")).toBeTruthy();
+    expect(screen.getByText("4 modelos encontrados")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
-    expect(screen.getByText("(2 modelos)")).toBeTruthy();
+    expect(screen.getByText("(4 modelos)")).toBeTruthy();
   });
 });

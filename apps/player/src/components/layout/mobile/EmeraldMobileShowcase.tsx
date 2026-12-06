@@ -159,6 +159,8 @@ export function EmeraldMobileShowcase({
                 <option value="slots">Cilindros</option>
                 <option value="dice">Dados</option>
                 <option value="coinflip">Binomial</option>
+                <option value="plinko">Pirâmide Plinko</option>
+                <option value="limbo">Multiplicador Alvo</option>
               </select>
             </label>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Coins, Compass, Dices, Disc, LayoutGrid } from "lucide-react";
+import { Coins, Compass, Dices, Disc, GitBranch, LayoutGrid, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   EMERALD_CATEGORY_ITEMS,
@@ -18,6 +18,8 @@ const ICONS: Record<EmeraldCategoryKey, typeof Compass> = {
   slots: LayoutGrid,
   dice: Dices,
   coinflip: Coins,
+  plinko: GitBranch,
+  limbo: TrendingUp,
 };
 
 /**

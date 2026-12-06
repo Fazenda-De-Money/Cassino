@@ -17,9 +17,16 @@ afterEach(() => {
 });
 
 describe("CORE_ZERO 11C.1 — Portfólio Unificado (4 V1 + 4 Demos Isoladas)", () => {
-  it("mantém registro visual isolado separado do CATALOG_V1 sem alterar os 4 modelos oficiais", () => {
-    expect(Object.keys(CATALOG_V1_MODELS)).toEqual(["roulette_eu", "slots_3x1", "dice", "coinflip"]);
-    expect(EMERALD_CATALOG_CARDS).toHaveLength(4);
+  it("mantém registro visual isolado separado do CATALOG_V1 com os 6 modelos oficiais", () => {
+    expect(Object.keys(CATALOG_V1_MODELS)).toEqual([
+      "roulette_eu",
+      "slots_3x1",
+      "dice",
+      "coinflip",
+      "plinko",
+      "limbo",
+    ]);
+    expect(EMERALD_CATALOG_CARDS).toHaveLength(6);
     expect(EXPERIMENTAL_VISUAL_DEMOS.map((d) => d.slug)).toEqual(["mines", "wheel", "crash", "jackpot"]);
     for (const demo of EXPERIMENTAL_VISUAL_DEMOS) {
       expect(demo.href).toBe(`/demos/${demo.slug}`);
