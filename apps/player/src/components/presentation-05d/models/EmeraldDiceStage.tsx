@@ -92,9 +92,11 @@ export function EmeraldDiceStage({
     return subscribeProgress((p) => {
       if (!dieSvgRef.current) return;
       const deg = Math.round(easeOutCubic(p) * 360);
-      const tilt = Math.round(Math.sin(p * Math.PI * 2) * 14);
-      const scale = (1 + Math.sin(p * Math.PI) * 0.09).toFixed(3);
-      dieSvgRef.current.style.transform = `perspective(320px) rotateX(${tilt}deg) rotate(${deg}deg) scale(${scale})`;
+      const tiltX = Math.round(Math.sin(p * Math.PI * 2) * 16);
+      const tiltY = Math.round(Math.cos(p * Math.PI * 2) * 14);
+      const lift = -Math.round(Math.sin(p * Math.PI) * 12);
+      const scale = (1 + Math.sin(p * Math.PI) * 0.08).toFixed(3);
+      dieSvgRef.current.style.transform = `perspective(480px) translateY(${lift}px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) rotate(${deg}deg) scale(${scale})`;
     });
   }, [reducedMotion, subscribeProgress, visualState]);
 
@@ -127,37 +129,58 @@ export function EmeraldDiceStage({
               transform: `perspective(320px) rotate(${tumbleDeg}deg) scale(${tumbleScale})`,
             }}
           >
-            <g transform="translate(10, 10)">
+            <defs>
+              <linearGradient id="czDiceShell" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#1e3c2f" />
+                <stop offset="55%" stopColor="#13251d" />
+                <stop offset="100%" stopColor="#0b1511" />
+              </linearGradient>
+              <linearGradient id="czDiceWell" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#181b25" />
+                <stop offset="100%" stopColor="#0f1219" />
+              </linearGradient>
+            </defs>
+            <ellipse cx="60" cy="111" rx="34" ry="5.5" fill="rgba(0,0,0,0.48)" />
+            <g transform="translate(10, 8)">
+              <rect x="6" y="10" width="90" height="90" rx="18" fill="#09130f" stroke="#2c3548" strokeWidth="1.5" />
               <rect
                 x="4"
                 y="4"
-                width="92"
-                height="92"
+                width="90"
+                height="90"
                 rx="18"
-                fill="#162b22"
+                fill="url(#czDiceShell)"
                 stroke={revealed ? "#e5b54d" : "#16b364"}
-                strokeWidth="3.5"
+                strokeWidth="3.2"
               />
               <rect
                 x="11"
                 y="11"
-                width="78"
-                height="78"
+                width="76"
+                height="76"
                 rx="13"
-                fill="#181a22"
+                fill="url(#czDiceWell)"
                 stroke="#363c52"
                 strokeWidth="1.2"
               />
               {PIP_COORDS[shownFace].map(([cx, cy], i) => (
-                <circle
-                  key={`${shownFace}-${i}`}
-                  cx={cx}
-                  cy={cy}
-                  r="7.5"
-                  fill={revealed ? "#e5b54d" : "#16b364"}
-                  stroke="#07190f"
-                  strokeWidth="1"
-                />
+                <g key={`${shownFace}-${i}`}>
+                  <circle cx={cx * 0.96 + 1} cy={cy * 0.96 + 1} r="8.2" fill="#070a0d" />
+                  <circle
+                    cx={cx * 0.96}
+                    cy={cy * 0.96}
+                    r="6.8"
+                    fill={revealed ? "#e5b54d" : "#16b364"}
+                    stroke="#07190f"
+                    strokeWidth="0.9"
+                  />
+                  <circle
+                    cx={cx * 0.96 - 1.8}
+                    cy={cy * 0.96 - 1.8}
+                    r="1.9"
+                    fill={revealed ? "#fef3c7" : "#d1fae5"}
+                  />
+                </g>
               ))}
             </g>
           </svg>

@@ -36,14 +36,14 @@ export interface EmeraldPresentationStageProps {
 }
 
 const STATE_LABELS: Record<VisualPresentationState, string> = {
-  IDLE: "IDLE · Aguardando",
-  PREPARING: "PREPARING · Preparando",
-  PLAYING: "PLAYING · Em exibição",
+  IDLE: "IDLE · Disponível",
+  PREPARING: "PREPARING · Carregando",
+  PLAYING: "PLAYING · Executando",
   REVEALING: "REVEALING · Revelando",
-  COMPLETED: "COMPLETED · Concluído",
+  COMPLETED: "COMPLETED · Resultado exibido",
   PAUSED: "PAUSED · Pausado",
   CANCELLED: "CANCELLED · Cancelado",
-  ERROR: "ERROR · Bloqueado",
+  ERROR: "ERROR · Erro",
 };
 
 export function EmeraldPresentationStage({
@@ -144,6 +144,14 @@ export function EmeraldPresentationStage({
           >
             {STATE_LABELS[visualState]}
           </span>
+          {reducedMotion && (
+            <span
+              data-testid="reduced-motion-state-badge"
+              className="inline-flex min-h-8 items-center rounded-md border border-[var(--accent-gold)]/60 bg-[var(--surface)] px-2 text-[11px] font-bold text-[var(--accent-gold)]"
+            >
+              Movimento Reduzido: Ativo
+            </span>
+          )}
           {consumerState && (
             <span
               data-testid="sdk-runtime-badge"

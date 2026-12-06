@@ -289,10 +289,10 @@ export function EmeraldParameterPanel({
             data-testid="cancel-demo-btn"
             disabled={!canCancel}
             onClick={onCancel}
-            className="cz-motion-interactive inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--popover)] px-2 text-[11px] font-bold leading-tight text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-45 sm:gap-1.5 sm:px-3 sm:text-xs"
+            className="cz-motion-interactive inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--popover)] px-2 py-1 text-center text-[11px] font-bold leading-tight text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-45 sm:gap-1.5 sm:px-3 sm:text-xs"
           >
             <XCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-            <span>Cancelar</span>
+            <span>Cancelar apresentação</span>
           </button>
 
           <button

@@ -93,33 +93,60 @@ export function EmeraldCoinStage({
               transform: `perspective(420px) translateY(${liftY}px) scaleX(${scaleX.toFixed(3)})`,
             }}
           >
-            {/* Aro dourado chanfrado com borda serrilhada */}
-            <circle cx="80" cy="80" r="70" fill="#2c1f09" stroke="#e5b54d" strokeWidth="4" />
-            <circle cx="80" cy="80" r="65" fill="none" stroke="#f7e2a8" strokeWidth="1.2" strokeDasharray="3 5.5" />
-            <circle cx="80" cy="80" r="61" fill="#181a22" stroke="#d9a441" strokeWidth="2" />
+            <defs>
+              <linearGradient id="czGoldRim" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#fbe39c" />
+                <stop offset="50%" stopColor="#e5b54d" />
+                <stop offset="100%" stopColor="#996b17" />
+              </linearGradient>
+              <radialGradient id="czCaraFace" cx="40%" cy="35%" r="70%">
+                <stop offset="0%" stopColor="#1e3d2f" />
+                <stop offset="100%" stopColor="#0f1f18" />
+              </radialGradient>
+              <radialGradient id="czCoroaFace" cx="40%" cy="35%" r="70%">
+                <stop offset="0%" stopColor="#272c3c" />
+                <stop offset="100%" stopColor="#151822" />
+              </radialGradient>
+            </defs>
+            {/* Sombra projetada e espessura da moeda metálica */}
+            <ellipse cx="80" cy="152" rx="44" ry="5" fill="rgba(0,0,0,0.45)" />
+            <circle cx="84" cy="83" r="69" fill="#6b4910" />
+            <circle cx="80" cy="80" r="70" fill="#2c1f09" stroke="url(#czGoldRim)" strokeWidth="4.2" />
+            <circle cx="80" cy="80" r="65" fill="none" stroke="#f7e2a8" strokeWidth="1.3" strokeDasharray="3 5.5" />
+            <circle cx="80" cy="80" r="60" fill="#141720" stroke="#d9a441" strokeWidth="2" />
             <circle
               cx="80"
               cy="80"
-              r="54"
-              fill={shownFace === "CARA" ? "#162b22" : "#222532"}
+              r="53"
+              fill={shownFace === "CARA" ? "url(#czCaraFace)" : "url(#czCoroaFace)"}
               stroke={shownFace === "CARA" ? "#16b364" : "#e5b54d"}
-              strokeWidth="1.5"
+              strokeWidth="1.6"
             />
+            <circle cx="80" cy="80" r="47" fill="none" stroke="rgba(229,181,77,0.3)" strokeWidth="0.9" strokeDasharray="2 3" />
 
             {shownFace === "CARA" ? (
-              <polygon
-                points="80,36 106,62 80,88 54,62"
-                fill="#16b364"
-                stroke="#e5b54d"
-                strokeWidth="2"
-              />
+              <g>
+                <polygon
+                  points="80,34 108,61 80,88 52,61"
+                  fill="#16b364"
+                  stroke="#e5b54d"
+                  strokeWidth="2"
+                />
+                <polygon points="80,34 108,61 80,61" fill="#34d399" opacity="0.55" />
+                <polygon points="80,46 95,61 80,76 65,61" fill="#0d7a47" />
+              </g>
             ) : (
-              <path
-                d="M52 78 L58 46 L72 60 L80 42 L88 60 L102 46 L108 78 Z"
-                fill="#e5b54d"
-                stroke="#f7f8fa"
-                strokeWidth="1.5"
-              />
+              <g>
+                <path
+                  d="M50 78 L56 44 L71 58 L80 39 L89 58 L104 44 L110 78 Z"
+                  fill="url(#czGoldRim)"
+                  stroke="#f7f8fa"
+                  strokeWidth="1.4"
+                />
+                <circle cx="56" cy="42" r="2.6" fill="#16b364" />
+                <circle cx="80" cy="37" r="3" fill="#16b364" />
+                <circle cx="104" cy="42" r="2.6" fill="#16b364" />
+              </g>
             )}
 
             <text
