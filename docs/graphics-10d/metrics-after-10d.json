@@ -1,0 +1,169 @@
+{
+  "capturedAtIso": "2026-12-04T16:32:26.740Z",
+  "limitations": {
+    "PLAYWRIGHT_WEBKIT": "UNAVAILABLE_OFFLINE",
+    "MOBILE_PHYSICAL_DEVICE": "NOT_VALIDATED"
+  },
+  "viewports": [
+    {
+      "viewport": "320x568",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "360x800",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "390x844",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "430x932",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "768x1024",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "844x390",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "1024x768",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "1440x900",
+      "overflowPx": 0
+    }
+  ],
+  "modelsSwiftShader": {
+    "roulette_eu": {
+      "raf": {
+        "frames": 57,
+        "fps": 60,
+        "avgMs": 16.66,
+        "p95Ms": 16.7
+      },
+      "idleDraws600ms": 0,
+      "completedIdleDraws": 0,
+      "cumulativeContexts": 3,
+      "drawCallsTotal": 272,
+      "avgDrawsPerFrame": 1,
+      "maxDrawsPerFrame": 2,
+      "texturesCreated": 5,
+      "texUploads": 5,
+      "buffersCreated": 2,
+      "programsCreated": 1
+    },
+    "slots_3x1": {
+      "raf": {
+        "frames": 57,
+        "fps": 60,
+        "avgMs": 16.67,
+        "p95Ms": 16.8
+      },
+      "idleDraws600ms": 0,
+      "completedIdleDraws": 0,
+      "cumulativeContexts": 3,
+      "drawCallsTotal": 880,
+      "avgDrawsPerFrame": 5.1,
+      "maxDrawsPerFrame": 10,
+      "texturesCreated": 3,
+      "texUploads": 3,
+      "buffersCreated": 4,
+      "programsCreated": 2
+    },
+    "dice": {
+      "raf": {
+        "frames": 56,
+        "fps": 57.9,
+        "avgMs": 17.26,
+        "p95Ms": 16.8
+      },
+      "idleDraws600ms": 0,
+      "completedIdleDraws": 0,
+      "cumulativeContexts": 0,
+      "drawCallsTotal": 0,
+      "avgDrawsPerFrame": 0,
+      "maxDrawsPerFrame": 0,
+      "texturesCreated": 0,
+      "texUploads": 0,
+      "buffersCreated": 0,
+      "programsCreated": 0
+    },
+    "coinflip": {
+      "raf": {
+        "frames": 54,
+        "fps": 56.8,
+        "avgMs": 17.59,
+        "p95Ms": 16.8
+      },
+      "idleDraws600ms": 0,
+      "completedIdleDraws": 0,
+      "cumulativeContexts": 0,
+      "drawCallsTotal": 0,
+      "avgDrawsPerFrame": 0,
+      "maxDrawsPerFrame": 0,
+      "texturesCreated": 0,
+      "texUploads": 0,
+      "buffersCreated": 0,
+      "programsCreated": 0
+    }
+  },
+  "modelGpuAmd": {
+    "roulette_eu": {
+      "raf": {
+        "frames": 58,
+        "fps": 60,
+        "avgMs": 16.67,
+        "p95Ms": 16.8
+      },
+      "cumulativeContexts": 3,
+      "avgDrawsPerFrame": 1,
+      "maxDrawsPerFrame": 2,
+      "texUploads": 5,
+      "texturesCreated": 5
+    },
+    "slots_3x1": {
+      "raf": {
+        "frames": 57,
+        "fps": 60,
+        "avgMs": 16.67,
+        "p95Ms": 16.8
+      },
+      "cumulativeContexts": 3,
+      "avgDrawsPerFrame": 5.1,
+      "maxDrawsPerFrame": 10,
+      "texUploads": 3,
+      "texturesCreated": 3
+    },
+    "dice": {
+      "raf": {
+        "frames": 58,
+        "fps": 60,
+        "avgMs": 16.67,
+        "p95Ms": 16.8
+      },
+      "cumulativeContexts": 0,
+      "avgDrawsPerFrame": 0,
+      "maxDrawsPerFrame": 0,
+      "texUploads": 0,
+      "texturesCreated": 0
+    },
+    "coinflip": {
+      "raf": {
+        "frames": 58,
+        "fps": 60,
+        "avgMs": 16.67,
+        "p95Ms": 16.8
+      },
+      "cumulativeContexts": 0,
+      "avgDrawsPerFrame": 0,
+      "maxDrawsPerFrame": 0,
+      "texUploads": 0,
+      "texturesCreated": 0
+    }
+  }
+}
