@@ -148,7 +148,7 @@ export function JackpotVisualDemo() {
             key={s.id}
             className={`flex justify-between rounded-lg border px-2.5 py-2 font-bold ${
               status === "completed" && s.id === targetSlice.id
-                ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+                ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
                 : "border-[var(--border)] bg-[var(--surface)]"
             }`}
           >
