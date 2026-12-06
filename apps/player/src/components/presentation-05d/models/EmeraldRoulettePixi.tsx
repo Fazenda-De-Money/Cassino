@@ -17,6 +17,12 @@ export interface EmeraldRoulettePixiProps extends EmeraldRouletteVisualProps {
   onGpuStats?: (textures: number, tickers: number) => void;
 }
 
+const COLOR_PT_LABEL = {
+  RED: "VERMELHO",
+  BLACK: "PRETO",
+  GREEN: "VERDE",
+} as const;
+
 const POCKET_HEX = {
   RED: 0xb91c1c,
   BLACK: 0x181d29,
@@ -105,8 +111,23 @@ export function EmeraldRoulettePixi({
         const cx = 150;
         const cy = 150;
         const rim = new PIXI.Graphics();
-        rim.circle(cx, cy, 142).fill(0x2c1d12).stroke({ width: 3, color: 0xe5b54d });
-        rim.circle(cx, cy, 134).fill(0x181a22).stroke({ width: 1.5, color: 0x363c52 });
+        rim.circle(cx, cy, 146).fill(0x1f140d).stroke({ width: 3, color: 0xe5b54d });
+        rim.circle(cx, cy, 141).fill(0x2c1d12).stroke({ width: 1.5, color: 0xa88743 });
+        rim.circle(cx, cy, 134).fill(0x12151d).stroke({ width: 1.5, color: 0x363c52 });
+        rim.circle(cx, cy, 129).stroke({ width: 1, color: 0x524833 });
+        for (let d = 0; d < 8; d++) {
+          const da = (d * Math.PI) / 4;
+          const dx = cx + Math.cos(da) * 135;
+          const dy = cy + Math.sin(da) * 135;
+          const tx = -Math.sin(da) * 3.5;
+          const ty = Math.cos(da) * 3.5;
+          const nx = Math.cos(da) * 2.2;
+          const ny = Math.sin(da) * 2.2;
+          rim
+            .poly([dx + nx, dy + ny, dx + tx, dy + ty, dx - nx, dy - ny, dx - tx, dy - ty])
+            .fill(0xe5b54d)
+            .stroke({ width: 0.8, color: 0x2c1d12 });
+        }
         app.stage.addChild(rim);
 
         const wheel = new PIXI.Container();
@@ -156,12 +177,25 @@ export function EmeraldRoulettePixi({
         highlightRef.current = highlight;
 
         const hub = new PIXI.Graphics();
-        hub.circle(cx, cy, 70).fill(0x162b22).stroke({ width: 2.5, color: 0xe5b54d });
-        hub.circle(cx, cy, 48).fill(0x181a22).stroke({ width: 2, color: 0x16b364 });
+        hub.circle(cx, cy, 72).fill(0x162b22).stroke({ width: 2.5, color: 0xe5b54d });
+        for (let s = 0; s < 4; s++) {
+          const sa = (s * Math.PI) / 2 + Math.PI / 4;
+          hub
+            .moveTo(cx + Math.cos(sa) * 48, cy + Math.sin(sa) * 48)
+            .lineTo(cx + Math.cos(sa) * 70, cy + Math.sin(sa) * 70)
+            .stroke({ width: 2.2, color: 0xd9a441 });
+        }
+        hub.circle(cx, cy, 50).fill(0x141720).stroke({ width: 2, color: 0x16b364 });
+        hub.circle(cx, cy, 44).stroke({ width: 1, color: 0x363c52 });
         app.stage.addChild(hub);
 
-        const ball = new PIXI.Graphics();
-        ball.circle(0, 0, 5.5).fill(0xf7f8fa).stroke({ width: 1.5, color: 0x181a22 });
+        const ball = new PIXI.Container();
+        const ballShadow = new PIXI.Graphics();
+        ballShadow.circle(1.4, 1.8, 5.8).fill({ color: 0x05070a, alpha: 0.55 });
+        const ballBody = new PIXI.Graphics();
+        ballBody.circle(0, 0, 5.4).fill(0xf7f8fa).stroke({ width: 1.4, color: 0x181a22 });
+        ballBody.circle(-1.6, -1.6, 1.7).fill(0xffffff);
+        ball.addChild(ballShadow, ballBody);
         ball.x = cx;
         ball.y = cy - 90;
         ball.visible = false;
@@ -244,7 +278,7 @@ export function EmeraldRoulettePixi({
             {revealed ? String(pocket) : visualState === "PLAYING" ? "•••" : "0–36"}
           </span>
           <span className="text-[10px] font-bold tracking-[0.06em] text-[#e5b54d]">
-            {revealed ? pocketColor : `MODO ${mode}`}
+            {revealed ? COLOR_PT_LABEL[pocketColor] : `MODO ${mode}`}
           </span>
         </div>
       </div>

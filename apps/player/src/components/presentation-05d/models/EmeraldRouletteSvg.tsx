@@ -157,10 +157,27 @@ export function EmeraldRouletteSvg({
   return (
     <div data-testid="roulette-svg-stage" className="flex flex-col items-center gap-4">
       <div className="relative aspect-square w-full max-w-[300px] select-none">
-        {/* Aro externo estático */}
+        {/* Aro externo estático com defletores de latão e pista rebaixada */}
         <svg viewBox="0 0 320 320" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
-          <circle cx={CENTER} cy={CENTER} r={150} fill="#2c1d12" stroke="#e5b54d" strokeWidth="3" />
-          <circle cx={CENTER} cy={CENTER} r={141} fill="#181a22" stroke="#363c52" strokeWidth="1.5" />
+          <circle cx={CENTER} cy={CENTER} r={153} fill="#1f140d" stroke="#e5b54d" strokeWidth="3" />
+          <circle cx={CENTER} cy={CENTER} r={147} fill="#2c1d12" stroke="#a88743" strokeWidth="1.2" />
+          <circle cx={CENTER} cy={CENTER} r={141} fill="#12151d" stroke="#363c52" strokeWidth="1.5" />
+          <circle cx={CENTER} cy={CENTER} r={136} fill="none" stroke="#524833" strokeWidth="0.9" />
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((ang) => {
+            const rad = (ang * Math.PI) / 180;
+            const dx = CENTER + Math.cos(rad) * 143;
+            const dy = CENTER + Math.sin(rad) * 143;
+            return (
+              <polygon
+                key={ang}
+                points={`${dx},${dy - 3} ${dx + 4},${dy} ${dx},${dy + 3} ${dx - 4},${dy}`}
+                fill="#e5b54d"
+                stroke="#2c1d12"
+                strokeWidth="0.8"
+                transform={`rotate(${ang} ${dx} ${dy})`}
+              />
+            );
+          })}
         </svg>
 
         {/* Camada rotativa isolada da roda para evitar repaint de 37 textos por frame */}
@@ -192,14 +209,19 @@ export function EmeraldRouletteSvg({
               willChange: isSpin ? "transform" : "auto",
             }}
           >
+            <circle cx={CENTER + 1.5} cy={CENTER - 130.2} r={revealed ? 6.8 : 5.8} fill="rgba(0,0,0,0.55)" />
             <circle cx={CENTER} cy={CENTER - 132} r={revealed ? 6.5 : 5.5} fill="#f7f8fa" stroke="#181a22" strokeWidth="1.5" />
+            <circle cx={CENTER - 1.6} cy={CENTER - 133.6} r={1.8} fill="#ffffff" />
           </svg>
         )}
 
         {/* Hub central e textos fixos */}
         <svg viewBox="0 0 320 320" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
           <circle cx={CENTER} cy={CENTER} r={76} fill="#162b22" stroke="#e5b54d" strokeWidth="2.5" />
-          <circle cx={CENTER} cy={CENTER} r={54} fill="#181a22" stroke="#16b364" strokeWidth="1.8" />
+          <line x1={122} y1={122} x2={198} y2={198} stroke="#d9a441" strokeWidth="2.2" />
+          <line x1={198} y1={122} x2={122} y2={198} stroke="#d9a441" strokeWidth="2.2" />
+          <circle cx={CENTER} cy={CENTER} r={54} fill="#141720" stroke="#16b364" strokeWidth="2" />
+          <circle cx={CENTER} cy={CENTER} r={48} fill="none" stroke="#363c52" strokeWidth="1" />
           <polygon points="160,18 152,4 168,4" fill="#e5b54d" stroke="#181a22" strokeWidth="1.5" />
           <text
             x={CENTER}
