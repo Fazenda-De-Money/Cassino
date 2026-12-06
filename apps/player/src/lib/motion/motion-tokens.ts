@@ -29,6 +29,7 @@ export const MOTION_EASING = {
   standard: "cubic-bezier(0.2, 0, 0, 1)",
   exit: "cubic-bezier(0.4, 0, 1, 1)",
   decelerate: "cubic-bezier(0.12, 0.88, 0.24, 1)",
+  drawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 } as const;
 
 export const MOTION_OPACITY = {
@@ -39,7 +40,7 @@ export const MOTION_OPACITY = {
 
 export const MOTION_TRANSFORM = {
   enterTranslateY: "8px",
-  pressScale: 0.985,
+  pressScale: 0.97,
   modalCloseScale: 0.97,
   settledScale: 1,
 } as const;
@@ -110,4 +111,38 @@ export function resolveMotionDuration(durationMs: number, reducedMotion: boolean
 export function easeOutCubic(t: number): number {
   const clamped = Math.min(1, Math.max(0, t));
   return 1 - Math.pow(1 - clamped, 3);
+}
+
+const activeAnimations = new WeakMap<Element, Animation>();
+
+/**
+ * Executa animação compositor-only (transform/opacity) via Web Animations API
+ * com cancelamento imediato da animação anterior no mesmo elemento e fallback em reducedMotion.
+ */
+export function runCompositorAnimation(
+  element: Element | null,
+  keyframes: Keyframe[],
+  options: { durationMs: number; easing?: string; reducedMotion?: boolean },
+): Animation | null {
+  if (!element) return null;
+  const previous = activeAnimations.get(element);
+  if (previous) {
+    previous.cancel();
+    activeAnimations.delete(element);
+  }
+  const sysReduced =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const duration = resolveMotionDuration(options.durationMs, Boolean(options.reducedMotion || sysReduced));
+  if (duration === 0 || typeof element.animate !== "function") {
+    return null;
+  }
+  const anim = element.animate(keyframes, {
+    duration,
+    easing: options.easing ?? MOTION_EASING.out,
+    fill: "both",
+  });
+  activeAnimations.set(element, anim);
+  return anim;
 }
