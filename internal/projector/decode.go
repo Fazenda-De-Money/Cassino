@@ -249,6 +249,18 @@ func decodeRevealPayload(sceneProfile string, raw []byte) (RevealPayload, error)
 			return nil, err
 		}
 		return p, nil
+	case "plinko_8":
+		var p Plinko8Payload
+		if err := decodeStrictObject(raw, &p, "path", "bucket"); err != nil {
+			return nil, err
+		}
+		return p, nil
+	case "limbo_target":
+		var p LimboTargetPayload
+		if err := decodeStrictObject(raw, &p, "roll", "result_x100", "target_x100"); err != nil {
+			return nil, err
+		}
+		return p, nil
 	default:
 		return nil, fmt.Errorf("%w: unsupported scene_profile %q", ErrSchemaViolation, sceneProfile)
 	}

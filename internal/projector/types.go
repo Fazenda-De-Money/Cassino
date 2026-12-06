@@ -261,6 +261,21 @@ type Slots3x1Payload struct {
 
 func (Slots3x1Payload) isRevealPayload() {}
 
+type Plinko8Payload struct {
+	Path   []string `json:"path"`
+	Bucket int      `json:"bucket"`
+}
+
+func (Plinko8Payload) isRevealPayload() {}
+
+type LimboTargetPayload struct {
+	Roll       int   `json:"roll"`
+	ResultX100 int64 `json:"result_x100"`
+	TargetX100 int64 `json:"target_x100"`
+}
+
+func (LimboTargetPayload) isRevealPayload() {}
+
 type RevealResultOp struct {
 	Seq            int64         `json:"seq"`
 	Kind           OpKind        `json:"kind"`

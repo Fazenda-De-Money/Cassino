@@ -276,6 +276,20 @@ func schemaForModel(modelID string) ParamSchema {
 				{Name: "mode", Type: "string", Required: false, Enum: []string{"STANDARD"}, Description: "Modo padrão 3x1 (32 paradas por rolo)."},
 			},
 		}
+	case "plinko":
+		return ParamSchema{
+			AllowUnknownKeys: false,
+			Fields: []ParamFieldSchema{
+				{Name: "mode", Type: "string", Required: false, Enum: []string{"LOW", "MEDIUM", "HIGH"}, Description: "Nível de risco da pirâmide de 8 linhas."},
+			},
+		}
+	case "limbo":
+		return ParamSchema{
+			AllowUnknownKeys: false,
+			Fields: []ParamFieldSchema{
+				{Name: "mode", Type: "string", Required: false, Enum: []string{"TARGET_2X", "TARGET_4X", "TARGET_10X", "TARGET_25X", "TARGET_100X"}, Description: "Multiplicador alvo no Limbo (RTP 96%)."},
+			},
+		}
 	default:
 		return ParamSchema{AllowUnknownKeys: false}
 	}
@@ -303,6 +317,16 @@ func renderHintsForModel(meta model.Metadata) RenderHints {
 		hints["reels"] = 3
 		hints["stops_per_reel"] = 32
 		hints["symbols"] = []string{"SEVEN", "DIAMOND", "BELL", "BAR", "LEMON", "CHERRY"}
+	case "plinko":
+		kind = "plinko_8"
+		hints["rows"] = 8
+		hints["buckets"] = 9
+		hints["risks"] = []string{"LOW", "MEDIUM", "HIGH"}
+	case "limbo":
+		kind = "limbo_target"
+		hints["min_x100"] = 100
+		hints["max_x100"] = 960000
+		hints["targets_x100"] = []int{200, 400, 1000, 2500, 10000}
 	}
 	return RenderHints{
 		RendererKind:     kind,

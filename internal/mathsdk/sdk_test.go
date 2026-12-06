@@ -20,8 +20,8 @@ func TestCatalogAndModelContracts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Catalog falhou: %v", err)
 	}
-	if len(specs) != 4 {
-		t.Fatalf("esperado 4 modelos no catálogo, obtido %d", len(specs))
+	if len(specs) != 6 {
+		t.Fatalf("esperado 6 modelos no catálogo, obtido %d", len(specs))
 	}
 
 	seen := map[string]mathsdk.ModelSpec{}
@@ -112,6 +112,8 @@ func TestBlindMathIndependenceAcrossExternalContexts(t *testing.T) {
 		{"dice", map[string]any{"mode": "EXACT", "target": 6}, 11},
 		{"roulette_eu", map[string]any{"mode": "STRAIGHT", "number": 17}, 12},
 		{"slots_3x1", map[string]any{}, 13},
+		{"plinko", map[string]any{"mode": "MEDIUM"}, 14},
+		{"limbo", map[string]any{"mode": "TARGET_4X"}, 15},
 	}
 
 	// Contextos operacionais distintos simulam que o orquestrador conhece jogador/saldo/histórico,
