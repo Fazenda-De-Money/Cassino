@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDefaultFixture } from "@/lib/presentation/fixtures";
 import { usePresentationController } from "@/lib/presentation/use-presentation-controller";
 
-describe("usePresentationController (Mission 05D)", () => {
+describe("usePresentationController (StagePresentationSession @core-zero/consumer-lab@0.2.0)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -14,7 +14,7 @@ describe("usePresentationController (Mission 05D)", () => {
     delete window.__czActivePresentationResources;
   });
 
-  it("percorre os 8 estados, suporta skip/cancel/pause/replay idempotente e zera recursos no unmount", async () => {
+  it("percorre os estados via StagePresentationSession, suporta skip/cancel/pause/replay idempotente e zera recursos no unmount", async () => {
     const entry = getDefaultFixture("roulette_eu");
     const { result, unmount } = renderHook(() =>
       usePresentationController({
@@ -28,10 +28,10 @@ describe("usePresentationController (Mission 05D)", () => {
     expect(result.current.state.visualState).toBe("IDLE");
     expect(window.__czActivePresentationResources).toBe(1);
 
-    act(() => result.current.start());
-    expect(result.current.state.visualState).toBe("PREPARING");
-
     await act(async () => {
+      result.current.start();
+      await Promise.resolve();
+      await Promise.resolve();
       await vi.advanceTimersByTimeAsync(100);
     });
     expect(result.current.state.visualState).toBe("PLAYING");
@@ -42,20 +42,35 @@ describe("usePresentationController (Mission 05D)", () => {
     act(() => result.current.resume());
     expect(result.current.state.visualState).toBe("PLAYING");
 
-    act(() => result.current.skip());
+    await act(async () => {
+      result.current.skip();
+      await Promise.resolve();
+      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(50);
+    });
     expect(result.current.state.visualState).toBe("COMPLETED");
     expect(result.current.state.revealed).toBe(true);
     expect(result.current.state.ariaAnnouncement).toContain("19");
 
-    act(() => result.current.replay());
-    expect(result.current.state.replayCount).toBe(1);
     await act(async () => {
+      result.current.replay();
+      await Promise.resolve();
+      await Promise.resolve();
       await vi.advanceTimersByTimeAsync(100);
     });
-    act(() => result.current.cancel());
+    expect(result.current.state.visualState).toBe("PLAYING");
+    await act(async () => {
+      result.current.cancel();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     expect(result.current.state.visualState).toBe("CANCELLED");
 
-    act(() => result.current.simulateInvalidPayload());
+    await act(async () => {
+      result.current.simulateInvalidPayload();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     expect(result.current.state.visualState).toBe("ERROR");
     act(() => result.current.reset());
     expect(result.current.state.visualState).toBe("IDLE");
@@ -71,7 +86,7 @@ describe("usePresentationController (Mission 05D)", () => {
     expect(window.__czActivePresentationResources).toBe(0);
   });
 
-  it("salta direto para COMPLETED em reducedMotion sem alterar o resultado", () => {
+  it("salta direto para COMPLETED em reducedMotion sem alterar o resultado", async () => {
     const entry = getDefaultFixture("coinflip");
     const { result } = renderHook(() =>
       usePresentationController({
@@ -81,7 +96,10 @@ describe("usePresentationController (Mission 05D)", () => {
         soundVolume: 0.3,
       }),
     );
-    act(() => result.current.start());
+    await act(async () => {
+      result.current.start();
+      await vi.runAllTimersAsync();
+    });
     expect(result.current.state.visualState).toBe("COMPLETED");
     expect(result.current.state.revealed).toBe(true);
   });

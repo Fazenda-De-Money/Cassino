@@ -39,7 +39,7 @@ describe("Adaptadores, recuperacao de ciclo de vida e painel interativo (06D)", 
       );
       pair.primary.onRevealResult(book.ops[2], book);
       pair.primary.onHighlightOutcome(book.ops[3], book);
-      pair.primary.onPayoutBanner(buildEducationalBannerViewModel(book), book);
+      pair.primary.onPayoutBanner(buildEducationalBannerViewModel(book.ops[4], book.authoritative_summary), book);
       pair.primary.onRoundComplete(book.ops[5], book.authoritative_summary, book);
 
       expect(snaps.length).toBeGreaterThanOrEqual(6);
@@ -74,13 +74,11 @@ describe("Adaptadores, recuperacao de ciclo de vida e painel interativo (06D)", 
       }),
     );
 
-    act(() => {
-      result.current.start();
-    });
-    expect(["PREPARING", "PLAYING"]).toContain(result.current.state.visualState);
     await act(async () => {
-      vi.advanceTimersByTime(80);
+      result.current.start();
       await Promise.resolve();
+      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(100);
     });
     expect(result.current.state.visualState).toBe("PLAYING");
 
