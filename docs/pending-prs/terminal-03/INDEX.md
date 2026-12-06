@@ -105,3 +105,17 @@
 | 102 | [PR-T03-102](./PR-T03-102.md) | Adiciona suite E2E simplification-11c, 112 screenshots e vídeo 11C | PR-T03-101 (`feb84f1`) | `11c-PR-T03-102` | Pronto |
 | 103 | [PR-T03-103](./PR-T03-103.md) | Entrega relatório e evidências consolidadas da Missão 11C | PR-T03-102 (`db67714`) | `11c-PR-T03-103` | Pronto |
 | 104 | [PR-T03-104](./PR-T03-104.md) | Registra manifestos PR-T03-093..104 e bundle verificado 11C | PR-T03-103 (`1cf7275`) | `11c-PR-T03-104` | Pronto |
+| 105 | [PR-T03-105](./PR-T03-105.md) | Incorpora assets 2.5D/portfólio e pixi-lifecycle T4 10D | PR-T03-104 (`d951ff7`) | `11c1-PR-T03-105` | Pronto |
+| 106 | [PR-T03-106](./PR-T03-106.md) | Incorpora Roleta 2.5D render-on-demand T4 10D | PR-T03-105 (`b21dce4`) | `11c1-PR-T03-106` | Pronto |
+| 107 | [PR-T03-107](./PR-T03-107.md) | Incorpora Cilindros 2.5D com atlas único render-on-demand T4 10D | PR-T03-106 (`74eefd6`) | `11c1-PR-T03-107` | Pronto |
+| 108 | [PR-T03-108](./PR-T03-108.md) | Aplica sombra D6, CoinFlip 3D e anti-spoiler no replay | PR-T03-107 (`a28c8e5`) | `11c1-PR-T03-108` | Pronto |
+| 109 | [PR-T03-109](./PR-T03-109.md) | Incorpora PortfolioGameShell e cenários isolados T4 10D.1 | PR-T03-108 (`9d5e11c`) | `11c1-PR-T03-109` | Pronto |
+| 110 | [PR-T03-110](./PR-T03-110.md) | Incorpora demos visuais isoladas Mines e Wheel T4 10D.1 | PR-T03-109 (`2f4f837`) | `11c1-PR-T03-110` | Pronto |
+| 111 | [PR-T03-111](./PR-T03-111.md) | Incorpora demos visuais isoladas Crash e Jackpot T4 10D.1 | PR-T03-110 (`e72cc02`) | `11c1-PR-T03-111` | Pronto |
+| 112 | [PR-T03-112](./PR-T03-112.md) | Cria registro separado /demos/[demo] e modal secundário no palco V1 | PR-T03-111 (`9a3ae23`) | `11c1-PR-T03-112` | Pronto |
+| 113 | [PR-T03-113](./PR-T03-113.md) | Unifica 8 cards em Home e Catálogo distinguindo V1 de Demos | PR-T03-112 (`ed95c38`) | `11c1-PR-T03-113` | Pronto |
+| 114 | [PR-T03-114](./PR-T03-114.md) | Ajusta contraste WCAG AA da badge Modelo V1 em EmeraldModelCard | PR-T03-113 (`1418ad3`) | `11c1-PR-T03-114` | Pronto |
+| 115 | [PR-T03-115](./PR-T03-115.md) | Corrige role group em MinesVisualDemo para WCAG 1.3.1 AA | PR-T03-114 (`1deaf0f`) | `11c1-PR-T03-115` | Pronto |
+| 116 | [PR-T03-116](./PR-T03-116.md) | Adiciona QA unit/E2E, FPS, 20 screenshots e vídeo da 11C.1 | PR-T03-115 (`f837029`) | `11c1-PR-T03-116` | Pronto |
+| 117 | [PR-T03-117](./PR-T03-117.md) | Entrega relatório final da Missão 11C.1 | PR-T03-116 (`33fc442`) | `11c1-PR-T03-117` | Pronto |
+| 118 | [PR-T03-118](./PR-T03-118.md) | Registra manifestos PR-T03-105..118 e bundle verificado 11C.1 | PR-T03-117 (`4580d73`) | `11c1-PR-T03-118` | Pronto |
