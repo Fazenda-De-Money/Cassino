@@ -113,18 +113,21 @@ test.describe("CORE_ZERO 07C — Jornadas Unificadas A-I, 8 Resoluções & Walkt
 
     // JORNADAS C, D, E: 4 palcos integrados em /simulation/[model], animação, cancelar e replay sem CSP errors
     const models = [
-      { id: "roulette_eu", stageTestId: "roulette-svg-stage", cspFallback: true },
-      { id: "slots_3x1", stageTestId: "slots-svg-stage", cspFallback: true },
-      { id: "dice", stageTestId: "dice-stage", cspFallback: false },
-      { id: "coinflip", stageTestId: "coinflip-stage", cspFallback: false },
+      { id: "roulette_eu", stageSelector: '[data-testid="roulette-pixi-stage"], [data-testid="roulette-svg-stage"]', fallbackTestId: "roulette-svg-stage", hasFallbackToggle: true },
+      { id: "slots_3x1", stageSelector: '[data-testid="slots-pixi-stage"], [data-testid="slots-svg-stage"]', fallbackTestId: "slots-svg-stage", hasFallbackToggle: true },
+      { id: "dice", stageSelector: '[data-testid="dice-stage"]', fallbackTestId: "dice-stage", hasFallbackToggle: false },
+      { id: "coinflip", stageSelector: '[data-testid="coinflip-stage"]', fallbackTestId: "coinflip-stage", hasFallbackToggle: false },
     ] as const;
 
     for (const m of models) {
       await page.goto(`${PLAYER_ORIGIN}/simulation/${m.id}`, { waitUntil: "networkidle" });
       await expect(page.getByTestId("emerald-presentation-stage")).toBeVisible();
-      await expect(page.getByTestId(m.stageTestId)).toBeVisible();
-      if (m.cspFallback) {
+      await expect(page.locator(m.stageSelector).first()).toBeVisible();
+      if (m.hasFallbackToggle) {
+        await page.getByTestId("toggle-fallback-btn").click();
         await expect(page.getByTestId("fallback-active-notice")).toBeVisible();
+        await expect(page.getByTestId(m.fallbackTestId)).toBeVisible();
+        await page.getByTestId("toggle-fallback-btn").click();
       }
       await page.getByTestId("start-demo-btn").click();
       await page.getByTestId("cancel-demo-btn").click();
