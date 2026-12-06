@@ -11,7 +11,7 @@ interface FieldProps {
 }
 
 const CONTROL_BASE_CLASS =
-  "min-h-11 w-full rounded-md border bg-[var(--background)] px-3.5 py-2 text-base text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] transition-colors duration-150 hover:border-[var(--muted-foreground)] disabled:cursor-not-allowed disabled:opacity-55";
+  "min-h-12 w-full scroll-mb-24 touch-manipulation rounded-md border bg-[var(--background)] px-3.5 py-2 text-base text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] transition-colors duration-150 hover:border-[var(--muted-foreground)] disabled:cursor-not-allowed disabled:opacity-55";
 
 export function Input({
   label,

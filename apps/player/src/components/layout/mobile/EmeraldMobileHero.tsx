@@ -36,13 +36,13 @@ export function EmeraldMobileHero() {
           <div className="mt-1 flex flex-wrap gap-2.5 md:gap-3">
             <Link
               href="#modelos"
-              className="inline-flex min-h-[46px] items-center justify-center rounded-md bg-[#16b364] px-5 text-sm font-bold text-[#07190f] transition-colors duration-150 hover:bg-[#129a55] md:px-6 md:text-[15px]"
+              className="cz-touch-control inline-flex min-h-12 items-center justify-center rounded-md bg-[#16b364] px-5 text-sm font-bold text-[#07190f] transition-colors duration-150 hover:bg-[#129a55] active:scale-[0.97] md:px-6 md:text-[15px]"
             >
               Explorar Simulações
             </Link>
             <Link
               href="#categorias"
-              className="inline-flex min-h-[46px] items-center justify-center rounded-md border border-white/25 bg-[#181a22]/85 px-5 text-sm font-bold text-[#f7f8fa] transition-colors duration-150 hover:bg-[#181a22]/95 md:px-6 md:text-[15px]"
+              className="cz-touch-control inline-flex min-h-12 items-center justify-center rounded-md border border-white/25 bg-[#181a22]/85 px-5 text-sm font-bold text-[#f7f8fa] transition-colors duration-150 hover:bg-[#181a22]/95 active:scale-[0.97] md:px-6 md:text-[15px]"
             >
               Conhecer Regras
             </Link>

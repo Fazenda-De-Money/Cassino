@@ -255,7 +255,7 @@ export function EmeraldParameterPanel({
           data-testid="start-demo-btn"
           disabled={!canStart}
           onClick={onStart}
-          className="cz-motion-interactive inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-extrabold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="cz-motion-interactive cz-touch-control inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-extrabold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Play aria-hidden="true" className="h-4 w-4" />
           <span>{isRunning ? "Apresentação em curso..." : "Iniciar demonstração"}</span>
@@ -313,7 +313,7 @@ export function EmeraldParameterPanel({
             data-testid="panel-replay-btn"
             disabled={!canReplay}
             onClick={onReplay}
-            className="cz-motion-interactive inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--primary)]/50 bg-[var(--surface)] px-3 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-45"
+            className="cz-motion-interactive cz-touch-control inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--primary)]/50 bg-[var(--surface)] px-3 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Repeat aria-hidden="true" className="h-3.5 w-3.5 text-[var(--primary)]" />
             <span>Replay da mesma fixture</span>

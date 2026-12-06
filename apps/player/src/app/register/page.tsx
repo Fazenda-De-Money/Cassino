@@ -186,6 +186,7 @@ export default function RegisterPage() {
 
           <Input
             label="Nome de exibição"
+            autoComplete="name"
             required
             maxLength={80}
             value={displayName}
@@ -206,6 +207,7 @@ export default function RegisterPage() {
           />
           <Input
             label="Identificador sintético (handle)"
+            autoComplete="username"
             required
             maxLength={32}
             hint="Letras, números, ponto, hífen ou underscore."
@@ -258,6 +260,7 @@ export default function RegisterPage() {
             <Input
               label="Ano declarado"
               type="number"
+              inputMode="numeric"
               min={1920}
               max={2025}
               required
@@ -279,7 +282,7 @@ export default function RegisterPage() {
               if (fieldErrors.termsAccepted) setFieldErrors((p) => ({ ...p, termsAccepted: undefined }));
             }}
           />
-          <Button type="submit" loading={loading} className="w-full">
+          <Button type="submit" loading={loading} className="min-h-12 w-full">
             Criar conta sintética
           </Button>
         </form>
