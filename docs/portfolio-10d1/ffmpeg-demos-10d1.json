@@ -1,0 +1,52 @@
+{
+  "videos": {
+    "coinflip-demo.webm": {
+      "sizeBytes": 140571,
+      "extractedFrames6fps": 27,
+      "maxMeanRgbDelta": 8.5889,
+      "nonZeroDeltaPairs": 26
+    },
+    "crash-demo.webm": {
+      "sizeBytes": 158304,
+      "extractedFrames6fps": 46,
+      "maxMeanRgbDelta": 3.0804,
+      "nonZeroDeltaPairs": 45
+    },
+    "dice-demo.webm": {
+      "sizeBytes": 157589,
+      "extractedFrames6fps": 33,
+      "maxMeanRgbDelta": 6.7256,
+      "nonZeroDeltaPairs": 32
+    },
+    "jackpot-demo.webm": {
+      "sizeBytes": 288758,
+      "extractedFrames6fps": 62,
+      "maxMeanRgbDelta": 6.4365,
+      "nonZeroDeltaPairs": 60
+    },
+    "mines-demo.webm": {
+      "sizeBytes": 18452,
+      "extractedFrames6fps": 2,
+      "maxMeanRgbDelta": 0.3388,
+      "nonZeroDeltaPairs": 1
+    },
+    "roulette-demo.webm": {
+      "sizeBytes": 379225,
+      "extractedFrames6fps": 67,
+      "maxMeanRgbDelta": 5.9103,
+      "nonZeroDeltaPairs": 66
+    },
+    "slots-demo.webm": {
+      "sizeBytes": 247023,
+      "extractedFrames6fps": 46,
+      "maxMeanRgbDelta": 12.8772,
+      "nonZeroDeltaPairs": 45
+    },
+    "wheel-demo.webm": {
+      "sizeBytes": 308075,
+      "extractedFrames6fps": 62,
+      "maxMeanRgbDelta": 6.9884,
+      "nonZeroDeltaPairs": 61
+    }
+  }
+}
