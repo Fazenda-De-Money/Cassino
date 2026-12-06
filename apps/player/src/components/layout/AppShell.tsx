@@ -195,6 +195,8 @@ export function AppShell({
   title,
   subtitle,
   showInformativeBanner = false,
+  hidePageHeader = false,
+  compactMainPadding = false,
   heroSlot,
   showFooter = false,
   pathname,
@@ -241,23 +243,30 @@ export function AppShell({
         {heroSlot ? (
           <main id="main-content" tabIndex={-1}>
             {heroSlot}
-            <ResponsiveContainer className="pb-11 pt-5">
+            <ResponsiveContainer className="pb-8 pt-2.5 sm:pb-11 sm:pt-5">
               <ErrorBoundary>{children}</ErrorBoundary>
             </ResponsiveContainer>
           </main>
         ) : (
-          <ResponsiveContainer as="main" id="main-content" tabIndex={-1} className="py-5 min-[1180px]:py-6">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h1 className="text-xl font-semibold text-[var(--foreground)] md:text-2xl">{title}</h1>
-                {subtitle ? <p className="mt-1 text-sm text-[var(--muted-foreground)]">{subtitle}</p> : null}
-              </div>
-              {actor ? (
-                <div className="lg:hidden">
-                  <ConnectivityBadge status="ONLINE" label={actor.displayName} />
+          <ResponsiveContainer
+            as="main"
+            id="main-content"
+            tabIndex={-1}
+            className={compactMainPadding ? "py-2 sm:py-4" : "py-5 min-[1180px]:py-6"}
+          >
+            {!hidePageHeader ? (
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h1 className="text-xl font-semibold text-[var(--foreground)] md:text-2xl">{title}</h1>
+                  {subtitle ? <p className="mt-1 text-sm text-[var(--muted-foreground)]">{subtitle}</p> : null}
                 </div>
-              ) : null}
-            </div>
+                {actor ? (
+                  <div className="lg:hidden">
+                    <ConnectivityBadge status="ONLINE" label={actor.displayName} />
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             {showInformativeBanner ? <InformativeBanner className="mb-5" /> : null}
             <ErrorBoundary>{children}</ErrorBoundary>
           </ResponsiveContainer>

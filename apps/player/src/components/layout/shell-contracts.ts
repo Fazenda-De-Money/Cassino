@@ -158,6 +158,8 @@ export interface AppShellProps {
   title: string;
   subtitle?: string;
   showInformativeBanner?: boolean;
+  hidePageHeader?: boolean;
+  compactMainPadding?: boolean;
   heroSlot?: ReactNode;
   showFooter?: boolean;
   pathname: string;

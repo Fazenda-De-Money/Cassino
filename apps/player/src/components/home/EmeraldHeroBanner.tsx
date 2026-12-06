@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { ResponsiveContainer } from "@/components/layout/ResponsiveContainer";
 
-/** Banner panorâmico Esmeralda Clássica fiel à Proposta A (arte original sem marcas de terceiros). */
+/** Banner compacto Esmeralda Clássica fiel à Proposta A (arte original sem marcas de terceiros). */
 export function EmeraldHeroBanner() {
   return (
     <section
       data-shell-banner="emerald-hero"
       aria-labelledby="emerald-hero-title"
-      className="relative flex min-h-[276px] w-full items-center overflow-hidden bg-[#12141b] py-7 sm:py-8 min-[1280px]:min-h-[300px] min-[1400px]:min-h-[360px] min-[1700px]:min-h-[410px]"
+      className="relative flex min-h-[196px] w-full items-center overflow-hidden bg-[#12141b] py-3.5 sm:min-h-[264px] sm:py-7 min-[1280px]:min-h-[296px]"
     >
       <picture>
         <source
@@ -20,7 +20,6 @@ export function EmeraldHeroBanner() {
           srcSet="/art/emerald/opt/hero-emerald-768.webp 768w, /art/emerald/opt/hero-emerald-1376.webp 1376w"
           sizes="100vw"
         />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/art/emerald/hero-emerald.jpg"
           alt="Composição luminosa com roleta em latão e dado esmeralda"
@@ -34,7 +33,7 @@ export function EmeraldHeroBanner() {
       </picture>
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(90deg,var(--scrim-hero-start)_0%,var(--scrim-hero-mid)_50%,var(--scrim-hero-end)_100%)]"
+        className="absolute inset-0 bg-[linear-gradient(90deg,var(--scrim-hero-start)_0%,var(--scrim-hero-mid)_52%,var(--scrim-hero-end)_100%)]"
       />
       <div
         aria-hidden="true"
@@ -42,31 +41,22 @@ export function EmeraldHeroBanner() {
       />
 
       <ResponsiveContainer className="relative z-[2]">
-        <div className="flex max-w-[560px] flex-col items-start gap-3">
-          <span className="inline-flex items-center rounded-full border border-[#e5b54d]/35 bg-[#12141b]/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[#e5b54d]">
-            Laboratório Experimental · FCRED
-          </span>
+        <div className="flex max-w-[520px] flex-col items-start gap-2 sm:gap-3">
           <h1
             id="emerald-hero-title"
-            className="text-3xl font-bold leading-[1.12] tracking-[-0.02em] text-[#f7f8fa] md:text-[36px] min-[1400px]:text-[40px]"
+            className="text-2xl font-bold leading-[1.12] tracking-[-0.02em] text-[#f7f8fa] sm:text-3xl md:text-[34px]"
           >
-            Simulações Clássicas em Alta Definição
+            Simulações Interativas
           </h1>
-          <p className="max-w-[48ch] text-[15px] leading-relaxed text-[#d6dceb] md:text-base">
-            Explore quatro modelos probabilísticos interativos com transparência de resultados e créditos fictícios.
+          <p className="max-w-[44ch] text-xs leading-snug text-[#d6dceb] sm:text-[15px] sm:leading-relaxed">
+            Quatro modelos clássicos com resultados transparentes e créditos fictícios.
           </p>
-          <div className="mt-1.5 flex flex-wrap gap-3">
+          <div className="pt-1">
             <Link
               href="#modelos"
-              className="inline-flex min-h-[46px] items-center justify-center rounded-md bg-[#16b364] px-6 text-[15px] font-bold text-[#07190f] shadow-[0_6px_18px_-4px_rgba(22,179,100,0.45)] transition-colors duration-150 hover:bg-[#129a55]"
+              className="inline-flex min-h-11 items-center justify-center rounded-md bg-[#16b364] px-5 text-sm font-bold text-[#07190f] shadow-[0_6px_18px_-4px_rgba(22,179,100,0.45)] transition-colors duration-150 hover:bg-[#129a55] sm:min-h-[46px] sm:px-6 sm:text-[15px]"
             >
               Explorar Simulações
-            </Link>
-            <Link
-              href="/verification"
-              className="inline-flex min-h-[46px] items-center justify-center rounded-md border border-white/25 bg-[#181a22]/85 px-6 text-[15px] font-bold text-[#f7f8fa] transition-colors duration-150 hover:border-[#16b364] hover:bg-[#181a22]/95"
-            >
-              Conhecer Regras
             </Link>
           </div>
         </div>
