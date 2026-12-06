@@ -11,7 +11,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col items-start justify-center px-6 py-12">
+    <div className="mx-auto flex min-h-[100dvh] max-w-xl flex-col items-start justify-center px-6 py-12">
       <h1 className="text-2xl font-semibold text-[var(--foreground)]">Falha ao carregar esta visualização</h1>
       <p className="mt-2 text-sm text-[var(--muted-foreground)]">
         {error.message || "Ocorreu um erro inesperado no ambiente experimental."}

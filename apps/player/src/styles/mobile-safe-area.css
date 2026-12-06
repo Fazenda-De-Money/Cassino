@@ -118,8 +118,70 @@
 .cz-cat-rail {
   overflow-x: auto;
   scroll-snap-type: x proximity;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+}
+
+.cz-mobile-surface,
+.cz-mobile-surface button,
+.cz-mobile-surface a,
+.cz-mobile-surface input,
+.cz-mobile-surface select,
+.cz-touch-control {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cz-mobile-surface button,
+.cz-mobile-surface a,
+.cz-mobile-surface input,
+.cz-mobile-surface select,
+.cz-touch-control {
+  touch-action: manipulation;
+}
+
+.cz-touch-control,
+.cz-cat-rail button {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+code,
+pre,
+[data-copyable="true"],
+[data-testid="presented-outcome-value"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.cz-mobile-surface input,
+.cz-mobile-surface select,
+.cz-mobile-surface textarea {
+  scroll-margin-bottom: 96px;
+}
+
+.cz-card-media-img {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cz-card-hover-overlay {
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cz-card-link:hover .cz-card-media-img {
+    transform: scale(1.04);
+  }
+
+  .cz-card-link:hover .cz-card-hover-overlay {
+    opacity: 1;
+  }
+}
+
+.cz-card-link:focus-visible .cz-card-hover-overlay {
+  opacity: 1;
 }
 
 .cz-cat-rail::-webkit-scrollbar {
@@ -161,7 +223,7 @@
 
 body.cz-drawer-locked {
   overflow: hidden;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
 }
 
 .cz-drawer-panel {

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function NotFoundPage() {
   return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col items-start justify-center px-6 py-12">
+    <div className="mx-auto flex min-h-[100dvh] max-w-xl flex-col items-start justify-center px-6 py-12">
       <h1 className="text-2xl font-semibold text-[var(--foreground)]">Página não encontrada</h1>
       <p className="mt-2 text-sm text-[var(--muted-foreground)]">
         A rota solicitada não existe no Player Frontend experimental do CORE_ZERO.
