@@ -156,6 +156,23 @@ export default function MobileShellPreviewPage() {
           onCategoryChange={setCategory}
           inertTargetId="mobile-preview-shell"
         />
+        <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+          <div className="min-w-0">
+            <strong className="block text-sm font-extrabold text-[var(--foreground)]">
+              Portfólio Experimental (8 Interfaces)
+            </strong>
+            <span className="text-xs text-[var(--muted-foreground)]">
+              Palcos simplificados + demonstrações visuais Mines, Roda, Crash e Anel Jackpot.
+            </span>
+          </div>
+          <Link
+            href="/mobile-shell-preview/portfolio"
+            data-testid="open-portfolio-10d1-link"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-[var(--primary)] px-4 text-xs font-extrabold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]"
+          >
+            Abrir Portfólio
+          </Link>
+        </div>
         </MobileSafeArea>
 
         <footer className="border-t border-[var(--border)] bg-[var(--card)] py-6">
