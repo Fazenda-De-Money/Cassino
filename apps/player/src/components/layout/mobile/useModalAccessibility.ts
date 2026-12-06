@@ -41,7 +41,12 @@ export function useModalAccessibility({
         target.removeAttribute("aria-hidden");
       }
       if (wasOpenRef.current) {
-        returnFocusRef?.current?.focus();
+        const trigger = returnFocusRef?.current;
+        if (trigger && trigger.isConnected) {
+          requestAnimationFrame(() => {
+            if (trigger.isConnected) trigger.focus();
+          });
+        }
       }
     }
     wasOpenRef.current = open;
@@ -86,11 +91,21 @@ export function useModalAccessibility({
       }
     };
 
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    const handleViewportChange = () => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && panelRef.current?.contains(active)) {
+        active.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    };
+
     document.addEventListener("keydown", handleKeyDown);
     window.addEventListener("resize", handleResize);
+    vv?.addEventListener("resize", handleViewportChange);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("resize", handleResize);
+      vv?.removeEventListener("resize", handleViewportChange);
     };
   }, [open, panelRef, autoCloseMinWidthPx, onClose]);
 }
