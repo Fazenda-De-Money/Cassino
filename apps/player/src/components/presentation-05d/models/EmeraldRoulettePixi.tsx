@@ -42,6 +42,7 @@ export function EmeraldRoulettePixi({
   onGpuStats,
 }: EmeraldRoulettePixiProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const appRef = useRef<{ renderer: { render: (stage: unknown) => void }; stage: unknown } | null>(null);
   const wheelRef = useRef<{ rotation: number } | null>(null);
   const ballRef = useRef<{ x: number; y: number; visible: boolean } | null>(null);
   const highlightRef = useRef<{ visible: boolean; rotation: number } | null>(null);
@@ -68,13 +69,10 @@ export function EmeraldRoulettePixi({
 
     const controller = createPixiTeardownController();
     let ro: ResizeObserver | null = null;
-    let io: IntersectionObserver | null = null;
     let labelTexture: { destroy: (destroySource?: boolean) => void } | null = null;
-    let mountedStarted = false;
 
     async function mount() {
-      if (mountedStarted || controller.isDisposed()) return;
-      mountedStarted = true;
+      if (controller.isDisposed()) return;
       try {
         const [PIXI] = await Promise.all([import("pixi.js"), import("pixi.js/unsafe-eval")]);
         if (controller.isDisposed() || !container) return;
@@ -84,6 +82,7 @@ export function EmeraldRoulettePixi({
         await app.init({
           width: 300,
           height: 300,
+          autoStart: false,
           backgroundAlpha: 0,
           antialias: cfg.antialias,
           resolution: cfg.resolution,
@@ -97,6 +96,7 @@ export function EmeraldRoulettePixi({
           fallbackRef.current("webgl_context_lost");
         });
         if (!controller.registerApp(app, detach)) return;
+        appRef.current = app as unknown as { renderer: { render: (stage: unknown) => void }; stage: unknown };
 
         app.canvas.setAttribute("data-testid", "roulette-pixi-canvas");
         app.canvas.setAttribute("aria-label", `Roleta Europeia WebGL · ${accessibleText}`);
@@ -234,6 +234,7 @@ export function EmeraldRoulettePixi({
         const pointer = new PIXI.Graphics();
         pointer.poly([cx, 18, cx - 8, 4, cx + 8, 4]).fill(0xe5b54d).stroke({ width: 1.5, color: 0x181a22 });
         app.stage.addChild(pointer);
+        app.renderer.render(app.stage);
 
         if (typeof ResizeObserver !== "undefined") {
           ro = new ResizeObserver(() => {
@@ -250,29 +251,11 @@ export function EmeraldRoulettePixi({
       }
     }
 
-    const inViewportNow =
-      typeof IntersectionObserver === "undefined" ||
-      container.getBoundingClientRect().top < window.innerHeight + 160;
-
-    if (inViewportNow) {
-      void mount();
-    } else {
-      io = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
-            io?.disconnect();
-            io = null;
-            void mount();
-          }
-        },
-        { rootMargin: "160px 0px" },
-      );
-      io.observe(container);
-    }
+    void mount();
 
     return () => {
-      io?.disconnect();
       ro?.disconnect();
+      appRef.current = null;
       wheelRef.current = null;
       ballRef.current = null;
       highlightRef.current = null;
@@ -295,6 +278,7 @@ export function EmeraldRoulettePixi({
         ballRef.current.x = 150 + Math.cos(rad) * radius;
         ballRef.current.y = 150 + Math.sin(rad) * radius;
       }
+      appRef.current?.renderer.render(appRef.current.stage);
     });
   }, [pocket, reducedMotion, subscribeProgress, visualState]);
 
@@ -318,19 +302,22 @@ export function EmeraldRoulettePixi({
         ballRef.current.y = 150 + Math.sin(rad) * radius;
       }
     }
+    appRef.current?.renderer.render(appRef.current.stage);
   }, [deg, progress, reducedMotion, revealed, visualState]);
 
   return (
     <div data-testid="roulette-pixi-stage" className="flex flex-col items-center gap-4">
       <div className="relative flex w-full max-w-[300px] items-center justify-center">
         <div ref={hostRef} className="flex min-h-[260px] w-full items-center justify-center" />
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-xl font-extrabold text-[#f7f8fa]">
-            {revealed ? String(pocket) : visualState === "PLAYING" ? "•••" : "0–36"}
-          </span>
-          <span className="text-[10px] font-bold tracking-[0.06em] text-[#e5b54d]">
-            {revealed ? COLOR_PT_LABEL[pocketColor] : `MODO ${mode}`}
-          </span>
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="flex h-[84px] w-[84px] flex-col items-center justify-center rounded-full bg-[#141720] px-1 text-center">
+            <span className="text-xl font-extrabold text-[#f7f8fa]">
+              {revealed ? String(pocket) : visualState === "PLAYING" ? "•••" : "0–36"}
+            </span>
+            <span className="text-[10px] font-bold tracking-[0.06em] text-[#e5b54d]">
+              {revealed ? COLOR_PT_LABEL[pocketColor] : `MODO ${mode}`}
+            </span>
+          </div>
         </div>
       </div>
 
