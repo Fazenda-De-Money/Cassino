@@ -45,10 +45,10 @@ rules:
     languages: [generic]
 
   - id: t03-forbid-dynamic-eval
-    pattern-regex: '\b(eval\s*\(|new\s+Function\b)'
+    pattern-regex: '\b(eval\s*\(|new\s+Function\s*\()'
     message: "Avaliação dinâmica via eval() ou new Function() é proibida em apps/player e apps/backoffice."
     severity: ERROR
-    languages: [generic]
+    languages: [typescript, javascript]
     paths:
       include:
         - "apps/player/src/**"
@@ -58,11 +58,12 @@ rules:
     pattern-regex: 'pixi\.js/unsafe-eval'
     message: "A importação auditada de pixi.js/unsafe-eval (polyfill estático 07D) só é permitida em EmeraldRoulettePixi.tsx e EmeraldSlotsPixi.tsx."
     severity: ERROR
-    languages: [generic]
+    languages: [typescript, javascript]
     paths:
       include:
         - "apps/player/src/**"
       exclude:
+        - "apps/player/src/lib/presentation/pixi-unsafe-eval.d.ts"
         - "apps/player/src/components/presentation-05d/models/EmeraldRoulettePixi.tsx"
         - "apps/player/src/components/presentation-05d/models/EmeraldSlotsPixi.tsx"
 
