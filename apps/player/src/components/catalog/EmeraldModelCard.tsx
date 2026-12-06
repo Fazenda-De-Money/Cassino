@@ -8,12 +8,11 @@ import {
 } from "@/config/emerald-catalog-showcase";
 import { cn } from "@/lib/cn";
 
-export interface EmeraldCatalogCardItem {
-  modelId: EmeraldShowcaseModel["modelId"];
+export interface EmeraldModelCardItem {
+  id: string;
   title: string;
-  category: ShowcaseCategory;
   categoryLabel: string;
-  href: EmeraldShowcaseModel["href"];
+  href: string;
   imageSrc: string;
   avifSrcSet: string;
   webpSrcSet: string;
@@ -25,8 +24,15 @@ export interface EmeraldCatalogCardItem {
   previewSlot?: ReactNode;
 }
 
+export interface EmeraldCatalogCardItem extends EmeraldModelCardItem {
+  modelId: EmeraldShowcaseModel["modelId"];
+  category: ShowcaseCategory;
+  href: EmeraldShowcaseModel["href"];
+}
+
 export const EMERALD_CATALOG_CARDS: readonly EmeraldCatalogCardItem[] =
   EMERALD_SHOWCASE_MODELS.map((model) => ({
+    id: model.modelId,
     modelId: model.modelId,
     title: model.title,
     category: model.category,
@@ -42,8 +48,10 @@ export const EMERALD_CATALOG_CARDS: readonly EmeraldCatalogCardItem[] =
   }));
 
 export interface EmeraldModelCardProps {
-  item: EmeraldCatalogCardItem;
+  item: EmeraldModelCardItem;
   actionLabel?: string;
+  kindBadge?: "Modelo V1" | "Demo Visual";
+  dataAttrName?: "model" | "demo";
   priorityImage?: boolean;
   className?: string;
 }
@@ -52,13 +60,20 @@ export interface EmeraldModelCardProps {
 export function EmeraldModelCard({
   item,
   actionLabel = "Abrir",
+  kindBadge,
+  dataAttrName = "model",
   priorityImage = false,
   className,
 }: EmeraldModelCardProps) {
+  const dataAttrs =
+    dataAttrName === "demo"
+      ? { "data-demo-card": item.id }
+      : { "data-model-card": item.id };
+
   return (
     <Link
       href={item.href}
-      data-model-card={item.modelId}
+      {...dataAttrs}
       className={cn(
         "group flex h-full min-h-11 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--elev-card)] transition-[border-color,transform,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--elev-card-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] motion-reduce:transform-none motion-reduce:transition-none",
         className,
@@ -97,9 +112,23 @@ export function EmeraldModelCard({
 
       <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5 sm:p-3.5">
         <div className="min-w-0">
-          <span className="block truncate text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--primary)]">
-            {item.categoryLabel}
-          </span>
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--primary)]">
+              {item.categoryLabel}
+            </span>
+            {kindBadge ? (
+              <span
+                className={cn(
+                  "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.03em]",
+                  kindBadge === "Modelo V1"
+                    ? "bg-[var(--primary-soft)] text-[var(--primary)]"
+                    : "bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]",
+                )}
+              >
+                {kindBadge}
+              </span>
+            ) : null}
+          </div>
           <strong className="mt-0.5 block truncate text-sm font-bold leading-snug text-[var(--foreground)] sm:text-base">
             {item.title}
           </strong>
