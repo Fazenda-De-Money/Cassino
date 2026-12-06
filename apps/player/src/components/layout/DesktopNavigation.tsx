@@ -53,9 +53,9 @@ export function DesktopNavigation({
                   aria-current={active ? "page" : undefined}
                   onKeyDown={(e) => handleKeyDown(index, e)}
                   className={cn(
-                    "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-md px-3 text-xs font-bold uppercase tracking-[0.03em] transition-colors duration-150 min-[1180px]:px-4 min-[1180px]:text-[13px]",
+                    "relative inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-md px-3 text-xs font-bold uppercase tracking-[0.04em] transition-colors duration-150 min-[1180px]:px-4 min-[1180px]:text-[13px]",
                     active
-                      ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                      ? "bg-[var(--primary-soft)] text-[var(--foreground)] after:absolute after:inset-x-2.5 after:bottom-0.5 after:h-[2px] after:rounded-full after:bg-[var(--primary)]"
                       : "text-[var(--muted-foreground)] hover:bg-[var(--popover)] hover:text-[var(--foreground)]",
                   )}
                 >
