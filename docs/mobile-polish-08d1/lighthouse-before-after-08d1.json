@@ -1,0 +1,135 @@
+{
+  "capturedAtIso": "2026-12-04T14:47:25.047039Z",
+  "before": {
+    "homePreview": {
+      "status": "OK",
+      "scores": {
+        "performance": 75,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 11255,
+      "tbtMs": 39,
+      "cls": 0,
+      "speedIndexMs": 905,
+      "totalByteWeight": 3677514,
+      "bootupTimeMs": 334,
+      "imageBytes": 3414989,
+      "scriptBytes": 211528
+    },
+    "coinflip": {
+      "status": "OK",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 904,
+      "tbtMs": 30,
+      "cls": 0,
+      "speedIndexMs": 904,
+      "totalByteWeight": 256770,
+      "bootupTimeMs": 254,
+      "imageBytes": 0,
+      "scriptBytes": 228365
+    },
+    "roulette": {
+      "status": "OK",
+      "scores": {
+        "performance": 70,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 904,
+      "tbtMs": 41075,
+      "cls": 0.0066,
+      "speedIndexMs": 1492,
+      "totalByteWeight": 572453,
+      "bootupTimeMs": 1936,
+      "imageBytes": 0,
+      "scriptBytes": 544741
+    },
+    "login": {
+      "status": "OK",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 756,
+      "tbtMs": 70,
+      "cls": 0,
+      "speedIndexMs": 756,
+      "totalByteWeight": 294511,
+      "bootupTimeMs": 416,
+      "imageBytes": 0,
+      "scriptBytes": 231938
+    }
+  },
+  "after": {
+    "homePreview": {
+      "status": "OK",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 1205,
+      "tbtMs": 34,
+      "cls": 0,
+      "speedIndexMs": 905,
+      "totalByteWeight": 370971,
+      "bootupTimeMs": 360,
+      "imageBytes": 104967,
+      "scriptBytes": 212150
+    },
+    "coinflip": {
+      "status": "OK",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 903,
+      "tbtMs": 30,
+      "cls": 0,
+      "speedIndexMs": 1201,
+      "totalByteWeight": 258376,
+      "bootupTimeMs": 287,
+      "imageBytes": 0,
+      "scriptBytes": 229103
+    },
+    "roulette": {
+      "status": "OK",
+      "scores": {
+        "performance": 71,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 904,
+      "tbtMs": 2815,
+      "cls": 0.0066,
+      "speedIndexMs": 2308,
+      "totalByteWeight": 573834,
+      "bootupTimeMs": 2962,
+      "imageBytes": 0,
+      "scriptBytes": 545479
+    },
+    "login": {
+      "status": "OK",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 96
+      },
+      "lcpMs": 904,
+      "tbtMs": 74,
+      "cls": 0,
+      "speedIndexMs": 904,
+      "totalByteWeight": 300838,
+      "bootupTimeMs": 406,
+      "imageBytes": 0,
+      "scriptBytes": 232239
+    }
+  }
+}

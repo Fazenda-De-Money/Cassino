@@ -1,0 +1,143 @@
+{
+  "capturedAtIso": "2026-12-04T14:41:55.849Z",
+  "limitations": {
+    "PLAYWRIGHT_WEBKIT": "UNAVAILABLE_OFFLINE",
+    "MOBILE_PHYSICAL_DEVICE": "NOT_VALIDATED"
+  },
+  "vpResults": [
+    {
+      "viewport": "320x568",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "360x640",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "360x800",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "375x812",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "390x844",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "393x852",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "412x915",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "430x932",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "768x1024",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "1024x768",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "844x390",
+      "overflowPx": 0
+    }
+  ],
+  "imgBytes": [
+    {
+      "url": "/art/emerald/opt/hero-emerald-768.avif",
+      "bytes": 13163
+    },
+    {
+      "url": "/art/emerald/opt/model-roulette-480.avif",
+      "bytes": 11265
+    },
+    {
+      "url": "/art/emerald/opt/model-slots-480.avif",
+      "bytes": 9155
+    },
+    {
+      "url": "/art/emerald/opt/model-dice-480.avif",
+      "bytes": 17934
+    },
+    {
+      "url": "/art/emerald/opt/model-coin-480.avif",
+      "bytes": 11178
+    },
+    {
+      "url": "/art/emerald/opt/hero-emerald-1376.avif",
+      "bytes": 26235
+    }
+  ],
+  "decodeStats": [
+    {
+      "src": "/art/emerald/opt/hero-emerald-768.avif",
+      "decodeMs": 0.1,
+      "naturalWidth": 390
+    },
+    {
+      "src": "/art/emerald/opt/model-roulette-480.avif",
+      "decodeMs": 0.5,
+      "naturalWidth": 358
+    },
+    {
+      "src": "/art/emerald/opt/model-slots-480.avif",
+      "decodeMs": 0,
+      "naturalWidth": 358
+    },
+    {
+      "src": "/art/emerald/opt/model-dice-480.avif",
+      "decodeMs": 0.1,
+      "naturalWidth": 358
+    },
+    {
+      "src": "/art/emerald/opt/model-coin-480.avif",
+      "decodeMs": 0.1,
+      "naturalWidth": 358
+    }
+  ],
+  "loginMeta": {
+    "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+    "themeColorCount": 2,
+    "inputs": [
+      {
+        "fontSizePx": 16,
+        "heightPx": 48
+      },
+      {
+        "fontSizePx": 16,
+        "heightPx": 48
+      }
+    ]
+  },
+  "regInputMinFont": 16,
+  "cspViolations": 0,
+  "coinflipAfterSwiftShader": {
+    "frames": 45,
+    "fps": 48.9,
+    "avgFrameTimeMs": 20.45,
+    "p95FrameTimeMs": 50.1,
+    "playingRenderCount": 1,
+    "layoutCountDelta": 3,
+    "recalcStyleDelta": 48,
+    "scriptDurationDeltaMs": 15.31,
+    "heapAfterBytes": 7047252,
+    "activeResourcesAfterUnmount": 0
+  },
+  "coinflipAfterAmdGpu": {
+    "frames": 52,
+    "fps": 60,
+    "avgFrameTimeMs": 16.67,
+    "p95FrameTimeMs": 16.8,
+    "layoutCountDelta": 5,
+    "recalcStyleDelta": 58,
+    "playingRenderCount": 1
+  }
+}
