@@ -5,7 +5,7 @@ import { easeOutCubic } from "@/lib/motion/motion-tokens";
 import {
   attachContextLossHandlers,
   createPixiTeardownController,
-  detectWebGlSupport,
+  hasWebGlRuntimeApi,
   resolvePixiRuntimeConfig,
 } from "@/lib/renderer/pixi-lifecycle";
 import { EUROPEAN_ROULETTE_WHEEL_ORDER, getRouletteColor } from "@/lib/renderer/types";
@@ -42,17 +42,25 @@ export function EmeraldRoulettePixi({
   onGpuStats,
 }: EmeraldRoulettePixiProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const appRef = useRef<{ renderer: { render: (stage: unknown) => void }; stage: unknown } | null>(null);
   const wheelRef = useRef<{ rotation: number } | null>(null);
   const ballRef = useRef<{ x: number; y: number; visible: boolean } | null>(null);
   const highlightRef = useRef<{ visible: boolean; rotation: number } | null>(null);
   const fallbackRef = useRef(onFallbackRequired);
   const gpuStatsRef = useRef(onGpuStats);
+  const accessibleTextRef = useRef(accessibleText);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     fallbackRef.current = onFallbackRequired;
     gpuStatsRef.current = onGpuStats;
   }, [onFallbackRequired, onGpuStats]);
+
+  useEffect(() => {
+    accessibleTextRef.current = accessibleText;
+    if (canvasRef.current) {
+      canvasRef.current.setAttribute("aria-label", `Roleta Europeia WebGL · ${accessibleText}`);
+    }
+  }, [accessibleText]);
 
   const deg = computeEmeraldRouletteWheelDeg(pocket, visualState, progress, reducedMotion);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
@@ -62,17 +70,15 @@ export function EmeraldRoulettePixi({
   useEffect(() => {
     const container = hostRef.current;
     if (!container) return;
-    if (!detectWebGlSupport()) {
+    if (!hasWebGlRuntimeApi()) {
       fallbackRef.current("webgl_unavailable");
       return;
     }
 
     const controller = createPixiTeardownController();
     let ro: ResizeObserver | null = null;
-    let labelTexture: { destroy: (destroySource?: boolean) => void } | null = null;
 
     async function mount() {
-      if (controller.isDisposed()) return;
       try {
         const [PIXI] = await Promise.all([import("pixi.js"), import("pixi.js/unsafe-eval")]);
         if (controller.isDisposed() || !container) return;
@@ -82,7 +88,6 @@ export function EmeraldRoulettePixi({
         await app.init({
           width: 300,
           height: 300,
-          autoStart: false,
           backgroundAlpha: 0,
           antialias: cfg.antialias,
           resolution: cfg.resolution,
@@ -96,18 +101,12 @@ export function EmeraldRoulettePixi({
           fallbackRef.current("webgl_context_lost");
         });
         if (!controller.registerApp(app, detach)) return;
-        appRef.current = app as unknown as { renderer: { render: (stage: unknown) => void }; stage: unknown };
 
+        canvasRef.current = app.canvas;
         app.canvas.setAttribute("data-testid", "roulette-pixi-canvas");
-        app.canvas.setAttribute("aria-label", `Roleta Europeia WebGL · ${accessibleText}`);
-        const gl = app.canvas.getContext("webgl2") ?? app.canvas.getContext("webgl");
-        const dbg = gl?.getExtension("WEBGL_debug_renderer_info");
-        if (gl) {
-          app.canvas.dataset.webglRenderer = dbg
-            ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
-            : String(gl.getParameter(gl.RENDERER));
-        }
-        gpuStatsRef.current?.(2, 1);
+        app.canvas.setAttribute("aria-label", `Roleta Europeia WebGL · ${accessibleTextRef.current}`);
+        app.canvas.dataset.webglActive = "true";
+        gpuStatsRef.current?.(EUROPEAN_ROULETTE_WHEEL_ORDER.length, 1);
         app.canvas.style.width = "100%";
         app.canvas.style.maxWidth = "300px";
         app.canvas.style.height = "auto";
@@ -140,54 +139,30 @@ export function EmeraldRoulettePixi({
         wheel.y = cy;
         const stepRad = (Math.PI * 2) / EUROPEAN_ROULETTE_WHEEL_ORDER.length;
 
-        // Batching único dos 37 setores + atlas único 2D para rótulos reduzem criação síncrona WebGL no mount().
-        const wedges = new PIXI.Graphics();
-        const scale = Math.min(2, cfg.resolution);
-        const labelCanvas = document.createElement("canvas");
-        labelCanvas.width = Math.round(264 * scale);
-        labelCanvas.height = Math.round(264 * scale);
-        const lctx = labelCanvas.getContext("2d");
-        if (lctx) {
-          lctx.scale(scale, scale);
-          lctx.translate(132, 132);
-          lctx.textAlign = "center";
-          lctx.textBaseline = "middle";
-          lctx.font = "700 9px sans-serif";
-          lctx.fillStyle = "#f7f8fa";
-        }
-
         EUROPEAN_ROULETTE_WHEEL_ORDER.forEach((num, idx) => {
           const a0 = -Math.PI / 2 + (idx - 0.5) * stepRad;
           const a1 = -Math.PI / 2 + (idx + 0.5) * stepRad;
-          wedges
-            .moveTo(Math.cos(a0) * 78, Math.sin(a0) * 78)
+          const g = new PIXI.Graphics();
+          g.moveTo(Math.cos(a0) * 78, Math.sin(a0) * 78)
             .lineTo(Math.cos(a0) * 128, Math.sin(a0) * 128)
             .arc(0, 0, 128, a0, a1)
             .lineTo(Math.cos(a1) * 78, Math.sin(a1) * 78)
             .arc(0, 0, 78, a1, a0, true)
             .fill(POCKET_HEX[getRouletteColor(num)])
             .stroke({ width: 1, color: 0xa88743 });
+          wheel.addChild(g);
 
-          if (lctx) {
-            const mid = -Math.PI / 2 + idx * stepRad;
-            lctx.save();
-            lctx.translate(Math.cos(mid) * 107, Math.sin(mid) * 107);
-            lctx.rotate(mid + Math.PI / 2);
-            lctx.fillText(String(num), 0, 0);
-            lctx.restore();
-          }
+          const mid = -Math.PI / 2 + idx * stepRad;
+          const label = new PIXI.Text({
+            text: String(num),
+            style: { fontSize: 9, fontWeight: "700", fill: 0xf7f8fa, fontFamily: "sans-serif" },
+          });
+          label.anchor.set(0.5);
+          label.x = Math.cos(mid) * 107;
+          label.y = Math.sin(mid) * 107;
+          label.rotation = mid + Math.PI / 2;
+          wheel.addChild(label);
         });
-        wheel.addChild(wedges);
-
-        const tex = new PIXI.Texture({
-          source: new PIXI.CanvasSource({ resource: labelCanvas, resolution: scale }),
-        });
-        labelTexture = tex;
-        const labelsSprite = new PIXI.Sprite(tex);
-        labelsSprite.anchor.set(0.5);
-        labelsSprite.width = 264;
-        labelsSprite.height = 264;
-        wheel.addChild(labelsSprite);
 
         app.stage.addChild(wheel);
         wheelRef.current = wheel;
@@ -234,7 +209,6 @@ export function EmeraldRoulettePixi({
         const pointer = new PIXI.Graphics();
         pointer.poly([cx, 18, cx - 8, 4, cx + 8, 4]).fill(0xe5b54d).stroke({ width: 1.5, color: 0x181a22 });
         app.stage.addChild(pointer);
-        app.renderer.render(app.stage);
 
         if (typeof ResizeObserver !== "undefined") {
           ro = new ResizeObserver(() => {
@@ -252,19 +226,16 @@ export function EmeraldRoulettePixi({
     }
 
     void mount();
-
     return () => {
       ro?.disconnect();
-      appRef.current = null;
+      canvasRef.current = null;
       wheelRef.current = null;
       ballRef.current = null;
       highlightRef.current = null;
       gpuStatsRef.current?.(0, 0);
-      labelTexture?.destroy(true);
-      labelTexture = null;
       controller.dispose();
     };
-  }, [accessibleText]);
+  }, []);
 
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
@@ -278,7 +249,6 @@ export function EmeraldRoulettePixi({
         ballRef.current.x = 150 + Math.cos(rad) * radius;
         ballRef.current.y = 150 + Math.sin(rad) * radius;
       }
-      appRef.current?.renderer.render(appRef.current.stage);
     });
   }, [pocket, reducedMotion, subscribeProgress, visualState]);
 
@@ -302,22 +272,19 @@ export function EmeraldRoulettePixi({
         ballRef.current.y = 150 + Math.sin(rad) * radius;
       }
     }
-    appRef.current?.renderer.render(appRef.current.stage);
   }, [deg, progress, reducedMotion, revealed, visualState]);
 
   return (
     <div data-testid="roulette-pixi-stage" className="flex flex-col items-center gap-4">
       <div className="relative flex w-full max-w-[300px] items-center justify-center">
         <div ref={hostRef} className="flex min-h-[260px] w-full items-center justify-center" />
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="flex h-[84px] w-[84px] flex-col items-center justify-center rounded-full bg-[#141720] px-1 text-center">
-            <span className="text-xl font-extrabold text-[#f7f8fa]">
-              {revealed ? String(pocket) : visualState === "PLAYING" ? "•••" : "0–36"}
-            </span>
-            <span className="text-[10px] font-bold tracking-[0.06em] text-[#e5b54d]">
-              {revealed ? COLOR_PT_LABEL[pocketColor] : `MODO ${mode}`}
-            </span>
-          </div>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-xl font-extrabold text-[#f7f8fa]">
+            {revealed ? String(pocket) : visualState === "PLAYING" ? "•••" : "0–36"}
+          </span>
+          <span className="text-[10px] font-bold tracking-[0.06em] text-[#e5b54d]">
+            {revealed ? COLOR_PT_LABEL[pocketColor] : `MODO ${mode}`}
+          </span>
         </div>
       </div>
 
