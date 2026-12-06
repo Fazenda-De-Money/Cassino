@@ -77,12 +77,14 @@ describe("PixiJS v8 Lifecycle, Resolution Cap & Fallback", () => {
     expect(screen.getByTestId("data-source-badge")).toBeTruthy();
   });
 
-  it("mantém roulette_eu com fallback SVG ativo sob CSP estrita e alternância acessível", () => {
+  it("inicia roulette_eu sem fallback forçado sob CSP estrita e alterna para fallback SVG acessível", async () => {
     render(<EmeraldStageWorkspace initialModelId="roulette_eu" embedded />);
-    expect(screen.getByTestId("fallback-active-notice")).toBeTruthy();
     const toggleBtn = screen.getByTestId("toggle-fallback-btn");
-    expect(toggleBtn.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(toggleBtn);
     expect(toggleBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByTestId("fallback-active-notice")).toBeNull();
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("fallback-active-notice")).toBeTruthy();
+    expect(await screen.findByTestId("roulette-svg-stage")).toBeTruthy();
   });
 });

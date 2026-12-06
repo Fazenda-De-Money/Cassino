@@ -10,15 +10,13 @@ export interface EmeraldRouletteStageProps extends EmeraldRouletteVisualProps {
   onGpuStats?: (textures: number, tickers: number) => void;
 }
 
-export const STRICT_CSP_SVG_FALLBACK_ACTIVE = true;
-
 export function EmeraldRouletteStage({
   useFallback,
   onFallbackRequired,
   onGpuStats,
   ...props
 }: EmeraldRouletteStageProps) {
-  if (useFallback || STRICT_CSP_SVG_FALLBACK_ACTIVE) {
+  if (useFallback) {
     return <EmeraldRouletteSvg {...props} />;
   }
   return <EmeraldRoulettePixi {...props} onFallbackRequired={onFallbackRequired} onGpuStats={onGpuStats} />;
