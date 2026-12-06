@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="czBallShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="rgba(0,0,0,0.65)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+    </radialGradient>
+    <radialGradient id="czPearl" cx="35%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#e8edf5"/>
+      <stop offset="100%" stop-color="#8b96ab"/>
+    </radialGradient>
+  </defs>
+  <circle cx="36" cy="37" r="22" fill="url(#czBallShadow)"/>
+  <circle cx="30" cy="30" r="20" fill="url(#czPearl)" stroke="#1b202e" stroke-width="2.5"/>
+  <ellipse cx="23" cy="22" rx="6" ry="3.8" transform="rotate(-30 23 22)" fill="#ffffff" opacity="0.9"/>
+</svg>

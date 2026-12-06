@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <radialGradient id="czWoodBowl" cx="38%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#4e301d"/>
+      <stop offset="68%" stop-color="#29170d"/>
+      <stop offset="100%" stop-color="#170c06"/>
+    </radialGradient>
+    <linearGradient id="czGoldRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0b8"/>
+      <stop offset="38%" stop-color="#e5b54d"/>
+      <stop offset="75%" stop-color="#a8791e"/>
+      <stop offset="100%" stop-color="#5c3e08"/>
+    </linearGradient>
+    <mask id="czCenterCut">
+      <rect width="600" height="600" fill="white"/>
+      <circle cx="300" cy="300" r="252" fill="black"/>
+    </mask>
+  </defs>
+  <g mask="url(#czCenterCut)">
+    <circle cx="300" cy="300" r="295" fill="url(#czWoodBowl)" stroke="url(#czGoldRim)" stroke-width="7"/>
+    <circle cx="300" cy="300" r="283" fill="none" stroke="#c89735" stroke-width="2.6" opacity="0.88"/>
+    <circle cx="300" cy="300" r="266" fill="#12151e" stroke="#474d64" stroke-width="2.4"/>
+    <circle cx="300" cy="300" r="256" fill="none" stroke="rgba(229,181,77,0.45)" stroke-width="2"/>
+    <polygon points="575.0,300.0 570.0,308.0 565.0,300.0 570.0,292.0" fill="url(#czGoldRim)" stroke="#24160c" stroke-width="1.4"/><polygon points="494.5,494.5 485.3,496.6 487.4,487.4 496.6,485.3" fill="url(#czGoldRim)" stroke="#24160c" stroke-width="1.4"/><polygon points="300.0,575.0 292.0,570.0 300.0,565.0 308.0,570.0" fill="url(#czGoldRim)" stroke="#24160c" stroke-width="1.4"/><polygon points="105.5,494.5 103.4,485.3 112.6,487.4 114.7,496.6" fill="url(#czGoldRim)" stroke="#24160c" stroke-width="1.4"/><polygon points="25.0,300.0 30.0,292.0 35.0,300.0 30.0,308.0" fill="url(#czGoldRim)" stroke="#24160c" stroke-width="1.4"/><polygon points="105.5,105.5 114.7,103.4 112.6,112.6 103.4,114.7" fill="url(#czGoldRim)" stroke="#24160c" stroke-width="1.4"/><polygon points="300.0,25.0 308.0,30.0 300.0,35.0 292.0,30.0" fill="url(#czGoldRim)" stroke="#24160c" stroke-width="1.4"/><polygon points="494.5,105.5 496.6,114.7 487.4,112.6 485.3,103.4" fill="url(#czGoldRim)" stroke="#24160c" stroke-width="1.4"/>
+  </g>
+  <circle cx="300" cy="300" r="252" fill="none" stroke="rgba(0,0,0,0.65)" stroke-width="5"/>
+  <polygon points="300,38 286,8 314,8" fill="url(#czGoldRim)" stroke="#141720" stroke-width="2.4"/>
+</svg>
