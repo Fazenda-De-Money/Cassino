@@ -4,15 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createNeutralSoundCue } from "../sound-cue";
 import {
   ConsumerState,
+  createStagePresentationSession,
   type ConsumerResourceStats,
   type DOMAdapter,
-  type EventBookV1,
   type RendererAdapter,
+  type StagePresentationViewModel,
   type SVGAdapter,
-  type VisualPresentationState,
-} from "./contracts";
-import { validateEventBookV1 } from "./event-book-validation";
-import { EmeraldPresentationRuntime } from "./presentation-runtime";
+} from "@core-zero/consumer-lab";
+import type { EventBookV1, VisualPresentationState } from "./contracts";
+import { createBrowserStructuralValidator, validateEventBookV1 } from "./event-book-validation";
 
 declare global {
   interface Window {
@@ -25,7 +25,6 @@ export type FallbackReason =
   | "webgl_unavailable"
   | "webgl_context_lost"
   | "asset_load_error"
-  | "csp_strict_svg_fallback"
   | null;
 
 export interface PresentationControllerState {
@@ -51,7 +50,6 @@ export interface UseConsumerRuntimeOptions {
   soundVolume: number;
   adapter?: RendererAdapter;
   fallbackAdapter?: SVGAdapter | DOMAdapter;
-  initialFallbackReason?: Exclude<FallbackReason, null>;
 }
 
 function createNoopAdapter(kind: "svg_dom" | "pixi_webgl", name: string): SVGAdapter {
@@ -107,19 +105,24 @@ export function useConsumerRuntime({
   soundVolume,
   adapter,
   fallbackAdapter,
-  initialFallbackReason,
 }: UseConsumerRuntimeOptions) {
   const validation = useMemo(() => validateEventBookV1(book), [book]);
   const [trackedBookId, setTrackedBookId] = useState(book.book_id);
   const soundEnabledRef = useRef(soundEnabled);
   const soundVolumeRef = useRef(soundVolume);
+  const bookRef = useRef(book);
+  const lastSoundPhaseRef = useRef<ConsumerState | null>(null);
+  const elapsedMotionMsRef = useRef(0);
 
-  const [runtime] = useState(
-    () =>
-      new EmeraldPresentationRuntime({
-        adapter: adapter ?? createNoopAdapter("svg_dom", "DefaultStageAdapter"),
-        fallbackAdapter: fallbackAdapter ?? createNoopAdapter("svg_dom", "DefaultFallbackSvgAdapter"),
-      }),
+  const [progressListeners] = useState(() => new Set<(progress: number) => void>());
+
+  const [session] = useState(() =>
+    createStagePresentationSession({
+      structuralValidator: createBrowserStructuralValidator(),
+      adapter: adapter ?? createNoopAdapter("svg_dom", "DefaultStageAdapter"),
+      fallbackAdapter: fallbackAdapter ?? createNoopAdapter("svg_dom", "DefaultFallbackSvgAdapter"),
+      reducedMotion,
+    }),
   );
 
   const [state, setState] = useState<PresentationControllerState>(() => ({
@@ -131,8 +134,8 @@ export function useConsumerRuntime({
     replayCount: 0,
     ariaAnnouncement: "",
     errorMessage: validation.valid ? null : validation.errors[0] ?? "EventBook inválido.",
-    fallbackActive: Boolean(initialFallbackReason),
-    fallbackReason: initialFallbackReason ?? null,
+    fallbackActive: false,
+    fallbackReason: null,
     pauseReason: null,
     viewportEpoch: 0,
     resourceStats: null,
@@ -142,8 +145,9 @@ export function useConsumerRuntime({
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
     soundVolumeRef.current = soundVolume;
+    bookRef.current = book;
     stateRef.current = state;
-  }, [soundEnabled, soundVolume, state]);
+  }, [book, soundEnabled, soundVolume, state]);
 
   if (trackedBookId !== book.book_id) {
     setTrackedBookId(book.book_id);
@@ -158,21 +162,14 @@ export function useConsumerRuntime({
       replayCount: 0,
       ariaAnnouncement: "",
       errorMessage: check.valid ? null : check.errors[0] ?? "EventBook inválido.",
-      fallbackActive: Boolean(initialFallbackReason),
-      fallbackReason: initialFallbackReason ?? null,
+      fallbackActive: false,
+      fallbackReason: null,
       pauseReason: null,
     }));
   }
 
+  // Subscreve exclusivamente no StagePresentationSession canônico (@core-zero/consumer-lab@0.2.0)
   useEffect(() => {
-    runtime.resetToIdle();
-    if (initialFallbackReason) {
-      runtime.setFallbackState(true, initialFallbackReason);
-    }
-  }, [book.book_id, initialFallbackReason, runtime]);
-
-  useEffect(() => {
-    const rt = runtime;
     const cue = createNeutralSoundCue(
       () => soundEnabledRef.current,
       () => soundVolumeRef.current,
@@ -181,41 +178,61 @@ export function useConsumerRuntime({
       window.__czActivePresentationResources = (window.__czActivePresentationResources ?? 0) + 1;
     }
 
-    const unsubState = rt.subscribeState((evt) => {
-      if (evt.to === ConsumerState.PREPARING) cue.playCue("start");
-      else if (evt.to === ConsumerState.REVEALING) cue.playCue("reveal");
-      const currentBook = rt.getLastBook();
-      setState((prev) => ({
-        ...prev,
-        visualState: mapToUiState(evt.to),
-        consumerState: evt.to,
-        activeOpSeq: evt.activeOpSeq,
-        revealed: evt.revealed,
-        progress: evt.to === ConsumerState.COMPLETED || evt.to === ConsumerState.REVEALING ? 1 : prev.progress,
-        fallbackActive: evt.usedFallback,
-        fallbackReason: evt.fallbackReason,
-        ariaAnnouncement:
-          evt.to === ConsumerState.COMPLETED && currentBook
-            ? currentBook.ops[2].accessible_text
-            : evt.to === ConsumerState.CANCELLED
-              ? "Apresentação cancelada pelo usuário. Nenhum dado matemático foi alterado."
-              : prev.ariaAnnouncement,
-        resourceStats: rt.getResourceStats(),
-      }));
-    });
+    const syncFromVm = (vm: StagePresentationViewModel) => {
+      if (vm.consumerState !== lastSoundPhaseRef.current) {
+        lastSoundPhaseRef.current = vm.consumerState;
+        if (vm.consumerState === ConsumerState.PREPARING) cue.playCue("start");
+        else if (vm.consumerState === ConsumerState.REVEALING) cue.playCue("reveal");
+      }
+
+      const nextUiState = mapToUiState(vm.consumerState);
+      setState((prev) => {
+        const keepAssetReason = prev.fallbackReason === "asset_load_error" && vm.fallbackActive;
+        const resolvedFallbackReason: FallbackReason = !vm.fallbackActive
+          ? prev.fallbackActive && prev.fallbackReason
+            ? prev.fallbackReason
+            : null
+          : keepAssetReason
+            ? "asset_load_error"
+            : vm.fallbackReason;
+        return {
+          ...prev,
+          visualState: nextUiState,
+          consumerState: vm.consumerState,
+          activeOpSeq: vm.activeOpSeq,
+          revealed: vm.revealed,
+          replayCount: Math.max(prev.replayCount, vm.replayCount),
+          progress: vm.consumerState === ConsumerState.COMPLETED || vm.consumerState === ConsumerState.REVEALING ? 1 : prev.progress,
+          fallbackActive: prev.fallbackReason === "manual_toggle" && !prev.fallbackActive ? false : vm.fallbackActive || prev.fallbackActive,
+          fallbackReason: resolvedFallbackReason,
+          ariaAnnouncement:
+            vm.ariaAnnouncement ||
+            (vm.revealed
+              ? bookRef.current.ops[2].accessible_text
+              : vm.consumerState === ConsumerState.CANCELLED
+                ? "Apresentação cancelada pelo usuário. Nenhum dado matemático foi alterado."
+                : prev.ariaAnnouncement),
+          errorMessage: vm.errorMessage,
+          resourceStats: session.getResourceStats(),
+        };
+      });
+    };
+
+    const unsub = session.subscribe(syncFromVm);
 
     let pausedByTab = false;
     const handleVisibility = () => {
-      if (document.hidden && rt.getState() === ConsumerState.PLAYING) {
+      const cur = session.getSnapshot().consumerState;
+      if (document.hidden && cur === ConsumerState.PLAYING) {
         pausedByTab = true;
-        rt.pause();
+        session.pause();
         setState((prev) => ({ ...prev, pauseReason: "tab_hidden" }));
       } else if (!document.hidden) {
-        const shouldResume = pausedByTab && rt.getState() === ConsumerState.PAUSED;
+        const shouldResume = pausedByTab && cur === ConsumerState.PAUSED;
         pausedByTab = false;
         if (shouldResume) {
           setState((prev) => ({ ...prev, pauseReason: null }));
-          rt.resume();
+          session.resume();
         }
       }
     };
@@ -228,67 +245,103 @@ export function useConsumerRuntime({
     window.addEventListener("orientationchange", handleViewportChange);
 
     return () => {
-      unsubState();
+      unsub();
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("resize", handleViewportChange);
       window.removeEventListener("orientationchange", handleViewportChange);
-      void rt.unmount();
+      void session.dispose();
       cue.dispose();
       if (typeof window !== "undefined") {
         window.__czActivePresentationResources = Math.max(0, (window.__czActivePresentationResources ?? 1) - 1);
       }
     };
-  }, [runtime]);
+  }, [session]);
 
-  const executePresent = useCallback(
-    (isReplay: boolean) => {
-      if (isReplay) {
-        setState((prev) => ({ ...prev, replayCount: prev.replayCount + 1, ariaAnnouncement: "", errorMessage: null }));
-      } else {
-        setState((prev) => ({ ...prev, ariaAnnouncement: "", errorMessage: null }));
+  // Canal visual imperativo 60 FPS durante PLAYING (sem re-renders React e sem duplicar máquina de estados)
+  useEffect(() => {
+    const emit = (value: number) => {
+      for (const listener of [...progressListeners]) listener(value);
+    };
+    if (state.visualState === "IDLE" || state.visualState === "PREPARING" || state.visualState === "CANCELLED" || state.visualState === "ERROR") {
+      elapsedMotionMsRef.current = 0;
+      emit(0);
+      return;
+    }
+    if (state.visualState === "REVEALING" || state.visualState === "COMPLETED") {
+      elapsedMotionMsRef.current = 0;
+      emit(1);
+      return;
+    }
+    if (state.visualState === "PAUSED") return;
+
+    if (reducedMotion) {
+      emit(1);
+      return;
+    }
+
+    const durationMs = Math.max(400, book.ops[1].target_duration_ms);
+    let rafId = 0;
+    let lastTs = performance.now();
+    const tick = (now: number) => {
+      const delta = Math.max(0, now - lastTs);
+      lastTs = now;
+      elapsedMotionMsRef.current = Math.min(durationMs, elapsedMotionMsRef.current + delta);
+      emit(Math.min(0.995, elapsedMotionMsRef.current / durationMs));
+      if (elapsedMotionMsRef.current < durationMs) {
+        rafId = requestAnimationFrame(tick);
       }
-      void runtime.present(book, { reducedMotion, replay: isReplay }).then((res) => {
-        if (res.status === "SUPERSEDED") return;
-        setState((prev) => ({
-          ...prev,
-          visualState: mapToUiState(res.finalConsumerState),
-          consumerState: res.finalConsumerState,
-          progress: res.status === "COMPLETED" ? 1 : 0,
-          revealed: res.status === "COMPLETED",
-          errorMessage: res.error?.message ?? null,
-          resourceStats: runtime.getResourceStats(),
-        }));
-      });
-    },
-    [book, reducedMotion, runtime],
-  );
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [book.ops, progressListeners, reducedMotion, state.visualState]);
 
   const start = useCallback(() => {
     const s = stateRef.current.visualState;
     if (s !== "IDLE" && s !== "COMPLETED" && s !== "CANCELLED") return;
-    executePresent(false);
-  }, [executePresent]);
+    elapsedMotionMsRef.current = 0;
+    setState((prev) => ({ ...prev, ariaAnnouncement: "", errorMessage: null, pauseReason: null }));
+    void session.loadAndStart(book, { reducedMotion });
+  }, [book, reducedMotion, session]);
 
   const replay = useCallback(() => {
     const s = stateRef.current.visualState;
     if (s !== "COMPLETED" && s !== "CANCELLED") return;
-    executePresent(true);
-  }, [executePresent]);
+    elapsedMotionMsRef.current = 0;
+    setState((prev) => ({ ...prev, ariaAnnouncement: "", errorMessage: null, pauseReason: null }));
+    void session.replay({ reducedMotion }).then((res) => {
+      if (res.status === "ERROR") {
+        void session.loadAndStart(book, { reducedMotion });
+      }
+    });
+  }, [book, reducedMotion, session]);
 
   const pause = useCallback(() => {
-    runtime.pause();
-    setState((prev) => ({ ...prev, pauseReason: "user" }));
-  }, [runtime]);
+    const cur = session.getSnapshot().consumerState;
+    if (cur === ConsumerState.PREPARING || cur === ConsumerState.PLAYING || cur === ConsumerState.REVEALING) {
+      session.pause();
+      setState((prev) => ({ ...prev, pauseReason: "user" }));
+    }
+  }, [session]);
 
   const resume = useCallback(() => {
-    setState((prev) => ({ ...prev, pauseReason: null }));
-    runtime.resume();
-  }, [runtime]);
+    if (session.getSnapshot().consumerState === ConsumerState.PAUSED) {
+      setState((prev) => ({ ...prev, pauseReason: null }));
+      session.resume();
+    }
+  }, [session]);
 
-  const skip = useCallback(() => runtime.skip(), [runtime]);
-  const cancel = useCallback(() => runtime.cancel("cancelled_by_user"), [runtime]);
+  const skip = useCallback(() => session.skip(), [session]);
+  const cancel = useCallback(() => session.cancel("cancelled_by_user"), [session]);
+
   const reset = useCallback(() => {
-    runtime.resetToIdle();
+    const cur = session.getSnapshot().consumerState;
+    if (cur === ConsumerState.COMPLETED || cur === ConsumerState.CANCELLED || cur === ConsumerState.INTERRUPTED || cur === ConsumerState.ERROR) {
+      session.reset();
+    } else if (cur !== ConsumerState.IDLE) {
+      session.cancel("reset_by_user");
+    }
     const check = validateEventBookV1(book);
     setState((prev) => ({
       ...prev,
@@ -301,11 +354,14 @@ export function useConsumerRuntime({
       ariaAnnouncement: "",
       errorMessage: check.valid ? null : check.errors[0] ?? "EventBook inválido.",
     }));
-  }, [book, runtime]);
+  }, [book, session]);
 
   const previewState = useCallback(
     (target: VisualPresentationState) => {
-      runtime.resetToIdle();
+      const cur = session.getSnapshot().consumerState;
+      if (cur === ConsumerState.COMPLETED || cur === ConsumerState.CANCELLED || cur === ConsumerState.INTERRUPTED || cur === ConsumerState.ERROR) {
+        session.reset();
+      }
       const seqMap: Record<VisualPresentationState, number> = {
         IDLE: 0, PREPARING: 0, PLAYING: 1, REVEALING: 3, COMPLETED: 5, PAUSED: 1, CANCELLED: 0, ERROR: -1,
       };
@@ -322,34 +378,40 @@ export function useConsumerRuntime({
         ariaAnnouncement: target === "COMPLETED" ? book.ops[2].accessible_text : "",
       }));
     },
-    [book, runtime],
+    [book, session],
   );
 
-  const setFallback = useCallback((active: boolean, reason: FallbackReason = "manual_toggle") => {
-    runtime.setFallbackState(active, reason);
-    setState((prev) => ({ ...prev, fallbackActive: active, fallbackReason: active ? reason : null }));
-  }, [runtime]);
+  const setFallback = useCallback(
+    (active: boolean, reason: FallbackReason = "manual_toggle") => {
+      if (active) {
+        const sdkReason = reason === "webgl_context_lost" ? "webgl_context_lost" : reason === "webgl_unavailable" ? "webgl_unavailable" : "manual_toggle";
+        if (reason !== "asset_load_error") {
+          session.activateFallback(sdkReason);
+        }
+        setState((prev) => ({ ...prev, fallbackActive: true, fallbackReason: reason }));
+      } else {
+        setState((prev) => ({ ...prev, fallbackActive: false, fallbackReason: null }));
+      }
+    },
+    [session],
+  );
 
   const simulateInvalidPayload = useCallback(() => {
-    runtime.resetToIdle();
-    const check = validateEventBookV1({ ...book, real_money_enabled: true });
-    setState((prev) => ({
-      ...prev,
-      visualState: "ERROR",
-      consumerState: ConsumerState.ERROR,
-      activeOpSeq: -1,
-      revealed: false,
-      errorMessage: check.errors[0] ?? "Payload rejeitado.",
-    }));
-  }, [book, runtime]);
+    void session.loadAndStart({ ...book, real_money_enabled: true });
+  }, [book, session]);
 
   const simulateAssetFailure = useCallback(() => {
     setFallback(true, "asset_load_error");
   }, [setFallback]);
 
   const subscribeProgress = useCallback(
-    (listener: (progress: number) => void) => runtime.subscribeMotionProgress(listener),
-    [runtime],
+    (listener: (progress: number) => void) => {
+      progressListeners.add(listener);
+      return () => {
+        progressListeners.delete(listener);
+      };
+    },
+    [progressListeners],
   );
 
   return {
