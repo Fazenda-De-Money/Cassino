@@ -18,8 +18,8 @@ python3 - <<'PY'
 import hashlib, pathlib, sys
 
 checks = {
-    "contracts/event-book-v1.schema.json": "2d99f5c57212ec85771e8539203cda5756b7e5e391f36d115979f4c38e2f2498",
-    "contracts/visual-op-v1.schema.json": "0b3d96c5f37e9129bd82d6470f753b21135575d6df594d3cfca590201b8b58d1",
+    "contracts/event-book-v1.schema.json": "d2de17df1d8ff09325e7bb70975e213d13a7f3a0261a2b0175e44637a4454075",
+    "contracts/visual-op-v1.schema.json": "4c0006d056d747cdb1361c92813f8b5e725741a9ff3bcc037e4380819942b025",
     "contracts/presentation-fixtures/coinflip-loss.fixture.json": "78ce045ffc012cbdc3d114cde7888c12116d1180c1833dda6487cdf55d6aea1c",
     "contracts/presentation-fixtures/coinflip-win.fixture.json": "695ed739af65427d76f60875863dd436a90c226ad879511a54dea1c21ded927d",
     "contracts/presentation-fixtures/dice-exact-win.fixture.json": "d02dcd349b9ae7893c402d2dc2d017fb11af0dbe85854735ef38535d7525aa6c",

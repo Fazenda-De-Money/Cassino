@@ -59,10 +59,16 @@ export const ROULETTE_RED_POCKETS: ReadonlySet<number> = new Set([
 ]);
 
 export interface FrozenModelProfile {
-  readonly modelId: "coinflip" | "dice" | "roulette_eu" | "slots_3x1";
-  readonly category: "coinflip" | "dice" | "roulette" | "slots";
+  readonly modelId: "coinflip" | "dice" | "roulette_eu" | "slots_3x1" | "plinko" | "limbo";
+  readonly category: "coinflip" | "dice" | "roulette" | "slots" | "plinko" | "limbo";
   readonly specDigest: string;
-  readonly sceneProfile: "coin_toss" | "dice_d6" | "european_roulette" | "slots_3x1";
+  readonly sceneProfile:
+    | "coin_toss"
+    | "dice_d6"
+    | "european_roulette"
+    | "slots_3x1"
+    | "plinko_8"
+    | "limbo_target";
   readonly defaultRendererKind: "svg_dom" | "pixi_webgl";
   readonly defaultFallbackRenderer: "text_summary" | "svg_dom";
   readonly assetBundleId: string;
@@ -125,6 +131,46 @@ export const MODEL_PROFILES: Readonly<Record<FrozenModelProfile["modelId"], Froz
     maxStakeMinor: 50_000,
     allowedModes: ["STANDARD"],
   },
+  plinko: {
+    modelId: "plinko",
+    category: "plinko",
+    specDigest: "38148e5e48772a16b3e61bf5695e7aba6a1b41746cd1a16c9414b2316377529b",
+    sceneProfile: "plinko_8",
+    defaultRendererKind: "svg_dom",
+    defaultFallbackRenderer: "text_summary",
+    assetBundleId: "core-zero-plinko8-svg-v1",
+    simplifiedAssetBundleId: "core-zero-plinko8-svg-v1",
+    animationKey: "plinko_drop_8",
+    maxStakeMinor: 100_000,
+    allowedModes: ["LOW", "MEDIUM", "HIGH"],
+  },
+  limbo: {
+    modelId: "limbo",
+    category: "limbo",
+    specDigest: "b145a7f3886c07df0c7fba3e4093c64bbbf33c88a3d6b49f3ef56c5ba0af79cb",
+    sceneProfile: "limbo_target",
+    defaultRendererKind: "svg_dom",
+    defaultFallbackRenderer: "text_summary",
+    assetBundleId: "core-zero-limbo-svg-v1",
+    simplifiedAssetBundleId: "core-zero-limbo-svg-v1",
+    animationKey: "limbo_multiplier_rise",
+    maxStakeMinor: 100_000,
+    allowedModes: ["TARGET_2X", "TARGET_4X", "TARGET_10X", "TARGET_25X", "TARGET_100X"],
+  },
+};
+
+export const PLINKO_MULTIPLIERS_X100: Readonly<Record<"LOW" | "MEDIUM" | "HIGH", readonly number[]>> = {
+  LOW: [550, 210, 110, 100, 42, 100, 110, 210, 550],
+  MEDIUM: [1300, 300, 140, 85, 0, 85, 140, 300, 1300],
+  HIGH: [2900, 450, 150, 30, 0, 30, 150, 450, 2900],
+};
+
+export const LIMBO_TARGET_X100: Readonly<Record<string, number>> = {
+  TARGET_2X: 200,
+  TARGET_4X: 400,
+  TARGET_10X: 1000,
+  TARGET_25X: 2500,
+  TARGET_100X: 10000,
 };
 
 export const FORBIDDEN_JSON_KEYS: ReadonlySet<string> = new Set([

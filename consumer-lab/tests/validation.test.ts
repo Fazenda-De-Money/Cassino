@@ -20,13 +20,13 @@ import {
 const validator = getTestValidator();
 
 describe("Validação Estrutural (AJV Draft 2020-12 strict) e Semântica (Camada B)", () => {
-  it("valida todas as 19 fixtures positivas (8 congeladas + 7 projetor + 4 consumer) sem mutar entrada", () => {
+  it("valida todas as 23 fixtures positivas (8 congeladas + 7 projetor + 8 consumer) sem mutar entrada", () => {
     const positives = [
       ...listFixtureFiles("contracts/presentation-fixtures", ".fixture.json"),
       ...listFixtureFiles("contracts/projector-fixtures", ".fixture.json"),
       ...listFixtureFiles("consumer-lab/fixtures/positive", ".fixture.json"),
     ];
-    assert.equal(positives.length, 19);
+    assert.equal(positives.length, 23);
 
     for (const file of positives) {
       const raw = readFixtureText(file);

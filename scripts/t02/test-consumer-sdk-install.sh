@@ -91,7 +91,7 @@ const opSchema = JSON.parse(fs.readFileSync(path.join(pkgRoot, "schemas/visual-o
 const validator = createStructuralValidator(Ajv2020, bookSchema, opSchema);
 
 const manifest = JSON.parse(fs.readFileSync(path.join(pkgRoot, "fixtures/approved/manifest.json"), "utf8"));
-assert.equal(manifest.total_fixtures, 19);
+assert.equal(manifest.total_fixtures, 23);
 
 const clock = new ControlledClock();
 const session = createStagePresentationSession({
@@ -146,7 +146,7 @@ for (const item of manifest.fixtures) {
 }
 const bad = validateRawOrParsedEventBook('{"schema_version":"event-book-v2"}', validator);
 assert.equal(bad.ok, false);
-console.log(`CONSUMER_TMP_NODE_OK: ${manifest.fixtures.length}/19 fixtures`);
+console.log(`CONSUMER_TMP_NODE_OK: ${manifest.fixtures.length}/23 fixtures`);
 JS
 (cd "$TMP" && env -u AJV2020_PATH node node-check.mjs)
 

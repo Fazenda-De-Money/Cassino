@@ -2,9 +2,15 @@
  * Tipos TypeScript estritos espelhando event-book-v1.schema.json e visual-op-v1.schema.json.
  */
 
-export type ModelId = "coinflip" | "dice" | "roulette_eu" | "slots_3x1";
-export type ModelCategory = "coinflip" | "dice" | "roulette" | "slots";
-export type SceneProfile = "coin_toss" | "dice_d6" | "european_roulette" | "slots_3x1";
+export type ModelId = "coinflip" | "dice" | "roulette_eu" | "slots_3x1" | "plinko" | "limbo";
+export type ModelCategory = "coinflip" | "dice" | "roulette" | "slots" | "plinko" | "limbo";
+export type SceneProfile =
+  | "coin_toss"
+  | "dice_d6"
+  | "european_roulette"
+  | "slots_3x1"
+  | "plinko_8"
+  | "limbo_target";
 export type RendererKind = "svg_dom" | "pixi_webgl";
 export type FallbackRenderer = "text_summary" | "svg_dom";
 export type ReducedMotionAction = "skip" | "instant_fade";
@@ -118,11 +124,35 @@ export interface Slots3x1Payload {
   readonly symbols: readonly [SlotSymbol, SlotSymbol, SlotSymbol];
 }
 
+export type PlinkoStep = "L" | "R";
+
+export interface Plinko8Payload {
+  readonly path: readonly [
+    PlinkoStep,
+    PlinkoStep,
+    PlinkoStep,
+    PlinkoStep,
+    PlinkoStep,
+    PlinkoStep,
+    PlinkoStep,
+    PlinkoStep,
+  ];
+  readonly bucket: number;
+}
+
+export interface LimboTargetPayload {
+  readonly roll: number;
+  readonly result_x100: number;
+  readonly target_x100: number;
+}
+
 export type RevealPayload =
   | CoinTossPayload
   | DiceD6Payload
   | EuropeanRoulettePayload
-  | Slots3x1Payload;
+  | Slots3x1Payload
+  | Plinko8Payload
+  | LimboTargetPayload;
 
 export interface RevealResultOp {
   readonly seq: number;
