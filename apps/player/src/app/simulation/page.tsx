@@ -17,6 +17,7 @@ import type { DataProvenance, SimulationReport } from "@/lib/server/t02-contract
 
 interface SimListPayload {
   dataOrigin: DataProvenance;
+  studioDataSource?: "LIVE_READ_ONLY" | "SYNTHETIC_FIXTURE" | "UNAVAILABLE";
   serviceStatus: string;
   detail: string;
   experiments: Array<{ experiment_id: string; total_samples_processed?: number }>;
@@ -24,6 +25,7 @@ interface SimListPayload {
 
 interface SimReportPayload {
   dataOrigin: DataProvenance;
+  studioDataSource?: "LIVE_READ_ONLY" | "SYNTHETIC_FIXTURE" | "UNAVAILABLE";
   serviceStatus: string;
   detail: string;
   report: SimulationReport;
@@ -41,9 +43,15 @@ export default function SimulationStudioPage() {
     queryFn: () => playerFetch<SimListPayload>("/api/simulations"),
   });
 
+  const activeExperimentId = simList?.experiments?.length
+    ? simList.experiments.some((exp) => exp.experiment_id === experimentId)
+      ? experimentId
+      : simList.experiments[0].experiment_id
+    : experimentId;
+
   const { data: simReport } = useQuery({
-    queryKey: ["simulations", "report", experimentId],
-    queryFn: () => playerFetch<SimReportPayload>(`/api/simulations/${encodeURIComponent(experimentId)}`),
+    queryKey: ["simulations", "report", activeExperimentId],
+    queryFn: () => playerFetch<SimReportPayload>(`/api/simulations/${encodeURIComponent(activeExperimentId)}`),
   });
 
   const highlightedResult = simReport?.report.results.find((r) => r.model_id === "slots_3x1") ?? simReport?.report.results[0];
@@ -68,13 +76,13 @@ export default function SimulationStudioPage() {
           <CardHeader
             title="Validação Progressiva 09B & Exportação"
             subtitle="Alterne entre escalas amostrais para observar redução de TVD e convergência de qui-quadrado."
-            action={simReport ? <ConnectivityBadge status={simReport.dataOrigin} /> : null}
+            action={simReport ? <ConnectivityBadge status={simReport.studioDataSource ?? simReport.dataOrigin} /> : null}
           />
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div className="w-full max-w-xs">
               <Select
                 label="Experimento / Escala Amostral"
-                value={experimentId}
+                value={activeExperimentId}
                 onChange={(e) => setExperimentId(e.target.value)}
               >
                 {(simList?.experiments ?? [{ experiment_id: "fixture-09b" }]).map((exp) => (
@@ -89,7 +97,7 @@ export default function SimulationStudioPage() {
               {(["json", "csv", "jsonl"] as const).map((fmt) => (
                 <a
                   key={fmt}
-                  href={`/api/simulations/${encodeURIComponent(experimentId)}/export?format=${fmt}`}
+                  href={`/api/simulations/${encodeURIComponent(activeExperimentId)}/export?format=${fmt}`}
                   className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
                 >
                   Exportar {fmt.toUpperCase()}

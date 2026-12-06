@@ -58,18 +58,36 @@ export default function SimulationModelDetailPage() {
   const { data: distPayload } = useQuery({
     queryKey: ["model-distribution", modelId],
     queryFn: () =>
-      playerFetch<{ dataOrigin: DataProvenance; distribution: ModelDistributionResponse }>(
-        `/api/models/${encodeURIComponent(modelId)}/distribution`,
-      ),
+      playerFetch<{
+        dataOrigin: DataProvenance;
+        studioDataSource?: "LIVE_READ_ONLY" | "SYNTHETIC_FIXTURE" | "UNAVAILABLE";
+        distribution: ModelDistributionResponse;
+      }>(`/api/models/${encodeURIComponent(modelId)}/distribution`),
     retry: false,
   });
 
-  const { data: simPayload } = useQuery({
-    queryKey: ["simulations", "report", experimentId],
+  const { data: simList } = useQuery({
+    queryKey: ["simulations", "list"],
     queryFn: () =>
-      playerFetch<{ dataOrigin: DataProvenance; report: SimulationReport }>(
-        `/api/simulations/${encodeURIComponent(experimentId)}`,
-      ),
+      playerFetch<{
+        studioDataSource?: "LIVE_READ_ONLY" | "SYNTHETIC_FIXTURE" | "UNAVAILABLE";
+        experiments: Array<{ experiment_id: string; total_samples_processed?: number }>;
+      }>("/api/simulations"),
+    retry: false,
+  });
+
+  const liveExperiments = simList?.studioDataSource === "LIVE_READ_ONLY" ? simList.experiments : [];
+  const activeExperimentId =
+    experimentId === "fixture-09b" && liveExperiments.length > 0 ? liveExperiments[0].experiment_id : experimentId;
+
+  const { data: simPayload } = useQuery({
+    queryKey: ["simulations", "report", activeExperimentId],
+    queryFn: () =>
+      playerFetch<{
+        dataOrigin: DataProvenance;
+        studioDataSource?: "LIVE_READ_ONLY" | "SYNTHETIC_FIXTURE" | "UNAVAILABLE";
+        report: SimulationReport;
+      }>(`/api/simulations/${encodeURIComponent(activeExperimentId)}`),
     retry: false,
   });
 
@@ -178,19 +196,25 @@ export default function SimulationModelDetailPage() {
                     <div className="w-full max-w-xs">
                       <Select
                         label="Escala amostral comparativa"
-                        value={experimentId}
+                        value={activeExperimentId}
                         onChange={(e) => setExperimentId(e.target.value)}
                       >
-                        <option value="fixture-09b-100k">100.000 amostras (09B)</option>
-                        <option value="fixture-09b-1m">1.000.000 amostras (09B)</option>
-                        <option value="fixture-09b">10.000.000 amostras (09B)</option>
+                        {liveExperiments.map((exp) => (
+                          <option key={exp.experiment_id} value={exp.experiment_id}>
+                            {exp.experiment_id} (LIVE_READ_ONLY · {(exp.total_samples_processed ?? 0).toLocaleString("pt-BR")})
+                          </option>
+                        ))}
+                        <option value="fixture-09b-100k">100.000 amostras (SYNTHETIC_FIXTURE · 09B)</option>
+                        <option value="fixture-09b-1m">1.000.000 amostras (SYNTHETIC_FIXTURE · 09B)</option>
+                        <option value="fixture-09b">10.000.000 amostras (SYNTHETIC_FIXTURE · 09B)</option>
                       </Select>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ConnectivityBadge status={simPayload?.studioDataSource ?? simPayload?.dataOrigin ?? "SYNTHETIC_FIXTURE"} />
                       {(["json", "csv", "jsonl"] as const).map((fmt) => (
                         <a
                           key={fmt}
-                          href={`/api/simulations/${encodeURIComponent(experimentId)}/export?format=${fmt}`}
+                          href={`/api/simulations/${encodeURIComponent(activeExperimentId)}/export?format=${fmt}`}
                           className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]"
                         >
                           Exportar {fmt.toUpperCase()}

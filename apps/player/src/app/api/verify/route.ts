@@ -16,10 +16,16 @@ export async function POST(req: NextRequest) {
 
   const verified = await verifyRoundIndependently(parsed.data);
   if (!verified.ok) {
-    return jsonPlayerError(verified.status, verified.code, verified.message);
+    const res = jsonPlayerError(verified.status, verified.code, verified.message);
+    res.headers.set("X-Core-Zero-Data-Source", verified.studioDataSource);
+    return res;
   }
-  return NextResponse.json({
-    dataOrigin: verified.dataOrigin,
-    report: verified.report,
-  });
+  return NextResponse.json(
+    {
+      dataOrigin: verified.dataOrigin,
+      studioDataSource: verified.studioDataSource,
+      report: verified.report,
+    },
+    { headers: { "X-Core-Zero-Data-Source": verified.studioDataSource } },
+  );
 }

@@ -390,3 +390,48 @@ export async function fetchSanitizedPlayerRoundView(roundId: string): Promise<
     };
   }
 }
+
+export async function listAuthorizedFixtures(): Promise<{
+  dataOrigin: "DOCUMENTED_FIXTURE";
+  studioDataSource: "SYNTHETIC_FIXTURE" | "UNAVAILABLE";
+  serviceStatus: RemoteSimStatus;
+  endpoint: string;
+  fixtures: Array<Record<string, unknown>>;
+  hashIntegrityDisclaimer?: string;
+}> {
+  const cfg = getPlayerServerConfig();
+  if (cfg.simReport.url) {
+    try {
+      const res = await fetch(`${cfg.simReport.url}/v1/fixtures`, {
+        method: "GET",
+        headers: { accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(cfg.timeoutMs),
+      });
+      if (res.ok) {
+        const body = (await res.json()) as {
+          fixtures?: Array<Record<string, unknown>>;
+          hash_integrity_disclaimer?: string;
+        };
+        const headerVal = res.headers.get("x-core-zero-data-source")?.trim().toUpperCase();
+        return {
+          dataOrigin: "DOCUMENTED_FIXTURE",
+          studioDataSource: headerVal === "UNAVAILABLE" ? "UNAVAILABLE" : "SYNTHETIC_FIXTURE",
+          serviceStatus: "LIVE_SERVICE",
+          endpoint: cfg.simReport.url,
+          fixtures: Array.isArray(body.fixtures) ? body.fixtures : [],
+          hashIntegrityDisclaimer: body.hash_integrity_disclaimer,
+        };
+      }
+    } catch {
+      // Fallback fail-closed abaixo quando :8181 está offline
+    }
+  }
+  return {
+    dataOrigin: "DOCUMENTED_FIXTURE",
+    studioDataSource: "UNAVAILABLE",
+    serviceStatus: cfg.simReport.url ? "UNAVAILABLE" : "NOT_CONFIGURED",
+    endpoint: cfg.simReport.url ?? "http://127.0.0.1:8181",
+    fixtures: [],
+  };
+}
