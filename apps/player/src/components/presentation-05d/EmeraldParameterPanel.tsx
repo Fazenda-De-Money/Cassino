@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, Info, Pause, Play, Repeat, RotateCcw, SkipForward, XCircle } from "lucide-react";
+import { ROULETTE_RED_POCKETS } from "@/lib/renderer/types";
+import { ChevronDown, Coins, Info, Pause, Play, Repeat, RotateCcw, SkipForward, Sparkles, XCircle } from "lucide-react";
 import { useState } from "react";
 import {
   CATALOG_V1_MODELS,
@@ -20,6 +21,10 @@ export interface EmeraldParameterPanelProps {
   paramValidation: EducationalParamValidation;
   visualState: VisualPresentationState;
   playerMode?: boolean;
+  balanceMinor?: number;
+  isRequestingRound?: boolean;
+  roundError?: string | null;
+  onRefillBalance?: () => void;
   onSelectModel: (modelId: PresentationModelId) => void;
   onSelectFixture: (fixtureId: string) => void;
   onChangeMode: (mode: string) => void;
@@ -37,6 +42,68 @@ export interface EmeraldParameterPanelProps {
 
 const MODEL_IDS: readonly PresentationModelId[] = ["roulette_eu", "slots_3x1", "dice", "coinflip", "plinko", "limbo"];
 
+const QUICK_STAKES_MINOR = [100, 500, 1000, 2500, 5000, 10000] as const;
+
+const ROULETTE_BET_BUTTONS: ReadonlyArray<{ mode: string; label: string; mult: string; dotClass?: string }> = [
+  { mode: "RED", label: "Vermelho", mult: "2×", dotClass: "bg-[#dc2626]" },
+  { mode: "BLACK", label: "Preto", mult: "2×", dotClass: "bg-[#111827] ring-1 ring-[#64748b]" },
+  { mode: "EVEN", label: "Par", mult: "2×" },
+  { mode: "ODD", label: "Ímpar", mult: "2×" },
+  { mode: "DOZEN_1", label: "1ª (1–12)", mult: "3×" },
+  { mode: "DOZEN_2", label: "2ª (13–24)", mult: "3×" },
+  { mode: "DOZEN_3", label: "3ª (25–36)", mult: "3×" },
+  { mode: "STRAIGHT", label: "Pleno 0–36", mult: "36×" },
+];
+
+const PLINKO_RISK_BUTTONS: ReadonlyArray<{ mode: string; label: string; maxMult: string }> = [
+  { mode: "LOW", label: "Baixo", maxMult: "até 5,5×" },
+  { mode: "MEDIUM", label: "Médio", maxMult: "até 13×" },
+  { mode: "HIGH", label: "Alto", maxMult: "até 29×" },
+];
+
+const LIMBO_TARGET_BUTTONS: ReadonlyArray<{ mode: string; label: string; chance: string }> = [
+  { mode: "TARGET_2X", label: "2×", chance: "48%" },
+  { mode: "TARGET_4X", label: "4×", chance: "24%" },
+  { mode: "TARGET_10X", label: "10×", chance: "9,6%" },
+  { mode: "TARGET_25X", label: "25×", chance: "3,84%" },
+  { mode: "TARGET_100X", label: "100×", chance: "0,96%" },
+];
+
+const DICE_MODE_BUTTONS: ReadonlyArray<{ mode: string; label: string; mult: string }> = [
+  { mode: "EXACT", label: "Exata", mult: "5,76×" },
+  { mode: "HIGH", label: "Alto 4–6", mult: "1,92×" },
+  { mode: "LOW", label: "Baixo 1–3", mult: "1,92×" },
+  { mode: "OVER_4", label: "5 ou 6", mult: "2,88×" },
+];
+
+function estimateMaxMultiplierX100(modelId: PresentationModelId, mode: string): { prefix: string; x100: number } {
+  if (modelId === "plinko") {
+    return { prefix: "até ", x100: mode === "HIGH" ? 2900 : mode === "LOW" ? 550 : 1300 };
+  }
+  if (modelId === "limbo") {
+    const map: Record<string, number> = {
+      TARGET_2X: 200,
+      TARGET_4X: 400,
+      TARGET_10X: 1000,
+      TARGET_25X: 2500,
+      TARGET_100X: 10000,
+    };
+    return { prefix: "", x100: map[mode] ?? 200 };
+  }
+  if (modelId === "roulette_eu") {
+    if (mode === "STRAIGHT") return { prefix: "", x100: 3600 };
+    if (mode.startsWith("DOZEN_")) return { prefix: "", x100: 300 };
+    return { prefix: "", x100: 200 };
+  }
+  if (modelId === "dice") {
+    if (mode === "EXACT") return { prefix: "", x100: 576 };
+    if (mode === "OVER_4") return { prefix: "", x100: 288 };
+    return { prefix: "", x100: 192 };
+  }
+  if (modelId === "coinflip") return { prefix: "", x100: 196 };
+  return { prefix: "até ", x100: 80000 };
+}
+
 export function EmeraldParameterPanel({
   modelId,
   fixtures,
@@ -46,6 +113,10 @@ export function EmeraldParameterPanel({
   paramValidation,
   visualState,
   playerMode = false,
+  balanceMinor,
+  isRequestingRound = false,
+  roundError = null,
+  onRefillBalance,
   onSelectModel,
   onSelectFixture,
   onChangeMode,
@@ -74,73 +145,360 @@ export function EmeraldParameterPanel({
   const canReplay = (visualState === "COMPLETED" || visualState === "CANCELLED") && Boolean(onReplay);
 
   if (playerMode) {
+    const safeStake = Number.isInteger(paramInput.stakeMinor) && paramInput.stakeMinor > 0 ? paramInput.stakeMinor : spec.stakeMinMinor;
+    const insufficientBalance = typeof balanceMinor === "number" && balanceMinor < safeStake;
+    const canBet = canStart && !isRequestingRound && !insufficientBalance;
+    const pot = estimateMaxMultiplierX100(modelId, paramInput.mode);
+    const potentialMinor = Math.round((safeStake * pot.x100) / 100);
+    const maxAllowedMinor =
+      typeof balanceMinor === "number" && balanceMinor >= spec.stakeMinMinor
+        ? Math.min(spec.stakeMaxMinor, Math.floor(balanceMinor / spec.stakeStepMinor) * spec.stakeStepMinor)
+        : spec.stakeMaxMinor;
+
+    const applyStake = (nextMinor: number) => {
+      const clamped = Math.max(spec.stakeMinMinor, Math.min(spec.stakeMaxMinor, nextMinor));
+      const aligned = Math.max(spec.stakeMinMinor, Math.floor(clamped / spec.stakeStepMinor) * spec.stakeStepMinor);
+      onChangeStakeRaw(String(aligned));
+    };
+
     return (
       <section
         data-testid="educational-parameter-panel"
-        aria-label="Controles essenciais"
-        className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-[var(--elev-1)] sm:p-4"
+        aria-label="Controles de aposta"
+        className="rounded-2xl border border-[#2f384e] bg-gradient-to-b from-[#232838] to-[#1a1e2b] p-4 shadow-[var(--elev-2)] sm:p-5"
       >
-        <div className="space-y-3">
-          {spec.requiresChoice ? (
-            <div>
-              <span className="mb-1 block text-xs font-bold text-[var(--foreground)]">Escolha uma face</span>
-              <div className="grid grid-cols-2 gap-2">
-                {spec.requiresChoice.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    data-testid={`param-choice-${c}`}
-                    aria-pressed={paramInput.choice === c}
-                    disabled={isBusy}
-                    onClick={() => onChangeChoice(c)}
-                    className={`min-h-11 rounded-lg border text-xs font-extrabold disabled:opacity-50 ${
-                      paramInput.choice === c
-                        ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                        : "border-[var(--border)] bg-[var(--popover)] text-[var(--foreground)]"
-                    }`}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-[var(--foreground)]">Condição</span>
-              <select
-                data-testid="param-mode-select"
-                value={paramInput.mode}
-                disabled={isBusy}
-                onChange={(e) => onChangeMode(e.target.value)}
-                className="min-h-11 w-full rounded-lg border border-[var(--input)] bg-[var(--popover)] px-3 text-base text-[var(--foreground)] disabled:opacity-50"
-              >
-                {spec.allowedModes.map((m) => (
-                  <option key={m} value={m}>
-                    {spec.modeLabels[m] ?? m}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          {spec.requiresTargetInt && spec.requiresTargetInt.forModes.includes(paramInput.mode) && (
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-[var(--foreground)]">
-                Alvo ({spec.requiresTargetInt.min} a {spec.requiresTargetInt.max})
+        <div className="space-y-4">
+          {/* 1. Valor da aposta */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="live-stake-input" className="text-xs font-extrabold uppercase tracking-[0.05em] text-[var(--muted-foreground)]">
+                Valor da aposta
+              </label>
+              <span className="font-mono text-sm font-black tabular-nums text-[var(--accent-gold)]">
+                {Number.isFinite(paramInput.stakeMinor) && paramInput.stakeMinor > 0
+                  ? formatFcredMinor(paramInput.stakeMinor)
+                  : "—"}
               </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
               <input
-                data-testid="param-target-input"
+                id="live-stake-input"
+                data-testid="param-stake-input"
                 type="number"
                 inputMode="numeric"
-                min={spec.requiresTargetInt.min}
-                max={spec.requiresTargetInt.max}
-                value={paramInput.target ?? ""}
-                disabled={isBusy}
-                onChange={(e) => onChangeTargetRaw(e.target.value)}
-                className="min-h-11 w-full rounded-lg border border-[var(--input)] bg-[var(--popover)] px-3 text-base text-[var(--foreground)] disabled:opacity-50"
+                min={spec.stakeMinMinor}
+                max={spec.stakeMaxMinor}
+                step={spec.stakeStepMinor}
+                value={stakeRawInput}
+                disabled={isBusy || isRequestingRound}
+                onChange={(e) => onChangeStakeRaw(e.target.value)}
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#3a435a] bg-[#121620] px-3 font-mono text-base font-bold tabular-nums text-[#f8fafc] focus:border-[#16b364] focus:outline-none disabled:opacity-50"
               />
-            </label>
-          )}
+              <button
+                type="button"
+                disabled={isBusy || isRequestingRound}
+                onClick={() => applyStake(Math.floor(safeStake / 2))}
+                className="min-h-11 rounded-xl border border-[#3a435a] bg-[#252b3d] px-3 text-xs font-black text-[#f8fafc] hover:border-[#16b364] disabled:opacity-50"
+              >
+                ½
+              </button>
+              <button
+                type="button"
+                disabled={isBusy || isRequestingRound}
+                onClick={() => applyStake(safeStake * 2)}
+                className="min-h-11 rounded-xl border border-[#3a435a] bg-[#252b3d] px-3 text-xs font-black text-[#f8fafc] hover:border-[#16b364] disabled:opacity-50"
+              >
+                2×
+              </button>
+              <button
+                type="button"
+                disabled={isBusy || isRequestingRound}
+                onClick={() => applyStake(maxAllowedMinor)}
+                className="min-h-11 rounded-xl border border-[#3a435a] bg-[#252b3d] px-2.5 text-[11px] font-black text-[var(--accent-gold)] hover:border-[var(--accent-gold)] disabled:opacity-50"
+              >
+                MÁX
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+              {QUICK_STAKES_MINOR.filter((v) => v <= spec.stakeMaxMinor).map((chipMinor) => {
+                const active = paramInput.stakeMinor === chipMinor;
+                return (
+                  <button
+                    key={chipMinor}
+                    type="button"
+                    data-testid={`stake-chip-${chipMinor}`}
+                    aria-pressed={active}
+                    disabled={isBusy || isRequestingRound}
+                    onClick={() => applyStake(chipMinor)}
+                    className={`min-h-11 rounded-lg border px-1.5 text-xs font-extrabold tabular-nums transition-colors disabled:opacity-50 ${
+                      active
+                        ? "border-[#e5b54d] bg-[#e5b54d]/20 text-[#fde68a]"
+                        : "border-[#343c52] bg-[#161a26] text-[#cbd5e1] hover:border-[#16b364]"
+                    }`}
+                  >
+                    {(chipMinor / 100).toFixed(0)} F
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-[var(--muted-foreground)]">
+              Unidade em centavos FCRED (ex.: 1000 = 10,00 FCRED).
+            </p>
+          </div>
+
+          {/* 2. Onde apostar (específico por jogo) */}
+          <div className="space-y-2 border-t border-[#2f384e] pt-3">
+            <span className="block text-xs font-extrabold uppercase tracking-[0.05em] text-[var(--muted-foreground)]">
+              {spec.requiresChoice ? "Escolha seu lado" : "Onde apostar"}
+            </span>
+
+            <select
+              data-testid="param-mode-select"
+              value={paramInput.mode}
+              disabled={isBusy || isRequestingRound}
+              onChange={(e) => onChangeMode(e.target.value)}
+              className="sr-only"
+              aria-label="Modo da rodada"
+            >
+              {spec.allowedModes.map((m) => (
+                <option key={m} value={m}>
+                  {spec.modeLabels[m] ?? m}
+                </option>
+              ))}
+            </select>
+
+            {modelId === "coinflip" && spec.requiresChoice && (
+              <div className="grid grid-cols-2 gap-2">
+                {spec.requiresChoice.map((c) => {
+                  const active = paramInput.choice === c;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      data-testid={`param-choice-${c}`}
+                      aria-pressed={active}
+                      disabled={isBusy || isRequestingRound}
+                      onClick={() => onChangeChoice(c)}
+                      className={`min-h-12 rounded-xl border px-3 py-2 text-center transition-all disabled:opacity-50 ${
+                        active
+                          ? "border-[#16b364] bg-[#12452b] text-[#ffffff] shadow-[0_0_14px_rgba(22,179,100,0.28)]"
+                          : "border-[#343c52] bg-[#161a26] text-[#cbd5e1] hover:border-[#16b364]"
+                      }`}
+                    >
+                      <span className="block text-sm font-black">{c}</span>
+                      <span className="block text-[11px] font-bold text-[var(--accent-gold)]">1,96×</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {modelId === "plinko" && (
+              <div className="grid grid-cols-3 gap-2">
+                {PLINKO_RISK_BUTTONS.map((opt) => {
+                  const active = paramInput.mode === opt.mode;
+                  return (
+                    <button
+                      key={opt.mode}
+                      type="button"
+                      data-testid={`bet-mode-${opt.mode}`}
+                      aria-pressed={active}
+                      disabled={isBusy || isRequestingRound}
+                      onClick={() => onChangeMode(opt.mode)}
+                      className={`min-h-12 rounded-xl border px-2 py-2 text-center transition-all disabled:opacity-50 ${
+                        active
+                          ? "border-[#16b364] bg-[#12452b] text-[#ffffff] shadow-[0_0_14px_rgba(22,179,100,0.28)]"
+                          : "border-[#343c52] bg-[#161a26] text-[#cbd5e1] hover:border-[#16b364]"
+                      }`}
+                    >
+                      <span className="block text-xs font-black">{opt.label}</span>
+                      <span className="block text-[11px] font-bold text-[var(--accent-gold)]">{opt.maxMult}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {modelId === "limbo" && (
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+                {LIMBO_TARGET_BUTTONS.map((opt) => {
+                  const active = paramInput.mode === opt.mode;
+                  return (
+                    <button
+                      key={opt.mode}
+                      type="button"
+                      data-testid={`bet-mode-${opt.mode}`}
+                      aria-pressed={active}
+                      disabled={isBusy || isRequestingRound}
+                      onClick={() => onChangeMode(opt.mode)}
+                      className={`min-h-12 rounded-xl border px-1.5 py-2 text-center transition-all disabled:opacity-50 ${
+                        active
+                          ? "border-[#16b364] bg-[#12452b] text-[#ffffff] shadow-[0_0_14px_rgba(22,179,100,0.28)]"
+                          : "border-[#343c52] bg-[#161a26] text-[#cbd5e1] hover:border-[#16b364]"
+                      }`}
+                    >
+                      <span className="block text-sm font-black tabular-nums">{opt.label}</span>
+                      <span className="block text-[10px] font-bold text-[#94a3b8]">{opt.chance}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {modelId === "dice" && (
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-1.5">
+                  {DICE_MODE_BUTTONS.map((opt) => {
+                    const active = paramInput.mode === opt.mode;
+                    return (
+                      <button
+                        key={opt.mode}
+                        type="button"
+                        data-testid={`bet-mode-${opt.mode}`}
+                        aria-pressed={active}
+                        disabled={isBusy || isRequestingRound}
+                        onClick={() => onChangeMode(opt.mode)}
+                        className={`min-h-11 rounded-xl border px-2.5 py-1.5 text-left transition-all disabled:opacity-50 ${
+                          active
+                            ? "border-[#16b364] bg-[#12452b] text-[#ffffff]"
+                            : "border-[#343c52] bg-[#161a26] text-[#cbd5e1] hover:border-[#16b364]"
+                        }`}
+                      >
+                        <span className="block text-xs font-black">{opt.label}</span>
+                        <span className="block text-[11px] font-bold text-[var(--accent-gold)]">{opt.mult}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {paramInput.mode === "EXACT" && (
+                  <div>
+                    <span className="mb-1.5 block text-[11px] font-bold text-[var(--muted-foreground)]">
+                      Face escolhida (1 a 6)
+                    </span>
+                    <div className="grid grid-cols-6 gap-1.5">
+                      {[1, 2, 3, 4, 5, 6].map((face) => {
+                        const active = paramInput.target === face;
+                        return (
+                          <button
+                            key={face}
+                            type="button"
+                            aria-pressed={active}
+                            disabled={isBusy || isRequestingRound}
+                            onClick={() => onChangeTargetRaw(String(face))}
+                            className={`min-h-11 rounded-lg border text-sm font-black tabular-nums disabled:opacity-50 ${
+                              active
+                                ? "border-[#e5b54d] bg-[#e5b54d]/25 text-[#fde68a]"
+                                : "border-[#343c52] bg-[#161a26] text-[#f8fafc] hover:border-[#16b364]"
+                            }`}
+                          >
+                            {face}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {modelId === "roulette_eu" && (
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-1.5">
+                  {ROULETTE_BET_BUTTONS.map((opt) => {
+                    const active = paramInput.mode === opt.mode;
+                    return (
+                      <button
+                        key={opt.mode}
+                        type="button"
+                        data-testid={`bet-mode-${opt.mode}`}
+                        aria-pressed={active}
+                        disabled={isBusy || isRequestingRound}
+                        onClick={() => onChangeMode(opt.mode)}
+                        className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-all disabled:opacity-50 ${
+                          active
+                            ? "border-[#16b364] bg-[#12452b] text-[#ffffff]"
+                            : "border-[#343c52] bg-[#161a26] text-[#cbd5e1] hover:border-[#16b364]"
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5 text-xs font-black">
+                          {opt.dotClass && <span aria-hidden="true" className={`h-3 w-3 rounded-full ${opt.dotClass}`} />}
+                          <span>{opt.label}</span>
+                        </span>
+                        <span className="text-[11px] font-bold text-[var(--accent-gold)]">{opt.mult}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {paramInput.mode === "STRAIGHT" && (
+                  <div>
+                    <span className="mb-1.5 block text-[11px] font-bold text-[var(--muted-foreground)]">
+                      Selecione o número na mesa (0 a 36)
+                    </span>
+                    <div className="grid grid-cols-7 gap-1">
+                      {Array.from({ length: 37 }, (_, n) => {
+                        const active = paramInput.target === n;
+                        const isZero = n === 0;
+                        const isRed = ROULETTE_RED_POCKETS.has(n);
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            aria-pressed={active}
+                            disabled={isBusy || isRequestingRound}
+                            onClick={() => onChangeTargetRaw(String(n))}
+                            className={`min-h-11 rounded-md border text-xs font-black tabular-nums disabled:opacity-50 ${
+                              active
+                                ? "border-[#facc15] ring-2 ring-[#facc15] text-[#ffffff]"
+                                : "border-[#343c52] text-[#f8fafc]"
+                            } ${isZero ? "bg-[#0d7a47]" : isRed ? "bg-[#991b1b]" : "bg-[#171c28]"}`}
+                          >
+                            {n}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {modelId === "slots_3x1" && (
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#343c52] bg-[#131722] p-2.5 text-xs font-bold">
+                <div className="flex justify-between text-[#f8fafc]"><span>7·7·7</span><span className="text-[var(--accent-gold)]">800×</span></div>
+                <div className="flex justify-between text-[#f8fafc]"><span>💎×3</span><span className="text-[var(--accent-gold)]">100×</span></div>
+                <div className="flex justify-between text-[#f8fafc]"><span>🔔×3</span><span className="text-[var(--accent-gold)]">50×</span></div>
+                <div className="flex justify-between text-[#f8fafc]"><span>🍒×2</span><span className="text-[#34d399]">1,25×</span></div>
+              </div>
+            )}
+
+            {spec.requiresTargetInt && spec.requiresTargetInt.forModes.includes(paramInput.mode) && (
+              <label className="sr-only">
+                <span>Alvo</span>
+                <input
+                  data-testid="param-target-input"
+                  type="number"
+                  min={spec.requiresTargetInt.min}
+                  max={spec.requiresTargetInt.max}
+                  value={paramInput.target ?? ""}
+                  disabled={isBusy || isRequestingRound}
+                  onChange={(e) => onChangeTargetRaw(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
+
+          {/* 3. Retorno potencial */}
+          <div className="flex items-center justify-between rounded-xl border border-[#e5b54d]/30 bg-[#141822] px-3 py-2.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#cbd5e1]">
+              <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-[#e5b54d]" />
+              <span>Retorno potencial</span>
+            </span>
+            <strong className="font-mono text-sm font-black tabular-nums text-[#fde68a]">
+              {pot.prefix}{formatFcredMinor(potentialMinor)}
+            </strong>
+          </div>
 
           {!paramValidation.valid && (
             <div
@@ -152,15 +510,48 @@ export function EmeraldParameterPanel({
             </div>
           )}
 
+          {insufficientBalance && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f59e0b]/60 bg-[#2d200e] px-3 py-2 text-xs font-bold text-[#fde68a]"
+            >
+              <span>Saldo FCRED insuficiente para esta aposta.</span>
+              {onRefillBalance && (
+                <button
+                  type="button"
+                  onClick={onRefillBalance}
+                  className="min-h-11 rounded-lg bg-[#e5b54d] px-3 text-xs font-black text-[#181205]"
+                >
+                  +1.000,00 FCRED
+                </button>
+              )}
+            </div>
+          )}
+
+          {roundError && (
+            <div role="alert" className="rounded-lg border border-rose-500/70 bg-rose-500/10 px-3 py-2 text-xs font-bold text-[#fecaca]">
+              {roundError}
+            </div>
+          )}
+
+          {/* 4. Botão CTA Aposta */}
           <button
             type="button"
             data-testid="start-demo-btn"
-            disabled={!canStart}
+            disabled={!canBet}
             onClick={onStart}
-            className="cz-motion-interactive cz-touch-control inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-extrabold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="cz-motion-interactive cz-touch-control inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#22e584] via-[#16b364] to-[#0f9150] px-4 text-base font-black uppercase tracking-[0.04em] text-[#04180d] shadow-[0_8px_24px_-6px_rgba(22,179,100,0.65)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <Play aria-hidden="true" className="h-4 w-4" />
-            <span>{isRunning ? "Em execução..." : "Iniciar demonstração"}</span>
+            {isRequestingRound ? (
+              <span>Sorteando...</span>
+            ) : isRunning ? (
+              <span>Em jogo...</span>
+            ) : (
+              <>
+                <Coins aria-hidden="true" className="h-5 w-5" />
+                <span>Apostar {formatFcredMinor(safeStake)}</span>
+              </>
+            )}
           </button>
 
           {isBusy && (
@@ -173,7 +564,7 @@ export function EmeraldParameterPanel({
                 className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--popover)] px-2 text-xs font-bold text-[var(--foreground)] disabled:opacity-45"
               >
                 <SkipForward aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                <span>Mostrar resultado</span>
+                <span>Revelar agora</span>
               </button>
               <button
                 type="button"
@@ -194,7 +585,7 @@ export function EmeraldParameterPanel({
 
           <details className="border-t border-[var(--border)] pt-2">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-[var(--foreground)]">
-              <span>Regras, cenários e referência FCRED</span>
+              <span>Regras, cenários de auditoria e RTP ({spec.rtpLabel})</span>
               <ChevronDown aria-hidden="true" className="h-4 w-4" />
             </summary>
             <div className="mt-2 space-y-3 text-xs text-[var(--muted-foreground)]">
@@ -204,21 +595,6 @@ export function EmeraldParameterPanel({
                   <li key={rule}>{rule}</li>
                 ))}
               </ul>
-              <label className="block">
-                <span className="mb-1 block font-bold text-[var(--foreground)]">Referência fictícia (centavos FCRED)</span>
-                <input
-                  data-testid="param-stake-input"
-                  type="number"
-                  inputMode="numeric"
-                  min={spec.stakeMinMinor}
-                  max={spec.stakeMaxMinor}
-                  step={spec.stakeStepMinor}
-                  value={stakeRawInput}
-                  disabled={isBusy}
-                  onChange={(e) => onChangeStakeRaw(e.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-[var(--input)] bg-[var(--popover)] px-3 text-base text-[var(--foreground)] disabled:opacity-50"
-                />
-              </label>
               <div className="grid gap-1.5">
                 {fixtures.map((entry) => (
                   <button

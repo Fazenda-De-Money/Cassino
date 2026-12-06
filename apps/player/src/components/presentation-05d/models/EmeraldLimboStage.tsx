@@ -101,7 +101,7 @@ export function EmeraldLimboStage({
           </p>
         </div>
       ) : (
-        <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-[#363c52] bg-[#141720] px-4 py-5">
+        <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-[#3a435a] bg-[radial-gradient(circle_at_50%_30%,#172a23_0%,#121620_62%,#0c0f16_100%)] px-4 py-6 shadow-inner">
           <svg
             data-testid="limbo-visual"
             role="img"
@@ -111,14 +111,14 @@ export function EmeraldLimboStage({
                 : `Medidor Multiplicador Alvo configurado para ${formatLimboX100(targetX100)}`
             }
             viewBox="0 0 320 156"
-            className="h-auto w-full max-w-[340px] select-none"
+            className="h-auto w-full max-w-[360px] select-none"
           >
             {/* Arco base */}
             <path
               d="M 80 124 A 80 80 0 0 1 240 124"
               fill="none"
-              stroke="#262c3d"
-              strokeWidth="12"
+              stroke="#242b3d"
+              strokeWidth="14"
               strokeLinecap="round"
             />
             {/* Arco de progresso */}
@@ -127,7 +127,7 @@ export function EmeraldLimboStage({
               d="M 80 124 A 80 80 0 0 1 240 124"
               fill="none"
               stroke={strokeColor}
-              strokeWidth="12"
+              strokeWidth="14"
               strokeLinecap="round"
               strokeDasharray={ARC_CIRCUMFERENCE}
               strokeDashoffset={(ARC_CIRCUMFERENCE * (1 - staticRatio)).toFixed(2)}
@@ -136,10 +136,10 @@ export function EmeraldLimboStage({
             <circle
               cx={targetMarkerPoint.x.toFixed(1)}
               cy={targetMarkerPoint.y.toFixed(1)}
-              r="5"
-              fill="#e5b54d"
-              stroke="#141720"
-              strokeWidth="2"
+              r="6.5"
+              fill="#f5c451"
+              stroke="#0c0f16"
+              strokeWidth="2.4"
             />
             <text
               x="80"
@@ -154,9 +154,9 @@ export function EmeraldLimboStage({
             <text
               x="160"
               y="146"
-              fill="#e5b54d"
-              fontSize="10.5"
-              fontWeight="800"
+              fill="#f5c451"
+              fontSize="11"
+              fontWeight="900"
               textAnchor="middle"
             >
               Alvo {formatLimboX100(targetX100)}
@@ -176,23 +176,23 @@ export function EmeraldLimboStage({
           <p
             ref={counterTextRef}
             data-testid="limbo-counter-value"
-            className={`-mt-14 mb-4 font-[var(--font-display)] text-4xl font-extrabold tracking-tight tabular-nums ${
-              revealed ? (won ? "text-[#34d399]" : "text-[var(--accent-gold)]") : "text-[#f8fafc]"
+            className={`-mt-16 mb-5 font-[var(--font-display)] text-5xl font-black tracking-tight tabular-nums ${
+              revealed ? (won ? "text-[#34d399]" : "text-[#fbbf24]") : "text-[#f8fafc]"
             }`}
           >
             {formatLimboX100(staticX100)}
           </p>
 
           <span
-            className={`rounded-full border px-3 py-1 text-xs font-extrabold uppercase tracking-[0.06em] ${
+            className={`rounded-full border px-3.5 py-1 text-xs font-black uppercase tracking-[0.06em] ${
               revealed
                 ? won
-                  ? "border-[#22c55e]/50 bg-[#123c28] text-[#86efac]"
-                  : "border-[#e5b54d]/40 bg-[#2a2214] text-[#fde68a]"
-                : "border-[#363c52] bg-[#1a1e2a] text-[#cbd5e1]"
+                  ? "border-[#22c55e]/60 bg-[#12452b] text-[#86efac]"
+                  : "border-[#f59e0b]/45 bg-[#2e2111] text-[#fde68a]"
+                : "border-[#3a435a] bg-[#1a2030] text-[#cbd5e1]"
             }`}
           >
-            {revealed ? (won ? "Alvo Atingido" : "Abaixo do Alvo") : `Modo ${mode}`}
+            {revealed ? (won ? "Alvo Atingido" : "Abaixo do Alvo") : `Alvo ${formatLimboX100(targetX100)}`}
           </span>
         </div>
       )}

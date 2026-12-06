@@ -29,6 +29,7 @@ export interface EmeraldPresentationStageProps {
   fallbackSlot: ReactNode;
   controlsSlot: ReactNode;
   explanationSlot: ReactNode;
+  sessionBarSlot?: ReactNode;
   stateLabSlot?: ReactNode;
   consumerState?: ConsumerState;
   resourceStats?: ConsumerResourceStats | null;
@@ -68,6 +69,7 @@ export function EmeraldPresentationStage({
   fallbackSlot,
   controlsSlot,
   explanationSlot,
+  sessionBarSlot,
   stateLabSlot,
   consumerState,
   resourceStats,
@@ -260,8 +262,10 @@ export function EmeraldPresentationStage({
             </div>
           )}
 
-          <div className="cz-stage-grid grid gap-3 lg:grid-cols-[1.2fr_1fr] lg:items-start">
-            <div className="cz-stage-visual-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2.5 shadow-[var(--elev-2)] sm:p-5 lg:col-start-1 lg:row-start-1">
+          {sessionBarSlot && <div className="mb-3">{sessionBarSlot}</div>}
+
+          <div className="cz-stage-grid grid gap-3 lg:grid-cols-[1.22fr_1fr] lg:items-start">
+            <div className="cz-stage-visual-col rounded-2xl border border-[#2f384e] bg-gradient-to-b from-[#1a202d] to-[#131722] p-2.5 shadow-[var(--elev-2)] sm:p-5 lg:col-start-1 lg:row-start-1">
               {fallbackActive && (
                 <div data-testid="fallback-active-notice" className="mb-3 rounded-lg border border-[var(--accent-gold)]/50 bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--foreground)]">
                   Visualização acessível ativa (SVG/DOM). Resultado preservado.

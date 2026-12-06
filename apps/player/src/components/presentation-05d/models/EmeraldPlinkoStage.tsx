@@ -131,19 +131,28 @@ export function EmeraldPlinkoStage({
           </p>
         </div>
       ) : (
-        <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-[#363c52] bg-[#141720] p-4">
+        <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-[#3a435a] bg-[radial-gradient(circle_at_50%_18%,#1b2c26_0%,#121620_64%,#0d1018_100%)] p-4 shadow-inner">
           <svg
             data-testid="plinko-visual"
             role="img"
             aria-label={revealed ? accessibleText : `Tabuleiro Plinko de 8 linhas no modo ${mode}`}
-            viewBox="0 0 360 264"
-            className="h-auto w-full max-w-[400px] select-none"
+            viewBox="0 0 360 268"
+            className="h-auto w-full max-w-[420px] select-none"
           >
             <defs>
-              <radialGradient id="czPlinkoOrb" cx="35%" cy="30%" r="70%">
-                <stop offset="0%" stopColor="#fff3c4" />
-                <stop offset="55%" stopColor="#e5b54d" />
-                <stop offset="100%" stopColor="#9c6c16" />
+              <radialGradient id="czPlinkoOrb" cx="35%" cy="28%" r="70%">
+                <stop offset="0%" stopColor="#fff8d6" />
+                <stop offset="48%" stopColor="#f5c451" />
+                <stop offset="100%" stopColor="#a16207" />
+              </radialGradient>
+              <radialGradient id="czPlinkoOrbGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#facc15" stopOpacity="0.65" />
+                <stop offset="100%" stopColor="#facc15" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="czPlinkoPeg" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stopColor="#f8fafc" />
+                <stop offset="55%" stopColor="#cbd5e1" />
+                <stop offset="100%" stopColor="#64748b" />
               </radialGradient>
             </defs>
 
@@ -152,14 +161,14 @@ export function EmeraldPlinkoStage({
               <polyline
                 points={polylinePoints}
                 fill="none"
-                stroke={won ? "#16b364" : "#e5b54d"}
-                strokeWidth="2"
+                stroke={won ? "#22c55e" : "#f5c451"}
+                strokeWidth="2.4"
                 strokeDasharray="3 4"
-                strokeOpacity={revealed ? 0.72 : 0.32}
+                strokeOpacity={revealed ? 0.8 : 0.38}
               />
             )}
 
-            {/* 8 linhas de pinos (36 pinos em triângulo Binomial B(8, 1/2)) */}
+            {/* 8 linhas de pinos metálicos (36 pinos em triângulo Binomial B(8, 1/2)) */}
             {Array.from({ length: 8 }, (_, row) =>
               Array.from({ length: row + 1 }, (_, col) => {
                 const px = 180 + (2 * col - row) * 16;
@@ -169,46 +178,58 @@ export function EmeraldPlinkoStage({
                     key={`peg-${row}-${col}`}
                     cx={px}
                     cy={py}
-                    r="3.6"
-                    fill="#94a3b8"
-                    stroke="#1e2433"
+                    r="4"
+                    fill="url(#czPlinkoPeg)"
+                    stroke="#0f172a"
                     strokeWidth="1"
                   />
                 );
               }),
             )}
 
-            {/* 9 cestos na base */}
+            {/* 9 cestos com mapa de calor por multiplicador */}
             {multipliers.map((mult, idx) => {
               const bx = 180 + (2 * idx - 8) * 16;
               const isSelected = revealed && idx === safeBucket;
-              const isEdge = idx <= 1 || idx >= 7;
-              const fill = isSelected
-                ? won
-                  ? "#125c39"
-                  : "#312412"
-                : isEdge
-                  ? "#1d2722"
-                  : "#191e2b";
-              const stroke = isSelected ? (won ? "#22c55e" : "#e5b54d") : "#364059";
+              const distFromCenter = Math.abs(idx - 4);
+              const baseFill =
+                distFromCenter === 4
+                  ? "#581c1c"
+                  : distFromCenter === 3
+                    ? "#6b3710"
+                    : distFromCenter === 2
+                      ? "#4d3812"
+                      : distFromCenter === 1
+                        ? "#163b2b"
+                        : "#1b2232";
+              const baseStroke =
+                distFromCenter === 4
+                  ? "#ef4444"
+                  : distFromCenter === 3
+                    ? "#f59e0b"
+                    : distFromCenter === 2
+                      ? "#d9a441"
+                      : "#3b4764";
+              const fill = isSelected ? (won ? "#16a34a" : "#78350f") : baseFill;
+              const stroke = isSelected ? (won ? "#86efac" : "#fde68a") : baseStroke;
               return (
                 <g key={`bucket-${idx}`} data-testid={`plinko-bucket-${idx}`}>
                   <rect
-                    x={bx - 14}
+                    x={bx - 14.5}
                     y={224}
-                    width={28}
-                    height={30}
-                    rx={6}
+                    width={29}
+                    height={32}
+                    rx={7}
                     fill={fill}
                     stroke={stroke}
-                    strokeWidth={isSelected ? "2" : "1"}
+                    strokeWidth={isSelected ? "2.4" : "1.2"}
                   />
                   <text
                     x={bx}
-                    y={239}
-                    fill={isSelected ? "#ffffff" : "#cbd5e1"}
-                    fontSize="9.2"
-                    fontWeight="800"
+                    y={240}
+                    fill={isSelected ? "#ffffff" : "#f8fafc"}
+                    fontSize="9.4"
+                    fontWeight="900"
                     textAnchor="middle"
                     dominantBaseline="central"
                   >
@@ -224,7 +245,8 @@ export function EmeraldPlinkoStage({
               data-testid="plinko-ball"
               transform={`translate(${staticPos.x.toFixed(2)} ${staticPos.y.toFixed(2)})`}
             >
-              <circle cx="0" cy="0" r="7.2" fill="url(#czPlinkoOrb)" stroke="#fff7d6" strokeWidth="1.2" />
+              <circle cx="0" cy="0" r="14" fill="url(#czPlinkoOrbGlow)" />
+              <circle cx="0" cy="0" r="7.8" fill="url(#czPlinkoOrb)" stroke="#fffbe6" strokeWidth="1.4" />
             </g>
           </svg>
         </div>
