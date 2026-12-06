@@ -4,9 +4,9 @@ import { ALL_SYNTHETIC_FIXTURES, DATA_SOURCE } from "@/lib/presentation/fixtures
 import { formatFcredMinor, validateEventBookV1 } from "@/lib/presentation/validate-event-book";
 
 describe("EventBook v1 + CATALOG_V1 validator (Mission 05D)", () => {
-  it("valida todas as 8 fixtures congeladas do Terminal 2 com DATA_SOURCE = SYNTHETIC_FIXTURE", () => {
+  it("valida todas as 12 fixtures congeladas do Terminal 2 com DATA_SOURCE = SYNTHETIC_FIXTURE", () => {
     expect(DATA_SOURCE).toBe("SYNTHETIC_FIXTURE");
-    expect(ALL_SYNTHETIC_FIXTURES).toHaveLength(8);
+    expect(ALL_SYNTHETIC_FIXTURES).toHaveLength(12);
 
     for (const entry of ALL_SYNTHETIC_FIXTURES) {
       expect(entry.dataSource).toBe("SYNTHETIC_FIXTURE");

@@ -1,8 +1,8 @@
-export type ShowcaseCategory = "roulette" | "slots" | "dice" | "coinflip";
+export type ShowcaseCategory = "roulette" | "slots" | "dice" | "coinflip" | "plinko" | "limbo";
 export type ShowcaseDynamic = "pixi_webgl" | "svg_dom";
 
 export interface EmeraldShowcaseModel {
-  modelId: "roulette_eu" | "slots_3x1" | "dice" | "coinflip";
+  modelId: "roulette_eu" | "slots_3x1" | "dice" | "coinflip" | "plinko" | "limbo";
   title: string;
   subtitle: string;
   category: ShowcaseCategory;
@@ -17,7 +17,9 @@ export interface EmeraldShowcaseModel {
     | "/simulation/roulette_eu"
     | "/simulation/slots_3x1"
     | "/simulation/dice"
-    | "/simulation/coinflip";
+    | "/simulation/coinflip"
+    | "/simulation/plinko"
+    | "/simulation/limbo";
   featured?: boolean;
 }
 
@@ -80,6 +82,34 @@ export const EMERALD_SHOWCASE_MODELS: readonly EmeraldShowcaseModel[] = [
     imageAlt: "Moeda cerimonial em ouro escovado e grafite",
     href: "/simulation/coinflip",
   },
+  {
+    modelId: "plinko",
+    title: "Pirâmide Plinko",
+    subtitle: "Binomial · 8 Linhas",
+    category: "plinko",
+    categoryLabel: "Pirâmide Plinko",
+    dynamicKind: "svg_dom",
+    dynamicLabel: "Interação Direta",
+    imageSrc: "/art/emerald/model-plinko.jpg",
+    avifSrcSet: "/art/emerald/opt/model-plinko-480.avif 480w, /art/emerald/opt/model-plinko-768.avif 768w",
+    webpSrcSet: "/art/emerald/opt/model-plinko-480.webp 480w, /art/emerald/opt/model-plinko-768.webp 768w",
+    imageAlt: "Tabuleiro vertical de pinos em latão sobre painel esmeralda escuro",
+    href: "/simulation/plinko",
+  },
+  {
+    modelId: "limbo",
+    title: "Multiplicador Alvo",
+    subtitle: "Pareto Discreta · Alvos",
+    category: "limbo",
+    categoryLabel: "Multiplicador Alvo",
+    dynamicKind: "svg_dom",
+    dynamicLabel: "Interação Direta",
+    imageSrc: "/art/emerald/model-limbo.jpg",
+    avifSrcSet: "/art/emerald/opt/model-limbo-480.avif 480w, /art/emerald/opt/model-limbo-768.avif 768w",
+    webpSrcSet: "/art/emerald/opt/model-limbo-480.webp 480w, /art/emerald/opt/model-limbo-768.webp 768w",
+    imageAlt: "Mostrador semicircular dourado de multiplicador alvo sobre grafite",
+    href: "/simulation/limbo",
+  },
 ];
 
 export const EMERALD_CATEGORY_FILTERS: ReadonlyArray<{
@@ -87,9 +117,11 @@ export const EMERALD_CATEGORY_FILTERS: ReadonlyArray<{
   label: string;
   count: number;
 }> = [
-  { key: "all", label: "Todos", count: 4 },
+  { key: "all", label: "Todos", count: 6 },
   { key: "roulette", label: "Mesa Clássica", count: 1 },
   { key: "slots", label: "Cilindros", count: 1 },
   { key: "dice", label: "Dados", count: 1 },
   { key: "coinflip", label: "Binomial", count: 1 },
+  { key: "plinko", label: "Pirâmide Plinko", count: 1 },
+  { key: "limbo", label: "Multiplicador Alvo", count: 1 },
 ];

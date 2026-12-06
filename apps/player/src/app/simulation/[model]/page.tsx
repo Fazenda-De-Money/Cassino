@@ -26,6 +26,8 @@ const CANONICAL_STAGE_MODELS = new Set<PresentationModelId>([
   "slots_3x1",
   "dice",
   "coinflip",
+  "plinko",
+  "limbo",
 ]);
 
 export default function SimulationModelDetailPage() {

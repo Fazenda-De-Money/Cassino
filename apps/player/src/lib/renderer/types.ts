@@ -1,7 +1,7 @@
 export type PresentationPhase = "IDLE" | "TRANSITIONING" | "SETTLED";
 
 export interface AuthoritativePresentationOutcome {
-  modelId: "dice" | "coinflip" | "roulette_eu" | "slots_3x1";
+  modelId: "dice" | "coinflip" | "roulette_eu" | "slots_3x1" | "plinko" | "limbo";
   label: string;
   value: string;
   face?: number;
@@ -9,6 +9,8 @@ export interface AuthoritativePresentationOutcome {
   pocket?: number;
   pocketColor?: "RED" | "BLACK" | "GREEN";
   symbols?: [string, string, string];
+  bucket?: number;
+  resultX100?: number;
   won: boolean;
   sourceLabel: "OBSERVED_LIVE" | "DOCUMENTED_FIXTURE";
 }
@@ -77,5 +79,13 @@ export const DEMO_SCENARIOS_BY_MODEL: Record<
       won: true,
       sourceLabel: "DOCUMENTED_FIXTURE",
     },
+  ],
+  plinko: [
+    { modelId: "plinko", label: "MEDIUM_BUCKET_1", value: "1:LRLLLLLL", bucket: 1, won: true, sourceLabel: "DOCUMENTED_FIXTURE" },
+    { modelId: "plinko", label: "NO_WIN", value: "4:LLRRLLRR", bucket: 4, won: false, sourceLabel: "DOCUMENTED_FIXTURE" },
+  ],
+  limbo: [
+    { modelId: "limbo", label: "WIN_TARGET_4X", value: "2201:436", resultX100: 436, won: true, sourceLabel: "DOCUMENTED_FIXTURE" },
+    { modelId: "limbo", label: "LOSS", value: "5999:160", resultX100: 160, won: false, sourceLabel: "DOCUMENTED_FIXTURE" },
   ],
 };

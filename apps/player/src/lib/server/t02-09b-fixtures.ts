@@ -189,11 +189,27 @@ const FIXTURE_PARAM_SCHEMAS: Record<string, PublicModelView["param_schema"]["fie
   slots_3x1: [
     { name: "mode", type: "string", required: true, enum: ["STANDARD"], description: "Configuração fixa 3x1 sobre tiras 32 paradas." },
   ],
+  plinko: [
+    { name: "mode", type: "string", required: true, enum: ["LOW", "MEDIUM", "HIGH"], description: "Perfil de risco Plinko sobre 8 linhas de pinos." },
+  ],
+  limbo: [
+    { name: "mode", type: "string", required: true, enum: ["TARGET_2X", "TARGET_4X", "TARGET_10X", "TARGET_25X", "TARGET_100X"], description: "Multiplicador-alvo discreto (x100)." },
+  ],
 };
 
 export function adaptFixtureModelToPublicView(model: GameEngineModel): PublicModelView {
   const rendererKind =
-    model.id === "coinflip" ? "coin_toss" : model.id === "dice" ? "dice_table" : model.id === "roulette_eu" ? "roulette_wheel" : "slots_reels";
+    model.id === "coinflip"
+      ? "coin_toss"
+      : model.id === "dice"
+        ? "dice_table"
+        : model.id === "roulette_eu"
+          ? "roulette_wheel"
+          : model.id === "plinko"
+            ? "plinko_8"
+            : model.id === "limbo"
+              ? "limbo_target"
+              : "slots_reels";
   return {
     model_id: model.id,
     version: model.version,

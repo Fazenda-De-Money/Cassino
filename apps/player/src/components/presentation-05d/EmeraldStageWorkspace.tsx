@@ -17,7 +17,7 @@ import {
   validateEducationalParams,
   type EducationalParamInput,
 } from "@/lib/presentation/catalog-v1";
-import type { PresentationModelId, RevealResultOp, SlotSymbol } from "@/lib/presentation/event-book-types";
+import type { PlinkoStep, PresentationModelId, RevealResultOp, SlotSymbol } from "@/lib/presentation/event-book-types";
 import { getDefaultFixture, getFixturesForModel } from "@/lib/presentation/fixtures";
 import { usePresentationController } from "@/lib/presentation/use-presentation-controller";
 import { useUiStore } from "@/stores/ui-store";
@@ -26,6 +26,8 @@ import { EmeraldPresentationStage } from "./EmeraldPresentationStage";
 import { EmeraldReplayAndExplanation } from "./EmeraldReplayAndExplanation";
 import { EmeraldCoinStage } from "./models/EmeraldCoinStage";
 import { EmeraldDiceStage } from "./models/EmeraldDiceStage";
+import { EmeraldLimboStage } from "./models/EmeraldLimboStage";
+import { EmeraldPlinkoStage } from "./models/EmeraldPlinkoStage";
 
 const LazyEmeraldStateLab = dynamic(
   () => import("./EmeraldStateLab").then((m) => m.EmeraldStateLab),
@@ -294,11 +296,46 @@ function EmeraldStageSession({
         />
       );
     }
-    const payload = revealOp.payload as { face: "CARA" | "COROA" };
+    if (modelId === "coinflip") {
+      const payload = revealOp.payload as { face: "CARA" | "COROA" };
+      return (
+        <EmeraldCoinStage
+          face={payload.face}
+          choice={paramInput.choice ?? "CARA"}
+          won={book.authoritative_summary.won}
+          visualState={controller.state.visualState}
+          progress={controller.state.progress}
+          subscribeProgress={controller.subscribeProgress}
+          reducedMotion={reducedMotion}
+          useFallback={forceFallback}
+          accessibleText={revealOp.accessible_text}
+        />
+      );
+    }
+    if (modelId === "plinko") {
+      const payload = revealOp.payload as { path: readonly PlinkoStep[]; bucket: number };
+      return (
+        <EmeraldPlinkoStage
+          path={payload.path}
+          bucket={payload.bucket}
+          mode={paramInput.mode}
+          won={book.authoritative_summary.won}
+          visualState={controller.state.visualState}
+          progress={controller.state.progress}
+          subscribeProgress={controller.subscribeProgress}
+          reducedMotion={reducedMotion}
+          useFallback={forceFallback}
+          accessibleText={revealOp.accessible_text}
+        />
+      );
+    }
+    const payload = revealOp.payload as { roll: number; result_x100: number; target_x100: number };
     return (
-      <EmeraldCoinStage
-        face={payload.face}
-        choice={paramInput.choice ?? "CARA"}
+      <EmeraldLimboStage
+        roll={payload.roll}
+        resultX100={payload.result_x100}
+        targetX100={payload.target_x100}
+        mode={paramInput.mode}
         won={book.authoritative_summary.won}
         visualState={controller.state.visualState}
         progress={controller.state.progress}

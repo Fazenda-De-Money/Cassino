@@ -67,14 +67,14 @@ describe("CORE_ZERO Esmeralda Clássica — Componentes & Home (04A.2)", () => {
       </div>,
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Simulações Interativas");
-    expect(container.querySelectorAll("[data-model-card]")).toHaveLength(4);
+    expect(container.querySelectorAll("[data-model-card]")).toHaveLength(6);
 
     fireEvent.change(screen.getByLabelText("Buscar simulação"), { target: { value: "Dado" } });
     expect(container.querySelectorAll("[data-model-card]")).toHaveLength(1);
     expect(container.querySelector('[data-model-card="dice"]')?.getAttribute("href")).toBe("/simulation/dice");
 
     fireEvent.change(screen.getByLabelText("Buscar simulação"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: /Binomial/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Binomial/i }));
     expect(container.querySelectorAll("[data-model-card]")).toHaveLength(1);
     expect(container.querySelector('[data-model-card="coinflip"]')?.getAttribute("href")).toBe("/simulation/coinflip");
   });
