@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { evaluateRiskBeforeRound, recordCompletedRound } from "@/lib/server/admin-risk-store";
 import { LiveRoundValidationError, playLiveRound } from "@/lib/server/live-round-engine";
 
 const PlayRoundRequestSchema = z.object({
@@ -26,8 +27,17 @@ export async function POST(request: Request) {
     );
   }
 
+  const riskDecision = evaluateRiskBeforeRound(parsed.data);
+  if (!riskDecision.allowed) {
+    return NextResponse.json(
+      { error: riskDecision.reason, riskBlocked: true },
+      { status: riskDecision.status },
+    );
+  }
+
   try {
     const book = playLiveRound(parsed.data);
+    recordCompletedRound(book);
     return NextResponse.json({ book }, { status: 200 });
   } catch (err) {
     if (err instanceof LiveRoundValidationError) {

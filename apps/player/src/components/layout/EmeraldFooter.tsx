@@ -56,6 +56,9 @@ export function EmeraldFooter() {
           <Link href="/settings" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
             Limites Educacionais
           </Link>
+          <Link href="/admin" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
+            Painel Administrativo
+          </Link>
         </div>
       </ResponsiveContainer>
     </footer>

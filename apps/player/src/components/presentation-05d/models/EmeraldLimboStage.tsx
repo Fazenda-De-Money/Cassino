@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { easeOutCubic } from "@/lib/motion/motion-tokens";
 import type { VisualPresentationState } from "@/lib/presentation/event-book-types";
 
 export interface EmeraldLimboStageProps {
@@ -30,6 +29,17 @@ export function formatLimboX100(x100: number): string {
 function logRatioForX100(x100: number): number {
   const clamped = Math.max(100, Math.min(960000, x100));
   return Math.min(1, Math.max(0, Math.log10(clamped / 100) / Math.log10(9600)));
+}
+
+function easeInOutQuad(t: number): number {
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+
+function interpolateLimboMultiplier(resultX100: number, progress: number): number {
+  const clamped = Math.min(1, Math.max(0, progress));
+  const eased = easeInOutQuad(clamped);
+  const ratio = Math.max(1, resultX100 / 100);
+  return Math.max(100, Math.round(100 * Math.pow(ratio, eased)));
 }
 
 export function EmeraldLimboStage({
@@ -62,23 +72,24 @@ export function EmeraldLimboStage({
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
     return subscribeProgress((p) => {
-      const clamped = Math.min(1, Math.max(0, p));
-      const eased = easeOutCubic(clamped);
-      const currentX100 = Math.round(100 + (resultX100 - 100) * eased);
+      const currentX100 = interpolateLimboMultiplier(resultX100, p);
       const ratio = logRatioForX100(currentX100);
+      const crossedTarget = currentX100 >= targetX100;
       if (counterTextRef.current) {
         counterTextRef.current.textContent = formatLimboX100(currentX100);
+        counterTextRef.current.style.color = crossedTarget ? "#34d399" : "#f8fafc";
       }
       if (arcPathRef.current) {
         arcPathRef.current.style.strokeDashoffset = (ARC_CIRCUMFERENCE * (1 - ratio)).toFixed(2);
+        arcPathRef.current.style.stroke = crossedTarget ? "#22c55e" : "#16b364";
       }
     });
-  }, [reducedMotion, resultX100, subscribeProgress, visualState]);
+  }, [reducedMotion, resultX100, subscribeProgress, targetX100, visualState]);
 
   const staticX100 = revealed
     ? resultX100
     : isClimbing
-      ? Math.round(100 + (resultX100 - 100) * easeOutCubic(Math.min(1, Math.max(0, progress))))
+      ? interpolateLimboMultiplier(resultX100, progress)
       : 100;
   const staticRatio = revealed ? logRatioForX100(resultX100) : isClimbing ? logRatioForX100(staticX100) : 0;
   const strokeColor = revealed ? (won ? "#22c55e" : "#e5b54d") : "#16b364";

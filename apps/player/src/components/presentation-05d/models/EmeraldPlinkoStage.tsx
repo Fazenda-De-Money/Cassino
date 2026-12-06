@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { easeOutCubic } from "@/lib/motion/motion-tokens";
 import type { PlinkoStep, VisualPresentationState } from "@/lib/presentation/event-book-types";
 
 export interface EmeraldPlinkoStageProps {
@@ -45,23 +44,32 @@ function buildWaypoints(path: readonly PlinkoStep[]): Point2D[] {
   return points;
 }
 
-function interpolateBallPosition(waypoints: readonly Point2D[], progress: number): Point2D {
+function interpolateBallPosition(waypoints: readonly Point2D[], progress: number): {
+  pos: Point2D;
+  hitPegIndex: number;
+} {
   if (waypoints.length < 2) {
-    return waypoints[0] ?? { x: 180, y: 18 };
+    return { pos: waypoints[0] ?? { x: 180, y: 18 }, hitPegIndex: -1 };
   }
   const clamped = Math.min(1, Math.max(0, progress));
-  const eased = easeOutCubic(clamped);
+  // Easing quase linear na descida com desaceleração natural no pouso final
+  const eased = clamped < 0.85 ? clamped / 0.88 : 0.9659 + (1 - Math.pow(1 - (clamped - 0.85) / 0.15, 2)) * 0.0341;
   const segCount = waypoints.length - 1;
-  const scaled = eased * segCount;
-  const idx = Math.min(segCount - 1, Math.floor(scaled));
+  const scaled = Math.min(segCount - 0.0001, eased * segCount);
+  const idx = Math.max(0, Math.floor(scaled));
   const localT = scaled - idx;
   const a = waypoints[idx]!;
   const b = waypoints[idx + 1]!;
-  // Pequeno arco de quique entre pinos para leitura mecânica sem exagerar altura
-  const bounceArc = idx > 0 && idx < segCount ? Math.sin(localT * Math.PI) * 5.5 : 0;
+  // Parábola gravitacional entre pinos + micro quique ao bater
+  const bounceArc = idx > 0 && idx < segCount ? Math.sin(localT * Math.PI) * 6.5 : 0;
+  const easeHoriz = localT < 0.5 ? 2 * localT * localT : 1 - Math.pow(-2 * localT + 2, 2) / 2;
+  const fallGravity = Math.pow(localT, 1.35);
   return {
-    x: a.x + (b.x - a.x) * localT,
-    y: a.y + (b.y - a.y) * localT - bounceArc,
+    pos: {
+      x: a.x + (b.x - a.x) * easeHoriz,
+      y: a.y + (b.y - a.y) * fallGravity - bounceArc,
+    },
+    hitPegIndex: idx >= 1 && idx <= 8 ? idx - 1 : -1,
   };
 }
 
@@ -84,6 +92,7 @@ export function EmeraldPlinkoStage({
   accessibleText,
 }: EmeraldPlinkoStageProps) {
   const ballGroupRef = useRef<SVGGElement | null>(null);
+  const pegFlashRef = useRef<SVGCircleElement | null>(null);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
   const isAnimating = visualState === "PLAYING" && !reducedMotion;
 
@@ -98,16 +107,26 @@ export function EmeraldPlinkoStage({
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
     return subscribeProgress((p) => {
-      const pos = interpolateBallPosition(waypoints, p);
+      const { pos, hitPegIndex } = interpolateBallPosition(waypoints, p);
       if (ballGroupRef.current) {
         ballGroupRef.current.setAttribute("transform", `translate(${pos.x.toFixed(2)} ${pos.y.toFixed(2)})`);
+      }
+      if (pegFlashRef.current) {
+        if (hitPegIndex >= 0 && p < 0.94) {
+          const pegPt = waypoints[hitPegIndex + 1]!;
+          pegFlashRef.current.setAttribute("cx", pegPt.x.toFixed(1));
+          pegFlashRef.current.setAttribute("cy", (pegPt.y + 5).toFixed(1));
+          pegFlashRef.current.style.opacity = "0.9";
+        } else {
+          pegFlashRef.current.style.opacity = "0";
+        }
       }
     });
   }, [reducedMotion, subscribeProgress, visualState, waypoints]);
 
   const staticPos = useMemo(() => {
     if (revealed) return waypoints[waypoints.length - 1]!;
-    if (isAnimating) return interpolateBallPosition(waypoints, progress);
+    if (isAnimating) return interpolateBallPosition(waypoints, progress).pos;
     return waypoints[0]!;
   }, [isAnimating, progress, revealed, waypoints]);
 
@@ -238,6 +257,18 @@ export function EmeraldPlinkoStage({
                 </g>
               );
             })}
+
+            {/* Anel de impacto ao vivo nos pinos */}
+            <circle
+              ref={pegFlashRef}
+              cx="180"
+              cy="38"
+              r="8"
+              fill="none"
+              stroke="#fde047"
+              strokeWidth="2"
+              style={{ opacity: 0, transition: "opacity 90ms ease-out" }}
+            />
 
             {/* Esfera autoritativa */}
             <g

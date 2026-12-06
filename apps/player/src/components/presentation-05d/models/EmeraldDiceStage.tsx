@@ -81,33 +81,40 @@ export function EmeraldDiceStage({
 }: EmeraldDiceStageProps) {
   const dieSvgRef = useRef<SVGSVGElement | null>(null);
   const dieShadowRef = useRef<HTMLDivElement | null>(null);
+  const faceGroupRefs = useRef<Array<SVGGElement | null>>([]);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
   const shownFace = resolveVisibleFace(diceFace, visualState, progress, reducedMotion);
   const isPlaying = visualState === "PLAYING" && !reducedMotion;
-  const tumbleDeg = isPlaying ? Math.round(easeOutCubic(progress) * 360) : 0;
-  const arc = isPlaying ? Math.sin(Math.min(1, Math.max(0, progress)) * Math.PI) : 0;
-  const tumbleScale = 1 + arc * 0.08;
+  const tumbleDeg = isPlaying ? Math.round(easeOutCubic(progress) * 720) : 0;
+  const arc = isPlaying ? Math.abs(Math.sin(Math.min(1, Math.max(0, progress)) * Math.PI * 3)) * (1 - progress * 0.7) : 0;
+  const tumbleScale = 1 + arc * 0.1;
 
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
     return subscribeProgress((p) => {
       const clamped = Math.min(1, Math.max(0, p));
-      const a = Math.sin(clamped * Math.PI);
+      // 3 quiques parabólicos decrescentes com rotação contínua até travar
+      const bounce = Math.abs(Math.sin(clamped * Math.PI * 3)) * (1 - clamped * 0.72);
+      const visibleFace = resolveVisibleFace(diceFace, "PLAYING", clamped, false);
+      for (let f = 1; f <= 6; f += 1) {
+        const g = faceGroupRefs.current[f];
+        if (g) g.style.opacity = f === visibleFace ? "1" : "0";
+      }
       if (dieSvgRef.current) {
-        const deg = Math.round(easeOutCubic(clamped) * 360);
-        const tiltX = Math.round(Math.sin(clamped * Math.PI * 2) * 16);
-        const tiltY = Math.round(Math.cos(clamped * Math.PI * 2) * 14);
-        const lift = -Math.round(a * 12);
-        const scale = (1 + a * 0.08).toFixed(3);
+        const deg = Math.round(easeOutCubic(clamped) * 720);
+        const tiltX = Math.round(Math.sin(clamped * Math.PI * 3) * 18);
+        const tiltY = Math.round(Math.cos(clamped * Math.PI * 3) * 16);
+        const lift = -Math.round(bounce * 18);
+        const scale = (1 + bounce * 0.1).toFixed(3);
         dieSvgRef.current.style.transform = `perspective(480px) translate3d(0, ${lift}px, 0) rotateX(${tiltX}deg) rotateY(${tiltY}deg) rotate(${deg}deg) scale3d(${scale}, ${scale}, 1)`;
       }
       if (dieShadowRef.current) {
-        const sx = (1 - a * 0.24).toFixed(3);
+        const sx = (1 - bounce * 0.28).toFixed(3);
         dieShadowRef.current.style.transform = `translate3d(0, 0, 0) scale3d(${sx}, 1, 1)`;
-        dieShadowRef.current.style.opacity = (0.58 - a * 0.24).toFixed(3);
+        dieShadowRef.current.style.opacity = (0.6 - bounce * 0.28).toFixed(3);
       }
     });
-  }, [reducedMotion, subscribeProgress, visualState]);
+  }, [diceFace, reducedMotion, subscribeProgress, visualState]);
 
   return (
     <div data-testid="dice-stage" className="flex flex-col items-center gap-4">
@@ -171,23 +178,33 @@ export function EmeraldDiceStage({
                 stroke="rgba(229,181,77,0.35)"
                 strokeWidth="1.2"
               />
-              {PIP_COORDS[shownFace].map(([cx, cy], i) => (
-                <g key={`${shownFace}-${i}`}>
-                  <circle cx={cx * 0.96 + 1} cy={cy * 0.96 + 1} r="8.2" fill="#070a0d" />
-                  <circle
-                    cx={cx * 0.96}
-                    cy={cy * 0.96}
-                    r="6.8"
-                    fill={revealed ? "#e5b54d" : "#16b364"}
-                    stroke="#07190f"
-                    strokeWidth="0.9"
-                  />
-                  <circle
-                    cx={cx * 0.96 - 1.8}
-                    cy={cy * 0.96 - 1.8}
-                    r="1.9"
-                    fill={revealed ? "#fef3c7" : "#d1fae5"}
-                  />
+              {([1, 2, 3, 4, 5, 6] as const).map((faceVal) => (
+                <g
+                  key={`face-group-${faceVal}`}
+                  ref={(el) => {
+                    faceGroupRefs.current[faceVal] = el;
+                  }}
+                  style={{ opacity: faceVal === shownFace ? 1 : 0 }}
+                >
+                  {PIP_COORDS[faceVal].map(([cx, cy], i) => (
+                    <g key={`${faceVal}-${i}`}>
+                      <circle cx={cx * 0.96 + 1} cy={cy * 0.96 + 1} r="8.2" fill="#070a0d" />
+                      <circle
+                        cx={cx * 0.96}
+                        cy={cy * 0.96}
+                        r="6.8"
+                        fill={revealed ? "#e5b54d" : "#16b364"}
+                        stroke="#07190f"
+                        strokeWidth="0.9"
+                      />
+                      <circle
+                        cx={cx * 0.96 - 1.8}
+                        cy={cy * 0.96 - 1.8}
+                        r="1.9"
+                        fill={revealed ? "#fef3c7" : "#d1fae5"}
+                      />
+                    </g>
+                  ))}
                 </g>
               ))}
             </g>

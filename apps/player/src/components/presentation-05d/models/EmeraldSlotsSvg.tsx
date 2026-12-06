@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { easeOutCubic } from "@/lib/motion/motion-tokens";
 import type { SlotSymbol, VisualPresentationState } from "@/lib/presentation/event-book-types";
 
 export interface EmeraldSlotsVisualProps {
@@ -70,7 +71,7 @@ export function resolveReelSymbolAtProgress(
 function SymbolGlyph({ symbol }: { symbol: SlotSymbol }) {
   const meta = SLOT_SYMBOL_META[symbol];
   return (
-    <svg viewBox="0 0 64 64" className="h-12 w-12" aria-hidden="true">
+    <svg viewBox="0 0 64 64" className="h-12 w-12 shrink-0" aria-hidden="true">
       <rect x="4" y="4" width="56" height="56" rx="12" fill="#181a22" stroke={meta.accent} strokeWidth="2.5" />
       {symbol === "DIAMOND" && (
         <polygon points="32,12 50,32 32,52 14,32" fill="#16b364" stroke="#e5b54d" strokeWidth="2" />
@@ -110,6 +111,9 @@ function SymbolGlyph({ symbol }: { symbol: SlotSymbol }) {
   );
 }
 
+const TILE_HEIGHT_PX = 68;
+const REEL_TOTAL_STEPS = [12, 17, 22] as const;
+
 export function EmeraldSlotsSvg({
   symbols,
   targets,
@@ -122,22 +126,47 @@ export function EmeraldSlotsSvg({
   accessibleText,
 }: EmeraldSlotsVisualProps) {
   const reelRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const stripRefs = useRef<Array<HTMLDivElement | null>>([]);
   const labelRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
+
+  const computeReelStripMetrics = (reelIdx: number, targetSym: SlotSymbol, p: number) => {
+    const stopAt = SLOT_REEL_STOP_AT[reelIdx] ?? 1;
+    const ringLen = SLOT_SYMBOL_RING.length;
+    const rawTargetIdx = SLOT_SYMBOL_RING.indexOf(targetSym);
+    const targetIdx = rawTargetIdx >= 0 ? rawTargetIdx : 0;
+    const localP = Math.min(1, Math.max(0, p / stopAt));
+    const settled = localP >= 1;
+    // Leve amortecimento elástico nos últimos 12% para sensação de trava mecânica
+    const bounceOffset =
+      settled || localP <= 0.88
+        ? 0
+        : Math.sin(((localP - 0.88) / 0.12) * Math.PI) * 5;
+    const floatStep = settled ? 0 : (1 - easeOutCubic(localP)) * REEL_TOTAL_STEPS[reelIdx]!;
+    const baseStep = Math.floor(floatStep);
+    const frac = floatStep - baseStep;
+    const symCenter = SLOT_SYMBOL_RING[(targetIdx + baseStep) % ringLen] ?? targetSym;
+    const symPrev = SLOT_SYMBOL_RING[(targetIdx + baseStep + 1) % ringLen] ?? targetSym;
+    const symNext = SLOT_SYMBOL_RING[((targetIdx + baseStep - 1) % ringLen + ringLen) % ringLen] ?? targetSym;
+    const translateY = -TILE_HEIGHT_PX + frac * TILE_HEIGHT_PX + bounceOffset;
+    return { settled, symPrev, symCenter, symNext, translateY };
+  };
 
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
     return subscribeProgress((p) => {
       for (let i = 0; i < 3; i++) {
-        const { symbol, settled } = resolveReelSymbolAtProgress(i, symbols[i]!, "PLAYING", p, false);
         const box = reelRefs.current[i];
+        const strip = stripRefs.current[i];
         const lbl = labelRefs.current[i];
+        const { settled, symCenter, translateY } = computeReelStripMetrics(i, symbols[i]!, p);
+        if (strip) {
+          strip.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
+        }
         if (box) {
-          const offsetY = settled ? 0 : Math.sin(p * Math.PI * 16 + i) * 4;
-          box.style.transform = `translateY(${offsetY.toFixed(2)}px)`;
           box.style.borderColor = settled ? "#16b364" : "#363c52";
         }
-        if (lbl) lbl.textContent = symbol;
+        if (lbl) lbl.textContent = symCenter;
       }
     });
   }, [reducedMotion, subscribeProgress, symbols, visualState]);
@@ -155,7 +184,6 @@ export function EmeraldSlotsSvg({
         </div>
 
         <div className="relative grid grid-cols-3 gap-2.5 rounded-xl border border-[#363c52] bg-[#161924] p-3 shadow-inner">
-          {/* Marcador da linha central com pontas douradas */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-1 top-1/2 h-0.5 -translate-y-1/2 bg-[#e5b54d]/45"
@@ -179,6 +207,9 @@ export function EmeraldSlotsSvg({
             );
             const highlighted = revealed && targets.includes(`reel:${idx}`);
             const meta = SLOT_SYMBOL_META[symbol];
+            const ringIdx = Math.max(0, SLOT_SYMBOL_RING.indexOf(targetSym));
+            const topNeighbor = SLOT_SYMBOL_RING[(ringIdx + 1) % SLOT_SYMBOL_RING.length]!;
+            const botNeighbor = SLOT_SYMBOL_RING[(ringIdx + SLOT_SYMBOL_RING.length - 1) % SLOT_SYMBOL_RING.length]!;
 
             return (
               <div
@@ -187,7 +218,7 @@ export function EmeraldSlotsSvg({
                   reelRefs.current[idx] = el;
                 }}
                 data-testid={`slot-reel-${idx}`}
-                className={`relative z-[1] flex flex-col items-center gap-2 rounded-xl border p-2.5 ${
+                className={`relative z-[1] flex flex-col items-center gap-1.5 rounded-xl border p-2 ${
                   highlighted
                     ? "border-[#e5b54d] bg-[#162b22] ring-2 ring-[#e5b54d]/40"
                     : settled
@@ -198,7 +229,25 @@ export function EmeraldSlotsSvg({
                 <span className="text-[10px] font-bold uppercase tracking-[0.05em] text-[#b4bcd0]">
                   Rolo {idx + 1}
                 </span>
-                <SymbolGlyph symbol={symbol} />
+                <div className="relative h-[68px] w-full overflow-hidden rounded-lg bg-[#10131b]">
+                  <div
+                    ref={(el) => {
+                      stripRefs.current[idx] = el;
+                    }}
+                    className="flex flex-col items-center will-change-transform"
+                    style={{ transform: `translate3d(0, -${TILE_HEIGHT_PX}px, 0)` }}
+                  >
+                    <div className="flex h-[68px] items-center justify-center opacity-45">
+                      <SymbolGlyph symbol={topNeighbor} />
+                    </div>
+                    <div className="flex h-[68px] items-center justify-center">
+                      <SymbolGlyph symbol={symbol} />
+                    </div>
+                    <div className="flex h-[68px] items-center justify-center opacity-45">
+                      <SymbolGlyph symbol={botNeighbor} />
+                    </div>
+                  </div>
+                </div>
                 <span
                   ref={(el) => {
                     labelRefs.current[idx] = el;
