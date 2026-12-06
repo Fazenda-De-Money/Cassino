@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Eye, Maximize2, Minimize2, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Eye, Maximize2, Minimize2, SlidersHorizontal, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RendererErrorBoundary } from "@/components/renderer/RendererErrorBoundary";
 import type { VisualPresentationState } from "@/lib/presentation/event-book-types";
@@ -33,6 +33,7 @@ export interface EmeraldPresentationStageProps {
   resourceStats?: ConsumerResourceStats | null;
   catalogHref?: string;
   headingLevel?: "h1" | "h2";
+  playerMode?: boolean;
 }
 
 const STATE_LABELS: Record<VisualPresentationState, string> = {
@@ -71,10 +72,12 @@ export function EmeraldPresentationStage({
   resourceStats,
   catalogHref = "/mobile-shell-preview",
   headingLevel = "h1",
+  playerMode = false,
 }: EmeraldPresentationStageProps) {
   const HeadingTag = headingLevel;
   const stageContainerRef = useRef<HTMLElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
 
   useEffect(() => {
     const onFsChange = () => {
@@ -110,10 +113,145 @@ export function EmeraldPresentationStage({
       data-visual-state={visualState}
       data-reduced-motion={reducedMotion ? "true" : "false"}
       aria-label={`Palco de apresentação ${title}`}
-      className="cz-motion-enter mx-auto w-full max-w-[1120px] py-4 sm:py-6"
+      className={playerMode ? "cz-motion-enter mx-auto w-full max-w-[1120px] py-1 sm:py-3" : "cz-motion-enter mx-auto w-full max-w-[1120px] py-4 sm:py-6"}
     >
-      {/* Topo do Palco */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 sm:p-4">
+      {playerMode ? (
+        <>
+          <div className="mb-2 flex min-h-11 items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <Link
+                href={catalogHref}
+                data-testid="back-to-catalog-link"
+                aria-label="Voltar ao catálogo"
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)]"
+              >
+                <ArrowLeft aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">Catálogo</span>
+              </Link>
+              <HeadingTag className="truncate font-[var(--font-display)] text-lg font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-2xl">
+                {title}
+              </HeadingTag>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="toggle-fallback-btn"
+                aria-pressed={fallbackActive}
+                aria-label={fallbackActive ? "Desativar modo acessível SVG/DOM" : "Ativar modo acessível SVG/DOM"}
+                onClick={onToggleFallback}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)]"
+              >
+                <Eye aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
+                <span className="hidden md:inline">{fallbackActive ? "Modo SVG" : "Acessível"}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="toggle-stage-options-btn"
+                aria-expanded={optionsOpen}
+                aria-label="Preferências de som, movimento e tela"
+                onClick={() => setOptionsOpen((prev) => !prev)}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)]"
+              >
+                <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {optionsOpen && (
+            <div
+              role="toolbar"
+              aria-label="Preferências de apresentação"
+              className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5"
+            >
+              <button
+                type="button"
+                data-testid="toggle-sound-btn"
+                aria-pressed={soundEnabled}
+                onClick={onToggleSound}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold text-[var(--foreground)]"
+              >
+                {soundEnabled ? <Volume2 aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" /> : <VolumeX aria-hidden="true" className="h-4 w-4 text-[var(--muted-foreground)]" />}
+                <span>{soundEnabled ? "Som: Ligado" : "Som: Desligado"}</span>
+              </button>
+              {soundEnabled && (
+                <label className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-semibold text-[var(--foreground)]">
+                  <span>Volume</span>
+                  <input type="range" min={0.1} max={1} step={0.1} value={soundVolume} onChange={(e) => onChangeVolume(Number(e.target.value))} className="h-6 w-20 accent-[var(--primary)]" />
+                </label>
+              )}
+              <button
+                type="button"
+                data-testid="toggle-reduced-motion-btn"
+                aria-pressed={reducedMotion}
+                onClick={onToggleReducedMotion}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold text-[var(--foreground)]"
+              >
+                <Sparkles aria-hidden="true" className="h-4 w-4 text-[var(--accent-gold)]" />
+                <span>{reducedMotion ? "Movimento Reduzido: Ativo" : "Movimento Reduzido"}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="toggle-fullscreen-btn"
+                aria-pressed={isFullscreen}
+                onClick={handleToggleFullscreen}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold text-[var(--foreground)]"
+              >
+                {isFullscreen ? <Minimize2 aria-hidden="true" className="h-4 w-4" /> : <Maximize2 aria-hidden="true" className="h-4 w-4" />}
+                <span>{isFullscreen ? "Sair da Tela Cheia" : "Tela Cheia"}</span>
+              </button>
+            </div>
+          )}
+
+          <div className="cz-stage-grid grid gap-3 lg:grid-cols-[1.2fr_1fr] lg:items-start">
+            <div className="cz-stage-visual-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2.5 shadow-[var(--elev-2)] sm:p-5 lg:col-start-1 lg:row-start-1">
+              {fallbackActive && (
+                <div data-testid="fallback-active-notice" className="mb-3 rounded-lg border border-[var(--accent-gold)]/50 bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--foreground)]">
+                  Visualização acessível ativa (SVG/DOM). Resultado preservado.
+                </div>
+              )}
+              {visualState === "ERROR" && errorMessage ? (
+                <div data-testid="stage-error-panel" role="alert" className="space-y-3 rounded-xl border border-rose-500/60 bg-rose-500/10 p-4 text-sm text-[var(--foreground)]">
+                  <p className="font-bold">Execução bloqueada:</p>
+                  <p className="text-xs text-[var(--muted-foreground)]">{errorMessage}</p>
+                  <button type="button" data-testid="recover-error-btn" onClick={onRecoverError} className="inline-flex min-h-11 items-center rounded-lg bg-[var(--primary)] px-4 text-xs font-bold text-[var(--primary-foreground)]">
+                    Restaurar fixture validada
+                  </button>
+                </div>
+              ) : (
+                <RendererErrorBoundary fallback={fallbackSlot}>
+                  {fallbackActive ? fallbackSlot : stageSlot}
+                </RendererErrorBoundary>
+              )}
+            </div>
+
+            <div className="cz-stage-controls-col space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              {controlsSlot}
+            </div>
+
+            <div className="space-y-2 lg:col-start-1 lg:row-start-2">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <span data-testid="visual-state-badge" className={`cz-motion-state inline-flex min-h-7 items-center rounded-md border px-2.5 text-xs font-bold ${stateBadgeStyle}`}>
+                  {STATE_LABELS[visualState]}
+                </span>
+                {reducedMotion && (
+                  <span data-testid="reduced-motion-state-badge" className="text-[11px] font-semibold text-[var(--accent-gold)]">
+                    Movimento Reduzido
+                  </span>
+                )}
+              </div>
+              {explanationSlot}
+            </div>
+          </div>
+
+          <div data-testid="stage-aria-live" aria-live="polite" aria-atomic="true" className="sr-only">
+            {ariaAnnouncement}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Topo do Palco */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 sm:p-4">
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <Link
             href={catalogHref}
@@ -307,6 +445,8 @@ export function EmeraldPresentationStage({
       >
         {ariaAnnouncement}
       </div>
+        </>
+      )}
     </section>
   );
 }
