@@ -240,7 +240,7 @@ function EmeraldStageSession({
       );
     }
     if (modelId === "slots_3x1") {
-      const payload = revealOp.payload as { symbols: [SlotSymbol, SlotSymbol, SlotSymbol] };
+      const payload = revealOp.payload as { symbols: readonly [SlotSymbol, SlotSymbol, SlotSymbol] };
       return (
         <LazySlotsStage
           symbols={payload.symbols}
