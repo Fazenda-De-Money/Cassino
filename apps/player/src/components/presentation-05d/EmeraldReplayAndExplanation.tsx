@@ -11,6 +11,7 @@ export interface EmeraldReplayAndExplanationProps {
   activeOpSeq: number;
   revealed: boolean;
   replayCount: number;
+  playerMode?: boolean;
   onReplay: () => void;
 }
 
@@ -29,11 +30,81 @@ export function EmeraldReplayAndExplanation({
   activeOpSeq,
   revealed,
   replayCount,
+  playerMode = false,
   onReplay,
 }: EmeraldReplayAndExplanationProps) {
   const spec = CATALOG_V1_MODELS[book.model.model_id];
   const summary = book.authoritative_summary;
   const canReplay = visualState === "COMPLETED" || visualState === "CANCELLED";
+
+  if (playerMode) {
+    return (
+      <div className="space-y-3">
+        <section
+          data-testid="outcome-and-replay-panel"
+          aria-label="Resultado da demonstração"
+          className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-[var(--elev-1)] sm:p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-[var(--font-display)] text-sm font-extrabold text-[var(--foreground)] sm:text-base">
+                Resultado
+              </h2>
+              <strong
+                data-testid="presented-outcome-value"
+                data-copyable="true"
+                className="mt-0.5 block select-text text-sm font-extrabold text-[var(--foreground)]"
+              >
+                {revealed ? `${summary.value} (${summary.label})` : "Aguardando execução"}
+              </strong>
+            </div>
+
+            <button
+              type="button"
+              data-testid="replay-result-btn"
+              disabled={!canReplay}
+              onClick={onReplay}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--popover)] px-3.5 text-xs font-extrabold text-[var(--foreground)] hover:border-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 text-[var(--primary)]" />
+              <span>Reproduzir</span>
+            </button>
+          </div>
+
+          <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+            Proveniência: <span className="font-semibold text-[var(--foreground)]">DATA_SOURCE = SYNTHETIC_FIXTURE</span> · Créditos fictícios FCRED (sem dinheiro real).
+          </p>
+        </section>
+
+        <details
+          data-testid="math-and-eventbook-panel"
+          className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 shadow-[var(--elev-1)]"
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-bold text-[var(--foreground)]">
+            <span className="inline-flex items-center gap-2">
+              <BookOpen aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
+              <span>Detalhes matemáticos e sequência EventBook v1</span>
+            </span>
+          </summary>
+          <div className="mt-2 space-y-2 border-t border-[var(--border)] pt-2.5 text-xs text-[var(--muted-foreground)]">
+            <p>
+              {spec.distributionSummary} Probabilidade elementar:{" "}
+              <strong className="text-[var(--foreground)]">{spec.atomProbability}</strong> · RTP documentado:{" "}
+              <strong className="text-[var(--foreground)]">{spec.rtpLabel}</strong> · Replays nesta sessão:{" "}
+              <strong className="text-[var(--foreground)]">{replayCount}</strong>.
+            </p>
+            <ol data-testid="eventbook-ops-timeline" className="grid gap-1.5 sm:grid-cols-2">
+              {book.ops.map((op) => (
+                <li key={op.seq} data-op-seq={op.seq} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-semibold text-[var(--foreground)]">
+                  {OP_LABELS_PT[op.kind]}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </details>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
