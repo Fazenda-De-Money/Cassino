@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Eye, Maximize2, Minimize2, SlidersHorizontal, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Eye, Maximize2, Minimize2, SlidersHorizontal, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useModalAccessibility } from "@/components/layout/mobile/useModalAccessibility";
 import { RendererErrorBoundary } from "@/components/renderer/RendererErrorBoundary";
 import type { VisualPresentationState } from "@/lib/presentation/event-book-types";
 import type { ConsumerResourceStats, ConsumerState } from "@/lib/presentation/sdk-bridge";
@@ -76,8 +77,20 @@ export function EmeraldPresentationStage({
 }: EmeraldPresentationStageProps) {
   const HeadingTag = headingLevel;
   const stageContainerRef = useRef<HTMLElement | null>(null);
+  const optionsTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const optionsModalRef = useRef<HTMLDivElement | null>(null);
+  const optionsCloseRef = useRef<HTMLButtonElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+
+  useModalAccessibility({
+    open: Boolean(playerMode && optionsOpen),
+    panelRef: optionsModalRef,
+    initialFocusRef: optionsCloseRef,
+    returnFocusRef: optionsTriggerRef,
+    autoCloseMinWidthPx: 99999,
+    onClose: () => setOptionsOpen(false),
+  });
 
   useEffect(() => {
     const onFsChange = () => {
@@ -146,11 +159,12 @@ export function EmeraldPresentationStage({
                 <span className="hidden md:inline">{fallbackActive ? "Modo SVG" : "Acessível"}</span>
               </button>
               <button
+                ref={optionsTriggerRef}
                 type="button"
                 data-testid="toggle-stage-options-btn"
                 aria-expanded={optionsOpen}
-                aria-label="Preferências de som, movimento e tela"
-                onClick={() => setOptionsOpen((prev) => !prev)}
+                aria-label="Abrir regras, acessibilidade e opções"
+                onClick={() => setOptionsOpen(true)}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)]"
               >
                 <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
@@ -160,46 +174,89 @@ export function EmeraldPresentationStage({
 
           {optionsOpen && (
             <div
-              role="toolbar"
-              aria-label="Preferências de apresentação"
-              className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5"
+              className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-3 sm:items-center"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setOptionsOpen(false);
+              }}
             >
-              <button
-                type="button"
-                data-testid="toggle-sound-btn"
-                aria-pressed={soundEnabled}
-                onClick={onToggleSound}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold text-[var(--foreground)]"
+              <div
+                ref={optionsModalRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="stage-options-modal-title"
+                data-testid="stage-options-modal"
+                className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 text-[var(--foreground)] shadow-2xl"
               >
-                {soundEnabled ? <Volume2 aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" /> : <VolumeX aria-hidden="true" className="h-4 w-4 text-[var(--muted-foreground)]" />}
-                <span>{soundEnabled ? "Som: Ligado" : "Som: Desligado"}</span>
-              </button>
-              {soundEnabled && (
-                <label className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-semibold text-[var(--foreground)]">
-                  <span>Volume</span>
-                  <input type="range" min={0.1} max={1} step={0.1} value={soundVolume} onChange={(e) => onChangeVolume(Number(e.target.value))} className="h-6 w-20 accent-[var(--primary)]" />
-                </label>
-              )}
-              <button
-                type="button"
-                data-testid="toggle-reduced-motion-btn"
-                aria-pressed={reducedMotion}
-                onClick={onToggleReducedMotion}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold text-[var(--foreground)]"
-              >
-                <Sparkles aria-hidden="true" className="h-4 w-4 text-[var(--accent-gold)]" />
-                <span>{reducedMotion ? "Movimento Reduzido: Ativo" : "Movimento Reduzido"}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="toggle-fullscreen-btn"
-                aria-pressed={isFullscreen}
-                onClick={handleToggleFullscreen}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold text-[var(--foreground)]"
-              >
-                {isFullscreen ? <Minimize2 aria-hidden="true" className="h-4 w-4" /> : <Maximize2 aria-hidden="true" className="h-4 w-4" />}
-                <span>{isFullscreen ? "Sair da Tela Cheia" : "Tela Cheia"}</span>
-              </button>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <h2 id="stage-options-modal-title" className="text-base font-extrabold">
+                      {title}
+                    </h2>
+                    <p className="text-xs font-semibold text-[var(--accent-gold)]">Modelo V1 · SDK 0.2.0</p>
+                  </div>
+                  <button
+                    ref={optionsCloseRef}
+                    type="button"
+                    aria-label="Fechar opções e acessibilidade"
+                    onClick={() => setOptionsOpen(false)}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--popover)] text-[var(--foreground)]"
+                  >
+                    <X aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <p className="mb-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--muted-foreground)]">
+                  Ambiente experimental CORE_ZERO com créditos fictícios FCRED. Sem dinheiro real ou apostas.
+                </p>
+
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    data-testid="toggle-sound-btn"
+                    aria-pressed={soundEnabled}
+                    onClick={onToggleSound}
+                    className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--popover)] px-3.5 text-xs font-bold text-[var(--foreground)]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {soundEnabled ? <Volume2 aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" /> : <VolumeX aria-hidden="true" className="h-4 w-4 text-[var(--muted-foreground)]" />}
+                      <span>Áudio da apresentação</span>
+                    </span>
+                    <span className="text-[var(--accent-gold)]">{soundEnabled ? "Ligado" : "Desligado"}</span>
+                  </button>
+                  {soundEnabled && (
+                    <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--popover)] px-3.5 text-xs font-semibold text-[var(--foreground)]">
+                      <span>Volume</span>
+                      <input type="range" min={0.1} max={1} step={0.1} value={soundVolume} onChange={(e) => onChangeVolume(Number(e.target.value))} className="h-6 w-28 accent-[var(--primary)]" />
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="toggle-reduced-motion-btn"
+                    aria-pressed={reducedMotion}
+                    onClick={onToggleReducedMotion}
+                    className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--popover)] px-3.5 text-xs font-bold text-[var(--foreground)]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Sparkles aria-hidden="true" className="h-4 w-4 text-[var(--accent-gold)]" />
+                      <span>Movimento Reduzido</span>
+                    </span>
+                    <span className="text-[var(--accent-gold)]">{reducedMotion ? "Ativo" : "Desligado"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="toggle-fullscreen-btn"
+                    aria-pressed={isFullscreen}
+                    onClick={handleToggleFullscreen}
+                    className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--popover)] px-3.5 text-xs font-bold text-[var(--foreground)]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {isFullscreen ? <Minimize2 aria-hidden="true" className="h-4 w-4" /> : <Maximize2 aria-hidden="true" className="h-4 w-4" />}
+                      <span>Tela Cheia</span>
+                    </span>
+                    <span className="text-[var(--accent-gold)]">{isFullscreen ? "Ativa" : "Normal"}</span>
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
