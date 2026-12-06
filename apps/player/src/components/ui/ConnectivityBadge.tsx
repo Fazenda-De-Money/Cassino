@@ -15,6 +15,8 @@ export type ConnectivityKind =
   | "LIVE_SIM_REPORT"
   | "LIVE_SERVICE"
   | "LIVE_PAM"
+  | "LIVE_READ_ONLY"
+  | "SYNTHETIC_FIXTURE"
   | "DOCUMENTED_FIXTURE"
   | "THEORETICAL"
   | "OBSERVED_LIVE"
@@ -28,6 +30,8 @@ const META: Record<ConnectivityKind, { label: string; tone: BadgeTone; kind: "ok
   LIVE_SIM_REPORT: { label: "LIVE_SIM_REPORT", tone: "success", kind: "ok" },
   LIVE_SERVICE: { label: "LIVE_SERVICE", tone: "success", kind: "ok" },
   LIVE_PAM: { label: "LIVE_PAM", tone: "success", kind: "ok" },
+  LIVE_READ_ONLY: { label: "LIVE_READ_ONLY", tone: "success", kind: "ok" },
+  SYNTHETIC_FIXTURE: { label: "SYNTHETIC_FIXTURE", tone: "warning", kind: "doc" },
   OBSERVED_LIVE: { label: "OBSERVED_LIVE", tone: "success", kind: "ok" },
   THEORETICAL: { label: "THEORETICAL", tone: "primary", kind: "doc" },
   DOCUMENTED_FIXTURE: { label: "DOCUMENTED_FIXTURE", tone: "warning", kind: "doc" },

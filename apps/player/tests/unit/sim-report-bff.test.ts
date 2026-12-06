@@ -101,17 +101,30 @@ describe("BFF Sim Report & Verification Client (T2 09B)", () => {
     expect(dist.distribution?.paytable_cdf?.length).toBeGreaterThan(0);
   });
 
-  it("aplica STRIP_SECRETS em fetchSanitizedPlayerRoundView de :8081", async () => {
+  it("aplica STRIP_SECRETS em fetchSanitizedPlayerRoundView de :8081 e resolve X-Core-Zero-Data-Source 07B", async () => {
     process.env.GAME_ENGINE_BASE_URL = "http://127.0.0.1:8081";
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(
+    process.env.SIM_REPORT_BASE_URL = "http://127.0.0.1:8181";
+    globalThis.fetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("/v1/simulations")) {
+        return new Response(
+          JSON.stringify({
+            experiments: [{ experiment_id: "exp-live-1", total_samples_processed: 1000 }],
+          }),
+          { status: 200, headers: { "X-Core-Zero-Data-Source": "LIVE_READ_ONLY" } },
+        );
+      }
+      return new Response(
         JSON.stringify({
           ...DOCUMENTED_ROUND_FIXTURES["fixture-round-001"],
           server_seed_hex: "secret-should-be-stripped",
         }),
         { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+      );
+    }) as unknown as typeof fetch;
+
+    const liveList = await listSimulations();
+    expect(liveList.studioDataSource).toBe("LIVE_READ_ONLY");
 
     const res = await fetchSanitizedPlayerRoundView("fixture-round-001");
     expect(res.ok).toBe(true);

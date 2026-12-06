@@ -213,11 +213,19 @@ export async function probeLocalServicesHealth(): Promise<LocalServiceProbe[]> {
     }
   };
 
+  const playerPort = (() => {
+    try {
+      return cfg.playerFrontend.url ? new URL(cfg.playerFrontend.url).port || "3002" : "3002";
+    } catch {
+      return "3002";
+    }
+  })();
+
   const [fcProbe, playerProbe, gameProbe, payProbe] = await Promise.all([
     probeFc(),
     probeOptionalHttpService({
       id: "player_frontend_http",
-      label: "Player Frontend (Terminal 3 · :3002)",
+      label: `Player Frontend (Terminal 3 · :${playerPort})`,
       defaultPort: 3002,
       healthPaths: ["/api/health"],
       conf: cfg.playerFrontend,

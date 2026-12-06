@@ -143,47 +143,51 @@ function DashboardContent() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <SectionPanel title="Últimos Eventos de Auditoria">
-          <DataTable
-            caption="Últimos eventos de auditoria do PAM"
-            loading={loading}
-            rows={data?.recentAudit ?? []}
-            rowKey={(r) => r.id}
-            columns={[
-              { key: "seq", header: "#", render: (r) => <span className="font-mono text-xs">{r.seq}</span> },
-              { key: "act", header: "Ação", render: (r) => <span className="font-mono text-xs">{r.action}</span> },
-              { key: "role", header: "Papel", render: (r) => <Badge>{r.actor_role || "SYSTEM"}</Badge> },
-              {
-                key: "out",
-                header: "Status",
-                render: (r) => <Badge tone={r.outcome === "SUCCESS" ? "success" : "danger"}>{r.outcome}</Badge>,
-              },
-            ]}
-          />
-        </SectionPanel>
+        <div className="min-w-0">
+          <SectionPanel title="Últimos Eventos de Auditoria">
+            <DataTable
+              caption="Últimos eventos de auditoria do PAM"
+              loading={loading}
+              rows={data?.recentAudit ?? []}
+              rowKey={(r) => r.id}
+              columns={[
+                { key: "seq", header: "#", render: (r) => <span className="font-mono text-xs">{r.seq}</span> },
+                { key: "act", header: "Ação", render: (r) => <span className="font-mono text-xs">{r.action}</span> },
+                { key: "role", header: "Papel", render: (r) => <Badge>{r.actor_role || "SYSTEM"}</Badge> },
+                {
+                  key: "out",
+                  header: "Status",
+                  render: (r) => <Badge tone={r.outcome === "SUCCESS" ? "success" : "danger"}>{r.outcome}</Badge>,
+                },
+              ]}
+            />
+          </SectionPanel>
+        </div>
 
-        <SectionPanel title="Alertas Recentes de Segurança">
-          <DataTable
-            caption="Alertas recentes de segurança"
-            loading={loading}
-            rows={data?.recentAlerts ?? []}
-            rowKey={(r) => r.id}
-            columns={[
-              {
-                key: "sev",
-                header: "Severidade",
-                render: (r) => (
-                  <Badge tone={r.severity === "CRITICAL" || r.severity === "HIGH" ? "danger" : "warning"}>
-                    {r.severity}
-                  </Badge>
-                ),
-              },
-              { key: "tp", header: "Tipo", render: (r) => <span className="font-mono text-xs">{r.alert_type}</span> },
-              { key: "sum", header: "Resumo", render: (r) => <span className="text-xs">{r.summary}</span> },
-              { key: "st", header: "Estado", render: (r) => <Badge>{r.status}</Badge> },
-            ]}
-          />
-        </SectionPanel>
+        <div className="min-w-0">
+          <SectionPanel title="Alertas Recentes de Segurança">
+            <DataTable
+              caption="Alertas recentes de segurança"
+              loading={loading}
+              rows={data?.recentAlerts ?? []}
+              rowKey={(r) => r.id}
+              columns={[
+                {
+                  key: "sev",
+                  header: "Severidade",
+                  render: (r) => (
+                    <Badge tone={r.severity === "CRITICAL" || r.severity === "HIGH" ? "danger" : "warning"}>
+                      {r.severity}
+                    </Badge>
+                  ),
+                },
+                { key: "tp", header: "Tipo", render: (r) => <span className="font-mono text-xs">{r.alert_type}</span> },
+                { key: "sum", header: "Resumo", render: (r) => <span className="text-xs">{r.summary}</span> },
+                { key: "st", header: "Estado", render: (r) => <Badge>{r.status}</Badge> },
+              ]}
+            />
+          </SectionPanel>
+        </div>
       </div>
     </div>
   );

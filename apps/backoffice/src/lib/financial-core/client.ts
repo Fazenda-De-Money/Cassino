@@ -154,7 +154,7 @@ function buildAuthHeaders(auth: FinancialCoreAuthContext, cfg: FinancialCoreConf
       audience: cfg.tokenAudience,
       subject: auth.subject,
       role: "player",
-      scopes: ["wallet:read"],
+      scopes: ["wallet:read", "wallet:entries:read", "ledger:tx:read", "reservation:read"],
     });
     return { Authorization: `Bearer ${token}` };
   }
@@ -162,8 +162,17 @@ function buildAuthHeaders(auth: FinancialCoreAuthContext, cfg: FinancialCoreConf
   if (cfg.tokenSecret) {
     const scopes =
       auth.mode === "admin"
-        ? ["ledger:admin", "audit:read", "reconcile:read"]
-        : ["wallet:read"];
+        ? [
+            "ledger:admin",
+            "wallet:read",
+            "wallet:entries:read",
+            "ledger:tx:read",
+            "reservation:read",
+            "audit:read",
+            "reconcile:read",
+            "metrics:read",
+          ]
+        : ["wallet:read", "wallet:entries:read", "ledger:tx:read", "reservation:read"];
     const token = mintFinancialCoreToken({
       secret: cfg.tokenSecret,
       issuer: cfg.tokenIssuer,
