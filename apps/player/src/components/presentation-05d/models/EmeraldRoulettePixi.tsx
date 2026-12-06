@@ -6,6 +6,7 @@ import {
   attachContextLossHandlers,
   createPixiTeardownController,
   hasWebGlRuntimeApi,
+  loadLocalPixiTexture,
   resolvePixiRuntimeConfig,
 } from "@/lib/renderer/pixi-lifecycle";
 import { EUROPEAN_ROULETTE_WHEEL_ORDER, getRouletteColor } from "@/lib/renderer/types";
@@ -138,7 +139,9 @@ export function EmeraldRoulettePixi({
       }
 
       try {
-        const textures = await PIXI.Assets.load<import("pixi.js").Texture>([...ROULETTE_ASSETS]);
+        const [rimTex, wheelTex, ballTex] = await Promise.all(
+          ROULETTE_ASSETS.map((url) => loadLocalPixiTexture(PIXI, url)),
+        );
         if (controller.isDisposed() || !container) return;
 
         appRef.current = app as unknown as { renderer: { render: (stage: unknown) => void }; stage: unknown };
@@ -151,11 +154,11 @@ export function EmeraldRoulettePixi({
         app.canvas.style.height = "auto";
         container.replaceChildren(app.canvas);
 
-        const rimSprite = new PIXI.Sprite(textures[ROULETTE_ASSETS[0]]);
+        const rimSprite = new PIXI.Sprite(rimTex);
         rimSprite.width = 300;
         rimSprite.height = 300;
 
-        const wheelSprite = new PIXI.Sprite(textures[ROULETTE_ASSETS[1]]);
+        const wheelSprite = new PIXI.Sprite(wheelTex);
         wheelSprite.width = 300;
         wheelSprite.height = 300;
         wheelSprite.anchor.set(0.5);
@@ -176,7 +179,7 @@ export function EmeraldRoulettePixi({
         highlight.visible = false;
         highlightRef.current = highlight;
 
-        const ballSprite = new PIXI.Sprite(textures[ROULETTE_ASSETS[2]]);
+        const ballSprite = new PIXI.Sprite(ballTex);
         ballSprite.width = 16;
         ballSprite.height = 16;
         ballSprite.anchor.set(0.5);
