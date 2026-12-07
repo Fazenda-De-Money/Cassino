@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ObsidianBullOfficialGame } from "@/components/obsidian-bull/ObsidianBullOfficialGame";
 import {
@@ -64,11 +64,24 @@ describe("Touro Obsidiana 3-4-3 no Projeto Oficial", () => {
     expect(computeSpinGoldTransformProgress(0.72)).toBe(1);
   });
 
-  it("renderiza ObsidianBullOfficialGame conectado ao PortfolioGameShell, banca FCRED e fallback acessível", () => {
+  it("renderiza console profissional 4.1 com controle −/+, drawers e fallback acessível", () => {
     render(<ObsidianBullOfficialGame />);
     expect(screen.getByTestId("portfolio-game-shell")).toBeTruthy();
     expect(screen.getByTestId("arcade-balance-bar")).toBeTruthy();
     expect(screen.getByTestId("obsidian-bull-spin-btn")).toBeTruthy();
     expect(screen.getByTestId("obsidian-bull-turbo-btn")).toBeTruthy();
+    expect(screen.getByTestId("bull-auto-btn")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("bull-bet-plus-btn"));
+    expect(screen.getByTestId("bull-bet-pill").textContent).toContain("20,00");
+    fireEvent.click(screen.getByTestId("bull-bet-minus-btn"));
+    expect(screen.getByTestId("bull-bet-pill").textContent).toContain("10,00");
+
+    fireEvent.click(screen.getByTestId("bull-menu-btn"));
+    expect(screen.getByTestId("bull-more-settings-bar")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("bull-menu-paytable-btn"));
+    expect(screen.getByTestId("bull-drawer-paytable")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("bull-drawer-close-btn"));
+    expect(screen.queryByTestId("bull-drawer-paytable")).toBeNull();
   });
 });
