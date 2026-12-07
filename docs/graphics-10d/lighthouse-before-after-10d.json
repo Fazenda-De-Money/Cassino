@@ -1,0 +1,123 @@
+{
+  "before": {
+    "homePreview": {
+      "perf": 100,
+      "a11y": 100,
+      "bp": 96,
+      "lcpMs": 1206,
+      "tbtMs": 30,
+      "cls": 0,
+      "totalByteWeight": 370974,
+      "scriptBytes": 212150
+    },
+    "roulette_eu": {
+      "perf": 71,
+      "a11y": 100,
+      "bp": 96,
+      "lcpMs": 903,
+      "tbtMs": 2389,
+      "cls": 0.0066,
+      "totalByteWeight": 573834,
+      "scriptBytes": 545479
+    },
+    "slots_3x1": {
+      "perf": 71,
+      "a11y": 100,
+      "bp": 96,
+      "lcpMs": 903,
+      "tbtMs": 2356,
+      "cls": 0,
+      "totalByteWeight": 573261,
+      "scriptBytes": 544994
+    },
+    "dice": {
+      "perf": 100,
+      "a11y": 100,
+      "bp": 96,
+      "lcpMs": 903,
+      "tbtMs": 31,
+      "cls": 0,
+      "totalByteWeight": 258139,
+      "scriptBytes": 229103
+    },
+    "coinflip": {
+      "perf": 100,
+      "a11y": 100,
+      "bp": 96,
+      "lcpMs": 904,
+      "tbtMs": 58,
+      "cls": 0,
+      "totalByteWeight": 258376,
+      "scriptBytes": 229103
+    }
+  },
+  "after": {
+    "homePreview": {
+      "performanceScore": 100,
+      "lcpMs": 1731.2,
+      "tbtMs": 36.0,
+      "cls": 0,
+      "fcpMs": 904.9
+    },
+    "roulette_eu": {
+      "performanceScore": 93,
+      "lcpMs": 904.1,
+      "tbtMs": 312.5,
+      "cls": 0.0074,
+      "fcpMs": 904.1
+    },
+    "slots_3x1": {
+      "performanceScore": 83,
+      "lcpMs": 903.9,
+      "tbtMs": 688.5,
+      "cls": 0,
+      "fcpMs": 903.9
+    },
+    "dice": {
+      "performanceScore": 100,
+      "lcpMs": 903.1,
+      "tbtMs": 33.5,
+      "cls": 0,
+      "fcpMs": 903.1
+    },
+    "coinflip": {
+      "performanceScore": 100,
+      "lcpMs": 902.8,
+      "tbtMs": 33,
+      "cls": 0,
+      "fcpMs": 902.8
+    }
+  },
+  "delta": {
+    "homePreview": {
+      "performanceScore": 0,
+      "lcpMs": 525.2,
+      "tbtMs": 6.0,
+      "cls": 0
+    },
+    "roulette_eu": {
+      "performanceScore": 22,
+      "lcpMs": 1.1,
+      "tbtMs": -2076.5,
+      "cls": 0.0008
+    },
+    "slots_3x1": {
+      "performanceScore": 12,
+      "lcpMs": 0.9,
+      "tbtMs": -1667.5,
+      "cls": 0
+    },
+    "dice": {
+      "performanceScore": 0,
+      "lcpMs": 0.1,
+      "tbtMs": 2.5,
+      "cls": 0
+    },
+    "coinflip": {
+      "performanceScore": 0,
+      "lcpMs": -1.2,
+      "tbtMs": -25,
+      "cls": 0
+    }
+  }
+}

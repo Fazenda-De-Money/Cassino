@@ -1,0 +1,84 @@
+{
+  "videos": {
+    "coinflip-demo.webm": {
+      "sizeBytes": 175645,
+      "extractedFrames6fps": 33,
+      "maxMeanRgbDelta": 15.156,
+      "nonZeroDeltaPairs": 30,
+      "deltasSample": [
+        2.6024,
+        2.507,
+        2.2678,
+        2.0687,
+        2.2953,
+        2.3921,
+        2.1949,
+        1.6094,
+        1.9872,
+        2.0527,
+        1.5405,
+        2.2778
+      ]
+    },
+    "dice-demo.webm": {
+      "sizeBytes": 190506,
+      "extractedFrames6fps": 35,
+      "maxMeanRgbDelta": 13.2711,
+      "nonZeroDeltaPairs": 33,
+      "deltasSample": [
+        1.2718,
+        1.6012,
+        1.439,
+        1.0734,
+        1.4282,
+        1.2907,
+        0.9237,
+        1.1938,
+        1.2922,
+        1.059,
+        1.153,
+        1.2201
+      ]
+    },
+    "roulette_eu-demo.webm": {
+      "sizeBytes": 418749,
+      "extractedFrames6fps": 66,
+      "maxMeanRgbDelta": 5.7884,
+      "nonZeroDeltaPairs": 65,
+      "deltasSample": [
+        4.6363,
+        5.519,
+        5.6591,
+        3.5988,
+        4.4809,
+        4.0506,
+        1.776,
+        3.3558,
+        4.6,
+        3.7055,
+        4.8476,
+        5.4331
+      ]
+    },
+    "slots_3x1-demo.webm": {
+      "sizeBytes": 256504,
+      "extractedFrames6fps": 47,
+      "maxMeanRgbDelta": 18.1229,
+      "nonZeroDeltaPairs": 45,
+      "deltasSample": [
+        2.316,
+        2.3371,
+        2.1061,
+        2.3919,
+        2.0289,
+        2.1849,
+        2.1189,
+        1.8931,
+        1.9816,
+        2.4927,
+        2.2796,
+        2.1609
+      ]
+    }
+  }
+}
