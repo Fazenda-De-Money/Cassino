@@ -206,8 +206,8 @@ async function main() {
         await page.waitForTimeout(700);
         await page.mouse.move(540, 380, { steps: 12 });
         if (slug === "guardians") {
-          for (const g of ["Touro Obsidiana", "Guardião Lynx", "Lebre de Jade", "Tríade completa"]) {
-            await page.getByRole("button", { name: g }).click();
+          for (const g of ["Touro Obsidiana", "Guardião Lynx", "Lebre de Jade", "Tríade"]) {
+            await page.getByRole("button", { name: g, exact: true }).click();
             await page.waitForTimeout(550);
           }
         } else {
@@ -218,7 +218,7 @@ async function main() {
       await recordNamedVideo(browser, `video-microinteractions-${slug}.webm`, async (page) => {
         await page.goto(url, { waitUntil: "networkidle" });
         await page.waitForTimeout(450);
-        await page.getByRole("tab", { name: "Criar conta" }).click();
+        await page.getByRole("button", { name: "Cadastre-se", exact: true }).click();
         await page.waitForTimeout(350);
         await page.getByLabel("Nome", { exact: true }).fill("L");
         await page.waitForTimeout(250);
@@ -230,10 +230,12 @@ async function main() {
         await page.getByLabel("Senha (mínimo 6 caracteres)").fill("TesteA");
         await page.getByRole("button", { name: /Mostrar caracteres/i }).first().click();
         await page.waitForTimeout(350);
-        await page.getByRole("tab", { name: "Recuperar" }).click();
+        await page.getByRole("button", { name: "Entrar", exact: true }).click();
         await page.waitForTimeout(350);
-        await page.getByRole("tab", { name: "Entrar" }).click();
-        await page.getByRole("button", { name: /Simular expirada/i }).click();
+        await page.getByRole("button", { name: "Esqueceu sua senha?" }).click();
+        await page.waitForTimeout(350);
+        await page.getByRole("button", { name: "Voltar para Entrar" }).click();
+        await page.goto(`${url}?reason=session_expired`, { waitUntil: "networkidle" });
         await page.waitForTimeout(350);
         await page.getByLabel("E-mail", { exact: true }).fill("naoexiste@exemplo.test");
         await page.getByLabel("Senha", { exact: true }).fill("SenhaIncorreta");
