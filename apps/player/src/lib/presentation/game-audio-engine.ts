@@ -54,6 +54,14 @@ export function createGameAudioEngine(
   let bgmBus: GainNode | null = null;
   let bgmScheduledNodes: AudioScheduledSourceNode[] = [];
   let bgmBarIndex = 0;
+  let realBuffers: Partial<Record<"cheer" | "fireworks", AudioBuffer>> = {};
+  let samplesLoadStarted = false;
+  let activeSampleSources: AudioBufferSourceNode[] = [];
+
+  const REAL_SAMPLE_URLS = {
+    cheer: "/audio/crowd-cheer-applause.mp3",
+    fireworks: "/audio/fireworks-real.mp3",
+  } as const;
 
   let slotLastTickStep = -1;
   let slotLockedReels = [false, false, false];
@@ -75,6 +83,60 @@ export function createGameAudioEngine(
     limboCrossedTarget = false;
   };
 
+  const preloadRealSamples = (audio: AudioContext) => {
+    if (samplesLoadStarted) return;
+    if (typeof fetch !== "function" || typeof audio.decodeAudioData !== "function") return;
+    samplesLoadStarted = true;
+    (Object.entries(REAL_SAMPLE_URLS) as [keyof typeof REAL_SAMPLE_URLS, string][]).forEach(([key, url]) => {
+      void fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((arr) => (arr ? audio.decodeAudioData(arr.slice(0)) : null))
+        .then((decoded) => {
+          if (decoded) {
+            realBuffers[key] = decoded;
+          }
+        })
+        .catch(() => {
+          // Mantém fallback sintetizado silencioso caso fetch/decode falhe
+        });
+    });
+  };
+
+  const playRealSample = (
+    audio: AudioContext,
+    key: "cheer" | "fireworks",
+    delaySec: number,
+    gainLevel: number,
+    durationLimitSec?: number,
+  ): boolean => {
+    const buffer = realBuffers[key];
+    if (!buffer) return false;
+    try {
+      const t0 = audio.currentTime + Math.max(0, delaySec);
+      const src = audio.createBufferSource();
+      src.buffer = buffer;
+      const gain = audio.createGain();
+      const targetDur = durationLimitSec ? Math.min(buffer.duration, durationLimitSec) : buffer.duration;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.01, gainLevel), t0 + 0.025);
+      if (targetDur > 0.35) {
+        gain.gain.setValueAtTime(Math.max(0.01, gainLevel), t0 + targetDur - 0.28);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + targetDur);
+      }
+      src.connect(gain);
+      gain.connect(ensureMasterBus(audio));
+      src.start(t0);
+      src.stop(t0 + targetDur + 0.03);
+      if (activeSampleSources.length > 16) {
+        activeSampleSources = activeSampleSources.slice(-8);
+      }
+      activeSampleSources.push(src);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const ensureContext = (): AudioContext | null => {
     if (!getEnabled() || typeof window === "undefined") return null;
     const AudioCtx =
@@ -86,10 +148,13 @@ export function createGameAudioEngine(
       noiseBuffer = null;
       masterBus = null;
       masterCtx = null;
+      realBuffers = {};
+      samplesLoadStarted = false;
     }
     if (ctx.state === "suspended") {
       void ctx.resume().catch(() => {});
     }
+    preloadRealSamples(ctx);
     return ctx;
   };
 
@@ -428,6 +493,14 @@ export function createGameAudioEngine(
     }
     scheduledMusicNodes = [];
     masterMusicGain = null;
+    for (const src of activeSampleSources) {
+      try {
+        src.stop((ctx?.currentTime ?? 0) + 0.03);
+      } catch {
+        // Ignora caso sample já tenha encerrado
+      }
+    }
+    activeSampleSources = [];
   };
 
   return {
@@ -889,45 +962,55 @@ export function createGameAudioEngine(
         playTone(audio, hz, hz * 1.003, resolveAt + idx * 0.03, 0.42, "sine", g * 0.4);
       });
 
-      // 3. Aplausos da plateia + clamor festivo em prêmios altos
-      const clapCount = isMega ? 72 : isGoodWin ? 54 : 28;
-      const applauseDur = isGoodWin ? 2.75 : 1.55;
-      playApplauseBurst(audio, 0.12, applauseDur, clapCount, g * (isGoodWin ? 0.42 : 0.3), 0x9e3779b9);
-      if (isGoodWin) {
-        playFilteredClick(audio, 880, 1.1, 0.36, g * 0.48, 0.22);
-        playFilteredClick(audio, 1120, 1.3, 0.38, g * 0.44, 0.72);
-        [440, 659.25, 880].forEach((hz) => {
-          playFilteredTone(audio, hz, hz * 1.01, 0.25, 1.4, "sine", g * 0.16, 1800);
+      // 3. Aplausos reais da plateia comemorando ("hurray" + palmas) com fallback limpo
+      const playedRealCheer = playRealSample(
+        audio,
+        "cheer",
+        0.08,
+        g * (isMega ? 1.38 : isGoodWin ? 1.24 : 0.92),
+        isGoodWin ? 3.4 : 2.3,
+      );
+      if (!playedRealCheer) {
+        const clapCount = isMega ? 72 : isGoodWin ? 54 : 28;
+        const applauseDur = isGoodWin ? 2.75 : 1.55;
+        playApplauseBurst(audio, 0.12, applauseDur, clapCount, g * (isGoodWin ? 0.42 : 0.3), 0x9e3779b9);
+        if (isGoodWin) {
+          playFilteredClick(audio, 880, 1.1, 0.36, g * 0.48, 0.22);
+          playFilteredClick(audio, 1120, 1.3, 0.38, g * 0.44, 0.72);
+        }
+      }
+
+      // 4. Chuva de moedas metálicas douradas equilibrada abaixo dos aplausos e fogos
+      const coinCount = isMega ? 16 : isGoodWin ? 12 : 8;
+      for (let c = 0; c < coinCount; c += 1) {
+        const dt = 0.1 + c * (isGoodWin ? 0.065 : 0.055);
+        playTone(audio, 2240 + (c % 5) * 240, 2520, dt, 0.07, "sine", g * 0.32);
+        playTone(audio, 3360 + (c % 3) * 260, 3180, dt + 0.01, 0.045, "sine", g * 0.16);
+      }
+
+      // 5. Fogos de artifício reais (sem assobio agudo sintético "piu piu")
+      const playedRealFireworks = playRealSample(
+        audio,
+        "fireworks",
+        0,
+        g * (isMega ? 1.32 : isGoodWin ? 1.2 : 0.96),
+        isGoodWin ? 3.2 : 2.1,
+      );
+      if (!playedRealFireworks) {
+        const burstMarks = isGoodWin ? [0.06, 0.45, 0.92, 1.48] : [0.06, 0.52, 1.04];
+        burstMarks.forEach((dt, idx) => {
+          playTone(audio, 96 + idx * 6, 28, dt, 0.22, "sine", g * 0.85);
+          playFilteredClick(audio, 680 + idx * 90, 0.9, 0.28, g * 0.78, dt + 0.01);
+          playFilteredClick(audio, 2400 + idx * 140, 2.2, 0.09, g * 0.34, dt + 0.08);
         });
       }
-
-      // 4. Chuva acelerada e contagem de moedas metálicas douradas
-      const coinCount = isMega ? 20 : isGoodWin ? 16 : 12;
-      for (let c = 0; c < coinCount; c += 1) {
-        const dt = 0.1 + c * (isGoodWin ? 0.055 : 0.048);
-        playTone(audio, 2240 + (c % 5) * 260, 2600, dt, 0.08, "sine", g * 0.46);
-        playTone(audio, 3440 + (c % 3) * 310, 3200, dt + 0.01, 0.05, "sine", g * 0.24);
-      }
-
-      // 5. Fogos encorpados: assobio -> BOOM grave -> 3 micro-crepitações defasadas
-      const fireworkTimings = isGoodWin
-        ? [0.08, 0.36, 0.68, 1.02, 1.38, 1.72, 2.08, 2.42]
-        : [0.08, 0.38, 0.72, 1.08, 1.42];
-      fireworkTimings.forEach((dt, idx) => {
-        const whistleAt = Math.max(0, dt - 0.06);
-        playTone(audio, 880 + idx * 80, 2150 + idx * 95, whistleAt, 0.11, "sine", g * 0.26);
-        playTone(audio, 148 + idx * 6, 36, dt + 0.04, 0.24, "sine", g * 0.9);
-        playFilteredClick(audio, 1650 + idx * 210, 1.2, 0.24, g * 0.8, dt + 0.05);
-        playFilteredClick(audio, 4400 + idx * 260, 2.0, 0.16, g * 0.52, dt + 0.09);
-        playFilteredClick(audio, 5100 + idx * 190, 2.4, 0.14, g * 0.42, dt + 0.16);
-        playTone(audio, 2850 + idx * 180, 1820, dt + 0.1, 0.13, "sine", g * 0.32);
-      });
     },
 
     startBackgroundMusic(_theme = "obsidian_festival") {
       void _theme;
       const audio = ensureContext();
       if (!audio) return;
+      preloadRealSamples(audio);
       if (bgmActive && bgmBus) {
         try {
           bgmBus.gain.setTargetAtTime(1, audio.currentTime, 0.1);
@@ -966,6 +1049,8 @@ export function createGameAudioEngine(
       noiseBuffer = null;
       masterBus = null;
       masterCtx = null;
+      realBuffers = {};
+      samplesLoadStarted = false;
     },
   };
 }

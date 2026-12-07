@@ -74,8 +74,8 @@ const NORMAL_REEL_CYCLES = [7, 10, 13] as const;
 const HIGH_STOP_PROGRESS = [0.72, 0.98, 0.85] as const;
 const HIGH_REEL_CYCLES = [15, 26, 20] as const;
 const MESH_SEGS = 6;
-const BULL_HEIGHT_PX = 236;
-const BULL_ANCHOR_Y = 788;
+const BULL_HEIGHT_PX = 256;
+const BULL_ANCHOR_Y = 832;
 
 function easeOutBackClamp(u: number): number {
   const t = Math.max(0, Math.min(1, u));
@@ -296,11 +296,11 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
         app.stage.addChild(underBullLayer);
 
         const auraRays = buildAuraRays(PIXI);
-        auraRays.position.set(216, 656);
+        auraRays.position.set(216, 686);
         underBullLayer.addChild(auraRays);
 
         const auraGlow = new PIXI.Graphics()
-          .ellipse(216, 664, 122, 112)
+          .ellipse(216, 696, 126, 114)
           .fill({ color: 0xffffff, alpha: 0.24 });
         auraGlow.blendMode = "add";
         auraGlow.tint = 0x22c55e;
@@ -428,7 +428,7 @@ export function ObsidianBullOfficialPixiCanvas(props: ObsidianBullOfficialPixiCa
 
           bgGold.alpha = goldMix;
 
-          const bob = reducedMotion ? 0 : Math.sin(elapsedSec * 2.1) * 2.8 - surgeMix * 4 - goldMix * 5;
+          const bob = reducedMotion ? 0 : Math.sin(elapsedSec * 2.1) * 2.2 - surgeMix * 2.0 - goldMix * 2.5;
           bullRoot.position.set(SCENE_W / 2, BULL_ANCHOR_Y + bob);
 
           const useGesture = surgeMix >= 0.35;

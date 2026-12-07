@@ -71,7 +71,7 @@ export function ObsidianBullControlConsole({
     <div
       data-testid="obsidian-bull-control-console"
       onClick={(e) => e.stopPropagation()}
-      className="absolute inset-x-0 bottom-0 z-30 border-t border-[#d4a448]/40 bg-gradient-to-t from-[#040a07] via-[#07150e]/95 to-[#07150e]/80 backdrop-blur-[2px]"
+      className="absolute inset-x-0 bottom-0 z-30 border-t border-[#d4a448]/55 bg-gradient-to-t from-[#040a07] via-[#07150e] to-[#091a12]/96 backdrop-blur-[3px]"
     >
       <div className="mx-auto w-full px-2 pt-2 pb-2">
         {/* Menu expandido (More Settings 4.1) */}
