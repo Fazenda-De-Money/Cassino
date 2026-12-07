@@ -10,11 +10,14 @@ import {
   LUNAR_RABBIT_SYMBOL_BY_ID,
 } from "@/lib/obsidian-bull/fortune-343-themes";
 import {
+  computeReelScrollTop,
   computeSpinGoldTransformProgress,
   evaluateObsidianBullGrid,
   INITIAL_IDLE_343_GRID,
   isHighPrizeGoldOutcome,
+  OBSIDIAN_SYMBOL_ORDER,
   resolveObsidianSpinDurationMs,
+  resolveReelStripSymbol,
 } from "@/lib/obsidian-bull/symbols";
 import { spinLunarRabbitRound, spinObsidianBullRound } from "@/lib/server/arcade-round-engine";
 
@@ -164,6 +167,52 @@ describe("Touro Obsidiana 3-4-3 no Projeto Oficial", () => {
       rafSpy.mockRestore();
       cancelRafSpy.mockRestore();
       vi.useRealTimers();
+    }
+  });
+
+  it("desce os símbolos finais na fita contínua sem teleporte ou reversão na parada", () => {
+    const startCol = ["crystal_shards", "amber_lantern", "jade_chalice"] as const;
+    const targetCol = ["guardian_wild", "emerald_crown", "vault_chest"] as const;
+
+    for (const totalSteps of [21, 104]) {
+      const rows = totalSteps === 104 ? 4 : 3;
+      const startStrip = totalSteps === 104 ? [...startCol, "bronze_seal"] : [...startCol];
+      const targetStrip = totalSteps === 104 ? [...targetCol, "amber_lantern"] : [...targetCol];
+
+      // No instante inicial (localU = 0), a janela exibe exatamente startCol
+      const scroll0 = computeReelScrollTop(0, totalSteps);
+      expect(scroll0).toBe(totalSteps);
+      for (let r = 0; r < rows; r += 1) {
+        expect(
+          resolveReelStripSymbol(totalSteps + r, targetStrip, startStrip, totalSteps, OBSIDIAN_SYMBOL_ORDER, 0),
+        ).toBe(startStrip[r]);
+      }
+
+      // Varredura contínua até localU = 1: zero reversão > 0.20 célula e zero salto de símbolo final
+      let minScrollLate = Infinity;
+      let prevFinalCell0Y: number | null = null;
+      for (let step = 0; step <= 200; step += 1) {
+        const u = step / 200;
+        const scrollTop = computeReelScrollTop(u, totalSteps);
+        if (u >= 0.6) minScrollLate = Math.min(minScrollLate, scrollTop);
+
+        // Quando os símbolos finais (stripIdx 0..rows-1) entram pela parte superior, sua identidade não muda
+        if (scrollTop <= 1.5) {
+          for (let r = 0; r < rows; r += 1) {
+            expect(resolveReelStripSymbol(r, targetStrip, startStrip, totalSteps, OBSIDIAN_SYMBOL_ORDER, 0)).toBe(
+              targetStrip[r],
+            );
+          }
+          const cell0Y = 0 - scrollTop;
+          if (prevFinalCell0Y !== null) {
+            expect(Math.abs(cell0Y - prevFinalCell0Y)).toBeLessThan(0.35);
+          }
+          prevFinalCell0Y = cell0Y;
+        }
+      }
+
+      expect(minScrollLate).toBeGreaterThanOrEqual(-0.2);
+      expect(computeReelScrollTop(1, totalSteps)).toBe(0);
     }
   });
 });

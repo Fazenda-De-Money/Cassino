@@ -192,3 +192,40 @@ export function resolveObsidianSpinDurationMs(highPrizeGold: boolean, quickSpin:
 export function computeSpinGoldTransformProgress(progress: number): number {
   return Math.max(0, Math.min(1, (progress - 0.12) / 0.56));
 }
+
+/**
+ * Posição contínua do topo do rolo em unidades de célula (`totalSteps` -> `0`).
+ * Desaceleração monotônica com micro-assentamento mecânico fixo de atrito (0,16 célula),
+ * sem reverter múltiplas linhas antes da parada.
+ */
+export function computeReelScrollTop(localU: number, totalSteps: number): number {
+  const u = Math.max(0, Math.min(1, localU));
+  if (u >= 1) return 0;
+  const basePos = Math.pow(1 - u, 3.2) * totalSteps;
+  const bounce = u > 0.86 ? Math.sin(((u - 0.86) / 0.14) * Math.PI) * 0.16 : 0;
+  return basePos - bounce;
+}
+
+/**
+ * Resolve qual símbolo ocupa o índice `stripIdx` na fita física do rolo:
+ * os símbolos finais da rodada (`0 .. rows-1`) já entram visíveis pelo topo
+ * durante a desaceleração e assentam no lugar exato sem troca de textura na parada.
+ */
+export function resolveReelStripSymbol(
+  stripIdx: number,
+  targetCol: readonly string[],
+  startCol: readonly string[],
+  totalSteps: number,
+  symbolOrder: readonly string[],
+  colIndex: number,
+): string {
+  if (stripIdx >= 0 && stripIdx < targetCol.length) {
+    return targetCol[stripIdx]!;
+  }
+  if (stripIdx >= totalSteps && stripIdx < totalSteps + startCol.length) {
+    return startCol[stripIdx - totalSteps]!;
+  }
+  const ringLen = Math.max(1, symbolOrder.length);
+  const ringIdx = (((stripIdx + colIndex * 3) % ringLen) + ringLen) % ringLen;
+  return symbolOrder[ringIdx] ?? targetCol[0]!;
+}
