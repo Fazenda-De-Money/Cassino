@@ -58,7 +58,7 @@ run_tls_expect_exact() {
   rc=$?
   set -e
 
-  last_line="$(printf '%s\n' "${out}" | awk 'NF{line=$0} END{print line}')"
+  last_line="$(printf '%s\n' "${out}" | awk 'NF && $0 !~ /^(BEGIN|COMMIT|ROLLBACK)$/ {line=$0} END{print line}')"
   out="${out//$'\n'/ }"
   out="${out//$'\t'/ }"
   if (( rc == 0 )) && [[ "${last_line}" == "${expected}" ]]; then

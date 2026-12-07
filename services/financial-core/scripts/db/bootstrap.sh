@@ -189,7 +189,7 @@ step_configure() {
   grep -qE "^ssl[[:space:]]*=[[:space:]]*on" "${conf}"
   grep -qE "^shared_preload_libraries[[:space:]]*=[[:space:]]*'pg_stat_statements'" "${conf}"
 
-  if grep -qiE '(^|[[:space:]])trust([[:space:]]|$)|0\.0\.0\.0/0' "${hba}"; then
+  if grep -vE '^[[:space:]]*(#|$)' "${hba}" | grep -qiE '(^|[[:space:]])(trust|hostnossl)([[:space:]]|$)|0\.0\.0\.0/0'; then
     echo "ERRO CONFIGURE: diretiva insegura encontrada em pg_hba.conf." >&2
     return 1
   fi
