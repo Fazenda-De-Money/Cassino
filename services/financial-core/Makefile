@@ -1,4 +1,4 @@
-.PHONY: sqlc build test fuzz bench up down dev-local local-start local-stop local-status local-health local-logs profile k6-load contract-qa db-bootstrap db-start db-stop db-status db-health db-migrate db-migrate-check db-audit db-test db-test-rls db-backup db-restore-test db-benchmark db-doctor
+.PHONY: sqlc build test fuzz bench up down dev-local local-start local-stop local-status local-health local-logs profile k6-load contract-qa db-bootstrap db-start db-stop db-status db-health db-migrate db-migrate-check db-audit db-test db-test-rls db-backup db-restore-test db-benchmark db-doctor db-export db-package db-install-local db-validate db-portable-restore-test
 
 sqlc:
 	mise exec -- sqlc generate
@@ -97,3 +97,18 @@ db-benchmark:
 
 db-doctor:
 	./scripts/db/doctor.sh
+
+db-export:
+	./deploy/postgresql/scripts/export-sql.sh
+
+db-package:
+	./deploy/postgresql/scripts/package.sh
+
+db-install-local:
+	./deploy/postgresql/scripts/cais-oci-validate.sh --mode install-local
+
+db-validate:
+	./deploy/postgresql/scripts/cais-oci-validate.sh --mode full
+
+db-portable-restore-test:
+	./deploy/postgresql/scripts/cais-oci-validate.sh --mode restore-only
