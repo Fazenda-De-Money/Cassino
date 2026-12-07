@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FortuneFamilyLabRunner } from "@/components/game-lab-13d2/FortuneFamilyLabRunner";
+import { GuardianLynxExperience } from "@/components/guardian-lynx-14d/GuardianLynxExperience";
 import { ObsidianBullExperience } from "@/components/obsidian-bull-13d3/ObsidianBullExperience";
 import { findFortuneDemoSpec } from "@/lib/game-lab-13d2/fixture-provider";
 
@@ -26,6 +27,10 @@ export default async function GameLabDemoSlugPage({
         </Link>
       </main>
     );
+  }
+
+  if (spec.slug === "guardian-lynx") {
+    return <GuardianLynxExperience spec={spec} />;
   }
 
   if (spec.slug === "obsidian-bull") {
