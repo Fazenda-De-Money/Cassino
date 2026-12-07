@@ -27,7 +27,7 @@ export const ORIGINAL_FORTUNE_DEMOS: readonly OriginalFortuneDemoSpec[] = [
     slug: "guardian-lynx",
     title: "Guardião Lince",
     mascotName: "Guardião Lince Esmeralda",
-    subtitle: "Família Fortune · Arquétipo Felino 3×1",
+    subtitle: "Família Fortune · Arquétipo Felino 3×3 (5 linhas)",
     structuralReference: "Fortune Tiger (PG Soft) — clean-room estrutural",
     accentClass: "border-[#16b364]/60 text-[#dcfce7] bg-[#0d3823]",
     glowStyle: "radial-gradient(circle at 18% 45%, rgba(22,179,100,0.22), transparent 58%)",
