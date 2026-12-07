@@ -1,11 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type {
-  Graphics as PixiGraphics,
-  MeshPlane as PixiMeshPlane,
-  Sprite as PixiSprite,
-} from "pixi.js";
+import type { Graphics as PixiGraphics } from "pixi.js";
 import {
   evaluateCharacterFrame,
   getCharacterStateSpec,
@@ -62,7 +58,7 @@ interface FloatingParticle {
 }
 
 export function AnimationLabPixiStage(props: AnimationLabPixiStageProps) {
-  const { animState, frame, playing, playbackRate, reducedMotion, envConfig } = props;
+  const { animState, frame, playing } = props;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const propsRef = useRef(props);
   const internalFrameRef = useRef(frame);
