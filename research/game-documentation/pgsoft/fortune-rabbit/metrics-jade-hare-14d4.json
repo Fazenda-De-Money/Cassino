@@ -1,0 +1,142 @@
+{
+  "capturedAtIso": "2026-12-07T15:00:58.645Z",
+  "viewports": {
+    "320x568": {
+      "overflowPx": 0
+    },
+    "360x800": {
+      "overflowPx": 0
+    },
+    "390x844": {
+      "overflowPx": 0
+    },
+    "414x896": {
+      "overflowPx": 0
+    },
+    "430x932": {
+      "overflowPx": 0
+    },
+    "768x1024": {
+      "overflowPx": 0
+    },
+    "1080x2340": {
+      "overflowPx": 0
+    },
+    "1440x900": {
+      "overflowPx": 0
+    },
+    "1920x1080": {
+      "overflowPx": 0
+    }
+  },
+  "axeViolations": 0,
+  "runtimeMetrics": {
+    "webglActive": true,
+    "fpsAvg": 17.5,
+    "frameTimeP95Ms": 66.7,
+    "drawFrames": 455,
+    "drawCallsEstimate": 14,
+    "textureCount": 20,
+    "phase": "COMPLETED",
+    "sceneState": "SCENE_MAIN_IDLE",
+    "rigState": "RABBIT_TRANSFORMATION",
+    "earLeftRot": -0.36,
+    "earRightRot": 0.36,
+    "goldMix": 1,
+    "cinematicProgress": 0,
+    "reelSpinActive": false
+  },
+  "videos": {
+    "H-cinematic-transformation-14d51": {
+      "frames": 64,
+      "probe": {
+        "codec": "vp9",
+        "width": 390,
+        "height": 844,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration_sec": 5.33,
+        "size_bytes": 229904,
+        "bit_rate": 344877
+      }
+    },
+    "I-symbol-movement": {
+      "frames": 43,
+      "probe": {
+        "codec": "vp9",
+        "width": 390,
+        "height": 844,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration_sec": 3.58,
+        "size_bytes": 180585,
+        "bit_rate": 403204
+      }
+    },
+    "J-info-overlay": {
+      "frames": 15,
+      "probe": {
+        "codec": "vp9",
+        "width": 390,
+        "height": 844,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration_sec": 1.25,
+        "size_bytes": 93495,
+        "bit_rate": 598368
+      }
+    },
+    "E-rabbit-idle": {
+      "frames": 28,
+      "probe": {
+        "codec": "vp9",
+        "width": 1280,
+        "height": 860,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration_sec": 2.33,
+        "size_bytes": 147042,
+        "bit_rate": 504216
+      }
+    },
+    "F-rabbit-ears": {
+      "frames": 29,
+      "probe": {
+        "codec": "vp9",
+        "width": 1280,
+        "height": 860,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration_sec": 2.42,
+        "size_bytes": 137995,
+        "bit_rate": 456937
+      }
+    },
+    "G-rabbit-body": {
+      "frames": 28,
+      "probe": {
+        "codec": "vp9",
+        "width": 1280,
+        "height": 860,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration_sec": 2.33,
+        "size_bytes": 131227,
+        "bit_rate": 449985
+      }
+    },
+    "K-return-initial": {
+      "frames": 43,
+      "probe": {
+        "codec": "vp9",
+        "width": 1280,
+        "height": 860,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration_sec": 3.58,
+        "size_bytes": 187947,
+        "bit_rate": 419641
+      }
+    }
+  }
+}
