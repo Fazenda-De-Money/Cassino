@@ -26,6 +26,8 @@ export const SLOT_SYMBOL_RING: readonly SlotSymbol[] = [
 ];
 
 export const SLOT_REEL_STOP_AT = [0.62, 0.8, 1] as const;
+const TILE_HEIGHT_PX = 68;
+const REEL_TOTAL_STEPS = [12, 17, 22] as const;
 
 export const SLOT_SYMBOL_META: Record<
   SlotSymbol,
@@ -61,9 +63,11 @@ export function resolveReelSymbolAtProgress(
   if (safeProgress >= stopAt) {
     return { symbol: targetSymbol, settled: true };
   }
-  const step = Math.floor((safeProgress / stopAt) * (10 + reelIndex * 3)) + reelIndex * 2;
+  const rawTargetIdx = SLOT_SYMBOL_RING.indexOf(targetSymbol);
+  const targetIdx = rawTargetIdx >= 0 ? rawTargetIdx : 0;
+  const stepsLeft = Math.floor((1 - easeOutCubic(safeProgress / stopAt)) * REEL_TOTAL_STEPS[reelIndex]!);
   return {
-    symbol: SLOT_SYMBOL_RING[Math.abs(step) % SLOT_SYMBOL_RING.length] ?? targetSymbol,
+    symbol: SLOT_SYMBOL_RING[(targetIdx + stepsLeft) % SLOT_SYMBOL_RING.length] ?? targetSymbol,
     settled: false,
   };
 }
@@ -110,9 +114,6 @@ function SymbolGlyph({ symbol }: { symbol: SlotSymbol }) {
     </svg>
   );
 }
-
-const TILE_HEIGHT_PX = 68;
-const REEL_TOTAL_STEPS = [12, 17, 22] as const;
 
 export function EmeraldSlotsSvg({
   symbols,

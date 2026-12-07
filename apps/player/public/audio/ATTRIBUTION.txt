@@ -1,0 +1,21 @@
+Fontes de Áudio em Domínio Público (Wikimedia Commons / PDSounds)
+==================================================================
+
+1. crowd-cheer-applause.mp3
+   - SHA-256: d3fc33a450dfe0b70f18afe8c237d6a6b01ff0c6b5aa91e27aeb33db646d7787
+   - Origem A: https://commons.wikimedia.org/wiki/File:Clapping_hurray.ogg (Public domain)
+   - Origem B: https://commons.wikimedia.org/wiki/File:Applause_ii.ogg (Public domain, PDSounds)
+
+2. fireworks-real.mp3
+   - SHA-256: 0804c0ac087499091328af78c3e59b0c2ae3cfc96cb18db9de1e4462b771e746
+   - Origem A: https://commons.wikimedia.org/wiki/File:Explosion-LS100155.ogg (Public domain)
+   - Origem B: https://commons.wikimedia.org/wiki/File:Fireworks.ogg (Public domain, PDSounds)
+
+3. casino-coins-payout.mp3
+   - SHA-256: 06a140ed70bc76a18879a468367d393a6af8f7374e7241e549a7be3662edfa9c
+   - Origem A: https://commons.wikimedia.org/wiki/File:Coins_dropped_in_metallic_moneybox.ogg (Public domain)
+   - Origem B: https://commons.wikimedia.org/wiki/File:Bag_of_coins.ogg (Public domain, PDSounds)
+
+4. casino-kaching.mp3
+   - SHA-256: 644db53fb6240100f7608e3d86fc28d5f1a6d31556d55a436788ff4c0e8dae21
+   - Origem: https://commons.wikimedia.org/wiki/File:Cash_register.ogg (Public domain)

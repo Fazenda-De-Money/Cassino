@@ -11,6 +11,7 @@ import { PortfolioGameShell } from "@/components/portfolio-10d1/PortfolioGameShe
 import { useSessionBankroll } from "@/lib/client/session-bankroll";
 import { JACKPOT_GROUPS } from "@/lib/portfolio-10d1/demo-scenarios";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
+import { startBackgroundSafeLoop } from "@/lib/motion/background-safe-loop";
 import { formatFcredMinor } from "@/lib/presentation/validate-event-book";
 
 const JACKPOT_MULT_X100: Record<string, number> = {
@@ -67,12 +68,13 @@ export function JackpotVisualDemo() {
     multiplierRatio: 1,
   });
 
-  const rafRef = useRef<number | null>(null);
+  const stopLoopRef = useRef<(() => void) | null>(null);
   const rotRef = useRef(0);
 
   useEffect(() => {
     return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      stopLoopRef.current?.();
+      stopLoopRef.current = null;
     };
   }, []);
 
@@ -151,7 +153,8 @@ export function JackpotVisualDemo() {
       let lastTick = Math.floor(startAngle / 30);
       setStatus("spinning");
 
-      const tick = (now: number) => {
+      stopLoopRef.current?.();
+      stopLoopRef.current = startBackgroundSafeLoop((now) => {
         const t = Math.min(1, (now - startTs) / duration);
         const eased = easeOutQuart(t);
         const next = startAngle + (targetAngle - startAngle) * eased;
@@ -165,14 +168,12 @@ export function JackpotVisualDemo() {
         }
 
         if (t < 1) {
-          rafRef.current = requestAnimationFrame(tick);
-        } else {
-          rafRef.current = null;
-          finishSpin();
+          return true;
         }
-      };
-
-      rafRef.current = requestAnimationFrame(tick);
+        stopLoopRef.current = null;
+        finishSpin();
+        return false;
+      });
     } catch {
       bankroll.credit(stakeForRun);
       setErrorMsg("Falha de conexão com o servidor.");

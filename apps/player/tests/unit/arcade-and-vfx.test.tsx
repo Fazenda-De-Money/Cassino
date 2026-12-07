@@ -45,6 +45,9 @@ describe("Arcade Round Engine + WinCelebrationOverlay (10 jogos)", () => {
       "crash",
       "wheel",
       "jackpot",
+      "obsidian_bull",
+      "lunar_rabbit",
+      "imperial_tiger",
     ]);
 
     // Mines: start não expõe mineIndices e calcula multiplicador crescente

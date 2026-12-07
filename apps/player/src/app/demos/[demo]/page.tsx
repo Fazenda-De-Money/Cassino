@@ -3,6 +3,11 @@ import { CrashVisualDemo } from "@/components/portfolio-10d1/demos/CrashVisualDe
 import { JackpotVisualDemo } from "@/components/portfolio-10d1/demos/JackpotVisualDemo";
 import { MinesVisualDemo } from "@/components/portfolio-10d1/demos/MinesVisualDemo";
 import { WheelVisualDemo } from "@/components/portfolio-10d1/demos/WheelVisualDemo";
+import { ImperialTigerOfficialGame } from "@/components/fortune-tiger/ImperialTigerOfficialGame";
+import {
+  LunarRabbitOfficialGame,
+  ObsidianBullOfficialGame,
+} from "@/components/obsidian-bull/ObsidianBullOfficialGame";
 
 export default async function IsolatedDemoPage({
   params,
@@ -12,6 +17,12 @@ export default async function IsolatedDemoPage({
   const { demo } = await params;
 
   switch (demo) {
+    case "obsidian-bull":
+      return <ObsidianBullOfficialGame />;
+    case "lunar-rabbit":
+      return <LunarRabbitOfficialGame />;
+    case "imperial-tiger":
+      return <ImperialTigerOfficialGame />;
     case "mines":
       return <MinesVisualDemo />;
     case "wheel":

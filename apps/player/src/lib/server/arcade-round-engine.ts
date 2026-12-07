@@ -1,6 +1,20 @@
 import "server-only";
 
 import { createHash, randomInt, randomUUID } from "node:crypto";
+import { generateTigerSpinOutcome } from "@/lib/fortune-tiger/engine";
+import {
+  evaluate343Grid,
+  LUNAR_RABBIT_SYMBOL_BY_ID,
+  LUNAR_RABBIT_WEIGHTED_REEL_STRIP,
+  type Fortune343Columns,
+  type Fortune343SymbolMeta,
+} from "@/lib/obsidian-bull/fortune-343-themes";
+import {
+  evaluateObsidianBullGrid,
+  WEIGHTED_REEL_STRIP,
+  type ObsidianBullColumns,
+  type ObsidianSymbolId,
+} from "@/lib/obsidian-bull/symbols";
 import { JACKPOT_GROUPS } from "@/lib/portfolio-10d1/demo-scenarios";
 import { evaluateRiskBeforeRound, recordArcadeRound } from "@/lib/server/admin-risk-store";
 
@@ -414,5 +428,163 @@ export function spinJackpotRound(input: { stakeMinor: number; chosenGroupId: str
     won,
     multiplierX100: multX100,
     payoutMinor,
+  };
+}
+
+function drawWeighted343Symbol<T extends string>(strip: readonly T[]): T {
+  return strip[randomInt(0, strip.length)]!;
+}
+
+function spinFortune343Round(opts: {
+  modelId: "obsidian_bull" | "lunar_rabbit";
+  highModeLabel: string;
+  idPrefix: string;
+  strip: readonly string[];
+  symbolById: Record<string, Fortune343SymbolMeta>;
+  wildId: string;
+  stakeMinor: number;
+}) {
+  const goldenForgeTriggered = randomInt(0, 100) < 15;
+  const riskDecision = evaluateRiskBeforeRound({
+    modelId: opts.modelId,
+    mode: goldenForgeTriggered ? opts.highModeLabel : "GRID_343",
+    stakeMinor: opts.stakeMinor,
+  });
+  if (!riskDecision.allowed) {
+    throw new ArcadeValidationError(riskDecision.reason, riskDecision.status);
+  }
+
+  let columns: Fortune343Columns;
+  if (goldenForgeTriggered) {
+    const mirrorCol: readonly [string, string, string] = [
+      drawWeighted343Symbol(opts.strip),
+      drawWeighted343Symbol(opts.strip),
+      drawWeighted343Symbol(opts.strip),
+    ];
+    const guaranteedRowSym = mirrorCol[1]!;
+    columns = [
+      mirrorCol,
+      [drawWeighted343Symbol(opts.strip), guaranteedRowSym, drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip)],
+      [...mirrorCol] as [string, string, string],
+    ];
+  } else {
+    columns = [
+      [drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip)],
+      [drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip)],
+      [drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip)],
+    ];
+  }
+
+  const evalResult =
+    opts.modelId === "obsidian_bull"
+      ? evaluateObsidianBullGrid(columns as unknown as ObsidianBullColumns)
+      : evaluate343Grid(columns, opts.symbolById, opts.wildId);
+  const won = evalResult.totalMultiplierX100 > 0;
+  const payoutMinor = won ? Math.round((opts.stakeMinor * evalResult.totalMultiplierX100) / 100) : 0;
+  const roundId = `${opts.idPrefix}-${randomUUID().slice(0, 10)}`;
+  const integrityHash = makeHash(
+    `${roundId}:${columns.map((c) => c.join(",")).join("|")}:${evalResult.totalMultiplierX100}:${opts.stakeMinor}`,
+  );
+  const multiplierLabel = `${(evalResult.totalMultiplierX100 / 100).toFixed(2).replace(".", ",")}×`;
+
+  recordArcadeRound({
+    roundId,
+    modelId: opts.modelId,
+    mode: goldenForgeTriggered ? opts.highModeLabel : "GRID_343",
+    stakeMinor: opts.stakeMinor,
+    payoutMinor,
+    won,
+    multiplierLabel,
+    integrityHash,
+  });
+
+  return {
+    roundId,
+    columns,
+    winningLines: evalResult.winningLines,
+    highlightedKeys: evalResult.highlightedKeys,
+    goldenForgeTriggered,
+    fullBoardBonus: evalResult.fullBoardBonus,
+    multiplierX100: evalResult.totalMultiplierX100,
+    payoutMinor,
+    won,
+    integrityHash,
+  };
+}
+
+export function spinObsidianBullRound(input: { stakeMinor: number }) {
+  return spinFortune343Round({
+    modelId: "obsidian_bull",
+    highModeLabel: "FORJA_DOURADA",
+    idPrefix: "bull",
+    strip: WEIGHTED_REEL_STRIP as readonly ObsidianSymbolId[],
+    symbolById: {},
+    wildId: "guardian_wild",
+    stakeMinor: input.stakeMinor,
+  });
+}
+
+export function spinLunarRabbitRound(input: { stakeMinor: number }) {
+  return spinFortune343Round({
+    modelId: "lunar_rabbit",
+    highModeLabel: "LUA_DOURADA",
+    idPrefix: "rabbit",
+    strip: LUNAR_RABBIT_WEIGHTED_REEL_STRIP,
+    symbolById: LUNAR_RABBIT_SYMBOL_BY_ID,
+    wildId: "rabbit_wild",
+    stakeMinor: input.stakeMinor,
+  });
+}
+
+export function spinImperialTigerRound(input: { stakeMinor: number }) {
+  const outcome = generateTigerSpinOutcome((min, max) => randomInt(min, max));
+  const mode = outcome.respinTriggered
+    ? "TIGRE_RESPIN"
+    : outcome.x10Multiplier
+      ? "MULTIPLICADOR_X10"
+      : "GRID_3X3";
+
+  const riskDecision = evaluateRiskBeforeRound({
+    modelId: "imperial_tiger",
+    mode,
+    stakeMinor: input.stakeMinor,
+  });
+  if (!riskDecision.allowed) {
+    throw new ArcadeValidationError(riskDecision.reason, riskDecision.status);
+  }
+
+  const won = outcome.totalMultiplierX100 > 0;
+  const payoutMinor = won ? Math.round((input.stakeMinor * outcome.totalMultiplierX100) / 100) : 0;
+  const roundId = `tiger-${randomUUID().slice(0, 10)}`;
+  const integrityHash = makeHash(
+    `${roundId}:${outcome.columns.map((c) => c.join(",")).join("|")}:${outcome.totalMultiplierX100}:${input.stakeMinor}`,
+  );
+  const multiplierLabel = `${(outcome.totalMultiplierX100 / 100).toFixed(2).replace(".", ",")}×`;
+
+  recordArcadeRound({
+    roundId,
+    modelId: "imperial_tiger",
+    mode,
+    stakeMinor: input.stakeMinor,
+    payoutMinor,
+    won,
+    multiplierLabel,
+    integrityHash,
+  });
+
+  return {
+    roundId,
+    columns: outcome.columns,
+    winningLines: outcome.winningLines,
+    highlightedKeys: outcome.highlightedKeys,
+    respinTriggered: outcome.respinTriggered,
+    respinTargetSymbol: outcome.respinTargetSymbol,
+    respinSteps: outcome.respinSteps,
+    x10Multiplier: outcome.x10Multiplier,
+    baseMultiplierX100: outcome.baseMultiplierX100,
+    multiplierX100: outcome.totalMultiplierX100,
+    payoutMinor,
+    won,
+    integrityHash,
   };
 }

@@ -104,7 +104,7 @@ export function EmeraldSlotsPixi({
           activeSpin && localP > 0.88 && localP < 1
             ? Math.sin(((localP - 0.88) / 0.12) * Math.PI) * 0.08
             : 0;
-        const floatPos = rawFloat + settleOvershoot;
+        const floatPos = rawFloat - settleOvershoot;
         const baseIdx = Math.floor(floatPos);
         const frac = floatPos - baseIdx;
 
@@ -132,7 +132,6 @@ export function EmeraldSlotsPixi({
   const renderFrame = useCallback(() => {
     const app = appRef.current;
     if (!app || disposedRef.current) return;
-    if (typeof document !== "undefined" && document.hidden) return;
     app.renderer.render(app.stage);
   }, []);
 
