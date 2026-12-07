@@ -14,7 +14,11 @@ process.env.IGC_ARGON2_PASSES = "1";
 describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)", () => {
   it("gera e verifica hash Argon2id PHC e rejeita senhas fracas", () => {
     expect(validatePasswordStrength("abc")).not.toBeNull();
+    expect(validatePasswordStrength("Abcde")).not.toBeNull();
+    expect(validatePasswordStrength("abcdef")).not.toBeNull();
+    expect(validatePasswordStrength("ABCDEF")).not.toBeNull();
     expect(validatePasswordStrength("Password123!")).not.toBeNull();
+    expect(validatePasswordStrength("Abcdef")).toBeNull();
     expect(validatePasswordStrength("LabZero#2026!")).toBeNull();
 
     const hash = hashPassword("LabZero#2026!");

@@ -112,12 +112,35 @@ export function clearAuthCookies(
   res.cookies.set(names.csrf, "", { httpOnly: false, sameSite: baseSameSite, secure, path: "/", maxAge: 0 });
 }
 
+function parseConfiguredAdminOriginHostname(rawUrl: string | undefined): string | null {
+  const trimmed = (rawUrl ?? "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || parsed.username || parsed.password) {
+      return null;
+    }
+    return parsed.hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function getAllowedBackofficeHostnames(): Set<string> {
+  const allowed = new Set(ALLOWED_LOOPBACK_HOSTNAMES);
+  const configuredHost = parseConfiguredAdminOriginHostname(process.env.ADMIN_ORIGIN);
+  if (configuredHost) {
+    allowed.add(configuredHost);
+  }
+  return allowed;
+}
+
 export function verifySameOriginHeaders(req: NextRequest): boolean {
   if (isVerifiedInternalPlayerBff(req)) {
     return true;
   }
   const host = req.headers.get("host");
-  if (!host || !ALLOWED_LOOPBACK_HOSTNAMES.has(extractHostname(host))) {
+  if (!host || !getAllowedBackofficeHostnames().has(extractHostname(host).toLowerCase())) {
     return false;
   }
 

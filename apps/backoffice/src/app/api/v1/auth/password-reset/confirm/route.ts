@@ -8,7 +8,7 @@ import { confirmPasswordReset } from "@/lib/services/auth-service";
 const ConfirmSchema = z
   .object({
     token: z.string().min(16).max(256),
-    newPassword: z.string().min(10).max(128),
+    newPassword: z.string().min(6).max(128),
   })
   .strict();
 

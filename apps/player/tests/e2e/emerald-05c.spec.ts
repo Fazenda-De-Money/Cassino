@@ -63,7 +63,7 @@ test.describe("CORE_ZERO 05C — Player Esmeralda, Identidade & Storybook", () =
 
     await page.getByLabel("Nome de exibição").fill(`Participante ${suffix}`);
     await page.getByLabel("E-mail sintético").fill(email);
-    await page.getByLabel("Senha (mínimo 10 caracteres)").fill(pass);
+    await page.getByLabel("Senha (mínimo 6 caracteres)").fill(pass);
     await page.getByLabel("Confirmar senha").fill(pass);
     await page.getByLabel(/Aceito os termos do ambiente experimental/i).check();
     await page.getByRole("button", { name: "Criar conta sintética" }).click();
@@ -166,7 +166,7 @@ test.describe("CORE_ZERO 05C — Player Esmeralda, Identidade & Storybook", () =
     await authPage.goto("/register", { waitUntil: "load" });
     await authPage.getByLabel("Nome de exibição").fill(`Visual ${s}`);
     await authPage.getByLabel("E-mail sintético").fill(`v05c_${s}@exemplo.test`);
-    await authPage.getByLabel("Senha (mínimo 10 caracteres)").fill("EsmeraldaVisual#26!");
+    await authPage.getByLabel("Senha (mínimo 6 caracteres)").fill("EsmeraldaVisual#26!");
     await authPage.getByLabel("Confirmar senha").fill("EsmeraldaVisual#26!");
     await authPage.getByLabel(/Aceito os termos do ambiente experimental/i).check();
     await authPage.getByRole("button", { name: "Criar conta sintética" }).click();

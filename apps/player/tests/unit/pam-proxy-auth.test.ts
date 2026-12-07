@@ -7,6 +7,7 @@ import {
   forwardToPam,
   rewriteUpstreamSetCookie,
   translateBrowserCookiesForPam,
+  verifyBrowserSameOrigin,
 } from "@/lib/server/pam-proxy";
 
 const originalFetch = globalThis.fetch;
@@ -14,6 +15,8 @@ const originalFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = originalFetch;
   delete process.env.PAM_BASE_URL;
+  delete process.env.PLAYER_ORIGIN;
+  delete process.env.PLAYER_ALLOWED_INTERNAL_HOSTS;
   vi.restoreAllMocks();
 });
 
@@ -173,5 +176,43 @@ describe("PAM BFF Proxy & Auth Session Guard", () => {
     const susp = await requireAuthenticatedPlayer(reqSusp);
     expect(susp.ok).toBe(false);
     if (!susp.ok) expect(susp.response.status).toBe(403);
+  });
+
+  it("aceita PLAYER_ORIGIN configurado para mutações same-origin e continua bloqueando origens externas", () => {
+    process.env.PLAYER_ORIGIN = "https://player.in100tiva.com";
+
+    const okReq = new NextRequest("https://player.in100tiva.com/api/auth/register", {
+      method: "POST",
+      headers: {
+        host: "player.in100tiva.com",
+        origin: "https://player.in100tiva.com",
+      },
+    });
+    expect(verifyBrowserSameOrigin(okReq)).toBe(true);
+
+    const evilOriginReq = new NextRequest("https://player.in100tiva.com/api/auth/register", {
+      method: "POST",
+      headers: {
+        host: "player.in100tiva.com",
+        origin: "https://evil.example.com",
+      },
+    });
+    expect(verifyBrowserSameOrigin(evilOriginReq)).toBe(false);
+
+    const noOriginReq = new NextRequest("https://player.in100tiva.com/api/auth/register", {
+      method: "POST",
+      headers: {
+        host: "player.in100tiva.com",
+      },
+    });
+    expect(verifyBrowserSameOrigin(noOriginReq)).toBe(false);
+  });
+
+  it("aceita hostname de serviço Docker interno em PLAYER_ALLOWED_INTERNAL_HOSTS mantendo proteção anti-SSRF", () => {
+    process.env.PLAYER_ALLOWED_INTERNAL_HOSTS = "pam, 169.254.169.254, evil.example.com";
+
+    expect(validateLoopbackBaseUrl("http://pam:3310").ok).toBe(true);
+    expect(validateLoopbackBaseUrl("http://169.254.169.254/latest").ok).toBe(false);
+    expect(validateLoopbackBaseUrl("https://evil.example.com").ok).toBe(false);
   });
 });

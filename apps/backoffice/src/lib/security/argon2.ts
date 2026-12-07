@@ -20,20 +20,14 @@ function getArgonParams() {
 }
 
 export function validatePasswordStrength(password: string): string | null {
-  if (password.length < 10 || password.length > 128) {
-    return "A senha deve ter entre 10 e 128 caracteres.";
+  if (password.length < 6 || password.length > 128) {
+    return "A senha deve ter entre 6 e 128 caracteres.";
   }
   if (!/[a-z]/.test(password)) {
     return "A senha deve conter ao menos uma letra minúscula.";
   }
   if (!/[A-Z]/.test(password)) {
     return "A senha deve conter ao menos uma letra maiúscula.";
-  }
-  if (!/\d/.test(password)) {
-    return "A senha deve conter ao menos um dígito.";
-  }
-  if (!/[^A-Za-z0-9]/.test(password)) {
-    return "A senha deve conter ao menos um caractere especial.";
   }
   if (COMMON_WEAK_PASSWORDS.has(password.toLowerCase())) {
     return "Senha encontrada em lista de credenciais fracas conhecidas.";
