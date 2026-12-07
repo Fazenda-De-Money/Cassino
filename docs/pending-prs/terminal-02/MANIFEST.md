@@ -86,7 +86,13 @@
 | 75 | `PR-T02-075` | `feat/t02-pr-071-cais-private-staging-readiness` (`a6ad84e`) | `PR-T02-074` | Pronto | [PR-T02-075.md](./PR-T02-075.md) |
 | 76 | `PR-T02-076` | `feat/t02-pr-071-cais-private-staging-readiness` (`561840b`) | `PR-T02-075` | Pronto | [PR-T02-076.md](./PR-T02-076.md) |
 | 77 | `PR-T02-077` | `feat/t02-pr-071-cais-private-staging-readiness` (`7d35233`) | `PR-T02-076` | Pronto | [PR-T02-077.md](./PR-T02-077.md) |
-| 78 | `PR-T02-078` | `feat/t02-pr-071-cais-private-staging-readiness` (`HEAD`) | `PR-T02-077` | Pronto | [PR-T02-078.md](./PR-T02-078.md) |
+| 78 | `PR-T02-078` | `feat/t02-pr-071-cais-private-staging-readiness` (`b44717a`) | `PR-T02-077` | Pronto | [PR-T02-078.md](./PR-T02-078.md) |
+| 79 | `PR-T02-079` | `feat/t02-pr-079-cais-mcp-and-staging-17b` (`d6b6d74`) | `PR-T02-078` | Pronto | [PR-T02-079.md](./PR-T02-079.md) |
+| 80 | `PR-T02-080` | `feat/t02-pr-079-cais-mcp-and-staging-17b` (`4ec2426`) | `PR-T02-079` | Pronto | [PR-T02-080.md](./PR-T02-080.md) |
+| 81 | `PR-T02-081` | `feat/t02-pr-079-cais-mcp-and-staging-17b` (`357897e`) | `PR-T02-080` | Pronto | [PR-T02-081.md](./PR-T02-081.md) |
+| 82 | `PR-T02-082` | `feat/t02-pr-079-cais-mcp-and-staging-17b` (`00fbfea`) | `PR-T02-081` | Pronto | [PR-T02-082.md](./PR-T02-082.md) |
+| 83 | `PR-T02-083` | `feat/t02-pr-079-cais-mcp-and-staging-17b` (`554a4f6`) | `PR-T02-082` | Pronto | [PR-T02-083.md](./PR-T02-083.md) |
+| 84 | `PR-T02-084` | `feat/t02-pr-079-cais-mcp-and-staging-17b` (`HEAD`) | `PR-T02-083` | Pronto | [PR-T02-084.md](./PR-T02-084.md) |
 
 ## Artefatos Consolidados Locais
 
@@ -99,4 +105,5 @@
 - Bundle completo Missão 06B: `reports/bundles/terminal-02-mission-06b.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 07B (Local Service Integration): `reports/bundles/terminal-02-mission-07b-local-integration.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 16B / 16B.1 / 16B.2 (CAIS + PRUMO + PG 17 Readiness): `reports/bundles/terminal-02-mission-16b.bundle` + `.sha256` (ignorado no git, validado via `git bundle verify`)
+- Bundle completo Missão 17B (CAIS MCP & Private Staging Integration): `reports/bundles/terminal-02-mission-17b.bundle` + `.sha256` (ignorado no git, validado via `git bundle verify`)
 - Release offline SDK: `reports/releases/core-zero-consumer-lab-0.2.0.tgz` (ignorado no git, gerado por `./scripts/t02/build-consumer-sdk-release.sh`)
