@@ -23,8 +23,11 @@ interface FireworkSpark {
 }
 
 interface FireworkBurst {
+  startX: number;
+  startY: number;
   cx: number;
   cy: number;
+  launchSec: number;
   startSec: number;
   durSec: number;
   color: string;
@@ -60,26 +63,30 @@ function buildFireworks(burstCount: number): FireworkBurst[] {
     const [cx, cy] = BURST_CENTERS[b % BURST_CENTERS.length]!;
     const mainColor = FIREWORK_PALETTE[b % FIREWORK_PALETTE.length]!;
     const sparks: FireworkSpark[] = [];
-    const sparkCount = 24;
+    const sparkCount = 28;
     for (let s = 0; s < sparkCount; s += 1) {
       const ang = (s * Math.PI * 2) / sparkCount + (b % 3) * 0.11;
-      const spd = 2.4 + ((s * 5 + b * 3) % 9) * 0.42;
+      const spd = 2.8 + ((s * 5 + b * 3) % 9) * 0.48;
       sparks.push({
         x: cx,
         y: cy,
         prevX: cx,
         prevY: cy,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 0.55,
+        vy: Math.sin(ang) * spd - 0.62,
         color: s % 3 === 0 ? "#fef9c3" : mainColor,
-        size: 1.8 + (s % 3) * 0.8,
+        size: 1.9 + (s % 3) * 0.85,
       });
     }
+    const startSec = b * 0.3;
     bursts.push({
+      startX: cx + ((b % 2 === 0 ? -1 : 1) * 0.04),
+      startY: 0.9,
       cx,
       cy,
-      startSec: b * 0.34,
-      durSec: 1.15,
+      launchSec: Math.max(0, startSec - 0.16),
+      startSec,
+      durSec: 1.2,
       color: mainColor,
       sparks,
     });
@@ -122,10 +129,10 @@ export function WinCelebrationOverlay({
     let rafId = 0;
     const isHigh = multiplierRatio >= 2;
     const isMega = multiplierRatio >= 5;
-    const bursts = reducedMotion ? [] : buildFireworks(isMega ? 8 : isHigh ? 6 : 5);
-    const coins = reducedMotion ? [] : buildGoldCoins(isMega ? 42 : isHigh ? 30 : 22);
+    const bursts = reducedMotion ? [] : buildFireworks(isMega ? 9 : isHigh ? 7 : 5);
+    const coins = reducedMotion ? [] : buildGoldCoins(isMega ? 56 : isHigh ? 42 : 32);
     const startTs = performance.now();
-    const durationMs = reducedMotion ? 1600 : isMega ? 3600 : isHigh ? 3100 : 2400;
+    const durationMs = reducedMotion ? 1600 : isMega ? 3800 : isHigh ? 3200 : 2550;
 
     const showTimer = window.setTimeout(() => {
       setVisibleKey(triggerKey);
@@ -181,20 +188,51 @@ export function WinCelebrationOverlay({
             ctx.fill();
           }
 
-          // 2. Fogos de artifício em ondas com rastro luminoso + onda de choque
+          // 2. Foguetes subindo + estouro de fogos com anéis duplos e flash luminoso
           for (const burst of bursts) {
+            if (elapsedSec >= burst.launchSec && elapsedSec < burst.startSec) {
+              const lt = (elapsedSec - burst.launchSec) / Math.max(0.01, burst.startSec - burst.launchSec);
+              const rx0 = (burst.startX + (burst.cx - burst.startX) * Math.max(0, lt - 0.2)) * w;
+              const ry0 = (burst.startY + (burst.cy - burst.startY) * Math.max(0, lt - 0.2)) * h;
+              const rx1 = (burst.startX + (burst.cx - burst.startX) * lt) * w;
+              const ry1 = (burst.startY + (burst.cy - burst.startY) * lt) * h;
+              ctx.beginPath();
+              ctx.moveTo(rx0, ry0);
+              ctx.lineTo(rx1, ry1);
+              ctx.strokeStyle = "#fef08a";
+              ctx.globalAlpha = 0.85 * fadeGlobal;
+              ctx.lineWidth = 2.6;
+              ctx.stroke();
+            }
+
             const localSec = elapsedSec - burst.startSec;
             if (localSec < 0 || localSec > burst.durSec) continue;
             const bt = localSec / burst.durSec;
             const bx = burst.cx * w;
             const by = burst.cy * h;
 
-            if (bt < 0.35) {
+            if (bt < 0.2) {
+              const flashAlpha = (1 - bt / 0.2) * 0.65 * fadeGlobal;
               ctx.beginPath();
-              ctx.arc(bx, by, bt * 155, 0, Math.PI * 2);
+              ctx.arc(bx, by, 22 * (1 - bt * 2), 0, Math.PI * 2);
+              ctx.fillStyle = "#fef9c3";
+              ctx.globalAlpha = flashAlpha;
+              ctx.fill();
+            }
+
+            if (bt < 0.38) {
+              ctx.beginPath();
+              ctx.arc(bx, by, bt * 175, 0, Math.PI * 2);
               ctx.strokeStyle = burst.color;
-              ctx.globalAlpha = (1 - bt / 0.35) * 0.55;
-              ctx.lineWidth = 2.5;
+              ctx.globalAlpha = (1 - bt / 0.38) * 0.62 * fadeGlobal;
+              ctx.lineWidth = 3;
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(bx, by, bt * 110, 0, Math.PI * 2);
+              ctx.strokeStyle = "#fef9c3";
+              ctx.globalAlpha = (1 - bt / 0.38) * 0.45 * fadeGlobal;
+              ctx.lineWidth = 1.8;
               ctx.stroke();
             }
 
@@ -242,6 +280,13 @@ export function WinCelebrationOverlay({
             c.vy += 0.14;
             c.phase += c.vPhase;
           }
+
+          // 4. Pulso luminoso dourado nas bordas da tela
+          const edgeAlpha = (0.18 + Math.abs(Math.sin(elapsedSec * 7.5)) * 0.18) * fadeGlobal;
+          ctx.lineWidth = 14;
+          ctx.strokeStyle = "#facc15";
+          ctx.globalAlpha = edgeAlpha;
+          ctx.strokeRect(4, 4, w - 8, h - 8);
           ctx.restore();
         }
       }
@@ -287,7 +332,7 @@ export function WinCelebrationOverlay({
     <div
       data-testid="win-celebration-overlay"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden rounded-2xl bg-black/45"
+      className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-hidden rounded-2xl bg-black/50 pb-24 sm:pb-28"
     >
       {!reducedMotion && (
         <canvas

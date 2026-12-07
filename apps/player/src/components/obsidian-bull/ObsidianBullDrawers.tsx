@@ -98,8 +98,9 @@ export function ObsidianBullDrawers({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-2 sm:items-center sm:p-4"
+      className="absolute inset-0 z-50 flex items-end justify-center bg-black/75 p-2 sm:p-3"
       onClick={(e) => {
+        e.stopPropagation();
         if (e.target === e.currentTarget) onClose();
       }}
     >
@@ -108,7 +109,7 @@ export function ObsidianBullDrawers({
         aria-modal="true"
         aria-labelledby="bull-drawer-title"
         data-testid={`bull-drawer-${activeTab}`}
-        className="flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border-2 border-[#d4a448]/70 bg-[#091811] text-[#f8fafc] shadow-2xl"
+        className="flex max-h-[82%] w-full flex-col overflow-hidden rounded-2xl border-2 border-[#d4a448]/75 bg-[#091811] text-[#f8fafc] shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-[#224634] px-4 py-3">
           <h2 id="bull-drawer-title" className="text-base font-extrabold text-[#fde047]">

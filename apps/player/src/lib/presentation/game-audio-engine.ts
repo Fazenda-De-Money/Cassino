@@ -44,6 +44,8 @@ export function createGameAudioEngine(
   let limboGain: GainNode | null = null;
   let masterMusicGain: GainNode | null = null;
   let scheduledMusicNodes: AudioScheduledSourceNode[] = [];
+  let masterBus: AudioNode | null = null;
+  let masterCtx: AudioContext | null = null;
 
   let slotLastTickStep = -1;
   let slotLockedReels = [false, false, false];
@@ -74,6 +76,8 @@ export function createGameAudioEngine(
     if (!ctx || ctx.state === "closed") {
       ctx = new AudioCtx();
       noiseBuffer = null;
+      masterBus = null;
+      masterCtx = null;
     }
     if (ctx.state === "suspended") {
       void ctx.resume().catch(() => {});
@@ -81,11 +85,28 @@ export function createGameAudioEngine(
     return ctx;
   };
 
-  const baseGain = (): number => Math.min(0.32, Math.max(0.02, getVolume() * 0.28));
+  const ensureMasterBus = (audio: AudioContext): AudioNode => {
+    if (masterBus && masterCtx === audio) return masterBus;
+    if (typeof audio.createDynamicsCompressor === "function") {
+      const comp = audio.createDynamicsCompressor();
+      comp.threshold.setValueAtTime(-14, audio.currentTime);
+      comp.knee.setValueAtTime(12, audio.currentTime);
+      comp.ratio.setValueAtTime(6, audio.currentTime);
+      comp.attack.setValueAtTime(0.004, audio.currentTime);
+      comp.release.setValueAtTime(0.14, audio.currentTime);
+      comp.connect(audio.destination);
+      masterBus = comp;
+      masterCtx = audio;
+      return comp;
+    }
+    return audio.destination;
+  };
+
+  const baseGain = (): number => Math.min(0.58, Math.max(0.04, getVolume() * 0.52));
 
   const ensureNoiseBuffer = (audio: AudioContext): AudioBuffer | null => {
     if (noiseBuffer && noiseBuffer.sampleRate === audio.sampleRate) return noiseBuffer;
-    const len = Math.max(1, Math.floor(audio.sampleRate * 0.14));
+    const len = Math.max(1, Math.floor(audio.sampleRate * 0.38));
     const buf = audio.createBuffer(1, len, audio.sampleRate);
     const data = buf.getChannelData(0);
     // Ruído branco determinístico via LCG (sem Math.random para atender gate CSP)
@@ -119,7 +140,7 @@ export function createGameAudioEngine(
     gain.gain.exponentialRampToValueAtTime(Math.max(0.001, level), t0 + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec);
     osc.connect(gain);
-    gain.connect(audio.destination);
+    gain.connect(ensureMasterBus(audio));
     osc.start(t0);
     osc.stop(t0 + durSec + 0.01);
   };
@@ -146,7 +167,7 @@ export function createGameAudioEngine(
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec);
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(audio.destination);
+    gain.connect(ensureMasterBus(audio));
     src.start(t0);
     src.stop(t0 + durSec + 0.01);
   };
@@ -226,9 +247,10 @@ export function createGameAudioEngine(
       const g = baseGain();
 
       if (modelId === "slots_3x1") {
-        // Alavanca mecânica + arranque dos tambores
-        playFilteredClick(audio, 900, 2.2, 0.06, g * 1.1);
-        playTone(audio, 150, 310, 0.02, 0.14, "sawtooth", g * 0.45);
+        // Alavanca firme + grave encorpado + arranque ascendente dos cilindros
+        playFilteredClick(audio, 1050, 2.0, 0.065, g * 1.15);
+        playTone(audio, 118, 54, 0, 0.12, "sine", g * 0.9);
+        playTone(audio, 180, 440, 0.02, 0.16, "sawtooth", g * 0.5);
         return;
       }
 
@@ -289,20 +311,22 @@ export function createGameAudioEngine(
 
       if (modelId === "slots_3x1") {
         const stopThresholds = [0.62, 0.8, 0.96] as const;
+        const lockChordHz = [261.63, 329.63, 392.0] as const;
         for (let r = 0; r < 3; r += 1) {
           if (!slotLockedReels[r] && p >= stopThresholds[r]!) {
             slotLockedReels[r] = true;
-            // Batida mecânica grave de travamento + clique metálico de cilindro
-            playTone(audio, 135 + r * 24, 65, 0, 0.085, "triangle", g * 1.15);
-            playFilteredClick(audio, 1200 + r * 240, 3.5, 0.045, g * 0.95);
+            // Sub-thud pesado + acorde ascendente C-E-G na trava de cada cilindro
+            playTone(audio, 132 + r * 14, 48, 0, 0.095, "sine", g * 1.1);
+            playTone(audio, lockChordHz[r]!, lockChordHz[r]! * 1.01, 0, 0.1, "triangle", g * 0.85);
+            playFilteredClick(audio, 1350 + r * 280, 3.2, 0.045, g * 1.0);
           }
         }
         const activeReels = (p < 0.62 ? 1 : 0) + (p < 0.8 ? 1 : 0) + (p < 0.96 ? 1 : 0);
         if (activeReels > 0) {
-          const tickStep = Math.floor(p * 24);
+          const tickStep = Math.floor(p * 32);
           if (tickStep > slotLastTickStep) {
             slotLastTickStep = tickStep;
-            playFilteredClick(audio, 2400, 5, 0.018, g * 0.24);
+            playFilteredClick(audio, 2550, 4.8, 0.018, g * 0.3);
           }
         }
         return;
@@ -525,15 +549,21 @@ export function createGameAudioEngine(
 
       const bus = audio.createGain();
       bus.gain.setValueAtTime(0.0001, now);
-      bus.gain.exponentialRampToValueAtTime(1, now + 0.06);
+      bus.gain.exponentialRampToValueAtTime(1, now + 0.035);
       bus.gain.setValueAtTime(1, now + Math.max(0.1, durSec - 0.14));
       bus.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
-      bus.connect(audio.destination);
+      bus.connect(ensureMasterBus(audio));
       masterMusicGain = bus;
 
+      // Ignição explosiva da Forja Dourada logo no segundo 0
+      playTone(audio, 125, 36, 0, 0.34, "sawtooth", g * 0.95);
+      playTone(audio, 96, 32, 0, 0.38, "sine", g * 1.1);
+      playFilteredClick(audio, 680, 0.9, 0.28, g * 1.15, 0);
+      playTone(audio, 220, 880, 0.02, 0.26, "triangle", g * 0.72);
+
       const scale = [587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98] as const;
-      const pattern = [0, 2, 3, 4, 5, 3, 4, 6, 5, 4, 5, 7] as const;
-      const stepSec = 0.15;
+      const pattern = [0, 2, 3, 5, 4, 6, 5, 7, 4, 5, 6, 7] as const;
+      const stepSec = 0.115;
       const stepCount = Math.floor(durSec / stepSec);
 
       const scheduleMusicOsc = (
@@ -553,7 +583,7 @@ export function createGameAudioEngine(
           osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t0 + noteDur);
         }
         ng.gain.setValueAtTime(0.0001, t0);
-        ng.gain.exponentialRampToValueAtTime(Math.max(0.001, level), t0 + 0.01);
+        ng.gain.exponentialRampToValueAtTime(Math.max(0.001, level), t0 + 0.008);
         ng.gain.exponentialRampToValueAtTime(0.0001, t0 + noteDur);
         osc.connect(ng);
         ng.connect(bus);
@@ -562,23 +592,25 @@ export function createGameAudioEngine(
         scheduledMusicNodes.push(osc);
       };
 
-      // Melodia pentatônica ascendente + harmônico de sino
+      // Groove rápido em colcheias com riff ascendente, taiko syncopado e brilho metálico
       for (let i = 0; i < stepCount; i += 1) {
         const progress = i / Math.max(1, stepCount - 1);
         const noteIdx = pattern[i % pattern.length]!;
-        const hz = scale[noteIdx]! * (progress > 0.65 ? 1.5 : 1);
+        const hz = scale[noteIdx]! * (progress > 0.68 ? 1.5 : 1);
         const delay = i * stepSec;
-        scheduleMusicOsc(hz, hz * 1.004, delay, 0.19, "triangle", g * (0.45 + progress * 0.35));
-        if (i % 2 === 0) {
-          scheduleMusicOsc(hz * 2, hz * 2, delay, 0.11, "sine", g * (0.2 + progress * 0.18));
+        scheduleMusicOsc(hz, hz * 1.006, delay, 0.15, "triangle", g * (0.52 + progress * 0.36));
+        scheduleMusicOsc(hz * 0.5, hz * 0.5, delay, 0.14, "sawtooth", g * (0.16 + progress * 0.16));
+        if (i % 2 === 0 || progress > 0.55) {
+          scheduleMusicOsc(hz * 2, hz * 2.01, delay, 0.09, "sine", g * (0.28 + progress * 0.24));
         }
-        // Taiko + sininho marcando o ritmo crescente até o giro travar
-        if (i % 2 === 0 || progress > 0.65) {
-          scheduleMusicOsc(118, 48, delay, 0.12, "sine", g * (0.35 + progress * 0.25));
+        if (i % 2 === 0) {
+          scheduleMusicOsc(124, 42, delay, 0.11, "sine", g * (0.58 + progress * 0.28));
+        } else if (progress > 0.45) {
+          playFilteredClick(audio, 4200, 2.2, 0.035, g * 0.38, delay);
         }
       }
 
-      // Acordes quentes evoluindo durante a forja dourada
+      // Acordes quentes evoluindo + riser de tensão antes do clímax
       const chords: readonly (readonly [number, number, number])[] = [
         [293.66, 440, 739.99],
         [329.63, 493.88, 830.61],
@@ -588,9 +620,13 @@ export function createGameAudioEngine(
       chords.forEach((triad, idx) => {
         const delay = idx * segDur;
         for (const hz of triad) {
-          scheduleMusicOsc(hz, hz, delay, segDur + 0.08, "sine", g * 0.18);
+          scheduleMusicOsc(hz, hz, delay, segDur + 0.06, "sine", g * 0.22);
         }
       });
+      if (durSec > 1.2) {
+        const riserStart = durSec * 0.62;
+        scheduleMusicOsc(260, 1080, riserStart, durSec - riserStart, "sawtooth", g * 0.24);
+      }
     },
 
     playWinFanfare(multiplierRatio, style = "arcade") {
@@ -598,23 +634,45 @@ export function createGameAudioEngine(
       const audio = ensureContext();
       if (!audio) return;
       const g = baseGain();
+
+      // Impacto imediato de vitória (sub-bass boom + estalo + acorde de metais)
+      playTone(audio, 138, 38, 0, 0.32, "sine", g * 1.12);
+      playTone(audio, 165, 52, 0, 0.26, "sawtooth", g * 0.72);
+      playFilteredClick(audio, 920, 1.1, 0.24, g * 1.05, 0);
+      const chordHits = [523.25, 659.25, 783.99] as const;
+      chordHits.forEach((hz) => {
+        playTone(audio, hz, hz * 1.004, 0.01, 0.24, "sawtooth", g * 0.34);
+      });
+
       const notes =
         style === "slots"
-          ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98]
-          : [587.33, 739.99, 880, 1174.66];
+          ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0]
+          : [587.33, 739.99, 880, 1174.66, 1479.98];
       notes.forEach((hz, idx) => {
-        playTone(audio, hz, hz * 1.006, idx * 0.052, 0.24, "triangle", g * 0.85);
+        playTone(audio, hz, hz * 1.006, 0.04 + idx * 0.048, 0.26, "triangle", g * 0.92);
+        playTone(audio, hz * 1.5, hz * 1.51, 0.04 + idx * 0.048, 0.14, "sine", g * 0.32);
       });
-      const coinCount = multiplierRatio >= 5 ? 10 : 5;
+
+      // Chuva intensa de moedas metálicas douradas
+      const coinCount = multiplierRatio >= 5 ? 14 : 8;
       for (let c = 0; c < coinCount; c += 1) {
-        playTone(audio, 2180 + (c % 4) * 290, 2440, 0.14 + c * 0.05, 0.08, "sine", g * 0.44);
+        const dt = 0.12 + c * 0.045;
+        playTone(audio, 2240 + (c % 5) * 260, 2580, dt, 0.085, "sine", g * 0.52);
+        playTone(audio, 3420 + (c % 3) * 310, 3180, dt + 0.01, 0.055, "sine", g * 0.28);
       }
-      // Estouros festivos de fogos de artifício sincronizados com o popup
-      const fireworkTimings = multiplierRatio >= 2 ? [0.08, 0.38, 0.72, 1.08, 1.44] : [0.08, 0.42, 0.78];
+
+      // Sequência de fogos de artifício: assobio ascendente -> BOOM grave -> crepitação brilhante
+      const fireworkTimings =
+        multiplierRatio >= 2
+          ? [0.06, 0.36, 0.68, 1.02, 1.38, 1.72]
+          : [0.06, 0.38, 0.72, 1.08];
       fireworkTimings.forEach((dt, idx) => {
-        playTone(audio, 132 + idx * 10, 42, dt, 0.16, "sine", g * 0.65);
-        playFilteredClick(audio, 3400 + idx * 450, 1.8, 0.19, g * 0.55, dt + 0.02);
-        playTone(audio, 2600 + idx * 240, 1850, dt + 0.04, 0.12, "sine", g * 0.28);
+        const whistleAt = Math.max(0, dt - 0.06);
+        playTone(audio, 880 + idx * 90, 2150 + idx * 110, whistleAt, 0.11, "sine", g * 0.28);
+        playTone(audio, 148 + idx * 8, 36, dt + 0.04, 0.24, "sine", g * 0.95);
+        playFilteredClick(audio, 1650 + idx * 240, 1.2, 0.26, g * 0.85, dt + 0.05);
+        playFilteredClick(audio, 4600 + idx * 320, 2.1, 0.2, g * 0.62, dt + 0.08);
+        playTone(audio, 2900 + idx * 220, 1820, dt + 0.09, 0.14, "sine", g * 0.36);
       });
     },
 
@@ -625,6 +683,8 @@ export function createGameAudioEngine(
       }
       ctx = null;
       noiseBuffer = null;
+      masterBus = null;
+      masterCtx = null;
     },
   };
 }
