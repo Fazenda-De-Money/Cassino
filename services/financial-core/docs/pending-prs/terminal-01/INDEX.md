@@ -65,6 +65,11 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
 | 59 | [PR-T01-059](./PR-T01-059.md) | `docs/t01-pr-059-inventory-er-dictionary-and-security` | `feat/t01-pr-058-systemd-automation-and-project-rules` (`a0d24e1`) | `LOCAL_READY` | `docs/database/15a1/01..03` (pre-flight, inventário 5 worktrees, ER, dicionário e auditoria RLS/roles) (`15A.1`) |
 | 60 | [PR-T01-060](./PR-T01-060.md) | `docs/t01-pr-060-backup-benchmark-tools-and-handoff` | `docs/t01-pr-059-inventory-er-dictionary-and-security` (`c8fafbb`) | `LOCAL_READY` | `docs/database/15a1/04..06` (backup/restore RTO, benchmark, auditoria de ferramentas, manual e handoff T2/T3/T4) (`15A.1`) |
 | 61 | [PR-T01-061](./PR-T01-061.md) | `feat/t01-pr-061-15a1-manifests-and-verified-bundle` | `docs/t01-pr-060-backup-benchmark-tools-and-handoff` (`a60be80`) | `LOCAL_READY` | Manifestos `PR-T01-054..061`, `INDEX.md` atualizado e bundle verificado `15A.1` (`22cc223..HEAD`) |
+| 62 | [PR-T01-062](./PR-T01-062.md) | `feat/t01-pr-062-portable-pg-bootstrap-and-security-config` | `feat/t01-pr-061-15a1-manifests-and-verified-bundle` (`caae86a`) | `LOCAL_READY` | Bootstrap limpo sem segredos, configs CAIS, fingerprint 12D, matriz SQL e `rolePasswordFromEnv` (`15A.3`) |
+| 63 | [PR-T01-063](./PR-T01-063.md) | `feat/t01-pr-063-portable-install-export-and-validate-scripts` | `feat/t01-pr-062-portable-pg-bootstrap-and-security-config` (`a2e6a51`) | `LOCAL_READY` | Scripts portáteis `apply-migrations`, `install`, `validate`, `compare-schema`, `export-sql`, `restore-test` (`15A.3`) |
+| 64 | [PR-T01-064](./PR-T01-064.md) | `feat/t01-pr-064-package-builder-oci-validator-and-makefile` | `feat/t01-pr-063-portable-install-export-and-validate-scripts` (`bb9fa4b`) | `LOCAL_READY` | `package.sh`, `README.md`, `oci-rootfs.py`, `cais-oci-validate.sh`, targets `Makefile` e fix view `A10` (`15A.3`) |
+| 65 | [PR-T01-065](./PR-T01-065.md) | `docs/t01-pr-065-15a3-cais-compat-audit-and-t2-handoff` | `feat/t01-pr-064-package-builder-oci-validator-and-makefile` (`7a683c1`) | `LOCAL_READY` | `docs/database/15a3/01..04` (CAIS, imagens OCI, paridade, inventário `gosec`, auditoria segredos e handoff T2) (`15A.3`) |
+| 66 | [PR-T01-066](./PR-T01-066.md) | `feat/t01-pr-066-15a3-manifests-and-verified-bundle` | `docs/t01-pr-065-15a3-cais-compat-audit-and-t2-handoff` (`7118d40`) | `LOCAL_READY` | Manifestos `PR-T01-062..066`, `INDEX.md` atualizado e bundle verificado `15A.3` (`caae86a..HEAD`) |
 
 ## Recuperação e Backup Local
 
@@ -82,4 +87,5 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
   - `.runtime-nextgen/bundles/terminal-01-mission-07a-hardened-optimization.bundle` (worktree NextGen, incremental `dc994c0..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-12a-supabase-prep.bundle` (worktree NextGen, incremental `7dfcd29..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-15a1-native-pg.bundle` (worktree NextGen, incremental `22cc223..HEAD`)
+  - `.runtime-nextgen/bundles/terminal-01-mission-15a3-cais-portable-pg.bundle` (worktree NextGen, incremental `caae86a..HEAD`)
 - Todos os commits individuais das Missões `06A` e `07A` (`2b6250c..HEAD`) respeitam o teto de `<= 400` linhas alteradas (maior commit `07A`: `d7875e0` com `398` linhas). Exceção histórica anterior preservada sem reescrita/squash: commit `f678278` (`538` linhas).
