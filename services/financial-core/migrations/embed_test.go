@@ -23,8 +23,8 @@ func TestEmbeddedMigrationsDeterministicSHA256(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadEmbeddedUpMigrations (2): %v", err)
 	}
-	if len(first) != 8 || len(first) != len(second) {
-		t.Fatalf("expected 8 embedded up migrations, got %d / %d", len(first), len(second))
+	if len(first) != 9 || len(first) != len(second) {
+		t.Fatalf("expected 9 embedded up migrations, got %d / %d", len(first), len(second))
 	}
 	for i := range first {
 		if first[i].Name != second[i].Name || first[i].Checksum != second[i].Checksum || len(first[i].Checksum) != 64 {
@@ -47,7 +47,7 @@ func TestPlanPendingApplyAndVerifyChecksums(t *testing.T) {
 	pool := startTempPGPool(t, ctx)
 
 	pending, err := PlanPending(ctx, pool)
-	if err != nil || len(pending) != 8 {
+	if err != nil || len(pending) != 9 {
 		t.Fatalf("PlanPending before Apply: len=%d err=%v", len(pending), err)
 	}
 
@@ -64,7 +64,7 @@ func TestPlanPendingApplyAndVerifyChecksums(t *testing.T) {
 	}
 
 	reports, err := VerifyChecksums(ctx, pool)
-	if err != nil || len(reports) != 8 {
+	if err != nil || len(reports) != 9 {
 		t.Fatalf("VerifyChecksums: len=%d err=%v", len(reports), err)
 	}
 	for _, r := range reports {
