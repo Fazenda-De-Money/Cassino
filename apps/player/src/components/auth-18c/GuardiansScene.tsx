@@ -100,8 +100,8 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
             style={{ animationDelay: "1.6s" }}
           />
 
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[#16b364]/20 pb-3">
-            <span className="text-xs font-semibold text-[#7fe3ad]">Proposta B · The Guardians</span>
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[#10c27a]/20 pb-3">
+            <span className="text-xs font-semibold text-[#10c27a]">Proposta B · The Guardians</span>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Selecionar guardião em foco">
               {(["triad", "bull", "lynx", "hare"] as const).map((id) => (
                 <button
@@ -110,8 +110,8 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
                   onClick={() => setFocus(id)}
                   className={`min-h-11 rounded-md border px-2.5 text-xs font-semibold transition-colors duration-150 ${
                     focus === id
-                      ? "border-[#16b364] bg-[#16b364] text-[#07190f]"
-                      : "border-[#2a3b34] bg-[#101c18] text-[#b4bcd0] hover:border-[#c9a66b] hover:text-[#f7f8fa]"
+                      ? "border-[#10c27a] bg-[#10c27a] text-[#041a10]"
+                      : "border-[#2a3b34] bg-[#0d1915] text-[#b4bcd0] hover:border-[#d9b56a] hover:text-[#f5f7f4]"
                   }`}
                 >
                   {GUARDIAN_LABELS[id]}
@@ -200,8 +200,7 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
             initialReason={initialReason}
             staticFallback={staticFallback}
             onSceneSignal={setSignal}
-            title="Santuário de Acesso"
-            subtitle="Autenticação monitorada pela tríade de guardiões. Identificadores reais não são coletados."
+            centeredLogo
           />
         </motion.div>
       </main>

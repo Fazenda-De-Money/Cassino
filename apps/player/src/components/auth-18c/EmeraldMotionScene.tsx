@@ -84,8 +84,8 @@ export function EmeraldMotionScene({ initialReason, initialMode }: EmeraldMotion
           className="flex flex-col justify-between rounded-2xl border border-[#2c443b] bg-[#0b1311]/95 p-5 sm:p-7 lg:col-span-6 lg:min-h-[540px]"
         >
           <div className="flex items-center justify-between gap-3 border-b border-[#253a32] pb-4">
-            <span className="text-xs font-semibold text-[#7fe3ad]">Proposta C · Emerald Motion</span>
-            <span className="rounded-full border border-[#324d43] bg-[#101c18] px-2.5 py-1 text-xs font-medium text-[#d4dceb]">
+            <span className="text-xs font-semibold text-[#10c27a]">Proposta C · Emerald Motion</span>
+            <span className="rounded-full border border-[#324d43] bg-[#0e1b16] px-2.5 py-1 text-xs font-medium text-[#d4dceb]">
               Foco: {signal}
             </span>
           </div>
@@ -129,8 +129,7 @@ export function EmeraldMotionScene({ initialReason, initialMode }: EmeraldMotion
             initialReason={initialReason}
             staticFallback={staticFallback}
             onSceneSignal={setSignal}
-            title="Entrada Editorial"
-            subtitle="Autenticação direta e previsível para contas privadas Player com validação instantânea."
+            centeredLogo
           />
         </motion.div>
       </main>
