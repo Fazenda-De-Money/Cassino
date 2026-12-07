@@ -53,6 +53,14 @@ func StartHardenedEnv(ctx context.Context, maxConns int32) (*HardenedEnv, error)
 	return he, nil
 }
 
+// OpenRolePool abre um pool adicional para a role PostgreSQL informada no mesmo ambiente endurecido.
+func (he *HardenedEnv) OpenRolePool(ctx context.Context, role string, maxConns int32) (*pgxpool.Pool, error) {
+	if he == nil || he.Env == nil {
+		return nil, fmt.Errorf("hardened env is nil")
+	}
+	return he.openRolePool(ctx, role, "", maxConns)
+}
+
 func (he *HardenedEnv) openRolePool(ctx context.Context, role, dbOverride string, maxConns int32) (*pgxpool.Pool, error) {
 	if maxConns <= 0 {
 		maxConns = 16
