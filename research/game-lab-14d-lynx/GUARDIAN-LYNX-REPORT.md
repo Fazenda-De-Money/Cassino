@@ -17,12 +17,21 @@
    - Fallback SVG acessível (`GuardianLynxSvgStage.tsx`), modal guia de 7 símbolos + 5 linhas (`GuardianLynxInfoModal.tsx`) e integração do `NeutralResultOverlay` (`animation-lab-14d2`) sem Big/Mega Win nem autoplay.
 
 ## Evidências e Métricas Verificadas
-- **Testes unitários:** `vitest run` (`29` arquivos / `98` testes aprovados).
+- **Testes unitários:** `vitest run` (`30` arquivos / `100` testes aprovados).
 - **Estático e Build:** `tsc --noEmit`, `eslint` (`0` erros/avisos) e `next build` (`50/50` rotas).
-- **E2E `guardian-lynx-14d.spec.ts`:**
+- **E2E `guardian-lynx-14d.spec.ts` (`metrics-guardian-lynx-14d.json`):**
   - `0px` horizontal overflow em `360x800`, `390x844`, `430x932` e `1440x900`.
   - `0` violações `axe-core` WCAG 2.1 AA, `0` violações CSP, `0` erros de console/HTTP.
-  - Transformação Solar verificada no runtime (`materialGoldMix = 0.968`) e por pixel-diff (`62.07%` na banda superior do rig entre repouso e vitória solar; `31.65%` entre repouso e giro).
-  - Vídeo contínuo gravado: `research/game-lab-14d-lynx/recordings/guardian-lynx-390x844.webm` (`vp9`, `390x844`, `yuv420p`, `9s`, `391.3 KB`).
-- **Segurança:** `semgrep --config auto --no-git-ignore` (`210` regras / `7` arquivos / `0 findings`).
+  - Transformação Solar verificada no runtime (`webglActive: true`, `materialGoldMix = 0.905`, `fpsAvg` entre `18.4` e `19.8`).
+  - Vídeo contínuo atualizado: `research/game-lab-14d-lynx/recordings/guardian-lynx-390x844.webm` (`vp9`, `390x844`, `yuv420p` @ `12/1`, `79` frames, `6.58s`, `294939` bytes).
+- **Segurança:** `semgrep --config auto --no-git-ignore` (`210` regras / `0 findings`).
 - **Provas visuais:** `research/game-lab-14d-lynx/comparisons/{compare-ABC-390x844.png,compare-ABC-surge.png,states-6-grid.png}`.
+
+## Refinamento Artístico 14D.3 (`PREMIUM ARTISTIC POLISH`)
+- **Direção artística unificada:** todos os `13` arquivos de arte em `apps/player/public/art/guardian-lynx-14d/` (cenário, cabeça, tronco, braço do pergaminho, pata, transformação solar e `7` símbolos) regenerados no mesmo pipeline 3D-shaded sem colagem 2D/3D, com pálpebra unificada `0xc97b18` em `(±17, -7)` (`lynx-rig-stage.ts`).
+- **Composição e espaço inferior:** ampliação da grade `3×3` (`CELL_H = 136`, `REEL_TOP_Y = 236`, `fit = 94` em `lynx-scene-draw.ts`) e compactação do plinto inferior (`h-[22.4%]` e faixa `top-[71.4%]` em `GuardianLynxExperience.tsx`), eliminando o vão vazio inferior no mobile e desktop.
+- **Comparativo Antes × Depois:**
+  - Snapshot backup pré-14D.3 preservado em `research/game-lab-14d-lynx/before-14d3/`.
+  - Placa comparativa: `research/game-lab-14d-lynx/comparisons/before-after-14d3.png`.
+  - Vídeo lado a lado: `research/game-lab-14d-lynx/recordings/before-after-14d3.webm` (`vp9`, `780x844`, `yuv420p` @ `12/1`, `9.0s`, `468175` bytes).
+- **Perfil Animation Lab:** seletor `Lince 14D.3` integrado em `/mobile-shell-preview/animation-lab-14d2` (`AnimationLabProfileStage.tsx`) mantendo `obsidian-bull` intacto como padrão.

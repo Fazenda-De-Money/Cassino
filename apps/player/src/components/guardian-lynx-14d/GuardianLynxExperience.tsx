@@ -236,15 +236,15 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
             role="status"
             aria-live="polite"
             data-testid="lab-outcome-bar"
-            className="pointer-events-none absolute inset-x-[9%] top-[67.6%] z-10 flex h-[4.8%] items-center justify-center px-3 text-center"
+            className="pointer-events-none absolute inset-x-[9%] top-[71.4%] z-10 flex h-[4.9%] items-center justify-center px-3 text-center"
           >
             <span className="truncate text-xs font-extrabold tracking-[0.02em] text-[#fef3c7] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:text-sm">
               {bannerText}
             </span>
           </div>
 
-          {/* Plinto inferior carmim-ouro com leitura FCRED e dock de acionamento manual */}
-          <footer className="absolute inset-x-0 bottom-0 z-20 flex h-[25.8%] flex-col justify-end gap-3 bg-gradient-to-t from-[#2a070b] via-[#4a0e16]/92 to-transparent px-3 pb-3.5 pt-2 backdrop-blur-[1px]">
+          {/* Plinto inferior carmim-ouro compacto eliminando espaços vazios com leitura FCRED */}
+          <footer className="absolute inset-x-0 bottom-0 z-20 flex h-[22.4%] flex-col justify-between bg-gradient-to-t from-[#26060a] via-[#4a0e16]/88 to-transparent px-3 pb-3 pt-2 backdrop-blur-[1px]">
             <div className="flex items-center justify-between gap-2 rounded-full border border-[#e5b84b]/65 bg-[#20080c]/92 px-3 py-1.5 text-[11px] shadow-inner">
               <div className="flex min-w-0 items-baseline gap-1">
                 <span className="text-[10px] font-bold text-[#fde68a]">Créditos</span>
