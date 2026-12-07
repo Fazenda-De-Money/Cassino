@@ -125,7 +125,7 @@ if grep -rnIE '/home/|curto-circuito|SCRAM-SHA-256\$|BEGIN [A-Z ]*PRIVATE KEY|12
 fi
 
 run_gitleaks() {
-  if command -v gitleaks >/dev/null 2>&1; then
+  if command -v gitleaks >/dev/null 2>&1 && gitleaks version >/dev/null 2>&1; then
     gitleaks detect --no-git --source "${PKG_DIR}" --redact
   elif command -v mise >/dev/null 2>&1; then
     mise x gitleaks@8.30.1 -- gitleaks detect --no-git --source "${PKG_DIR}" --redact

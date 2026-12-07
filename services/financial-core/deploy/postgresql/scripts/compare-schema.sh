@@ -51,7 +51,7 @@ run_fp() {
   local -a env_args=("PGSSLMODE=${sslm}")
   [[ -n "${pass}" ]] && env_args+=("PGPASSWORD=${pass}")
   [[ -n "${rootcert}" ]] && env_args+=("PGSSLROOTCERT=${rootcert}")
-  if command -v psql >/dev/null 2>&1; then
+  if command -v psql >/dev/null 2>&1 && psql --version >/dev/null 2>&1; then
     env "${env_args[@]}" psql -h "${host}" -p "${port}" -U "${user}" -d "${db}" -v ON_ERROR_STOP=1 -At -f "${FINGERPRINT_SQL}"
   elif command -v mise >/dev/null 2>&1; then
     env "${env_args[@]}" mise exec -- psql -h "${host}" -p "${port}" -U "${user}" -d "${db}" -v ON_ERROR_STOP=1 -At -f "${FINGERPRINT_SQL}"

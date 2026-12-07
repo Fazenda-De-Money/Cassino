@@ -42,7 +42,7 @@ run_pg_bin() {
   local -a env_args=("PGSSLMODE=${PGSSLMODE}")
   [[ -n "${PGPASSWORD_ARG}" ]] && env_args+=("PGPASSWORD=${PGPASSWORD_ARG}")
   [[ -n "${PGSSLROOTCERT}" ]] && env_args+=("PGSSLROOTCERT=${PGSSLROOTCERT}")
-  if command -v "${tool}" >/dev/null 2>&1; then
+  if command -v "${tool}" >/dev/null 2>&1 && "${tool}" --version >/dev/null 2>&1; then
     env "${env_args[@]}" "${tool}" "$@"
   elif command -v mise >/dev/null 2>&1; then
     env "${env_args[@]}" mise exec -- "${tool}" "$@"
