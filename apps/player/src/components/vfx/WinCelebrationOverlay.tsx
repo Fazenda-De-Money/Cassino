@@ -2,6 +2,7 @@
 
 import { Flame, Sparkles, Trophy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { startBackgroundSafeLoop } from "@/lib/motion/background-safe-loop";
 import { formatFcredMinor } from "@/lib/presentation/validate-event-book";
 
 export interface WinCelebrationOverlayProps {
@@ -155,7 +156,7 @@ export function WinCelebrationOverlay({
 
   useEffect(() => {
     if (!triggerKey || payoutMinor <= 0) return;
-    let rafId = 0;
+    let stopLoop: (() => void) | null = null;
     const isHigh = multiplierRatio >= 2;
     const isMega = multiplierRatio >= 5;
     const bursts = reducedMotion ? [] : buildFireworks(isMega ? 11 : isHigh ? 8 : 6);
@@ -377,14 +378,14 @@ export function WinCelebrationOverlay({
       }
 
       if (t < 1) {
-        rafId = requestAnimationFrame(frame);
-      } else {
-        setVisibleKey(null);
+        return true;
       }
+      setVisibleKey(null);
+      return false;
     };
 
     if (!reducedMotion) {
-      rafId = requestAnimationFrame(frame);
+      stopLoop = startBackgroundSafeLoop((now) => frame(now));
     } else {
       const hideTimer = window.setTimeout(() => setVisibleKey(null), durationMs);
       return () => {
@@ -395,7 +396,7 @@ export function WinCelebrationOverlay({
 
     return () => {
       window.clearTimeout(showTimer);
-      if (rafId) cancelAnimationFrame(rafId);
+      stopLoop?.();
     };
   }, [multiplierRatio, payoutMinor, reducedMotion, triggerKey]);
 

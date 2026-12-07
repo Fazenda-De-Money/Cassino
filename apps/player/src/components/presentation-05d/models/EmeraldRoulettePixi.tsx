@@ -82,7 +82,6 @@ export function EmeraldRoulettePixi({
   const renderFrame = useCallback(() => {
     const app = appRef.current;
     if (!app || disposedRef.current) return;
-    if (typeof document !== "undefined" && document.hidden) return;
     app.renderer.render(app.stage);
   }, []);
 

@@ -10,6 +10,7 @@ import {
 import { PortfolioGameShell } from "@/components/portfolio-10d1/PortfolioGameShell";
 import { useSessionBankroll } from "@/lib/client/session-bankroll";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
+import { startBackgroundSafeLoop } from "@/lib/motion/background-safe-loop";
 import { formatFcredMinor } from "@/lib/presentation/validate-event-book";
 
 const X0 = 28;
@@ -55,14 +56,15 @@ export function CrashVisualDemo() {
     multiplierRatio: 1,
   });
 
-  const rafRef = useRef<number | null>(null);
+  const stopLoopRef = useRef<(() => void) | null>(null);
   const gameIdRef = useRef<string | null>(null);
   const settledRef = useRef(false);
   const currentX100Ref = useRef(100);
 
   useEffect(() => {
     return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      stopLoopRef.current?.();
+      stopLoopRef.current = null;
       prefs.getAudio()?.stopContinuous();
     };
   }, [prefs]);
@@ -71,10 +73,8 @@ export function CrashVisualDemo() {
     async (gId: string, cashoutX100: number | null, stakeForRun: number, targetCrashX100: number) => {
       if (settledRef.current) return;
       settledRef.current = true;
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
+      stopLoopRef.current?.();
+      stopLoopRef.current = null;
 
       try {
         const res = await fetch("/api/play/arcade", {
@@ -181,9 +181,9 @@ export function CrashVisualDemo() {
       setDisplayX100(100);
       prefs.getAudio()?.playCrashStart();
       const startTs = performance.now();
-
-      const tick = (now: number) => {
-        if (settledRef.current) return;
+      stopLoopRef.current?.();
+      stopLoopRef.current = startBackgroundSafeLoop((now) => {
+        if (settledRef.current) return false;
         const elapsedSec = (now - startTs) / 1000;
         const multFloat = Math.pow(Math.E, 0.16 * elapsedSec);
         const liveX100 = Math.max(100, Math.round(multFloat * 100));
@@ -192,18 +192,16 @@ export function CrashVisualDemo() {
 
         if (autoCashoutX100 > 0 && liveX100 >= autoCashoutX100 && targetCrash >= autoCashoutX100) {
           void settleFlight(gId, autoCashoutX100, stakeForRun, targetCrash);
-          return;
+          return false;
         }
         if (liveX100 >= targetCrash) {
           void settleFlight(gId, null, stakeForRun, targetCrash);
-          return;
+          return false;
         }
 
         setDisplayX100(liveX100);
-        rafRef.current = requestAnimationFrame(tick);
-      };
-
-      rafRef.current = requestAnimationFrame(tick);
+        return true;
+      });
     } catch {
       bankroll.credit(stakeForRun);
       setErrorMsg("Falha de conexão com o servidor.");

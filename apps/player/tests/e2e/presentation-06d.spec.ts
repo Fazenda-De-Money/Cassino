@@ -209,7 +209,7 @@ test.describe("CORE_ZERO Mission 06D — Benchmark, Recuperação & GPU Física 
       (window as unknown as { __mockHidden?: boolean }).__mockHidden = true;
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    await expect(stage).toHaveAttribute("data-visual-state", "PAUSED");
+    await expect(stage).toHaveAttribute("data-visual-state", "PLAYING");
     await page.evaluate(() => {
       (window as unknown as { __mockHidden?: boolean }).__mockHidden = false;
       document.dispatchEvent(new Event("visibilitychange"));
