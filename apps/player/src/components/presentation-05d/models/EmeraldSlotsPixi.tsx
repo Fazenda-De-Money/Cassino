@@ -6,7 +6,7 @@ import type { SlotSymbol } from "@/lib/presentation/event-book-types";
 import {
   attachContextLossHandlers,
   createPixiTeardownController,
-  detectWebGlSupport,
+  hasWebGlRuntimeApi,
   resolvePixiRuntimeConfig,
 } from "@/lib/renderer/pixi-lifecycle";
 import type { FallbackReason } from "@/lib/presentation/use-presentation-controller";
@@ -76,17 +76,28 @@ export function EmeraldSlotsPixi({
   const reelEmblemsRef = useRef<Array<{ container: PixiContainer; map: Record<SlotSymbol, PixiContainer> }>>([]);
   const fallbackRef = useRef(onFallbackRequired);
   const gpuStatsRef = useRef(onGpuStats);
+  const accessibleTextRef = useRef(accessibleText);
+  const initialSymbolsRef = useRef(symbols);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     fallbackRef.current = onFallbackRequired;
     gpuStatsRef.current = onGpuStats;
   }, [onFallbackRequired, onGpuStats]);
+
+  useEffect(() => {
+    accessibleTextRef.current = accessibleText;
+    if (canvasRef.current) {
+      canvasRef.current.setAttribute("aria-label", `Cilindros 3x1 WebGL · ${accessibleText}`);
+    }
+  }, [accessibleText]);
+
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
 
   useEffect(() => {
     const container = hostRef.current;
     if (!container) return;
-    if (!detectWebGlSupport()) {
+    if (!hasWebGlRuntimeApi()) {
       fallbackRef.current("webgl_unavailable");
       return;
     }
@@ -118,15 +129,10 @@ export function EmeraldSlotsPixi({
         });
         if (!controller.registerApp(app, detach)) return;
 
+        canvasRef.current = app.canvas;
         app.canvas.setAttribute("data-testid", "slots-pixi-canvas");
-        app.canvas.setAttribute("aria-label", `Cilindros 3x1 WebGL · ${accessibleText}`);
-        const gl = app.canvas.getContext("webgl2") ?? app.canvas.getContext("webgl");
-        const dbg = gl?.getExtension("WEBGL_debug_renderer_info");
-        if (gl) {
-          app.canvas.dataset.webglRenderer = dbg
-            ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
-            : String(gl.getParameter(gl.RENDERER));
-        }
+        app.canvas.setAttribute("aria-label", `Cilindros 3x1 WebGL · ${accessibleTextRef.current}`);
+        app.canvas.dataset.webglActive = "true";
         gpuStatsRef.current?.(3, 1);
         app.canvas.style.width = "100%";
         app.canvas.style.maxWidth = "360px";
@@ -177,7 +183,7 @@ export function EmeraldSlotsPixi({
           const map = {} as Record<SlotSymbol, PixiContainer>;
           for (const sym of SLOT_SYMBOL_RING) {
             const gSym = drawSymbolEmblem(PIXI, sym);
-            gSym.visible = sym === symbols[i];
+            gSym.visible = sym === initialSymbolsRef.current[i];
             emblemHost.addChild(gSym);
             map[sym] = gSym;
           }
@@ -185,7 +191,7 @@ export function EmeraldSlotsPixi({
           reelEmblemsRef.current.push({ container: emblemHost, map });
 
           const symTxt = new PIXI.Text({
-            text: symbols[i]!,
+            text: initialSymbolsRef.current[i]!,
             style: { fontSize: 11.5, fontWeight: "800", fill: 0xf7f8fa, fontFamily: "sans-serif" },
           });
           symTxt.anchor.set(0.5);
@@ -209,13 +215,14 @@ export function EmeraldSlotsPixi({
     void mount();
     return () => {
       ro?.disconnect();
+      canvasRef.current = null;
       reelLabelsRef.current = [];
       reelFramesRef.current = [];
       reelEmblemsRef.current = [];
       gpuStatsRef.current?.(0, 0);
       controller.dispose();
     };
-  }, [accessibleText, symbols]);
+  }, []);
 
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;

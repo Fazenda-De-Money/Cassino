@@ -5,7 +5,7 @@ import { easeOutCubic } from "@/lib/motion/motion-tokens";
 import {
   attachContextLossHandlers,
   createPixiTeardownController,
-  detectWebGlSupport,
+  hasWebGlRuntimeApi,
   resolvePixiRuntimeConfig,
 } from "@/lib/renderer/pixi-lifecycle";
 import { EUROPEAN_ROULETTE_WHEEL_ORDER, getRouletteColor } from "@/lib/renderer/types";
@@ -47,11 +47,20 @@ export function EmeraldRoulettePixi({
   const highlightRef = useRef<{ visible: boolean; rotation: number } | null>(null);
   const fallbackRef = useRef(onFallbackRequired);
   const gpuStatsRef = useRef(onGpuStats);
+  const accessibleTextRef = useRef(accessibleText);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     fallbackRef.current = onFallbackRequired;
     gpuStatsRef.current = onGpuStats;
   }, [onFallbackRequired, onGpuStats]);
+
+  useEffect(() => {
+    accessibleTextRef.current = accessibleText;
+    if (canvasRef.current) {
+      canvasRef.current.setAttribute("aria-label", `Roleta Europeia WebGL · ${accessibleText}`);
+    }
+  }, [accessibleText]);
 
   const deg = computeEmeraldRouletteWheelDeg(pocket, visualState, progress, reducedMotion);
   const revealed = visualState === "REVEALING" || visualState === "COMPLETED";
@@ -61,7 +70,7 @@ export function EmeraldRoulettePixi({
   useEffect(() => {
     const container = hostRef.current;
     if (!container) return;
-    if (!detectWebGlSupport()) {
+    if (!hasWebGlRuntimeApi()) {
       fallbackRef.current("webgl_unavailable");
       return;
     }
@@ -93,15 +102,10 @@ export function EmeraldRoulettePixi({
         });
         if (!controller.registerApp(app, detach)) return;
 
+        canvasRef.current = app.canvas;
         app.canvas.setAttribute("data-testid", "roulette-pixi-canvas");
-        app.canvas.setAttribute("aria-label", `Roleta Europeia WebGL · ${accessibleText}`);
-        const gl = app.canvas.getContext("webgl2") ?? app.canvas.getContext("webgl");
-        const dbg = gl?.getExtension("WEBGL_debug_renderer_info");
-        if (gl) {
-          app.canvas.dataset.webglRenderer = dbg
-            ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
-            : String(gl.getParameter(gl.RENDERER));
-        }
+        app.canvas.setAttribute("aria-label", `Roleta Europeia WebGL · ${accessibleTextRef.current}`);
+        app.canvas.dataset.webglActive = "true";
         gpuStatsRef.current?.(EUROPEAN_ROULETTE_WHEEL_ORDER.length, 1);
         app.canvas.style.width = "100%";
         app.canvas.style.maxWidth = "300px";
@@ -224,13 +228,14 @@ export function EmeraldRoulettePixi({
     void mount();
     return () => {
       ro?.disconnect();
+      canvasRef.current = null;
       wheelRef.current = null;
       ballRef.current = null;
       highlightRef.current = null;
       gpuStatsRef.current?.(0, 0);
       controller.dispose();
     };
-  }, [accessibleText]);
+  }, []);
 
   useEffect(() => {
     if (!subscribeProgress || visualState !== "PLAYING" || reducedMotion) return;
