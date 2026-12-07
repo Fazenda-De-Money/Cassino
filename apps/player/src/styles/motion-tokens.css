@@ -140,6 +140,34 @@
   -webkit-backface-visibility: hidden;
 }
 
+.cz-coin-face-front {
+  transform: translateZ(3px);
+}
+
 .cz-coin-face-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(3px);
+}
+
+.cz-coin-rim-layer {
+  position: absolute;
+  inset: 7px;
+  border-radius: 9999px;
+  border: 3px solid #c59127;
+  background: linear-gradient(135deg, #fbe39c 0%, #b5801e 50%, #5c3f08 100%);
+  pointer-events: none;
+}
+
+.cz-coin-sheen {
+  position: absolute;
+  inset: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0) 28%,
+    rgba(251, 227, 156, 0.28) 48%,
+    rgba(255, 255, 255, 0.08) 56%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  pointer-events: none;
+  will-change: opacity, transform;
 }
