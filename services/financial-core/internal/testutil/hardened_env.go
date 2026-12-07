@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -61,6 +62,15 @@ func (he *HardenedEnv) OpenRolePool(ctx context.Context, role string, maxConns i
 	return he.openRolePool(ctx, role, "", maxConns)
 }
 
+func rolePasswordFromEnv(role string) string {
+	if suffix, ok := strings.CutPrefix(strings.TrimSpace(role), "cz_fc_"); ok && suffix != "" {
+		if pass := os.Getenv("CZ_PG_" + strings.ToUpper(suffix) + "_PASS"); pass != "" {
+			return pass
+		}
+	}
+	return os.Getenv("FC_06A_ROLE_PASS")
+}
+
 func (he *HardenedEnv) openRolePool(ctx context.Context, role, dbOverride string, maxConns int32) (*pgxpool.Pool, error) {
 	if maxConns <= 0 {
 		maxConns = 16
@@ -70,7 +80,7 @@ func (he *HardenedEnv) openRolePool(ctx context.Context, role, dbOverride string
 		return nil, err
 	}
 	cfg.ConnConfig.User = role
-	if pass := os.Getenv("FC_06A_ROLE_PASS"); pass != "" {
+	if pass := rolePasswordFromEnv(role); pass != "" {
 		cfg.ConnConfig.Password = pass
 	}
 	if dbOverride != "" {
