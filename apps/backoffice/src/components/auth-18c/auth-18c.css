@@ -1,0 +1,56 @@
+.adm18-display-heading {
+  font-family: var(--font-editorial-display), var(--font-admin-sans), Georgia, serif;
+  font-style: normal;
+  text-wrap: balance;
+}
+
+.adm18-panel-deco {
+  background-color: #101614;
+  border: 1px solid rgba(201, 166, 107, 0.36);
+  box-shadow: 0 24px 52px -18px rgba(0, 0, 0, 0.72);
+}
+
+.adm18-panel-watch {
+  background-color: #101815;
+  border: 1px solid rgba(22, 179, 100, 0.3);
+  box-shadow: 0 24px 52px -18px rgba(0, 0, 0, 0.72);
+}
+
+.adm18-panel-editorial {
+  background-color: rgba(14, 22, 20, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(114, 212, 162, 0.28);
+  box-shadow: 0 22px 48px -16px rgba(0, 0, 0, 0.68);
+}
+
+@keyframes adm18-ambient-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(8px, -6px, 0) scale(1.02); }
+}
+
+@keyframes adm18-breathe-subtle {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -3px, 0); }
+}
+
+.adm18-anim-drift {
+  animation: adm18-ambient-drift 13s ease-in-out infinite;
+}
+
+.adm18-anim-breathe {
+  animation: adm18-breathe-subtle 4.8s ease-in-out infinite;
+}
+
+[data-auth-static="true"] .adm18-anim-drift,
+[data-auth-static="true"] .adm18-anim-breathe {
+  animation: none !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm18-anim-drift,
+  .adm18-anim-breathe {
+    animation: none !important;
+    transform: none !important;
+  }
+}
