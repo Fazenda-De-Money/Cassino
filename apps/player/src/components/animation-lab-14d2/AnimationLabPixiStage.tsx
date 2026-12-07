@@ -225,13 +225,13 @@ export function AnimationLabPixiStage(props: AnimationLabPixiStageProps) {
         }
         app.stage.addChild(particlesLayer);
 
-        const floorShadow = new PIXI.Graphics().ellipse(216, 650, 128, 20).fill({ color: 0x040705, alpha: 0.72 });
+        const floorShadow = new PIXI.Graphics().ellipse(216, 666, 134, 18).fill({ color: 0x040705, alpha: 0.78 });
         app.stage.addChild(floorShadow);
 
         // 4. Hierarquia Skeletal 2D do Touro Obsidiana
         const rigRoot = new PIXI.Container();
-        rigRoot.position.set(216, 488);
-        rigRoot.scale.set(0.66);
+        rigRoot.position.set(216, 522);
+        rigRoot.scale.set(0.71);
 
         const torsoGroup = new PIXI.Container();
         const leftArm = new PIXI.Sprite(armLTex);
@@ -264,15 +264,15 @@ export function AnimationLabPixiStage(props: AnimationLabPixiStageProps) {
         headSprite.scale.set(0.92);
 
         const eyeOverlay = new PIXI.Container();
-        const pupilL = new PIXI.Graphics().circle(-35, -92, 6.5).fill({ color: 0x86efac, alpha: 0.9 });
-        const pupilR = new PIXI.Graphics().circle(35, -92, 6.5).fill({ color: 0x86efac, alpha: 0.9 });
+        const pupilL = new PIXI.Graphics().circle(-33, -124, 3.6).fill({ color: 0xa7f3d0, alpha: 0.72 });
+        const pupilR = new PIXI.Graphics().circle(33, -124, 3.6).fill({ color: 0xa7f3d0, alpha: 0.72 });
         pupilL.blendMode = "add";
         pupilR.blendMode = "add";
-        const eyelidL = new PIXI.Graphics().ellipse(0, 0, 14, 9).fill(0x14171c).stroke({ width: 1.2, color: 0x8a652c });
-        eyelidL.position.set(-35, -93);
+        const eyelidL = new PIXI.Graphics().ellipse(0, 0, 14, 8.5).fill(0x14171c).stroke({ width: 1.2, color: 0x8a652c });
+        eyelidL.position.set(-33, -124);
         eyelidL.scale.y = 0;
-        const eyelidR = new PIXI.Graphics().ellipse(0, 0, 14, 9).fill(0x14171c).stroke({ width: 1.2, color: 0x8a652c });
-        eyelidR.position.set(35, -93);
+        const eyelidR = new PIXI.Graphics().ellipse(0, 0, 14, 8.5).fill(0x14171c).stroke({ width: 1.2, color: 0x8a652c });
+        eyelidR.position.set(33, -124);
         eyelidR.scale.y = 0;
         eyeOverlay.addChild(pupilL, pupilR, eyelidL, eyelidR);
         headGroup.addChild(headSprite, eyeOverlay);
