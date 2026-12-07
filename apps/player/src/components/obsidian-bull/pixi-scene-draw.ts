@@ -31,25 +31,29 @@ export function buildArchitecturalFrame(
   parent: PixiContainer,
   palette: Fortune343FramePalette = DEFAULT_FRAME_PALETTE,
   crownStyle: Fortune343CrownStyle = "bull-horns",
-): { paylineGems: PixiGraphics[]; headerGem: PixiGraphics } {
+): { paylineGems: PixiGraphics[]; headerGem: PixiGraphics; marqueeBulbs: PixiGraphics[] } {
   const frame = new PIXI.Graphics();
 
-  // Moldura assimétrica 3-4-3 com paleta do tema
-  frame.roundRect(18, 138, 396, 326, 20).fill({ color: palette.outerBg, alpha: 0.94 }).stroke({ width: 3.5, color: palette.outerBorder });
-  frame.roundRect(156, 86, 120, 424, 18).fill({ color: palette.outerBg, alpha: 0.96 }).stroke({ width: 3.5, color: palette.centerBorder });
+  // Moldura de gabinete de cassino 3-4-3 com profundidade chanfrada e filetes metálicos
+  frame.roundRect(14, 134, 404, 334, 22).fill({ color: 0x05080f, alpha: 0.72 });
+  frame.roundRect(18, 138, 396, 326, 20).fill({ color: palette.outerBg, alpha: 0.96 }).stroke({ width: 4, color: palette.outerBorder });
+  frame.roundRect(156, 86, 120, 424, 18).fill({ color: palette.outerBg, alpha: 0.98 }).stroke({ width: 4, color: palette.centerBorder });
   frame.roundRect(24, 144, 384, 314, 15).stroke({ width: 1.5, color: palette.innerTrim });
+  frame.roundRect(21, 141, 390, 320, 17).stroke({ width: 1, color: palette.crownStroke, alpha: 0.4 });
 
-  // Frontão esculpido no topo do cilindro central (chifres do Touro ou orelhas do Coelho)
-  frame.moveTo(154, 92).quadraticCurveTo(216, 48, 278, 92).lineTo(266, 104).quadraticCurveTo(216, 74, 166, 104).closePath();
-  frame.fill(palette.crownFill).stroke({ width: 2, color: palette.crownStroke });
+  // Frontão imperial metálico chanfrado no topo do gabinete (sem elipses flat cartoon)
+  frame.moveTo(150, 96).quadraticCurveTo(216, 44, 282, 96).lineTo(268, 108).quadraticCurveTo(216, 72, 164, 108).closePath();
+  frame.fill(palette.crownFill).stroke({ width: 2.2, color: palette.crownStroke });
+  frame.moveTo(162, 92).quadraticCurveTo(216, 54, 270, 92).stroke({ width: 1.5, color: 0xffffff, alpha: 0.38 });
   if (crownStyle === "rabbit-ears") {
-    frame.ellipse(174, 52, 11, 28).fill(palette.crownFill).stroke({ width: 2, color: palette.crownStroke });
-    frame.ellipse(175, 53, 5, 18).fill(palette.gemFill);
-    frame.ellipse(258, 52, 11, 28).fill(palette.crownFill).stroke({ width: 2, color: palette.crownStroke });
-    frame.ellipse(257, 53, 5, 18).fill(palette.gemFill);
+    // Escultura arquitetônica imperial com duas pontas chanfradas em ouro escovado + cristais
+    frame.moveTo(156, 82).lineTo(170, 44).lineTo(194, 72).closePath().fill(palette.outerBorder).stroke({ width: 1.8, color: palette.crownStroke });
+    frame.moveTo(276, 82).lineTo(262, 44).lineTo(238, 72).closePath().fill(palette.outerBorder).stroke({ width: 1.8, color: palette.crownStroke });
+    frame.poly([173, 54, 180, 66, 173, 74, 166, 66]).fill(palette.gemFill);
+    frame.poly([259, 54, 266, 66, 259, 74, 252, 66]).fill(palette.gemFill);
   } else {
-    frame.moveTo(146, 86).quadraticCurveTo(132, 60, 154, 48).quadraticCurveTo(148, 70, 168, 84).closePath().fill(palette.outerBorder);
-    frame.moveTo(286, 86).quadraticCurveTo(300, 60, 278, 48).quadraticCurveTo(284, 70, 264, 84).closePath().fill(palette.outerBorder);
+    frame.moveTo(146, 86).quadraticCurveTo(132, 60, 154, 48).quadraticCurveTo(148, 70, 168, 84).closePath().fill(palette.outerBorder).stroke({ width: 1.6, color: palette.crownStroke });
+    frame.moveTo(286, 86).quadraticCurveTo(300, 60, 278, 48).quadraticCurveTo(284, 70, 264, 84).closePath().fill(palette.outerBorder).stroke({ width: 1.6, color: palette.crownStroke });
   }
 
   for (let c = 0; c < 3; c++) {
@@ -99,7 +103,27 @@ export function buildArchitecturalFrame(
   headerGem.position.set(216, 76);
   parent.addChild(headerGem);
 
-  return { paylineGems, headerGem };
+  // 24 lâmpadas LED douradas ao redor do gabinete para chase de máquina real de cassino
+  const bulbCoords: readonly (readonly [number, number])[] = [
+    [164, 90], [184, 82], [248, 82], [268, 90],
+    [296, 141], [336, 141], [376, 141], [406, 156],
+    [406, 224], [406, 300], [406, 376], [406, 444],
+    [376, 461], [336, 461], [296, 461], [256, 507],
+    [176, 507], [136, 461], [96, 461], [56, 461],
+    [26, 444], [26, 376], [26, 224], [56, 141],
+  ];
+  const marqueeBulbs: PixiGraphics[] = [];
+  for (const [bx, by] of bulbCoords) {
+    const bulb = new PIXI.Graphics();
+    bulb.circle(0, 0, 4.2).fill({ color: 0xfef08a, alpha: 0.9 });
+    bulb.circle(0, 0, 2.0).fill({ color: 0xffffff, alpha: 0.95 });
+    bulb.blendMode = "add";
+    bulb.position.set(bx, by);
+    parent.addChild(bulb);
+    marqueeBulbs.push(bulb);
+  }
+
+  return { paylineGems, headerGem, marqueeBulbs };
 }
 
 export function buildReelCylinderShade(PIXI: typeof import("pixi.js"), parent: PixiContainer): void {

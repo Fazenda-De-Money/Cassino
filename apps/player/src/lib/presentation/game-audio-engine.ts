@@ -57,13 +57,15 @@ export function createGameAudioEngine(
   let bgmScheduledNodes: AudioScheduledSourceNode[] = [];
   let bgmBarIndex = 0;
   let activeBgmTheme: FestivalAudioTheme = "obsidian_festival";
-  let realBuffers: Partial<Record<"cheer" | "fireworks", AudioBuffer>> = {};
+  let realBuffers: Partial<Record<"cheer" | "fireworks" | "coins" | "kaching", AudioBuffer>> = {};
   let samplesLoadStarted = false;
   let activeSampleSources: AudioBufferSourceNode[] = [];
 
   const REAL_SAMPLE_URLS = {
     cheer: "/audio/crowd-cheer-applause.mp3",
     fireworks: "/audio/fireworks-real.mp3",
+    coins: "/audio/casino-coins-payout.mp3",
+    kaching: "/audio/casino-kaching.mp3",
   } as const;
 
   let slotLastTickStep = -1;
@@ -107,7 +109,7 @@ export function createGameAudioEngine(
 
   const playRealSample = (
     audio: AudioContext,
-    key: "cheer" | "fireworks",
+    key: "cheer" | "fireworks" | "coins" | "kaching",
     delaySec: number,
     gainLevel: number,
     durationLimitSec?: number,
@@ -386,26 +388,26 @@ export function createGameAudioEngine(
       const noteIdx: number = melody[s] ?? -1;
       const hz = noteIdx >= 0 ? scale[noteIdx] : undefined;
       if (hz !== undefined) {
-        playFilteredTone(audio, hz, hz * 1.003, delay, 0.17, "triangle", g * 0.22, 3200, bgmBus, bgmScheduledNodes);
+        playFilteredTone(audio, hz, hz * 1.003, delay, 0.19, "triangle", g * 0.21, 1900, bgmBus, bgmScheduledNodes);
         if (s % 4 === 0) {
-          playFilteredTone(audio, hz * 2, hz * 2, delay, 0.08, "sine", g * 0.09, undefined, bgmBus, bgmScheduledNodes);
+          playFilteredTone(audio, hz * 2, hz * 2, delay, 0.08, "sine", g * 0.06, 2200, bgmBus, bgmScheduledNodes);
         }
       }
-      // Percussão alegre estilo festival oriental (taiko nos tempos + woodblock + shaker sutil)
+      // Percussão encorpada estilo cassino VIP asiático
       if (s % 4 === 0) {
-        playFilteredTone(audio, 112, 46, delay, 0.11, "sine", g * 0.24, undefined, bgmBus, bgmScheduledNodes);
+        playFilteredTone(audio, 108, 44, delay, 0.13, "sine", g * 0.28, undefined, bgmBus, bgmScheduledNodes);
       } else if (s % 4 === 2) {
-        playFilteredTone(audio, 740, 620, delay, 0.045, "triangle", g * 0.12, undefined, bgmBus, bgmScheduledNodes);
+        playFilteredTone(audio, 640, 520, delay, 0.045, "triangle", g * 0.11, 1600, bgmBus, bgmScheduledNodes);
       }
       if (s % 2 === 1) {
-        playNoiseOnNode(audio, bgmBus, 5800, 3.6, 0.022, g * 0.08, delay, bgmScheduledNodes);
+        playNoiseOnNode(audio, bgmBus, 5200, 3.8, 0.02, g * 0.065, delay, bgmScheduledNodes);
       }
     }
 
     for (const [step, bassHz] of bassSteps) {
       const delay = step * stepSec;
-      playFilteredTone(audio, bassHz, bassHz, delay, 0.28, "sine", g * 0.2, undefined, bgmBus, bgmScheduledNodes);
-      playFilteredTone(audio, bassHz * 2, bassHz * 2, delay, 0.14, "triangle", g * 0.08, 900, bgmBus, bgmScheduledNodes);
+      playFilteredTone(audio, bassHz, bassHz, delay, 0.3, "sine", g * 0.28, undefined, bgmBus, bgmScheduledNodes);
+      playFilteredTone(audio, bassHz * 2, bassHz * 2, delay, 0.16, "triangle", g * 0.11, 800, bgmBus, bgmScheduledNodes);
     }
   };
 
@@ -620,10 +622,10 @@ export function createGameAudioEngine(
         for (let r = 0; r < 3; r += 1) {
           if (!slotLockedReels[r] && p >= stopThresholds[r]!) {
             slotLockedReels[r] = true;
-            // Sub-thud pesado + acorde ascendente C-E-G na trava de cada cilindro
-            playTone(audio, 132 + r * 14, 48, 0, 0.095, "sine", g * 1.1);
-            playTone(audio, lockChordHz[r]!, lockChordHz[r]! * 1.01, 0, 0.1, "triangle", g * 0.85);
-            playFilteredClick(audio, 1350 + r * 280, 3.2, 0.045, g * 1.0);
+            // Trava mecânica pesada ("THUNK") + catraca metálica de máquina de cassino
+            playTone(audio, 115 + r * 10, 40, 0, 0.11, "sine", g * 1.18);
+            playFilteredTone(audio, lockChordHz[r]!, lockChordHz[r]! * 1.005, 0, 0.09, "triangle", g * 0.72, 2000);
+            playFilteredClick(audio, 1480 + r * 240, 3.0, 0.048, g * 1.05);
           }
         }
         const activeReels = (p < 0.62 ? 1 : 0) + (p < 0.8 ? 1 : 0) + (p < 0.96 ? 1 : 0);
@@ -950,54 +952,48 @@ export function createGameAudioEngine(
       const isRabbit = theme === "lunar_rabbit_festival";
       duckBgm(0.15, isMega ? 3.5 : isGoodWin ? 2.8 : 2.1);
 
-      // 1. Abertura explosiva: sub-bass boom + cymbal shimmer + acorde de metais filtrado
-      playTone(audio, 138, 36, 0, 0.34, "sine", g * 1.12);
-      playFilteredClick(audio, 4800, 1.4, 0.36, g * 0.78, 0);
-      playFilteredClick(audio, 920, 1.1, 0.24, g * 1.0, 0);
+      // 1. Abertura real de cassino: KA-CHING + sub-bass boom + acorde quente filtrado
+      playRealSample(audio, "kaching", 0, g * (isGoodWin ? 1.2 : 1.05), 1.0);
+      playTone(audio, 132, 34, 0, 0.34, "sine", g * 1.12);
+      playFilteredClick(audio, 4200, 1.4, 0.32, g * 0.65, 0);
       const brassChord = isRabbit
         ? ([698.46, 880, 1046.5] as const)
         : ([523.25, 659.25, 783.99] as const);
       brassChord.forEach((hz) => {
-        playFilteredTone(audio, hz, hz * 1.004, 0.01, 0.28, "sawtooth", g * 0.34, 2200);
+        playFilteredTone(audio, hz, hz * 1.004, 0.01, 0.28, "sawtooth", g * 0.32, 2000);
       });
 
-      // 2. Música celebratória animada (Fá maior brilhante para Coelho / Dó-Ré para Touro)
+      // 2. Música celebratória quente (filtrada em lowpass 2200 Hz para soar encorpada)
       const phrase1 = isRabbit
-        ? [698.46, 880, 1046.5, 1396.91, 1567.98, 1760.0, 2093.0]
-        : style === "slots"
-          ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0]
-          : [587.33, 739.99, 880, 1174.66, 1479.98];
+        ? [698.46, 880, 1046.5, 1396.91, 1567.98, 1760.0]
+        : [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
       phrase1.forEach((hz, idx) => {
-        const dt = 0.04 + idx * 0.068;
-        playTone(audio, hz, hz * 1.005, dt, 0.24, "triangle", g * 0.85);
-        playTone(audio, hz * 1.5, hz * 1.505, dt, 0.13, "sine", g * 0.28);
-        if (idx % 2 === 0) {
-          playTone(audio, isRabbit ? 174.61 : 130.81, 65, dt, 0.12, "sine", g * 0.48);
-        }
+        const dt = 0.05 + idx * 0.072;
+        playFilteredTone(audio, hz, hz * 1.005, dt, 0.25, "triangle", g * 0.72, 2200);
+        playFilteredTone(audio, hz * 0.5, hz * 0.5, dt, 0.2, "sine", g * 0.35, 1400);
       });
 
       if (isGoodWin) {
         const phrase2 = isRabbit
-          ? ([880, 1046.5, 1396.91, 1567.98, 1760.0, 2093.0] as const)
-          : ([783.99, 987.77, 1174.66, 1567.98, 1760.0, 2093.0] as const);
+          ? ([880, 1046.5, 1396.91, 1567.98, 1760.0] as const)
+          : ([783.99, 987.77, 1174.66, 1567.98, 1760.0] as const);
         phrase2.forEach((hz, idx) => {
-          const dt = 0.62 + idx * 0.095;
-          playFilteredTone(audio, hz, hz * 1.006, dt, 0.28, "triangle", g * 0.82, 3800);
-          playTone(audio, hz * 2, hz * 2.004, dt, 0.12, "sine", g * 0.26);
+          const dt = 0.66 + idx * 0.1;
+          playFilteredTone(audio, hz, hz * 1.006, dt, 0.28, "triangle", g * 0.68, 2200);
           if (idx % 2 === 0) {
-            playTone(audio, 146.83, 62, dt, 0.13, "sine", g * 0.5);
+            playTone(audio, 146.83, 58, dt, 0.13, "sine", g * 0.45);
           }
         });
       }
 
-      // Acorde final triunfal + sinos de jackpot no fechamento da contagem
+      // Acorde final triunfal quente no fechamento da contagem
       const resolveAt = isGoodWin ? 1.32 : 0.72;
-      const jackpotBells = [1046.5, 1318.51, 1567.98, 2093.0, 2637.02, 3135.96] as const;
-      jackpotBells.forEach((hz, idx) => {
-        playTone(audio, hz, hz * 1.003, resolveAt + idx * 0.03, 0.42, "sine", g * 0.4);
+      const jackpotChord = isRabbit ? ([698.46, 1046.5, 1396.91] as const) : ([523.25, 783.99, 1046.5] as const);
+      jackpotChord.forEach((hz, idx) => {
+        playFilteredTone(audio, hz, hz * 1.002, resolveAt + idx * 0.035, 0.46, "triangle", g * 0.44, 2200);
       });
 
-      // 3. Aplausos reais da plateia comemorando ("hurray" + palmas) com fallback limpo
+      // 3. Aplausos reais da plateia comemorando ("hurray" + palmas)
       const playedRealCheer = playRealSample(
         audio,
         "cheer",
@@ -1009,18 +1005,23 @@ export function createGameAudioEngine(
         const clapCount = isMega ? 72 : isGoodWin ? 54 : 28;
         const applauseDur = isGoodWin ? 2.75 : 1.55;
         playApplauseBurst(audio, 0.12, applauseDur, clapCount, g * (isGoodWin ? 0.42 : 0.3), 0x9e3779b9);
-        if (isGoodWin) {
-          playFilteredClick(audio, 880, 1.1, 0.36, g * 0.48, 0.22);
-          playFilteredClick(audio, 1120, 1.3, 0.38, g * 0.44, 0.72);
-        }
       }
 
-      // 4. Chuva de moedas metálicas douradas equilibrada abaixo dos aplausos e fogos
-      const coinCount = isMega ? 16 : isGoodWin ? 12 : 8;
-      for (let c = 0; c < coinCount; c += 1) {
-        const dt = 0.1 + c * (isGoodWin ? 0.065 : 0.055);
-        playTone(audio, 2240 + (c % 5) * 240, 2520, dt, 0.07, "sine", g * 0.32);
-        playTone(audio, 3360 + (c % 3) * 260, 3180, dt + 0.01, 0.045, "sine", g * 0.16);
+      // 4. Cascata real de moedas metálicas na bandeja de cassino (substitui beeps sintéticos)
+      const coinGainScale = style === "slots" ? 1.08 : style === "table" ? 0.92 : 1.0;
+      const playedRealCoins = playRealSample(
+        audio,
+        "coins",
+        0.08,
+        g * (isMega ? 1.32 : isGoodWin ? 1.2 : 0.94) * coinGainScale,
+        isGoodWin ? 2.8 : 1.8,
+      );
+      if (!playedRealCoins) {
+        const coinCount = isMega ? 12 : isGoodWin ? 8 : 5;
+        for (let c = 0; c < coinCount; c += 1) {
+          const dt = 0.1 + c * 0.08;
+          playFilteredClick(audio, 3400 + (c % 4) * 320, 4.0, 0.035, g * 0.3, dt);
+        }
       }
 
       // 5. Fogos de artifício reais (sem assobio agudo sintético "piu piu")
