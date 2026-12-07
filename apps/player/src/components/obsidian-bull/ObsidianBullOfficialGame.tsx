@@ -12,6 +12,8 @@ import { PortfolioGameShell } from "@/components/portfolio-10d1/PortfolioGameShe
 import { useSessionBankroll } from "@/lib/client/session-bankroll";
 import {
   INITIAL_IDLE_343_GRID,
+  isHighPrizeGoldOutcome,
+  resolveObsidianSpinDurationMs,
   type Grid343Snapshot,
   type ObsidianBullColumns,
 } from "@/lib/obsidian-bull/symbols";
@@ -42,6 +44,7 @@ export function ObsidianBullOfficialGame() {
   const [grid, setGrid] = useState<Grid343Snapshot>(INITIAL_IDLE_343_GRID);
   const [won, setWon] = useState(false);
   const [goldenForgeActive, setGoldenForgeActive] = useState(false);
+  const [highPrizeGold, setHighPrizeGold] = useState(false);
   const [fullBoardBonus, setFullBoardBonus] = useState(false);
   const [progress, setProgress] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -111,14 +114,17 @@ export function ObsidianBullOfficialGame() {
       };
       const isWon = Boolean(data.won && (data.payoutMinor ?? 0) > 0);
       const payout = data.payoutMinor ?? 0;
-      const multRatio = (data.multiplierX100 ?? 0) / 100;
+      const multX100 = data.multiplierX100 ?? 0;
+      const multRatio = multX100 / 100;
       const forge = Boolean(data.goldenForgeTriggered);
       const fullBonus = Boolean(data.fullBoardBonus);
+      const isGoldEvent = isHighPrizeGoldOutcome(isWon, multX100, forge);
       const chipLabel = isWon ? `${multRatio.toFixed(1).replace(".", ",")}×` : "0×";
 
       setGrid(nextGrid);
       setWon(isWon);
       setGoldenForgeActive(forge);
+      setHighPrizeGold(isGoldEvent);
       setFullBoardBonus(fullBonus);
 
       const finishSpin = () => {
@@ -148,7 +154,7 @@ export function ObsidianBullOfficialGame() {
       setProgress(0);
 
       const startTs = performance.now();
-      const durationMs = quickSpin ? 780 : 1380;
+      const durationMs = resolveObsidianSpinDurationMs(isGoldEvent, quickSpin);
 
       const tick = (now: number) => {
         const p = Math.min(1, (now - startTs) / durationMs);
@@ -186,11 +192,13 @@ export function ObsidianBullOfficialGame() {
 
   const stageMarquee =
     phase === "spinning"
-      ? goldenForgeActive
-        ? "FORJA DOURADA ATIVA"
+      ? highPrizeGold
+        ? "FORJA DOURADA · TRANSFORMANDO..."
         : "ROLOS 3-4-3 EM MOVIMENTO"
       : phase === "won"
-        ? `VITÓRIA · +${formatFcredMinor(lastPayoutMinor)}`
+        ? highPrizeGold
+          ? `PRÊMIO ALTO · +${formatFcredMinor(lastPayoutMinor)}`
+          : `VITÓRIA · +${formatFcredMinor(lastPayoutMinor)}`
         : "TOURO OBSIDIANA · 10 LINHAS";
 
   const stageSlot = (
@@ -204,10 +212,9 @@ export function ObsidianBullOfficialGame() {
           grid={grid}
           won={won}
           phase={phase}
-          goldenForgeActive={goldenForgeActive}
+          highPrizeGold={highPrizeGold}
           progress={progress}
           reducedMotion={prefs.reducedMotion}
-          quickSpin={quickSpin}
           accessibleText={outcomeText}
           onFallbackRequired={prefs.toggleFallback}
         />
@@ -218,7 +225,7 @@ export function ObsidianBullOfficialGame() {
           </span>
         </div>
 
-        {goldenForgeActive && (phase === "spinning" || phase === "won") && (
+        {highPrizeGold && (phase === "spinning" || phase === "won") && (
           <div className="pointer-events-none absolute top-2.5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-[#fde047]/80 bg-black/80 px-3 py-1 text-[11px] font-black tracking-wide text-[#fde047] shadow-lg">
             <span className="inline-flex items-center gap-1">
               <Flame aria-hidden="true" className="h-3.5 w-3.5 text-[#f59e0b]" />
@@ -240,7 +247,7 @@ export function ObsidianBullOfficialGame() {
           grid={grid}
           won={won}
           phase={phase}
-          goldenForgeActive={goldenForgeActive}
+          highPrizeGold={highPrizeGold}
           reducedMotion={prefs.reducedMotion}
           accessibleText={outcomeText}
         />

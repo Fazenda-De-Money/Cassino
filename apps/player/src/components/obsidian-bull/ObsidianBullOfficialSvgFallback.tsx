@@ -7,7 +7,7 @@ export interface ObsidianBullOfficialSvgFallbackProps {
   readonly grid: Grid343Snapshot;
   readonly won: boolean;
   readonly phase: BullGameVisualPhase;
-  readonly goldenForgeActive: boolean;
+  readonly highPrizeGold: boolean;
   readonly reducedMotion: boolean;
   readonly accessibleText: string;
 }
@@ -16,13 +16,13 @@ export function ObsidianBullOfficialSvgFallback({
   grid,
   won,
   phase,
-  goldenForgeActive,
+  highPrizeGold,
   reducedMotion,
   accessibleText,
 }: ObsidianBullOfficialSvgFallbackProps) {
   const isSpinning = phase === "spinning";
   const isRevealed = phase === "won" || phase === "lost";
-  const showGold = phase === "won" && (goldenForgeActive || won);
+  const showGold = highPrizeGold && (phase === "won" || phase === "spinning");
   const mascotSrc = showGold
     ? "/art/obsidian-bull/bull-golden-transform.webp"
     : isSpinning

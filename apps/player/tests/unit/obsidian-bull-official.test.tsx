@@ -2,7 +2,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ObsidianBullOfficialGame } from "@/components/obsidian-bull/ObsidianBullOfficialGame";
-import { evaluateObsidianBullGrid, INITIAL_IDLE_343_GRID } from "@/lib/obsidian-bull/symbols";
+import {
+  computeSpinGoldTransformProgress,
+  evaluateObsidianBullGrid,
+  INITIAL_IDLE_343_GRID,
+  isHighPrizeGoldOutcome,
+  resolveObsidianSpinDurationMs,
+} from "@/lib/obsidian-bull/symbols";
 import { spinObsidianBullRound } from "@/lib/server/arcade-round-engine";
 
 afterEach(() => {
@@ -41,6 +47,21 @@ describe("Touro Obsidiana 3-4-3 no Projeto Oficial", () => {
     expect(res.columns[1]).toHaveLength(4);
     expect(res.columns[2]).toHaveLength(3);
     expect(res.payoutMinor).toBe(res.won ? Math.round((1000 * res.multiplierX100) / 100) : 0);
+  });
+
+  it("estende giro dos rolos em premios altos e conclui 100% Ouro antes da parada", () => {
+    expect(isHighPrizeGoldOutcome(true, 100, false)).toBe(false);
+    expect(isHighPrizeGoldOutcome(true, 200, false)).toBe(true);
+    expect(isHighPrizeGoldOutcome(true, 100, true)).toBe(true);
+
+    expect(resolveObsidianSpinDurationMs(true, false)).toBeGreaterThan(resolveObsidianSpinDurationMs(false, false));
+    expect(resolveObsidianSpinDurationMs(true, true)).toBeGreaterThan(resolveObsidianSpinDurationMs(false, true));
+
+    expect(computeSpinGoldTransformProgress(0.1)).toBe(0);
+    expect(computeSpinGoldTransformProgress(0.4)).toBeGreaterThan(0.4);
+    expect(computeSpinGoldTransformProgress(0.4)).toBeLessThan(0.6);
+    expect(computeSpinGoldTransformProgress(0.68)).toBe(1);
+    expect(computeSpinGoldTransformProgress(0.72)).toBe(1);
   });
 
   it("renderiza ObsidianBullOfficialGame conectado ao PortfolioGameShell, banca FCRED e fallback acessível", () => {
