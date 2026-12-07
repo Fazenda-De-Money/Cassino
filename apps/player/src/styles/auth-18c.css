@@ -3,6 +3,7 @@
 .auth18-display-heading {
   font-family: var(--font-emerald-display), var(--font-emerald-sans), Georgia, serif;
   font-style: normal;
+  line-height: 1.18;
   text-wrap: balance;
 }
 
