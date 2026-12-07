@@ -1,0 +1,68 @@
+{
+  "capturedAtIso": "2026-12-07T14:08:34.036Z",
+  "viewports": {
+    "360x800": {
+      "overflowPx": 0
+    },
+    "390x844": {
+      "overflowPx": 0
+    },
+    "430x932": {
+      "overflowPx": 0
+    },
+    "1440x900": {
+      "overflowPx": 0
+    }
+  },
+  "recordedFrames": 108,
+  "axeViolations": 0,
+  "runtimeMetrics": {
+    "idle": {
+      "webglActive": true,
+      "fpsAvg": 21.6,
+      "frameTimeP95Ms": 83.3,
+      "drawFrames": 22,
+      "phase": "IDLE",
+      "rigState": "CHARACTER_BREATHING",
+      "materialGoldMix": 0,
+      "reelSpinActive": false
+    },
+    "spin": {
+      "webglActive": true,
+      "fpsAvg": 19.5,
+      "frameTimeP95Ms": 100,
+      "drawFrames": 36,
+      "phase": "PLAYING",
+      "rigState": "CHARACTER_GESTURE",
+      "materialGoldMix": 0,
+      "reelSpinActive": true
+    },
+    "win": {
+      "webglActive": true,
+      "fpsAvg": 18.9,
+      "frameTimeP95Ms": 100,
+      "drawFrames": 77,
+      "phase": "COMPLETED",
+      "rigState": "CHARACTER_TRANSFORMATION",
+      "materialGoldMix": 0.968,
+      "reelSpinActive": false
+    }
+  },
+  "videoProbe": {
+    "codec": "vp9",
+    "width": 390,
+    "height": 844,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "12/1",
+    "duration_sec": 9,
+    "size_bytes": 391278,
+    "bit_rate": 347802
+  },
+  "pixelDiffPct": {
+    "idle_vs_spinning_full_pct": 19.81,
+    "idle_vs_solar_win_full_pct": 29.07,
+    "idle_vs_spinning_top_rig_pct": 31.65,
+    "idle_vs_solar_win_top_rig_pct": 62.07,
+    "solar_win_vs_nonwin_full_pct": 29.83
+  }
+}

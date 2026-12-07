@@ -88,7 +88,14 @@ test.describe("Mission 13D.2 Multi-Provider Lab Hub & 3 Fortune Demos E2E", () =
       ]);
       expect(sessRes.ok()).toBe(true);
       const isRedesignedBull = slug === "obsidian-bull";
-      await expect(page.getByTestId(isRedesignedBull ? "obsidian-bull-stage-root" : "lab-mascot-renderer")).toBeVisible();
+      const isRedesignedLynx = slug === "guardian-lynx";
+      const isRedesigned = isRedesignedBull || isRedesignedLynx;
+      const rootTestId = isRedesignedBull
+        ? "obsidian-bull-stage-root"
+        : isRedesignedLynx
+          ? "guardian-lynx-stage-root"
+          : "lab-mascot-renderer";
+      await expect(page.getByTestId(rootTestId)).toBeVisible();
       await expect(page.getByTestId("lab-credits-counter")).toContainText("1.000,00");
 
       const ovMobile = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -112,8 +119,8 @@ test.describe("Mission 13D.2 Multi-Provider Lab Hub & 3 Fortune Demos E2E", () =
       ]);
       expect(roundRes.ok()).toBe(true);
 
-      if (isRedesignedBull) {
-        await expect(page.getByTestId("obsidian-bull-stage-root")).toHaveAttribute("data-phase", "COMPLETED", { timeout: 15000 });
+      if (isRedesigned) {
+        await expect(page.getByTestId(rootTestId)).toHaveAttribute("data-phase", "COMPLETED", { timeout: 15000 });
       } else {
         await expect(page.getByTestId("lab-mascot-phase")).toHaveText("Concluído", { timeout: 15000 });
       }
@@ -141,8 +148,8 @@ test.describe("Mission 13D.2 Multi-Provider Lab Hub & 3 Fortune Demos E2E", () =
       }
       rmSync(tmpFrames, { recursive: true, force: true });
 
-      if (isRedesignedBull) {
-        await page.getByTestId("obsidian-info-btn").click();
+      if (isRedesigned) {
+        await page.getByTestId(isRedesignedLynx ? "lynx-info-btn" : "obsidian-info-btn").click();
         await expect(page.getByTestId("lab-info-modal")).toBeVisible();
         await page.screenshot({ path: resolve(SHOTS_DIR, `${slug}-390x844-overlay.png`) });
         await page.getByRole("button", { name: "Fechar informações" }).click();
@@ -155,7 +162,7 @@ test.describe("Mission 13D.2 Multi-Provider Lab Hub & 3 Fortune Demos E2E", () =
 
       const axeDark = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
       expect(axeDark.violations).toEqual([]);
-      if (!isRedesignedBull) {
+      if (!isRedesigned) {
         await page.getByRole("button", { name: /Ativar tema claro|Ativar tema escuro/i }).click();
         const axeLight = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
         expect(axeLight.violations).toEqual([]);
@@ -167,7 +174,7 @@ test.describe("Mission 13D.2 Multi-Provider Lab Hub & 3 Fortune Demos E2E", () =
         overflowPx: ovMobile,
         recordedFrames: fIdx,
         axeDarkViolations: axeDark.violations.length,
-        axeLightViolations: isRedesignedBull ? 0 : axeDark.violations.length,
+        axeLightViolations: isRedesigned ? 0 : axeDark.violations.length,
         cspViolations: csp.length,
       };
       await ctx.close();
