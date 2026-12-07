@@ -104,20 +104,21 @@ rto_ms=$(( t1 - t0 ))
   --require-tls "${REQUIRE_TLS}" --fixtures-present 1 >/dev/null
 
 # Validar contagens sinteticas via role de runtime
-synth_out="$(run_pg psql "cz_fc_runtime" "${CZ_PG_RUNTIME_PASS}" "${PGDATABASE}" -v ON_ERROR_STOP=1 -At -F '|' -c "
-  BEGIN READ ONLY;
-  SELECT fc_sec.set_tx_context('service', 'restore-test-15a3');
-  SELECT
-    (SELECT count(*) FROM public.accounts),
-    (SELECT count(*) FROM public.wallets),
-    (SELECT count(*) FROM public.ledger_entries),
-    (SELECT count(*) FROM presentation.demo_catalog_entries),
-    (SELECT count(*) FROM presentation.asset_references);
-  COMMIT;
-" | tail -n 1)"
+synth_out="$(run_pg psql "cz_fc_runtime" "${CZ_PG_RUNTIME_PASS}" "${PGDATABASE}" -v ON_ERROR_STOP=1 -q -At -F '|' <<'SQL' | grep -E '^[0-9]+\|[0-9]+\|[0-9]+\|[0-9]+\|[0-9]+$' | tail -n 1
+BEGIN READ ONLY;
+SELECT fc_sec.set_tx_context('service', 'restore-test-15a3');
+SELECT
+  (SELECT count(*) FROM public.accounts),
+  (SELECT count(*) FROM public.wallets),
+  (SELECT count(*) FROM public.ledger_entries),
+  (SELECT count(*) FROM presentation.demo_catalog_entries),
+  (SELECT count(*) FROM presentation.asset_references);
+COMMIT;
+SQL
+)"
 
 IFS='|' read -r cnt_acc cnt_wal cnt_le cnt_demo cnt_asset <<< "${synth_out}"
-if (( cnt_acc < 3 || cnt_wal < 3 || cnt_le < 2 || cnt_demo < 3 || cnt_asset < 3 )); then
+if [[ -z "${cnt_acc:-}" || -z "${cnt_wal:-}" ]] || (( cnt_acc < 3 || cnt_wal < 3 || cnt_le < 2 || cnt_demo < 3 || cnt_asset < 3 )); then
   echo "ERRO restore-test: contagens sinteticas insuficientes (${synth_out})." >&2
   exit 1
 fi
