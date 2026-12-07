@@ -1,0 +1,159 @@
+{
+  "mission": "18C",
+  "source_handoff": "Terminal 4 (core-zero-t04-player-mobile read-only)",
+  "license": "ORIGINAL_IMPLEMENTATION",
+  "assets": [
+    {
+      "id": "bull/bull-torso-obsidian.webp",
+      "path": "/art/auth-18c/bull/bull-torso-obsidian.webp",
+      "source_rel": "animation-lab-14d2/bull-torso-obsidian.webp",
+      "size_bytes": 50334,
+      "sha256": "2fc4b0dacf4c53ed29575e6d49adf4fea4250c74b859ce57946d57f0be4cb112",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "bull/bull-head-obsidian.webp",
+      "path": "/art/auth-18c/bull/bull-head-obsidian.webp",
+      "source_rel": "animation-lab-14d2/bull-head-obsidian.webp",
+      "size_bytes": 27446,
+      "sha256": "ff33d2aff9c5718ef1e187778e378a792ad4f449e2c9c983c7f0d7530930f6e8",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "bull/bull-arm-left.webp",
+      "path": "/art/auth-18c/bull/bull-arm-left.webp",
+      "source_rel": "animation-lab-14d2/bull-arm-left.webp",
+      "size_bytes": 19710,
+      "sha256": "72ab8148bf0bb84831b43d5d15bab46d7c2fd121d0dbfe075918704749fd8a0d",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "bull/bull-arm-right.webp",
+      "path": "/art/auth-18c/bull/bull-arm-right.webp",
+      "source_rel": "animation-lab-14d2/bull-arm-right.webp",
+      "size_bytes": 21566,
+      "sha256": "387665a022e812a2a9c2befe534333e95c5d3ea849decf04f2b6946e081abae6",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "bull/bull-crystal-relic.webp",
+      "path": "/art/auth-18c/bull/bull-crystal-relic.webp",
+      "source_rel": "animation-lab-14d2/bull-crystal-relic.webp",
+      "size_bytes": 3258,
+      "sha256": "2d7d453ef4f7d80ebebd465ec6824fd6869ec26380a9f62107c6be2b6d3f6067",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "bull/env-banner-jade.webp",
+      "path": "/art/auth-18c/bull/env-banner-jade.webp",
+      "source_rel": "animation-lab-14d2/env-banner-jade.webp",
+      "size_bytes": 26220,
+      "sha256": "bfbf8a1813ab82c2aa86023097bfa6ac80b14dd3c198352dd824a05cd733707d",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "bull/sanctuary-backdrop.webp",
+      "path": "/art/auth-18c/bull/sanctuary-backdrop.webp",
+      "source_rel": "obsidian-bull-13d3/sanctuary-backdrop.webp",
+      "size_bytes": 97958,
+      "sha256": "731d02c933959fd89efbecee9015761918f99f4f9bc2d767b86b4b32705c429d",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "lynx/lynx-torso.webp",
+      "path": "/art/auth-18c/lynx/lynx-torso.webp",
+      "source_rel": "guardian-lynx-14d/rig/lynx-torso.webp",
+      "size_bytes": 39168,
+      "sha256": "890f1eb5aff83f4b1b0caa585a4581ccc9c2f1827c02a74d24de922e8b23f9ca",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "lynx/lynx-head.webp",
+      "path": "/art/auth-18c/lynx/lynx-head.webp",
+      "source_rel": "guardian-lynx-14d/rig/lynx-head.webp",
+      "size_bytes": 44676,
+      "sha256": "b8382e4f839d16e039b4736f7d3bf3d84dc53cd375e26215c4beea50d8bae9f0",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "lynx/lynx-arm-paw.webp",
+      "path": "/art/auth-18c/lynx/lynx-arm-paw.webp",
+      "source_rel": "guardian-lynx-14d/rig/lynx-arm-paw.webp",
+      "size_bytes": 12620,
+      "sha256": "892930a6241cc123d7875380d5ff6b1ff10ba8b59a99672f9b8ce0a134810d8c",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "lynx/lynx-arm-scroll.webp",
+      "path": "/art/auth-18c/lynx/lynx-arm-scroll.webp",
+      "source_rel": "guardian-lynx-14d/rig/lynx-arm-scroll.webp",
+      "size_bytes": 40320,
+      "sha256": "a47430bc7add89b0ae9854809d49593e22b42c9346d8ba1c4415318e4860b546",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "lynx/lynx-temple-backdrop.webp",
+      "path": "/art/auth-18c/lynx/lynx-temple-backdrop.webp",
+      "source_rel": "guardian-lynx-14d/lynx-temple-backdrop.webp",
+      "size_bytes": 24782,
+      "sha256": "17a6db078cd3a491510dabcfa372cfc084cb730abd9ff9c25d366ce6b1911df4",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "hare/hare-torso.webp",
+      "path": "/art/auth-18c/hare/hare-torso.webp",
+      "source_rel": "games/jade-hare/character-rig/hare-torso.webp",
+      "size_bytes": 26950,
+      "sha256": "e0ec67eb2ee7694fe23d5c053e6f2dfa5f724fa3622377f97322d6f2319ea3b2",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "hare/hare-head.webp",
+      "path": "/art/auth-18c/hare/hare-head.webp",
+      "source_rel": "games/jade-hare/character-rig/hare-head.webp",
+      "size_bytes": 24964,
+      "sha256": "b94a4ed61d82c10c1163bb77a705a5ca71d243c20b0a1f972615d9fa2caf3634",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "hare/hare-arm-left.webp",
+      "path": "/art/auth-18c/hare/hare-arm-left.webp",
+      "source_rel": "games/jade-hare/character-rig/hare-arm-left.webp",
+      "size_bytes": 12104,
+      "sha256": "01642db507dbf8e21c889fb1b2b3f4993ca2528c55174f526fe72025922bbc6b",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "hare/hare-arm-right.webp",
+      "path": "/art/auth-18c/hare/hare-arm-right.webp",
+      "source_rel": "games/jade-hare/character-rig/hare-arm-right.webp",
+      "size_bytes": 9126,
+      "sha256": "353240e494abd576357c7128eb480403603dbaad21fd6b330e208e89f8b27365",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "hare/hare-ear-left.webp",
+      "path": "/art/auth-18c/hare/hare-ear-left.webp",
+      "source_rel": "games/jade-hare/character-rig/hare-ear-left.webp",
+      "size_bytes": 8636,
+      "sha256": "8b76e25e424e2fbe56f5b951fb903699330afac7421a9157c4caa67542912511",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "hare/hare-ear-right.webp",
+      "path": "/art/auth-18c/hare/hare-ear-right.webp",
+      "source_rel": "games/jade-hare/character-rig/hare-ear-right.webp",
+      "size_bytes": 8636,
+      "sha256": "8b76e25e424e2fbe56f5b951fb903699330afac7421a9157c4caa67542912511",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    },
+    {
+      "id": "hare/hare-neon-pagoda.webp",
+      "path": "/art/auth-18c/hare/hare-neon-pagoda.webp",
+      "source_rel": "games/jade-hare/backgrounds/hare-neon-pagoda.webp",
+      "size_bytes": 25686,
+      "sha256": "f3ea413a0bec1718fa36d0367ac5f1b077e99bbbc966c356811a5f6c6b3f93bc",
+      "license": "ORIGINAL_IMPLEMENTATION"
+    }
+  ]
+}

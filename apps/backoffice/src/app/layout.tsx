@@ -1,7 +1,41 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
 import "./globals.css";
+
+const adminSans = localFont({
+  src: [
+    { path: "./fonts/LiberationSans-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/LiberationSans-Bold.ttf", weight: "700", style: "normal" },
+  ],
+  variable: "--font-admin-sans",
+  display: "swap",
+  preload: false,
+  fallback: ["system-ui", "sans-serif"],
+  adjustFontFallback: "Arial",
+});
+
+const adminMono = localFont({
+  src: [{ path: "./fonts/LiberationMono-Regular.ttf", weight: "400", style: "normal" }],
+  variable: "--font-admin-mono",
+  display: "swap",
+  preload: false,
+  fallback: ["ui-monospace", "monospace"],
+  adjustFontFallback: false,
+});
+
+const editorialDisplay = localFont({
+  src: [
+    { path: "./fonts/NotoSerifDisplay-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/NotoSerifDisplay-Bold.ttf", weight: "700", style: "normal" },
+  ],
+  variable: "--font-editorial-display",
+  display: "swap",
+  preload: false,
+  fallback: ["Georgia", "serif"],
+  adjustFontFallback: "Times New Roman",
+});
 
 export const metadata: Metadata = {
   title: "CORE_ZERO · Administração Experimental",
@@ -9,9 +43,19 @@ export const metadata: Metadata = {
     "Console administrativo experimental isolado com MFA obrigatório, RBAC/ABAC, auditoria e dados exclusivamente sintéticos.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html
+      lang="pt-BR"
+      suppressHydrationWarning
+      className={`${adminSans.variable} ${adminMono.variable} ${editorialDisplay.variable}`}
+    >
       <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
         <ThemeProvider>
           <ToastProvider>{children}</ToastProvider>
