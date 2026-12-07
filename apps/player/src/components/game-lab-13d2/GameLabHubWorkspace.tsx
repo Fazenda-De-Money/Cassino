@@ -79,9 +79,18 @@ export function GameLabHubWorkspace() {
       <main className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col gap-6 px-3 py-4 sm:px-5 sm:py-6">
         <div
           role="note"
-          className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-xs font-semibold text-[var(--foreground)] sm:text-sm"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-xs font-semibold text-[var(--foreground)] sm:text-sm"
         >
-          Pesquisa experimental local · <strong>3 demonstrações originais aprovadas (Família Fortune)</strong> + inventário auditado de <strong>40 títulos</strong> (todos com ativos originais bloqueados por licença). Créditos sintéticos FCRED · Sem dinheiro real.
+          <span>
+            Pesquisa experimental local · <strong>3 demonstrações originais aprovadas (Família Fortune)</strong> + inventário auditado de <strong>40 títulos</strong> (todos com ativos originais bloqueados por licença). Créditos sintéticos FCRED · Sem dinheiro real.
+          </span>
+          <Link
+            href="/mobile-shell-preview/animation-lab-14d2"
+            data-testid="open-animation-lab-14d2-link"
+            className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-[var(--accent-gold)]/70 bg-[#133524] px-3 text-xs font-extrabold text-[#fef3c7] hover:bg-[#194731]"
+          >
+            Animation Lab 14D.2 →
+          </Link>
         </div>
 
         <section aria-labelledby="lab-demos-heading" className="space-y-3">
