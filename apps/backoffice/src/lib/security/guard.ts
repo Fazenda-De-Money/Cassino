@@ -101,7 +101,7 @@ export function authorizeRequest(
   // 3. Validar estado ativo e papel atual do usuário no banco
   const user = db
     .prepare(
-      `SELECT id, email, synthetic_handle, display_name, role, status, mfa_enabled
+      `SELECT id, email, synthetic_handle, display_name, role, status, declared_birth_year, mfa_enabled
        FROM users WHERE id = ?`,
     )
     .get(payload.sub) as
@@ -112,6 +112,7 @@ export function authorizeRequest(
         display_name: string;
         role: Role;
         status: UserStatus;
+        declared_birth_year: number;
         mfa_enabled: number;
       }
     | undefined;
@@ -317,6 +318,7 @@ export function authorizeRequest(
       displayName: user.display_name,
       role: user.role,
       status: user.status,
+      requiresBirthYear: user.role === "PLAYER" && (!user.declared_birth_year || user.declared_birth_year < 1920),
       mfaEnabled: user.mfa_enabled === 1,
       sessionId: session.id,
       familyId: session.family_id,
