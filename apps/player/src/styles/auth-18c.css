@@ -1,0 +1,149 @@
+/* Missao 18C - Direcao Artistica de Autenticacao (apenas transform/opacity na GPU) */
+
+.auth18-display-heading {
+  font-family: var(--font-emerald-display), var(--font-emerald-sans), Georgia, serif;
+  font-style: normal;
+  text-wrap: balance;
+}
+
+.auth18-panel-deco {
+  background-color: #101614;
+  border: 1px solid rgba(201, 166, 107, 0.34);
+  box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.72);
+}
+
+.auth18-panel-sanctuary {
+  background-color: #111917;
+  border: 1px solid rgba(22, 179, 100, 0.3);
+  box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.75);
+}
+
+.auth18-panel-editorial {
+  background-color: rgba(15, 25, 22, 0.84);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(114, 212, 162, 0.24);
+  box-shadow: 0 22px 48px -16px rgba(0, 0, 0, 0.65);
+}
+
+.auth18-stage-deco {
+  background-color: #080b0a;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 32% 28%, rgba(16, 98, 63, 0.28), transparent 65%),
+    linear-gradient(140deg, #070a09 0%, #0d1412 52%, #070a09 100%);
+}
+
+.auth18-stage-guardians {
+  background-color: #070d0c;
+  background-image:
+    radial-gradient(ellipse 75% 65% at 50% 42%, rgba(22, 179, 100, 0.18), transparent 68%),
+    linear-gradient(165deg, #060a09 0%, #0b1613 55%, #060a09 100%);
+}
+
+.auth18-stage-motion {
+  background-color: #080e0c;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 24% 35%, rgba(22, 179, 100, 0.16), transparent 64%),
+    linear-gradient(155deg, #070b0a 0%, #0d1714 55%, #070a09 100%);
+}
+
+@keyframes auth18-camera-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -6px, 0) scale(1.014); }
+}
+
+@keyframes auth18-brass-sweep {
+  0%, 100% { transform: translate3d(-18%, 0, 0); opacity: 0.24; }
+  50% { transform: translate3d(18%, 0, 0); opacity: 0.56; }
+}
+
+@keyframes auth18-breathe {
+  0%, 100% { transform: translate3d(0, 0, 0) scaleY(1); }
+  50% { transform: translate3d(0, -4px, 0) scaleY(1.015); }
+}
+
+@keyframes auth18-head-idle {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -2.5px, 0) rotate(1.1deg); }
+}
+
+@keyframes auth18-ear-sway {
+  0%, 100% { transform: rotate(-2.2deg); }
+  50% { transform: rotate(2.6deg); }
+}
+
+@keyframes auth18-cloth-sway {
+  0%, 100% { transform: translate3d(0, 0, 0) skewX(-1.5deg); }
+  50% { transform: translate3d(3px, 2px, 0) skewX(1.8deg); }
+}
+
+@keyframes auth18-eye-blink {
+  0%, 92%, 100% { transform: scaleY(0); opacity: 0; }
+  95%, 97% { transform: scaleY(1); opacity: 0.92; }
+}
+
+@keyframes auth18-silk-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(12px, -10px, 0) rotate(2.4deg) scale(1.03); }
+}
+
+.auth18-anim-camera {
+  animation: auth18-camera-drift 14s ease-in-out infinite;
+}
+
+.auth18-anim-brass {
+  animation: auth18-brass-sweep 8s ease-in-out infinite;
+}
+
+.auth18-anim-breathe {
+  animation: auth18-breathe 4.4s ease-in-out infinite;
+}
+
+.auth18-anim-head {
+  animation: auth18-head-idle 5.2s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.auth18-anim-ear {
+  animation: auth18-ear-sway 3.6s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.auth18-anim-cloth {
+  animation: auth18-cloth-sway 5.6s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.auth18-anim-blink {
+  animation: auth18-eye-blink 4.8s ease-in-out infinite;
+  transform-origin: center center;
+}
+
+.auth18-anim-silk {
+  animation: auth18-silk-drift 12s ease-in-out infinite;
+}
+
+[data-auth-static="true"] .auth18-anim-camera,
+[data-auth-static="true"] .auth18-anim-brass,
+[data-auth-static="true"] .auth18-anim-breathe,
+[data-auth-static="true"] .auth18-anim-head,
+[data-auth-static="true"] .auth18-anim-ear,
+[data-auth-static="true"] .auth18-anim-cloth,
+[data-auth-static="true"] .auth18-anim-blink,
+[data-auth-static="true"] .auth18-anim-silk {
+  animation: none !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth18-anim-camera,
+  .auth18-anim-brass,
+  .auth18-anim-breathe,
+  .auth18-anim-head,
+  .auth18-anim-ear,
+  .auth18-anim-cloth,
+  .auth18-anim-blink,
+  .auth18-anim-silk {
+    animation: none !important;
+    transform: none !important;
+  }
+}
