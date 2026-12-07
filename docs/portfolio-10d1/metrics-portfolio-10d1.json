@@ -1,0 +1,99 @@
+{
+  "capturedAtIso": "2026-12-04T17:03:45.437Z",
+  "galleryOverflow": [
+    {
+      "viewport": "320x568",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "360x800",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "390x844",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "430x932",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "768x1024",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "844x390",
+      "overflowPx": 0
+    },
+    {
+      "viewport": "1440x900",
+      "overflowPx": 0
+    }
+  ],
+  "games": {
+    "roulette": {
+      "outcomeText": "Roleta Europeia: casa 19 RED. Vitória no modo RED com multiplicador 2/1.",
+      "recordedFrames": 134,
+      "overflowMobile390": 0,
+      "overflowDesktop1440": 0,
+      "axeViolations": 0,
+      "cspViolations": 0
+    },
+    "slots": {
+      "outcomeText": "Slots 3x1: símbolos CHERRY, LEMON e CHERRY. Combinação DOUBLE_CHERRY com multiplicador 5/4.",
+      "recordedFrames": 92,
+      "overflowMobile390": 0,
+      "overflowDesktop1440": 0,
+      "axeViolations": 0,
+      "cspViolations": 0
+    },
+    "dice": {
+      "outcomeText": "Dado D6: face sorteada 6 no modo EXACT. Vitória com multiplicador 144/25.",
+      "recordedFrames": 66,
+      "overflowMobile390": 0,
+      "overflowDesktop1440": 0,
+      "axeViolations": 0,
+      "cspViolations": 0
+    },
+    "coinflip": {
+      "outcomeText": "Cara ou Coroa: resultado CARA. Vitória com multiplicador 49/25.",
+      "recordedFrames": 54,
+      "overflowMobile390": 0,
+      "overflowDesktop1440": 0,
+      "axeViolations": 0,
+      "cspViolations": 0
+    },
+    "mines": {
+      "outcomeText": "3 gemas reveladas · nenhuma mina atingida",
+      "recordedFrames": 4,
+      "overflowMobile390": 0,
+      "overflowDesktop1440": 0,
+      "axeViolations": 0,
+      "cspViolations": 0
+    },
+    "wheel": {
+      "outcomeText": "Ponteiro parou no setor 4× (Ouro Escovado)",
+      "recordedFrames": 124,
+      "overflowMobile390": 0,
+      "overflowDesktop1440": 0,
+      "axeViolations": 0,
+      "cspViolations": 0
+    },
+    "crash": {
+      "outcomeText": "Parada fixa atingida em 2.40×",
+      "recordedFrames": 92,
+      "overflowMobile390": 0,
+      "overflowDesktop1440": 0,
+      "axeViolations": 0,
+      "cspViolations": 0
+    },
+    "jackpot": {
+      "outcomeText": "Selecionado: Grupo Esmeralda (30% do anel)",
+      "recordedFrames": 124,
+      "overflowMobile390": 0,
+      "overflowDesktop1440": 0,
+      "axeViolations": 0,
+      "cspViolations": 0
+    }
+  }
+}

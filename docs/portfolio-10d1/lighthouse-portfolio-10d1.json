@@ -1,0 +1,16 @@
+{
+  "gallery": {
+    "performanceScore": 100,
+    "lcpMs": 1355.2,
+    "tbtMs": 34,
+    "cls": 0,
+    "scriptBytes": 196908
+  },
+  "roulettePortfolio": {
+    "performanceScore": 77,
+    "lcpMs": 4247.2,
+    "tbtMs": 377,
+    "cls": 0.0448,
+    "scriptBytes": 539213
+  }
+}
