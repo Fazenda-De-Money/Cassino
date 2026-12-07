@@ -14,23 +14,23 @@ interface GuardiansSceneProps {
 type GuardianFocus = "triad" | "bull" | "lynx" | "hare";
 
 const GUARDIAN_LABELS: Record<GuardianFocus, string> = {
-  triad: "Tríade completa",
+  triad: "Tríade",
   bull: "Touro Obsidiana",
   lynx: "Guardião Lynx",
   hare: "Lebre de Jade",
 };
 
 const LIGHT_TONE: Record<SceneSignal, string> = {
-  idle: "rgba(22, 179, 100, 0.25)",
-  "focus-identity": "rgba(229, 181, 77, 0.28)",
-  "focus-password": "rgba(12, 124, 67, 0.20)",
-  "password-visible": "rgba(229, 181, 77, 0.34)",
-  loading: "rgba(22, 179, 100, 0.48)",
-  error: "rgba(200, 35, 51, 0.38)",
-  mfa: "rgba(229, 181, 77, 0.38)",
-  recover: "rgba(180, 188, 208, 0.26)",
-  "session-expired": "rgba(229, 181, 77, 0.36)",
-  confirmed: "rgba(22, 179, 100, 0.52)",
+  idle: "rgba(16, 194, 122, 0.18)",
+  "focus-identity": "rgba(217, 181, 106, 0.22)",
+  "focus-password": "rgba(10, 91, 63, 0.24)",
+  "password-visible": "rgba(217, 181, 106, 0.26)",
+  loading: "rgba(16, 194, 122, 0.34)",
+  error: "rgba(200, 35, 51, 0.30)",
+  mfa: "rgba(217, 181, 106, 0.28)",
+  recover: "rgba(16, 194, 122, 0.20)",
+  "session-expired": "rgba(217, 181, 106, 0.28)",
+  confirmed: "rgba(16, 194, 122, 0.40)",
 };
 
 export function GuardiansScene({ initialReason, initialMode }: GuardiansSceneProps) {
@@ -42,12 +42,11 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
   function handlePointerMove(e: PointerEvent<HTMLDivElement>) {
     if (staticFallback || e.pointerType !== "mouse") return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 14;
-    const ny = ((e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 10;
+    const nx = ((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 12;
+    const ny = ((e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 8;
     setParallax({ x: Number(nx.toFixed(2)), y: Number(ny.toFixed(2)) });
   }
 
-  const resetParallax = () => setParallax({ x: 0, y: 0 });
   const isPrivateTyping = signal === "focus-password";
   const showBull = focus === "triad" || focus === "bull";
   const showLynx = focus === "triad" || focus === "lynx";
@@ -58,76 +57,60 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
       data-auth-proposal="guardians"
       data-auth-static={staticFallback ? "true" : "false"}
       onPointerMove={handlePointerMove}
-      onPointerLeave={resetParallax}
-      className="auth18-stage-guardians relative min-h-screen overflow-x-clip px-4 py-6 sm:px-6 lg:px-10"
+      onPointerLeave={() => setParallax({ x: 0, y: 0 })}
+      className="relative flex min-h-screen items-center overflow-x-clip bg-[#0b1411] px-4 py-8 sm:px-6 lg:px-10"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-        style={{
-          background: `radial-gradient(circle at 30% 42%, ${LIGHT_TONE[signal]}, transparent 58%)`,
-          opacity: isPrivateTyping ? 0.55 : 0.9,
-        }}
-      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <img
+          src="/art/auth-18c/backdrops/sanctuary-guardians-emerald.webp"
+          alt=""
+          className="eb-backdrop-drift h-full w-full object-cover object-center opacity-75"
+        />
+        <div
+          className="absolute inset-0 transition-opacity duration-300"
+          style={{
+            background: `radial-gradient(ellipse 68% 60% at 30% 48%, ${LIGHT_TONE[signal]}, rgba(7, 14, 11, 0.72) 72%, rgba(7, 14, 11, 0.90) 100%)`,
+          }}
+        />
+      </div>
 
-      <main className="relative z-10 mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl items-center gap-6 lg:grid-cols-12 lg:gap-8">
-        {/* Palco cinematografico dos Guardioes (T4 layered rig) */}
+      <main className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-6 lg:grid-cols-12 lg:gap-10">
         <section
-          aria-label="Composição animada dos Guardiões CORE_ZERO"
-          className="relative overflow-hidden rounded-2xl border border-[#16b364]/30 bg-[#0b1311] p-4 sm:p-6 lg:col-span-6 lg:min-h-[560px]"
+          aria-label="Guardiões Esmeralda Bet"
+          className="eb-glass-card relative overflow-hidden p-5 lg:col-span-6 lg:min-h-[540px]"
         >
           <img
-            src="/art/auth-18c/bull/sanctuary-backdrop.webp"
-            alt=""
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
-            style={
-              staticFallback
-                ? undefined
-                : { transform: `translate3d(${-parallax.x * 0.45}px, ${-parallax.y * 0.45}px, 0) scale(1.04)` }
-            }
-          />
-
-          {/* Tecidos laterais em movimento */}
-          <img
             src="/art/auth-18c/bull/env-banner-jade.webp"
             alt=""
-            className="auth18-anim-cloth pointer-events-none absolute -top-4 left-3 h-40 w-16 object-contain opacity-65 sm:h-52 sm:w-20"
+            className="auth18-anim-cloth pointer-events-none absolute -top-4 left-4 h-36 w-14 object-contain opacity-65 sm:h-48 sm:w-20"
           />
           <img
             src="/art/auth-18c/bull/env-banner-jade.webp"
             alt=""
-            className="auth18-anim-cloth pointer-events-none absolute -top-4 right-3 h-40 w-16 object-contain opacity-65 sm:h-52 sm:w-20"
+            className="auth18-anim-cloth pointer-events-none absolute -top-4 right-4 h-36 w-14 object-contain opacity-65 sm:h-48 sm:w-20"
             style={{ animationDelay: "1.6s" }}
           />
 
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[#10c27a]/20 pb-3">
-            <span className="text-xs font-semibold text-[#10c27a]">Proposta B · The Guardians</span>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Selecionar guardião em foco">
-              {(["triad", "bull", "lynx", "hare"] as const).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setFocus(id)}
-                  className={`min-h-11 rounded-md border px-2.5 text-xs font-semibold transition-colors duration-150 ${
-                    focus === id
-                      ? "border-[#10c27a] bg-[#10c27a] text-[#041a10]"
-                      : "border-[#2a3b34] bg-[#0d1915] text-[#b4bcd0] hover:border-[#d9b56a] hover:text-[#f5f7f4]"
-                  }`}
-                >
-                  {GUARDIAN_LABELS[id]}
-                </button>
-              ))}
-            </div>
+          <div className="relative z-10 flex flex-wrap justify-center gap-1.5" role="group" aria-label="Selecionar guardião">
+            {(["triad", "bull", "lynx", "hare"] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setFocus(id)}
+                className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors duration-150 ${
+                  focus === id
+                    ? "border-[#10c27a] bg-[#10c27a] text-[#03190f]"
+                    : "border-[#284b3c] bg-[#081611]/85 text-[#cfe3da] hover:border-[#d9b56a] hover:text-[#f5f7f4]"
+                }`}
+              >
+                {GUARDIAN_LABELS[id]}
+              </button>
+            ))}
           </div>
 
-          {/* Camadas dos 3 personagens T4 */}
           <div
-            className="relative z-10 my-4 flex h-56 items-end justify-center gap-2 sm:h-72 lg:h-80"
-            style={
-              staticFallback
-                ? undefined
-                : { transform: `translate3d(${parallax.x}px, ${parallax.y}px, 0)` }
-            }
+            className="relative z-10 my-5 flex h-56 items-end justify-center gap-2 sm:h-72 lg:h-80"
+            style={staticFallback ? undefined : { transform: `translate3d(${parallax.x}px, ${parallax.y}px, 0)` }}
           >
             {showLynx ? (
               <div className="auth18-anim-breathe relative h-44 w-28 shrink-0 sm:h-56 sm:w-36" style={{ animationDelay: "0.4s" }}>
@@ -136,7 +119,7 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
                 <img src="/art/auth-18c/lynx/lynx-arm-paw.webp" alt="" className="absolute bottom-4 left-0 h-20 w-14 object-contain" />
                 <div className="auth18-anim-head absolute top-1 left-4 h-24 w-20 sm:h-28 sm:w-24">
                   <img src="/art/auth-18c/lynx/lynx-head.webp" alt="" className="h-full w-full object-contain" />
-                  <span className="auth18-anim-blink absolute top-[44%] left-[28%] h-1.5 w-[42%] rounded-full bg-[#0b1311]" />
+                  <span className="auth18-anim-blink absolute top-[44%] left-[28%] h-1.5 w-[42%] rounded-full bg-[#0b1411]" />
                 </div>
               </div>
             ) : null}
@@ -152,7 +135,7 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
                 <img src="/art/auth-18c/bull/bull-torso-obsidian.webp" alt="Touro Obsidiana" className="absolute bottom-0 left-5 h-36 w-26 object-contain sm:h-48 sm:w-36" />
                 <div className="auth18-anim-head absolute top-0 left-7 h-28 w-22 sm:h-34 sm:w-30">
                   <img src="/art/auth-18c/bull/bull-head-obsidian.webp" alt="" className="h-full w-full object-contain" />
-                  <span className="auth18-anim-blink absolute top-[47%] left-[30%] h-1.5 w-[38%] rounded-full bg-[#090d0c]" />
+                  <span className="auth18-anim-blink absolute top-[47%] left-[30%] h-1.5 w-[38%] rounded-full bg-[#08100d]" />
                 </div>
                 <img
                   src="/art/auth-18c/bull/bull-crystal-relic.webp"
@@ -171,36 +154,28 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
                   <img src="/art/auth-18c/hare/hare-ear-left.webp" alt="" className="auth18-anim-ear absolute -top-7 left-2 h-12 w-7 object-contain" />
                   <img src="/art/auth-18c/hare/hare-ear-right.webp" alt="" className="auth18-anim-ear absolute -top-7 right-2 h-12 w-7 object-contain" style={{ animationDelay: "0.7s" }} />
                   <img src="/art/auth-18c/hare/hare-head.webp" alt="" className="h-full w-full object-contain" />
-                  <span className="auth18-anim-blink absolute top-[46%] left-[30%] h-1.5 w-[40%] rounded-full bg-[#0b1311]" />
+                  <span className="auth18-anim-blink absolute top-[46%] left-[30%] h-1.5 w-[40%] rounded-full bg-[#0b1411]" />
                 </div>
               </div>
             ) : null}
           </div>
 
-          <div className="relative z-10 space-y-1.5 border-t border-[#16b364]/20 pt-4">
-            <h2 className="auth18-display-heading text-xl font-bold text-[#f7f8fa] sm:text-2xl">
-              Sentinela da Tríade CORE_ZERO
-            </h2>
-            <p className="text-xs leading-relaxed text-[#b4bcd0]">
-              Touro Obsidiana, Guardião Lynx e Lebre de Jade reagem apenas ao estado da interface (foco, carregamento e
-              alerta), preservando privacidade total do que você digita.
-            </p>
-          </div>
+          <p className="relative z-10 text-center text-xs leading-relaxed text-[#c6dad0]">
+            Touro Obsidiana, Guardião Lynx e Lebre de Jade em vigília de acesso.
+          </p>
         </section>
 
         <motion.div
-          initial={staticFallback ? false : { opacity: 0, y: 10 }}
+          initial={staticFallback ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
-          className="lg:col-span-6"
+          className="mx-auto w-full max-w-[420px] lg:col-span-6"
         >
           <PlayerAuthEngine
-            variant="guardians"
             initialMode={initialMode}
             initialReason={initialReason}
             staticFallback={staticFallback}
             onSceneSignal={setSignal}
-            centeredLogo
           />
         </motion.div>
       </main>
