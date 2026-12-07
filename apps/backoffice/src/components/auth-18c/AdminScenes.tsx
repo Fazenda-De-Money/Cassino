@@ -30,9 +30,9 @@ const PROPOSAL_META: Record<
     copy: "Arquitetura institucional de alta legibilidade para operadores financeiros, segurança e compliance.",
     formTitle: "Acesso Operacional",
     formSubtitle: "Autenticação corporativa com MFA TOTP obrigatório e auditoria integral.",
-    bg: "#080b0a",
-    border: "border-[#c9a66b]/35",
-    accent: "text-[#e5c787]",
+    bg: "#0b1411",
+    border: "border-[#d9b56a]/35",
+    accent: "text-[#d9b56a]",
   },
   guardians: {
     badge: "Proposta B · Admin Sentinelas",
@@ -41,9 +41,9 @@ const PROPOSAL_META: Record<
     copy: "Touro Obsidiana, Guardião Lynx e Lebre de Jade em silhueta contida, sinalizando apenas foco e alertas.",
     formTitle: "Console sob Custódia",
     formSubtitle: "Operação restrita à origem administrativa isolada com sessão dedicada.",
-    bg: "#070c0b",
-    border: "border-[#16b364]/30",
-    accent: "text-[#7fe3ad]",
+    bg: "#09120f",
+    border: "border-[#10c27a]/30",
+    accent: "text-[#10c27a]",
   },
   "emerald-motion": {
     badge: "Proposta C · Admin Emerald Motion (Recomendada)",
@@ -52,9 +52,9 @@ const PROPOSAL_META: Record<
     copy: "Desenhada especificamente para o Backoffice: uma única lâmina translúcida, tipografia editorial e zero ruído visual.",
     formTitle: "Portal Administrativo",
     formSubtitle: "Informe suas credenciais de operador para iniciar o desafio MFA TOTP.",
-    bg: "#080e0c",
-    border: "border-[#72d4a2]/25",
-    accent: "text-[#7fe3ad]",
+    bg: "#09110f",
+    border: "border-[#10c27a]/28",
+    accent: "text-[#10c27a]",
   },
 };
 
