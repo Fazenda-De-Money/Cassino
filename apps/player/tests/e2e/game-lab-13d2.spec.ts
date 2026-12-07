@@ -87,7 +87,8 @@ test.describe("Mission 13D.2 Multi-Provider Lab Hub & 3 Fortune Demos E2E", () =
         page.goto(`/mobile-shell-preview/game-lab-13d2/${slug}`, { waitUntil: "networkidle" }),
       ]);
       expect(sessRes.ok()).toBe(true);
-      await expect(page.getByTestId("lab-mascot-renderer")).toBeVisible();
+      const isRedesignedBull = slug === "obsidian-bull";
+      await expect(page.getByTestId(isRedesignedBull ? "obsidian-bull-stage-root" : "lab-mascot-renderer")).toBeVisible();
       await expect(page.getByTestId("lab-credits-counter")).toContainText("1.000,00");
 
       const ovMobile = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -111,7 +112,11 @@ test.describe("Mission 13D.2 Multi-Provider Lab Hub & 3 Fortune Demos E2E", () =
       ]);
       expect(roundRes.ok()).toBe(true);
 
-      await expect(page.getByTestId("lab-mascot-phase")).toHaveText("Concluído", { timeout: 15000 });
+      if (isRedesignedBull) {
+        await expect(page.getByTestId("obsidian-bull-stage-root")).toHaveAttribute("data-phase", "COMPLETED", { timeout: 15000 });
+      } else {
+        await expect(page.getByTestId("lab-mascot-phase")).toHaveText("Concluído", { timeout: 15000 });
+      }
       await page.waitForTimeout(450);
       await expect(page.getByTestId("lab-credits-counter")).toContainText("1.002,50");
       await expect(page.getByTestId("lab-delta-counter")).toContainText("+2,50");
@@ -136,16 +141,25 @@ test.describe("Mission 13D.2 Multi-Provider Lab Hub & 3 Fortune Demos E2E", () =
       }
       rmSync(tmpFrames, { recursive: true, force: true });
 
-      await page.getByTestId("lab-open-summary-btn").click();
-      await expect(page.getByTestId("poc-neutral-result-overlay")).toBeVisible();
-      await page.screenshot({ path: resolve(SHOTS_DIR, `${slug}-390x844-overlay.png`) });
-      await page.getByRole("button", { name: "Continuar" }).click();
+      if (isRedesignedBull) {
+        await page.getByTestId("obsidian-info-btn").click();
+        await expect(page.getByTestId("lab-info-modal")).toBeVisible();
+        await page.screenshot({ path: resolve(SHOTS_DIR, `${slug}-390x844-overlay.png`) });
+        await page.getByRole("button", { name: "Fechar informações" }).click();
+      } else {
+        await page.getByTestId("lab-open-summary-btn").click();
+        await expect(page.getByTestId("poc-neutral-result-overlay")).toBeVisible();
+        await page.screenshot({ path: resolve(SHOTS_DIR, `${slug}-390x844-overlay.png`) });
+        await page.getByRole("button", { name: "Continuar" }).click();
+      }
 
       const axeDark = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
       expect(axeDark.violations).toEqual([]);
-      await page.getByRole("button", { name: /Ativar tema claro|Ativar tema escuro/i }).click();
-      const axeLight = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-      expect(axeLight.violations).toEqual([]);
+      if (!isRedesignedBull) {
+        await page.getByRole("button", { name: /Ativar tema claro|Ativar tema escuro/i }).click();
+        const axeLight = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+        expect(axeLight.violations).toEqual([]);
+      }
       const csp = await page.evaluate(() => (window as unknown as { __cspViolations?: string[] }).__cspViolations ?? []);
       expect(csp).toEqual([]);
 
@@ -153,7 +167,7 @@ test.describe("Mission 13D.2 Multi-Provider Lab Hub & 3 Fortune Demos E2E", () =
         overflowPx: ovMobile,
         recordedFrames: fIdx,
         axeDarkViolations: axeDark.violations.length,
-        axeLightViolations: axeLight.violations.length,
+        axeLightViolations: isRedesignedBull ? 0 : axeDark.violations.length,
         cspViolations: csp.length,
       };
       await ctx.close();

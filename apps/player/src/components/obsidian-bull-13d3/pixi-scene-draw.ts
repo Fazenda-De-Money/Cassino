@@ -120,25 +120,27 @@ export function buildAuraRays(PIXI: typeof import("pixi.js")): PixiGraphics {
 
 export function buildForegroundCrystals(PIXI: typeof import("pixi.js"), parent: PixiContainer): void {
   const fg = new PIXI.Graphics();
-  // Faixa de sombra ancorando o Guardião atrás dos cristais frontais
-  fg.ellipse(216, 774, 155, 20).fill({ color: 0x070a09, alpha: 0.65 });
-  // Cristais esmeralda + lingotes bronze na base dianteira esquerda e direita
+  // Sombra suave integrando o Guardião ao piso de tesouro da câmara
+  fg.ellipse(216, 782, 136, 18).fill({ color: 0x050907, alpha: 0.78 });
+  fg.ellipse(216, 786, 108, 12).fill({ color: 0x040706, alpha: 0.92 });
+  parent.addChild(fg);
+
   const shards = [
-    [68, 776, 18, 34, -0.25, 0x16b364],
-    [94, 780, 14, 26, 0.18, 0x34d399],
-    [340, 778, 16, 30, -0.18, 0x34d399],
-    [364, 776, 18, 36, 0.28, 0x16b364],
+    [76, 784, 15, 30, -0.26, 0x15803d],
+    [98, 788, 12, 22, 0.2, 0x22c55e],
+    [336, 788, 13, 24, -0.18, 0x22c55e],
+    [358, 784, 16, 32, 0.28, 0x15803d],
   ] as const;
   for (const [cx, cy, w, h, rot, col] of shards) {
     const crystal = new PIXI.Graphics();
-    crystal.poly([0, -h, w * 0.5, -h * 0.35, w * 0.42, 0, -w * 0.42, 0, -w * 0.5, -h * 0.35]).fill(col).stroke({ width: 1.3, color: 0xa7f3d0 });
+    crystal
+      .poly([0, -h, w * 0.5, -h * 0.35, w * 0.42, 0, -w * 0.42, 0, -w * 0.5, -h * 0.35])
+      .fill({ color: col, alpha: 0.92 })
+      .stroke({ width: 1.1, color: 0x6ee7b7, alpha: 0.7 });
     crystal.position.set(cx, cy);
     crystal.rotation = rot;
     parent.addChild(crystal);
   }
-  fg.roundRect(126, 764, 52, 16, 4).fill(0xc49236).stroke({ width: 1.3, color: 0xf9de8e });
-  fg.roundRect(256, 764, 52, 16, 4).fill(0xc49236).stroke({ width: 1.3, color: 0xf9de8e });
-  parent.addChild(fg);
 }
 
 export function drawWinningPaylines(
