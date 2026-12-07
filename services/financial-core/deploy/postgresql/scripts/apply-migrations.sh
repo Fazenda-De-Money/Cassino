@@ -85,12 +85,12 @@ skipped=0
 for f in "${mig_files[@]}"; do
   ver="$(basename "${f}")"
   sha="$(sha256sum "${f}" | awk '{print $1}')"
-  existing="$(run_psql -At -v v="${ver}" -c "SELECT COALESCE(checksum_sha256, '') FROM public.schema_migrations WHERE version = :'v';" | head -n 1 || true)"
-  row_cnt="$(run_psql -At -v v="${ver}" -c "SELECT count(*) FROM public.schema_migrations WHERE version = :'v';")"
+  existing="$(run_psql -At -v v="${ver}" <<<"SELECT COALESCE(checksum_sha256, '') FROM public.schema_migrations WHERE version = :'v';" | head -n 1 || true)"
+  row_cnt="$(run_psql -At -v v="${ver}" <<<"SELECT count(*) FROM public.schema_migrations WHERE version = :'v';")"
 
   if [[ "${row_cnt}" == "1" ]]; then
     if [[ -z "${existing}" ]]; then
-      run_psql -q -v v="${ver}" -v s="${sha}" -c "UPDATE public.schema_migrations SET checksum_sha256 = :'s' WHERE version = :'v' AND checksum_sha256 = '';" >/dev/null
+      run_psql -q -v v="${ver}" -v s="${sha}" <<<"UPDATE public.schema_migrations SET checksum_sha256 = :'s' WHERE version = :'v' AND checksum_sha256 = '';" >/dev/null
     elif [[ "${existing}" != "${sha}" ]]; then
       echo "ERRO apply-migrations: drift de checksum em '${ver}' (esperado=${sha}, banco=${existing})." >&2
       exit 1
@@ -112,7 +112,7 @@ for f in "${mig_files[@]}"; do
   } | run_psql -q >/dev/null
   t1="$(python3 -c 'import time; print(int(time.time()*1000))')"
   dur=$(( t1 - t0 ))
-  run_psql -q -v v="${ver}" -v d="${dur}" -c "UPDATE public.schema_migrations SET execution_ms = :'d'::bigint WHERE version = :'v';" >/dev/null
+  run_psql -q -v v="${ver}" -v d="${dur}" <<<"UPDATE public.schema_migrations SET execution_ms = :'d'::bigint WHERE version = :'v';" >/dev/null
   applied=$(( applied + 1 ))
 done
 
