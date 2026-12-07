@@ -48,7 +48,7 @@ SQL
   echo "${sql_out}" | grep -q '^force_rls=10/10$'
   echo "${sql_out}" | grep -q '^policies=40$'
   echo "${sql_out}" | grep -q '^bad_roles=0$'
-  echo "${mig_out}" | grep -q '^migrations=8$'
+  echo "${mig_out}" | grep -q '^migrations=9$'
   if PGSSLROOTCERT="${ca_cert}" run_psql "${rt_uri}" -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.schema_migrations;" >/dev/null 2>&1; then
     echo "ERRO: cz_fc_runtime não deveria ler schema_migrations" >&2
     exit 1
