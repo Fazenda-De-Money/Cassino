@@ -1,0 +1,82 @@
+{
+  "sourceNotice": "Measured strictly read-only from 3 operator-provided screenshots; zero commercial pixels copied.",
+  "imageDimensions": {
+    "splash": {
+      "width": 832,
+      "height": 1388,
+      "aspectRatio": 0.5994
+    },
+    "idle_main": {
+      "width": 1080,
+      "height": 1920,
+      "aspectRatio": 0.5625
+    },
+    "result_win": {
+      "width": 599,
+      "height": 1157,
+      "aspectRatio": 0.5177
+    }
+  },
+  "verticalZonesIdleMainPct": {
+    "topBackdropAndMascotStage": {
+      "yStartPct": 0.0,
+      "yEndPct": 19.5,
+      "heightPct": 19.5
+    },
+    "gameFrameTopBezel": {
+      "yStartPct": 19.5,
+      "yEndPct": 22.0,
+      "heightPct": 2.5
+    },
+    "reels3x3Viewport": {
+      "yStartPct": 22.0,
+      "yEndPct": 67.5,
+      "heightPct": 45.5
+    },
+    "messageMultiplierBanner": {
+      "yStartPct": 67.5,
+      "yEndPct": 75.5,
+      "heightPct": 8.0
+    },
+    "telemetryBalanceBar": {
+      "yStartPct": 75.5,
+      "yEndPct": 83.0,
+      "heightPct": 7.5
+    },
+    "bottomControlDeck": {
+      "yStartPct": 83.0,
+      "yEndPct": 100.0,
+      "heightPct": 17.0
+    }
+  },
+  "reelGridGeometryPct": {
+    "leftColumnRailEndPct": 7.2,
+    "rightColumnRailStartPct": 92.8,
+    "reelColumnsWidthPct": 85.6,
+    "columnDividersPct": [
+      35.7,
+      64.3
+    ],
+    "leftPaylineLabelsXCenterPct": 2.4,
+    "rightPaylineLabelsXCenterPct": 97.6
+  },
+  "sampledPaletteHex": {
+    "roof_emerald": "#883219",
+    "column_crimson": "#a71412",
+    "reel_parchment": "#979567",
+    "frame_gold": "#a97824",
+    "banner_red_bg": "#bc1b2a",
+    "telemetry_bar_dark_red": "#7a5f63",
+    "hud_bottom_crimson": "#a32520",
+    "spin_btn_emerald": "#1fd05f",
+    "secondary_btn_gold": "#971f1b",
+    "win_banner_green": "#80c42c",
+    "splash_sky_blue": "#0e1c7f",
+    "splash_cobble_floor": "#9493a7"
+  },
+  "wcagContrastSamples": {
+    "whiteOnDarkTelemetryBar": 5.76,
+    "whiteOnWinGreenBanner": 2.13,
+    "goldBannerTextApproxOnRed": 4.14
+  }
+}
