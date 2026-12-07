@@ -180,6 +180,7 @@ export function PlayerRegisterForm({
           value={regPassword}
           error={regErrors.password}
           validMessage={validMsg("password", "Senha segura atendida.")}
+          onVisibilityChange={(vis) => emitSignal(vis ? "password-visible" : "focus-password")}
           onFocus={() => emitSignal("focus-password")}
           onBlur={() => setTouched((p) => ({ ...p, password: true }))}
           onChange={(e) => {

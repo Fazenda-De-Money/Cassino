@@ -75,11 +75,12 @@ export function PasswordInput({
   hint,
   error,
   validMessage,
+  onVisibilityChange,
   id,
   className,
   disabled,
   ...rest
-}: FieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+}: FieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { onVisibilityChange?: (visible: boolean) => void }) {
   const [visible, setVisible] = useState(false);
   const autoId = useId();
   const inputId = id ?? autoId;
@@ -117,10 +118,14 @@ export function PasswordInput({
           disabled={disabled}
           aria-label={visible ? "Ocultar caracteres digitados" : "Mostrar caracteres digitados"}
           aria-pressed={visible}
-          onClick={() => setVisible((prev) => !prev)}
-          className="absolute right-0.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors duration-150 hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={() => {
+            const next = !visible;
+            setVisible(next);
+            onVisibilityChange?.(next);
+          }}
+          className="absolute right-0.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-transform duration-150 active:scale-95 hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {visible ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
+          {visible ? <EyeOff aria-hidden="true" className="h-4 w-4 transition-opacity duration-150" /> : <Eye aria-hidden="true" className="h-4 w-4 transition-opacity duration-150" />}
         </button>
       </div>
       {hint ? (

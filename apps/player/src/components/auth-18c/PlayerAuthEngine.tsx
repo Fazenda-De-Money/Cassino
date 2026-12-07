@@ -314,6 +314,7 @@ export function PlayerAuthEngine({
               required
               value={loginPassword}
               error={loginPassErr}
+              onVisibilityChange={(vis) => emitSignal(vis ? "password-visible" : "focus-password")}
               onFocus={() => emitSignal("focus-password")}
               onBlur={() => emitSignal("idle")}
               onChange={(e) => {
