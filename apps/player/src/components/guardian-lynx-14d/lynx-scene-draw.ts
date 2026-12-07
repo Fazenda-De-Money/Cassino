@@ -6,9 +6,9 @@ export const SCENE_H = 936;
 
 export const REEL_X = [56, 169, 282] as const;
 export const REEL_W = 94;
-export const CELL_H = 118;
+export const CELL_H = 136;
 export const REEL_ROWS = 3;
-export const REEL_TOP_Y = 250; // Grade 3×3: y = 250..604
+export const REEL_TOP_Y = 236; // Grade 3×3 ampliada: y = 236..644
 
 export const LEFT_MEDALLION_LINES = [4, 2, 1, 3, 5] as const;
 export const RIGHT_MEDALLION_LINES = [5, 2, 1, 3, 4] as const;
@@ -19,18 +19,18 @@ export function buildLynxTempleFrame(
 ): { paylineMedallions: { lineNum: number; gfx: PixiGraphics }[]; headerCrestGem: PixiGraphics } {
   const frame = new PIXI.Graphics();
 
-  // Moldura arquitetônica carmim-mogno & bronze para grade simétrica 3×3
-  frame.roundRect(18, 226, 396, 400, 18).fill({ color: 0x3b0b10, alpha: 0.96 }).stroke({ width: 3.5, color: 0xe3b64b });
-  frame.roundRect(24, 232, 384, 388, 14).stroke({ width: 1.5, color: 0x8f1d28 });
+  // Moldura arquitetônica carmim-mogno & bronze para grade simétrica 3×3 ampliada
+  frame.roundRect(18, 214, 396, 446, 18).fill({ color: 0x3b0b10, alpha: 0.96 }).stroke({ width: 3.5, color: 0xe3b64b });
+  frame.roundRect(24, 220, 384, 434, 14).stroke({ width: 1.5, color: 0x8f1d28 });
 
   // Pilares laterais carmim com filigrana dourada onde ficam os medalhões 1-5
-  frame.roundRect(24, 240, 26, 372, 8).fill(0x5e1219).stroke({ width: 1.5, color: 0xd9a841 });
-  frame.roundRect(382, 240, 26, 372, 8).fill(0x5e1219).stroke({ width: 1.5, color: 0xd9a841 });
+  frame.roundRect(24, 226, 26, 422, 8).fill(0x5e1219).stroke({ width: 1.5, color: 0xd9a841 });
+  frame.roundRect(382, 226, 26, 422, 8).fill(0x5e1219).stroke({ width: 1.5, color: 0xd9a841 });
 
   // Ornamentos curvos de viga superior do gabinete 3×3
-  frame.roundRect(14, 222, 404, 20, 10).fill(0x7c1721).stroke({ width: 2.2, color: 0xf4cf6b });
-  frame.moveTo(14, 232).quadraticCurveTo(32, 204, 62, 224).closePath().fill(0xd9a841).stroke({ width: 1.5, color: 0xfef08a });
-  frame.moveTo(418, 232).quadraticCurveTo(400, 204, 370, 224).closePath().fill(0xd9a841).stroke({ width: 1.5, color: 0xfef08a });
+  frame.roundRect(14, 208, 404, 22, 10).fill(0x7c1721).stroke({ width: 2.2, color: 0xf4cf6b });
+  frame.moveTo(14, 220).quadraticCurveTo(32, 192, 62, 212).closePath().fill(0xd9a841).stroke({ width: 1.5, color: 0xfef08a });
+  frame.moveTo(418, 220).quadraticCurveTo(400, 192, 370, 212).closePath().fill(0xd9a841).stroke({ width: 1.5, color: 0xfef08a });
 
   // 3 tambores cilíndricos em pergaminho marfim quente
   for (let c = 0; c < 3; c++) {
@@ -48,18 +48,18 @@ export function buildLynxTempleFrame(
     frame.roundRect(divX, REEL_TOP_Y + 2, 7, REEL_ROWS * CELL_H - 4, 3.5).fill(0x8c5a1f).stroke({ width: 1, color: 0xf6d482 });
   }
 
-  // Pergaminho horizontal limpo imediatamente abaixo da grade 3×3 (y = 632..678)
-  frame.roundRect(22, 632, 388, 46, 13).fill({ color: 0x5c1118, alpha: 0.96 }).stroke({ width: 2.5, color: 0xe6b94c });
-  frame.roundRect(28, 637, 376, 36, 9).stroke({ width: 1.1, color: 0xf6d482, alpha: 0.65 });
+  // Pergaminho horizontal limpo imediatamente abaixo da grade 3×3 (y = 668..714)
+  frame.roundRect(22, 668, 388, 46, 13).fill({ color: 0x5c1118, alpha: 0.96 }).stroke({ width: 2.5, color: 0xe6b94c });
+  frame.roundRect(28, 673, 376, 36, 9).stroke({ width: 1.1, color: 0xf6d482, alpha: 0.65 });
   // Volutas laterais do pergaminho
-  frame.circle(32, 655, 7).fill(0xd9a841).stroke({ width: 1.5, color: 0xfef08a });
-  frame.circle(400, 655, 7).fill(0xd9a841).stroke({ width: 1.5, color: 0xfef08a });
+  frame.circle(32, 691, 7).fill(0xd9a841).stroke({ width: 1.5, color: 0xfef08a });
+  frame.circle(400, 691, 7).fill(0xd9a841).stroke({ width: 1.5, color: 0xfef08a });
 
   parent.addChild(frame);
 
   // 10 medalhões numerados das 5 linhas nos pilares laterais (esq: 4,2,1,3,5 | dir: 5,2,1,3,4)
   const paylineMedallions: { lineNum: number; gfx: PixiGraphics }[] = [];
-  const rowOffsets = [278, 344, 427, 510, 576] as const;
+  const rowOffsets = [274, 356, 440, 524, 606] as const;
 
   rowOffsets.forEach((gy, idx) => {
     const pairs: readonly [number, number][] = [
@@ -84,7 +84,7 @@ export function buildLynxTempleFrame(
 
   const headerCrestGem = new PIXI.Graphics();
   headerCrestGem.poly([0, -10, 8, 0, 0, 10, -8, 0]).fill(0x22c55e).stroke({ width: 1.6, color: 0xfef08a });
-  headerCrestGem.position.set(216, 232);
+  headerCrestGem.position.set(216, 218);
   parent.addChild(headerCrestGem);
 
   return { paylineMedallions, headerCrestGem };

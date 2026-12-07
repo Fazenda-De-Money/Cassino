@@ -329,7 +329,7 @@ export function GuardianLynxPixiCanvas(props: GuardianLynxPixiCanvasProps) {
               }
               const tex = symTexMap[symId];
               if (sp.texture !== tex) sp.texture = tex;
-              const fit = 84 / Math.max(1, tex.width, tex.height);
+              const fit = 94 / Math.max(1, tex.width, tex.height);
               const isWinCell =
                 isRevealed && won && rowLogical >= 0 && rowLogical < REEL_ROWS && grid.highlightedKeys.has(`${c}:${rowLogical}`);
               const pulse = isWinCell && !reducedMotion ? 1 + 0.08 * Math.sin(elapsedSec * 7) : 1;

@@ -247,8 +247,8 @@ export interface CharacterArchetypeSpec {
 
 export const CHARACTER_ARCHETYPES: readonly CharacterArchetypeSpec[] = [
   { id: "obsidian-bull", title: "Touro Obsidiana", stagePlacement: "lower_stage", primaryMaterial: "Obsidiana & Bronze", transformedMaterial: "Ouro 24k Forjado", implementedInLab: true },
-  { id: "tiger", title: "Lince / Tigre Esmeralda", stagePlacement: "top_arch", primaryMaterial: "Pelo Carmim & Jade", transformedMaterial: "Âmbar Solar", implementedInLab: false },
-  { id: "rabbit", title: "Lebre de Jade", stagePlacement: "top_arch", primaryMaterial: "Porcelana Jade", transformedMaterial: "Ouro Lunar", implementedInLab: false },
+  { id: "tiger", title: "Lince Esmeralda (14D.3)", stagePlacement: "top_arch", primaryMaterial: "Pelo Âmbar & Jade", transformedMaterial: "Ouro Solar 24k", implementedInLab: true },
+  { id: "rabbit", title: "Lebre de Jade (14D.4)", stagePlacement: "top_arch", primaryMaterial: "Porcelana Jade", transformedMaterial: "Ouro Urbano 24k", implementedInLab: true },
   { id: "mouse", title: "Armino Dourado", stagePlacement: "lower_stage", primaryMaterial: "Veludo Rubi & Bronze", transformedMaterial: "Ouro Imperial", implementedInLab: false },
   { id: "dragon", title: "Dragão de Jade", stagePlacement: "lower_stage", primaryMaterial: "Escama Jade", transformedMaterial: "Estrela Dourada", implementedInLab: false },
   { id: "snake", title: "Serpente Esmeralda", stagePlacement: "top_arch", primaryMaterial: "Obsidiana Néon", transformedMaterial: "Platina & Ouro", implementedInLab: false },

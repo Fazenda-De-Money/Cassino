@@ -1,0 +1,41 @@
+{
+  "reference_game": "Fortune Rabbit",
+  "reference_provider": "Pocket Games Soft (PG SOFT)",
+  "reference_game_id": 129,
+  "local_pdf_path": "research/game-documentation/pgsoft/fortune-rabbit/source.pdf",
+  "official_pdf_url": "https://www.pgsoft.com/uploads/Games/Pdf/Fortune_Rabbit_Gameinformation_EN.pdf",
+  "catalog_urls": [
+    "https://www.pgsoft.com/download/",
+    "https://www.pgsoft.com/games/",
+    "https://www.pgsoft.com/ko/news/153/",
+    "https://slotcatalog.com/en/slots/Fortune-Rabbit"
+  ],
+  "pdf_version": "1.0.r3",
+  "latest_update_date": "2025-07-08",
+  "captured_at": "2026-12-07",
+  "sha256": "0b4189bf91a61e77347fb186d9bc31f906ec4b9cd1d7dca2ad783bdda087c854",
+  "file_size_bytes": 23147594,
+  "page_count": 9,
+  "reference_resolution": {
+    "width": 1080,
+    "height": 2340,
+    "aspect_ratio": "9:19.5"
+  },
+  "reel_geometry": {
+    "reels": 3,
+    "visible_rows": [3, 4, 3],
+    "total_visible_positions": 10,
+    "lines": 10
+  },
+  "promotion_pack_status": "LICENSE_BLOCKED",
+  "restrictions": [
+    "© PG SOFT. All Rights Reserved — proibida cópia de personagens, logos, sprites, áudio ou fontes estilizadas.",
+    "Documento utilizado exclusivamente como referência estrutural e arquitetural em ambiente LOCAL_ONLY."
+  ],
+  "classification_summary": {
+    "source_pdf": "DOCUMENTED",
+    "visual_inspection": "OBSERVED",
+    "promotion_pack_assets": "LICENSE_BLOCKED",
+    "jade_hare_assets": "ORIGINAL_IMPLEMENTATION"
+  }
+}

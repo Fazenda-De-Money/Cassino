@@ -35,19 +35,19 @@ export function mountLynxTopRig(
   const { torsoTex, headTex, armScrollTex, armPawTex, solarLynxTex } = textures;
 
   const rigRoot = new PIXI.Container();
-  rigRoot.position.set(216, 230);
-  rigRoot.scale.set(0.6);
+  rigRoot.position.set(216, 224);
+  rigRoot.scale.set(0.62);
 
   const torsoGroup = new PIXI.Container();
   const armScrollPivot = new PIXI.Container();
-  armScrollPivot.position.set(-56, -78);
+  armScrollPivot.position.set(-54, -76);
   const armScrollSprite = new PIXI.Sprite(armScrollTex);
   armScrollSprite.anchor.set(0.76, 0.8);
   armScrollSprite.scale.set(174 / Math.max(1, armScrollTex.height));
   armScrollPivot.addChild(armScrollSprite);
 
   const armPawPivot = new PIXI.Container();
-  armPawPivot.position.set(58, -76);
+  armPawPivot.position.set(56, -74);
   const armPawSprite = new PIXI.Sprite(armPawTex);
   armPawSprite.anchor.set(0.24, 0.8);
   armPawSprite.scale.set(168 / Math.max(1, armPawTex.height));
@@ -55,26 +55,26 @@ export function mountLynxTopRig(
 
   const torsoSprite = new PIXI.Sprite(torsoTex);
   torsoSprite.anchor.set(0.5, 0.92);
-  torsoSprite.scale.set(192 / Math.max(1, torsoTex.height));
+  torsoSprite.scale.set(194 / Math.max(1, torsoTex.height));
 
   const headGroup = new PIXI.Container();
-  headGroup.position.set(0, -144);
+  headGroup.position.set(0, -152);
   const headSprite = new PIXI.Sprite(headTex);
   headSprite.anchor.set(0.5, 0.65);
-  headSprite.scale.set(166 / Math.max(1, headTex.height));
+  headSprite.scale.set(170 / Math.max(1, headTex.height));
   headGroup.addChild(headSprite);
 
-  const leftPupil = new PIXI.Graphics().circle(0, 0, 3.8).fill({ color: 0x34d399, alpha: 0.72 });
-  const rightPupil = new PIXI.Graphics().circle(0, 0, 3.8).fill({ color: 0x34d399, alpha: 0.72 });
+  const leftPupil = new PIXI.Graphics().circle(0, 0, 3.6).fill({ color: 0x10b981, alpha: 0.72 });
+  const rightPupil = new PIXI.Graphics().circle(0, 0, 3.6).fill({ color: 0x10b981, alpha: 0.72 });
   leftPupil.blendMode = "add";
   rightPupil.blendMode = "add";
-  leftPupil.position.set(-19, -25);
-  rightPupil.position.set(30, -29);
+  leftPupil.position.set(-17, -7);
+  rightPupil.position.set(17, -7);
 
-  const leftLid = new PIXI.Graphics().ellipse(0, 0, 13, 8.5).fill(0x1b2421);
-  const rightLid = new PIXI.Graphics().ellipse(0, 0, 12, 8.5).fill(0x1b2421);
-  leftLid.position.set(-19, -25);
-  rightLid.position.set(30, -29);
+  const leftLid = new PIXI.Graphics().ellipse(0, 0, 12, 9.5).fill(0xc97b18);
+  const rightLid = new PIXI.Graphics().ellipse(0, 0, 12, 9.5).fill(0xc97b18);
+  leftLid.position.set(-17, -7);
+  rightLid.position.set(17, -7);
   leftLid.scale.y = 0;
   rightLid.scale.y = 0;
   headGroup.addChild(leftPupil, rightPupil, leftLid, rightLid);
@@ -126,20 +126,20 @@ export function mountLynxTopRig(
       const pose = evaluateCharacterFrame(targetRigState, reducedMotion ? 110 : stateFrameCount);
       torsoGroup.position.set(0, pose.torsoY);
       torsoGroup.scale.set(pose.torsoScaleX, pose.torsoScaleY);
-      headGroup.position.set(pose.headX, -144 + pose.headY);
+      headGroup.position.set(pose.headX, -152 + pose.headY);
       headGroup.rotation = pose.headRot;
 
-      const scanX = isSpinning && !reducedMotion ? Math.sin(elapsedSec * 5) * 3.2 : pose.gazeX * 0.35;
+      const scanX = isSpinning && !reducedMotion ? Math.sin(elapsedSec * 5) * 3.0 : pose.gazeX * 0.35;
       const scanY = isSpinning ? 2.2 : pose.gazeY * 0.35;
-      leftPupil.position.set(-19 + scanX, -25 + scanY);
-      rightPupil.position.set(30 + scanX, -29 + scanY);
+      leftPupil.position.set(-17 + scanX, -7 + scanY);
+      rightPupil.position.set(17 + scanX, -7 + scanY);
       leftLid.scale.y = pose.eyelidClose;
       rightLid.scale.y = pose.eyelidClose;
 
       armScrollPivot.rotation = pose.rightArmRot - (isSpinning && !reducedMotion ? Math.sin(elapsedSec * 8) * 0.16 : 0);
-      armScrollPivot.position.y = -78 + pose.rightArmY;
+      armScrollPivot.position.y = -76 + pose.rightArmY;
       armPawPivot.rotation = pose.leftArmRot + (isSpinning && !reducedMotion ? Math.cos(elapsedSec * 7) * 0.14 : 0);
-      armPawPivot.position.y = -76 + pose.leftArmY;
+      armPawPivot.position.y = -74 + pose.leftArmY;
 
       const targetGold =
         targetRigState === "CHARACTER_TRANSFORMATION"
