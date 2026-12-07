@@ -171,22 +171,13 @@ export function AdminAuthEngine({
         className={`${PANEL_CLASSES[variant]} w-full rounded-2xl p-5 text-[#f5f7f4] sm:p-7`}
       >
         <div className="mb-4 flex flex-col items-center text-center">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/art/auth-18c/brand/esmeralda-bet-emblem.webp"
-              alt=""
-              width={44}
-              height={44}
-              className="h-11 w-11 object-contain"
-            />
-            <img
-              src="/art/auth-18c/brand/esmeralda-bet-logo.webp"
-              alt="Esmeralda Bet"
-              width={185}
-              height={56}
-              className="h-9 w-auto object-contain"
-            />
-          </div>
+          <img
+            src="/art/auth-18c/brand/esmeralda-bet-logo.webp"
+            alt="Esmeralda Bet"
+            width={220}
+            height={66}
+            className="h-11 w-auto object-contain"
+          />
           <p className="mt-2 font-mono text-xs font-semibold text-[#d9b56a]">
             Console Administrativo · MFA Obrigatório
           </p>
