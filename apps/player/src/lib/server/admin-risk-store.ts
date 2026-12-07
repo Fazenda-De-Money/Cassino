@@ -7,10 +7,10 @@ import { LIMBO_TARGET_X100 } from "@core-zero/consumer-lab";
 import { CATALOG_V1_MODELS } from "@/lib/presentation/catalog-v1";
 import type { EventBookV1, PresentationModelId } from "@/lib/presentation/event-book-types";
 
-export type ArcadeGameId = "mines" | "crash" | "wheel" | "jackpot";
+export type ArcadeGameId = "mines" | "crash" | "wheel" | "jackpot" | "obsidian_bull";
 export type AdminManagedGameId = PresentationModelId | ArcadeGameId;
 
-export const ADMIN_ARCADE_IDS: readonly ArcadeGameId[] = ["mines", "crash", "wheel", "jackpot"];
+export const ADMIN_ARCADE_IDS: readonly ArcadeGameId[] = ["mines", "crash", "wheel", "jackpot", "obsidian_bull"];
 
 export const ADMIN_MODEL_IDS: readonly AdminManagedGameId[] = [
   "roulette_eu",
@@ -23,6 +23,7 @@ export const ADMIN_MODEL_IDS: readonly AdminManagedGameId[] = [
   "crash",
   "wheel",
   "jackpot",
+  "obsidian_bull",
 ];
 
 interface ManagedGameMeta {
@@ -103,6 +104,13 @@ const MANAGED_GAME_META: Record<AdminManagedGameId, ManagedGameMeta> = {
     stakeMinMinor: 100,
     stakeMaxMinor: 100000,
     routeHref: "/demos/jackpot",
+  },
+  obsidian_bull: {
+    title: "Touro Obsidiana 3-4-3",
+    theoreticalRtp: 0.962,
+    stakeMinMinor: 100,
+    stakeMaxMinor: 100000,
+    routeHref: "/demos/obsidian-bull",
   },
 };
 
@@ -309,6 +317,7 @@ export function estimateMaxMultiplierX100ForRisk(modelId: AdminManagedGameId, mo
     return map[mode] ?? 960;
   }
   if (modelId === "mines" || modelId === "crash") return 2500;
+  if (modelId === "obsidian_bull") return 20000;
   return 80000;
 }
 
