@@ -171,10 +171,11 @@ def read_json_summary(path: Path):
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         age_sec = max(0, int(time.time() - path.stat().st_mtime))
+        status = data.get("status") or data.get("summary", {}).get("overall_status", "UNKNOWN")
         return {
             "present": True,
-            "status": data.get("status", "UNKNOWN"),
-            "timestamp_utc": data.get("timestamp_utc") or data.get("timestamp"),
+            "status": status,
+            "timestamp_utc": data.get("timestamp_utc") or data.get("timestamp") or data.get("generated_at"),
             "age_seconds": age_sec,
         }
     except Exception as exc:

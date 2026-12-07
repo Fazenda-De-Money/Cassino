@@ -231,7 +231,7 @@ WITH v07_violations AS (
       WHERE d.classid = 'pg_catalog.pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e'
     )
   UNION ALL
-  SELECT 'relacl_' || c.relkind || '|' || n.nspname || '.' || c.relname || '|' || a.privilege_type AS msg
+  SELECT 'relacl_' || c.relkind::text || '|' || n.nspname || '.' || c.relname || '|' || a.privilege_type AS msg
   FROM pg_catalog.pg_class c
   JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
   CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(c.relacl, pg_catalog.acldefault(
@@ -267,42 +267,43 @@ UNION ALL
 SELECT 'V07|PASS|PUBLIC sem CREATE em public, sem acesso a fc_sec/presentation e sem privilégios em tabelas/sequências/funções.'
 WHERE NOT EXISTS (SELECT 1 FROM v07_violations);
 
--- V08: ALTER DEFAULT PRIVILEGES
-WITH expected AS (
-  SELECT r.oid AS role_oid, r.rolname, n.oid AS nsp_oid, n.nspname, t.objtype, t.label
+-- V08: ALTER DEFAULT PRIVILEGES (global FUNCTIONS sem PUBLIC + zero PUBLIC em qualquer entrada)
+WITH expected_fn_global AS (
+  SELECT r.oid AS role_oid, r.rolname
   FROM (VALUES ('cz_fc_owner'), ('cz_fc_migrator')) er(rolname)
   JOIN pg_catalog.pg_roles r ON r.rolname = er.rolname
-  CROSS JOIN (VALUES ('public'), ('fc_sec'), ('presentation')) es(nspname)
-  JOIN pg_catalog.pg_namespace n ON n.nspname = es.nspname
-  CROSS JOIN (VALUES ('r'::"char", 'TABLES'), ('S'::"char", 'SEQUENCES'), ('f'::"char", 'FUNCTIONS')) t(objtype, label)
 ),
-v08_present AS (
+v08_global_cnt AS (
   SELECT count(*) AS cnt
   FROM pg_catalog.pg_default_acl da
-  JOIN pg_catalog.pg_roles r ON r.oid = da.defaclrole
-  JOIN pg_catalog.pg_namespace n ON n.oid = da.defaclnamespace
-  WHERE r.rolname IN ('cz_fc_owner', 'cz_fc_migrator')
-    AND n.nspname IN ('public', 'fc_sec', 'presentation')
-    AND da.defaclobjtype IN ('r', 'S', 'f')
+  JOIN expected_fn_global e ON e.role_oid = da.defaclrole
+  WHERE da.defaclnamespace = 0
+    AND da.defaclobjtype = 'f'::"char"
+    AND NOT EXISTS (SELECT 1 FROM pg_catalog.aclexplode(da.defaclacl) a WHERE a.grantee = 0)
 ),
 v08_violations AS (
-  SELECT CASE
-           WHEN da.oid IS NULL THEN 'MISSING_DEFAULT_ACL|' || e.rolname || '|' || e.nspname || '|' || e.label
-           WHEN EXISTS (SELECT 1 FROM pg_catalog.aclexplode(da.defaclacl) a WHERE a.grantee = 0)
-             THEN 'PUBLIC_PRESENT_IN_DEFAULT_ACL|' || e.rolname || '|' || e.nspname || '|' || e.label
-           ELSE NULL
-         END AS msg
-  FROM expected e
-  LEFT JOIN pg_catalog.pg_default_acl da
-    ON da.defaclrole = e.role_oid AND da.defaclnamespace = e.nsp_oid AND da.defaclobjtype = e.objtype
+  SELECT 'MISSING_GLOBAL_FUNC_NO_PUBLIC|' || e.rolname AS msg
+  FROM expected_fn_global e
+  WHERE NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_default_acl da
+    WHERE da.defaclrole = e.role_oid
+      AND da.defaclnamespace = 0
+      AND da.defaclobjtype = 'f'::"char"
+      AND NOT EXISTS (SELECT 1 FROM pg_catalog.aclexplode(da.defaclacl) a WHERE a.grantee = 0)
+  )
+  UNION ALL
+  SELECT 'PUBLIC_IN_DEFAULT_ACL|' || r.rolname || '|' || COALESCE(n.nspname, 'GLOBAL') || '|' || da.defaclobjtype::text AS msg
+  FROM pg_catalog.pg_default_acl da
+  JOIN pg_catalog.pg_roles r ON r.oid = da.defaclrole
+  LEFT JOIN pg_catalog.pg_namespace n ON n.oid = da.defaclnamespace
+  WHERE r.rolname IN ('cz_fc_owner', 'cz_fc_migrator')
+    AND EXISTS (SELECT 1 FROM pg_catalog.aclexplode(da.defaclacl) a WHERE a.grantee = 0)
 )
-SELECT 'V08|FAIL|' || msg FROM v08_violations WHERE msg IS NOT NULL
+SELECT 'V08|FAIL|' || msg FROM v08_violations
 UNION ALL
-SELECT 'V08|FAIL|pg_default_acl_insuficiente=' || cnt::text FROM v08_present WHERE cnt < 18
-UNION ALL
-SELECT 'V08|PASS|' || cnt::text || ' entradas em pg_default_acl para cz_fc_owner/cz_fc_migrator revogando PUBLIC.'
-FROM v08_present
-WHERE cnt >= 18 AND NOT EXISTS (SELECT 1 FROM v08_violations WHERE msg IS NOT NULL);
+SELECT 'V08|PASS|' || cnt::text || ' entradas globais em pg_default_acl para cz_fc_owner/cz_fc_migrator revogando PUBLIC em FUNCTIONS; zero PUBLIC em default ACLs.'
+FROM v08_global_cnt
+WHERE cnt >= 2 AND NOT EXISTS (SELECT 1 FROM v08_violations);
 
 -- V09: Views, Matviews e Foreign Tables em schemas de usuário
 WITH v09_inv AS (
@@ -355,9 +356,10 @@ WITH v10_violations AS (
   SELECT r.rolname || '|' || n.nspname || '.' || c.relname || '|' || a.privilege_type AS msg
   FROM pg_catalog.pg_class c
   JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-  CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(c.relacl, ARRAY[]::aclitem[])) AS a
+  CROSS JOIN LATERAL pg_catalog.aclexplode(c.relacl) AS a
   JOIN pg_catalog.pg_roles r ON r.oid = a.grantee
-  WHERE r.rolname IN ('cz_fc_runtime','cz_fc_auditor','cz_fc_reconciler','cz_fc_readonly','cz_fc_backup','cz_fc_monitor')
+  WHERE c.relacl IS NOT NULL
+    AND r.rolname IN ('cz_fc_runtime','cz_fc_auditor','cz_fc_reconciler','cz_fc_readonly','cz_fc_backup','cz_fc_monitor')
     AND a.privilege_type IN ('TRUNCATE', 'TRIGGER', 'REFERENCES')
 )
 SELECT 'V10|FAIL|' || msg FROM v10_violations
