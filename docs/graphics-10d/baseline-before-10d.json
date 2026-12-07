@@ -1,0 +1,467 @@
+{
+  "capturedAtIso": "2026-12-04T16:03:30.446Z",
+  "baseHead": "19a3443",
+  "environment": {
+    "chromeVersion": "Google Chrome 158.0.8127.88",
+    "nodeVersion": "v24.23.0",
+    "pixiVersion": "8.23.0",
+    "viewport": "390x844",
+    "limitations": {
+      "PLAYWRIGHT_WEBKIT": "UNAVAILABLE_OFFLINE",
+      "MOBILE_PHYSICAL_DEVICE": "NOT_VALIDATED"
+    }
+  },
+  "models": {
+    "roulette_eu": {
+      "swiftshader": {
+        "mode": "cpu_swiftshader",
+        "raf": {
+          "frames": 60,
+          "fps": 60,
+          "avgMs": 16.67,
+          "p95Ms": 16.7
+        },
+        "idleDraws600ms": 175,
+        "layoutCountDelta": 5,
+        "heapMB": 12.16,
+        "cumulativeContextCalls": 6,
+        "trace": [
+          {
+            "type": "webgl2",
+            "w": 300,
+            "h": 150,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at a.s.a (http://127.0.0.1:3304/_next/static/chunks/0gs769ixl4ns5.js:1:12925)"
+          },
+          {
+            "type": "webgl",
+            "w": 0,
+            "h": 0,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/434mcei30mfh8.js:822:338"
+          },
+          {
+            "type": "webgl",
+            "w": 0,
+            "h": 0,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/29t6xi6wijf5i.js:20:13813"
+          },
+          {
+            "type": "webgl2",
+            "w": 300,
+            "h": 300,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at a.createContext (http://127.0.0.1:3304/_next/static/chunks/0w71zj1zr02qz.js:1:5951)"
+          },
+          {
+            "type": "webgl2",
+            "w": 300,
+            "h": 300,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/0gs769ixl4ns5.js:1:7059"
+          },
+          {
+            "type": "webgl2",
+            "w": 300,
+            "h": 300,
+            "isProbeOrLost": false,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at eval (eval at evaluate (:370:30), <anonymous>:4:23)"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "drawCallsTotal": 960,
+        "avgDrawsPerFrame": 5,
+        "maxDrawsPerFrame": 5,
+        "texturesCreated": 39,
+        "texUploads": 39,
+        "buffersCreated": 6,
+        "programsCreated": 2,
+        "shadersCompiled": 5,
+        "longTasks": [
+          {
+            "start": 300,
+            "dur": 397
+          },
+          {
+            "start": 724,
+            "dur": 60
+          },
+          {
+            "start": 813,
+            "dur": 63
+          }
+        ]
+      },
+      "gpuAmd": {
+        "mode": "gpu_amd_gl_egl",
+        "raf": {
+          "frames": 60,
+          "fps": 60,
+          "avgMs": 16.67,
+          "p95Ms": 16.7
+        },
+        "idleDraws600ms": 175,
+        "layoutCountDelta": 5,
+        "heapMB": 12.46,
+        "cumulativeContextCalls": 6,
+        "trace": [
+          {
+            "type": "webgl2",
+            "w": 300,
+            "h": 150,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at a.s.a (http://127.0.0.1:3304/_next/static/chunks/0gs769ixl4ns5.js:1:12925)"
+          },
+          {
+            "type": "webgl",
+            "w": 0,
+            "h": 0,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/434mcei30mfh8.js:822:338"
+          },
+          {
+            "type": "webgl",
+            "w": 0,
+            "h": 0,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/29t6xi6wijf5i.js:20:13813"
+          },
+          {
+            "type": "webgl2",
+            "w": 300,
+            "h": 300,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at a.createContext (http://127.0.0.1:3304/_next/static/chunks/0w71zj1zr02qz.js:1:5951)"
+          },
+          {
+            "type": "webgl2",
+            "w": 300,
+            "h": 300,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/0gs769ixl4ns5.js:1:7059"
+          },
+          {
+            "type": "webgl2",
+            "w": 300,
+            "h": 300,
+            "isProbeOrLost": false,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at eval (eval at evaluate (:370:30), <anonymous>:4:23)"
+          }
+        ],
+        "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+        "drawCallsTotal": 1090,
+        "avgDrawsPerFrame": 5,
+        "maxDrawsPerFrame": 5,
+        "texturesCreated": 39,
+        "texUploads": 39,
+        "buffersCreated": 6,
+        "programsCreated": 2,
+        "shadersCompiled": 5,
+        "longTasks": [
+          {
+            "start": 406,
+            "dur": 54
+          }
+        ]
+      }
+    },
+    "slots_3x1": {
+      "swiftshader": {
+        "mode": "cpu_swiftshader",
+        "raf": {
+          "frames": 60,
+          "fps": 60,
+          "avgMs": 16.67,
+          "p95Ms": 16.7
+        },
+        "idleDraws600ms": 490,
+        "layoutCountDelta": 6,
+        "heapMB": 12.39,
+        "cumulativeContextCalls": 6,
+        "trace": [
+          {
+            "type": "webgl2",
+            "w": 300,
+            "h": 150,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at a.s.a (http://127.0.0.1:3304/_next/static/chunks/146xm1itd1n_k.js:1:12066)"
+          },
+          {
+            "type": "webgl",
+            "w": 0,
+            "h": 0,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/434mcei30mfh8.js:822:338"
+          },
+          {
+            "type": "webgl",
+            "w": 0,
+            "h": 0,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/29t6xi6wijf5i.js:20:13813"
+          },
+          {
+            "type": "webgl2",
+            "w": 360,
+            "h": 170,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at a.createContext (http://127.0.0.1:3304/_next/static/chunks/0w71zj1zr02qz.js:1:5951)"
+          },
+          {
+            "type": "webgl2",
+            "w": 360,
+            "h": 170,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/146xm1itd1n_k.js:1:6607"
+          },
+          {
+            "type": "webgl2",
+            "w": 360,
+            "h": 170,
+            "isProbeOrLost": false,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at eval (eval at evaluate (:370:30), <anonymous>:4:23)"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "drawCallsTotal": 2360,
+        "avgDrawsPerFrame": 12.9,
+        "maxDrawsPerFrame": 14,
+        "texturesCreated": 16,
+        "texUploads": 58,
+        "buffersCreated": 28,
+        "programsCreated": 2,
+        "shadersCompiled": 5,
+        "longTasks": [
+          {
+            "start": 302,
+            "dur": 347
+          },
+          {
+            "start": 741,
+            "dur": 51
+          }
+        ]
+      },
+      "gpuAmd": {
+        "mode": "gpu_amd_gl_egl",
+        "raf": {
+          "frames": 60,
+          "fps": 60,
+          "avgMs": 16.67,
+          "p95Ms": 16.7
+        },
+        "idleDraws600ms": 518,
+        "layoutCountDelta": 5,
+        "heapMB": 11.79,
+        "cumulativeContextCalls": 6,
+        "trace": [
+          {
+            "type": "webgl2",
+            "w": 300,
+            "h": 150,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at a.s.a (http://127.0.0.1:3304/_next/static/chunks/146xm1itd1n_k.js:1:12066)"
+          },
+          {
+            "type": "webgl",
+            "w": 0,
+            "h": 0,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/434mcei30mfh8.js:822:338"
+          },
+          {
+            "type": "webgl",
+            "w": 0,
+            "h": 0,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/29t6xi6wijf5i.js:20:13813"
+          },
+          {
+            "type": "webgl2",
+            "w": 360,
+            "h": 170,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at a.createContext (http://127.0.0.1:3304/_next/static/chunks/0w71zj1zr02qz.js:1:5951)"
+          },
+          {
+            "type": "webgl2",
+            "w": 360,
+            "h": 170,
+            "isProbeOrLost": true,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at http://127.0.0.1:3304/_next/static/chunks/146xm1itd1n_k.js:1:6607"
+          },
+          {
+            "type": "webgl2",
+            "w": 360,
+            "h": 170,
+            "isProbeOrLost": false,
+            "stackTop": "at HTMLCanvasElement.getContext (<anonymous>:29:22) <- at eval (eval at evaluate (:370:30), <anonymous>:4:23)"
+          }
+        ],
+        "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+        "drawCallsTotal": 2214,
+        "avgDrawsPerFrame": 12.9,
+        "maxDrawsPerFrame": 14,
+        "texturesCreated": 16,
+        "texUploads": 58,
+        "buffersCreated": 28,
+        "programsCreated": 2,
+        "shadersCompiled": 5,
+        "longTasks": []
+      }
+    },
+    "dice": {
+      "swiftshader": {
+        "mode": "cpu_swiftshader",
+        "raf": {
+          "frames": 61,
+          "fps": 60,
+          "avgMs": 16.67,
+          "p95Ms": 16.8
+        },
+        "idleDraws600ms": 0,
+        "layoutCountDelta": 5,
+        "heapMB": 6.87,
+        "cumulativeContextCalls": 0,
+        "trace": [],
+        "renderer": null,
+        "drawCallsTotal": 0,
+        "avgDrawsPerFrame": 0,
+        "maxDrawsPerFrame": 0,
+        "texturesCreated": 0,
+        "texUploads": 0,
+        "buffersCreated": 0,
+        "programsCreated": 0,
+        "shadersCompiled": 0,
+        "longTasks": []
+      },
+      "gpuAmd": {
+        "mode": "gpu_amd_gl_egl",
+        "raf": {
+          "frames": 61,
+          "fps": 60,
+          "avgMs": 16.67,
+          "p95Ms": 16.8
+        },
+        "idleDraws600ms": 0,
+        "layoutCountDelta": 5,
+        "heapMB": 6.81,
+        "cumulativeContextCalls": 0,
+        "trace": [],
+        "renderer": null,
+        "drawCallsTotal": 0,
+        "avgDrawsPerFrame": 0,
+        "maxDrawsPerFrame": 0,
+        "texturesCreated": 0,
+        "texUploads": 0,
+        "buffersCreated": 0,
+        "programsCreated": 0,
+        "shadersCompiled": 0,
+        "longTasks": []
+      }
+    },
+    "coinflip": {
+      "swiftshader": {
+        "mode": "cpu_swiftshader",
+        "raf": {
+          "frames": 54,
+          "fps": 52.3,
+          "avgMs": 19.14,
+          "p95Ms": 50
+        },
+        "idleDraws600ms": 0,
+        "layoutCountDelta": 4,
+        "heapMB": 6.71,
+        "cumulativeContextCalls": 0,
+        "trace": [],
+        "renderer": null,
+        "drawCallsTotal": 0,
+        "avgDrawsPerFrame": 0,
+        "maxDrawsPerFrame": 0,
+        "texturesCreated": 0,
+        "texUploads": 0,
+        "buffersCreated": 0,
+        "programsCreated": 0,
+        "shadersCompiled": 0,
+        "longTasks": []
+      },
+      "gpuAmd": {
+        "mode": "gpu_amd_gl_egl",
+        "raf": {
+          "frames": 61,
+          "fps": 60,
+          "avgMs": 16.67,
+          "p95Ms": 16.8
+        },
+        "idleDraws600ms": 0,
+        "layoutCountDelta": 4,
+        "heapMB": 6.67,
+        "cumulativeContextCalls": 0,
+        "trace": [],
+        "renderer": null,
+        "drawCallsTotal": 0,
+        "avgDrawsPerFrame": 0,
+        "maxDrawsPerFrame": 0,
+        "texturesCreated": 0,
+        "texUploads": 0,
+        "buffersCreated": 0,
+        "programsCreated": 0,
+        "shadersCompiled": 0,
+        "longTasks": []
+      }
+    }
+  },
+  "lighthouseBefore": {
+    "homePreview": {
+      "perf": 100,
+      "a11y": 100,
+      "bp": 96,
+      "lcpMs": 1206,
+      "tbtMs": 30,
+      "cls": 0,
+      "totalByteWeight": 370974,
+      "scriptBytes": 212150
+    },
+    "roulette_eu": {
+      "perf": 71,
+      "a11y": 100,
+      "bp": 96,
+      "lcpMs": 903,
+      "tbtMs": 2389,
+      "cls": 0.0066,
+      "totalByteWeight": 573834,
+      "scriptBytes": 545479
+    },
+    "slots_3x1": {
+      "perf": 71,
+      "a11y": 100,
+      "bp": 96,
+      "lcpMs": 903,
+      "tbtMs": 2356,
+      "cls": 0,
+      "totalByteWeight": 573261,
+      "scriptBytes": 544994
+    },
+    "dice": {
+      "perf": 100,
+      "a11y": 100,
+      "bp": 96,
+      "lcpMs": 903,
+      "tbtMs": 31,
+      "cls": 0,
+      "totalByteWeight": 258139,
+      "scriptBytes": 229103
+    },
+    "coinflip": {
+      "perf": 100,
+      "a11y": 100,
+      "bp": 96,
+      "lcpMs": 904,
+      "tbtMs": 58,
+      "cls": 0,
+      "totalByteWeight": 258376,
+      "scriptBytes": 229103
+    }
+  }
+}
