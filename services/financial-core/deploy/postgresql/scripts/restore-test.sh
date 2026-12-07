@@ -87,8 +87,8 @@ elif [[ "${MODE}" == "custom-dump" ]]; then
     -f "${PKG_ROOT}/bootstrap/01-roles-bootstrap.sql" >/dev/null
   run_pg pg_restore "${ADMIN_USER}" "${ADMIN_PASSWORD}" "${PGDATABASE}" \
     --exit-on-error --no-password "${EXPORTS_DIR}/corezero_15a3_logical.dump" >/dev/null
-  run_pg psql "${ADMIN_USER}" "${ADMIN_PASSWORD}" "${PGDATABASE}" -v ON_ERROR_STOP=1 -q -c \
-    "SELECT format('GRANT CONNECT ON DATABASE %I TO cz_fc_migrator, cz_fc_runtime, cz_fc_auditor, cz_fc_reconciler, cz_fc_readonly, cz_fc_backup, cz_fc_monitor;', current_database()) \gexec" >/dev/null
+  run_pg psql "${ADMIN_USER}" "${ADMIN_PASSWORD}" "${PGDATABASE}" -v ON_ERROR_STOP=1 -q \
+    <<<"SELECT format('GRANT CONNECT ON DATABASE %I TO cz_fc_migrator, cz_fc_runtime, cz_fc_auditor, cz_fc_reconciler, cz_fc_readonly, cz_fc_backup, cz_fc_monitor;', current_database()) \gexec" >/dev/null
 else
   echo "ERRO restore-test: modo invalido '${MODE}' (use sql-import ou custom-dump)." >&2
   exit 1
