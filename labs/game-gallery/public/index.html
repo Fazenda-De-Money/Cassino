@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CORE_ZERO · Galeria Local de Jogos (Terminal 2)</title>
+  <link rel="stylesheet" href="/gallery.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>CORE_ZERO · Galeria Local de Avaliação (Terminal 2)</h1>
+      <p class="subtitle">Instâncias locais isoladas (`127.0.0.1`, créditos fictícios). Aparência original preservada para comparação.</p>
+    </div>
+    <div class="topbar-actions">
+      <span id="summary-counter" class="badge">0 avaliados</span>
+      <button id="btn-export-preview" class="btn btn-secondary" type="button">Visualizar Markdown</button>
+      <button id="btn-export-download" class="btn btn-primary" type="button">Exportar avaliação (.md)</button>
+    </div>
+  </header>
+
+  <main id="gallery-root" class="gallery-root">
+    <p class="loading">Carregando catálogo local...</p>
+  </main>
+
+  <section id="acquisition-section" class="acq-section"></section>
+
+  <dialog id="export-dialog" class="export-dialog">
+    <div class="dialog-head">
+      <h2>Exportação de Avaliação (Markdown)</h2>
+      <div class="dialog-btns">
+        <button id="btn-copy-md" class="btn btn-primary" type="button">Copiar Markdown</button>
+        <button id="btn-close-dialog" class="btn btn-secondary" type="button">Fechar</button>
+      </div>
+    </div>
+    <textarea id="export-markdown-text" readonly rows="18"></textarea>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="/gallery.js"></script>
+</body>
+</html>

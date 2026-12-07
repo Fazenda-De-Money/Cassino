@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Carregando jogo — CORE_ZERO Lab</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #090d14; color: #e8eef6; font-family: system-ui, sans-serif; }
+    .bar {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 12px;
+      background: #0f172a;
+      border-bottom: 1px solid #283548;
+      font-size: 13px;
+    }
+    .bar-left, .bar-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f1f5f9;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn.active { border-color: #38bdf8; background: #0369a1; }
+    .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cbd5e1; font-weight: 600; }
+    .origin { color: #94a3b8; font-weight: 400; font-size: 12px; }
+    .stage-wrap {
+      height: calc(100dvh - 40px);
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #06090f;
+      overflow: auto;
+    }
+    iframe.game-frame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #0b1120;
+    }
+    iframe.game-frame.mobile {
+      width: 390px;
+      height: min(844px, calc(100dvh - 56px));
+      border: 2px solid #334155;
+      border-radius: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .err { padding: 24px; color: #fca5a5; text-align: center; }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-left">
+      <a class="btn" href="/">← Voltar à galeria</a>
+      <span id="game-title" class="meta">Carregando...</span>
+      <span id="game-origin" class="origin"></span>
+    </div>
+    <div class="bar-right">
+      <div id="bonus-links" style="display:flex;gap:6px;"></div>
+      <button id="btn-desktop" class="btn active" type="button">Desktop</button>
+      <button id="btn-mobile" class="btn" type="button">Celular (390×844)</button>
+      <button id="btn-copy" class="btn" type="button">Copiar endereço</button>
+      <button id="btn-reload" class="btn" type="button">Recarregar</button>
+    </div>
+  </header>
+  <main class="stage-wrap">
+    <iframe id="game-frame" class="game-frame" title="Instância local do jogo"></iframe>
+  </main>
+  <script type="module">
+    const id = decodeURIComponent(window.location.pathname.replace(/^\/play\//, '').replace(/\/$/, ''));
+    const frame = document.getElementById('game-frame');
+    const res = await fetch(`/api/resolve/${encodeURIComponent(id)}`);
+    if (!res.ok) {
+      document.querySelector('.stage-wrap').innerHTML = `<div class="err">Falha ao carregar jogo (${res.status}): ${await res.text()}</div>`;
+      throw new Error('resolve failed');
+    }
+    const info = await res.json();
+    document.title = `${info.name} — CORE_ZERO Lab`;
+    document.getElementById('game-title').textContent = info.name;
+    document.getElementById('game-origin').textContent = `· ${info.origin}`;
+    frame.src = info.iframeUrl;
+
+    const bonusRoot = document.getElementById('bonus-links');
+    if (Array.isArray(info.bonusLinks)) {
+      for (const b of info.bonusLinks) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn';
+        btn.textContent = b.label;
+        btn.onclick = () => { frame.src = b.url; };
+        bonusRoot.appendChild(btn);
+      }
+    }
+
+    const btnDesktop = document.getElementById('btn-desktop');
+    const btnMobile = document.getElementById('btn-mobile');
+    btnDesktop.onclick = () => {
+      frame.classList.remove('mobile');
+      btnDesktop.classList.add('active');
+      btnMobile.classList.remove('active');
+    };
+    btnMobile.onclick = () => {
+      frame.classList.add('mobile');
+      btnMobile.classList.add('active');
+      btnDesktop.classList.remove('active');
+    };
+    document.getElementById('btn-copy').onclick = async () => {
+      await navigator.clipboard.writeText(window.location.href);
+    };
+    document.getElementById('btn-reload').onclick = () => {
+      frame.src = info.iframeUrl;
+    };
+  </script>
+</body>
+</html>
