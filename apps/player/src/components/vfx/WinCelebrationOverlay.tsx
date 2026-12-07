@@ -45,6 +45,15 @@ interface GoldCoin {
   color: string;
 }
 
+interface ScreenSparkle {
+  x: number;
+  y: number;
+  radius: number;
+  phase: number;
+  freq: number;
+  color: string;
+}
+
 const FIREWORK_PALETTE = ["#fde047", "#f59e0b", "#34d399", "#fef9c3", "#fb923c", "#4ade80"] as const;
 const BURST_CENTERS = [
   [0.18, 0.24],
@@ -113,6 +122,26 @@ function buildGoldCoins(count: number): GoldCoin[] {
   return list;
 }
 
+function buildScreenSparkles(count: number): ScreenSparkle[] {
+  const sparkles: ScreenSparkle[] = [];
+  let seed = 0x7f4a7c15;
+  const nextRand = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 0xffffffff;
+  };
+  for (let i = 0; i < count; i += 1) {
+    sparkles.push({
+      x: 0.06 + nextRand() * 0.88,
+      y: 0.08 + nextRand() * 0.78,
+      radius: 5 + nextRand() * 8,
+      phase: nextRand() * Math.PI * 2,
+      freq: 4.5 + nextRand() * 5.5,
+      color: i % 3 === 0 ? "#fef9c3" : i % 3 === 1 ? "#fde047" : "#34d399",
+    });
+  }
+  return sparkles;
+}
+
 export function WinCelebrationOverlay({
   triggerKey,
   payoutMinor,
@@ -129,10 +158,11 @@ export function WinCelebrationOverlay({
     let rafId = 0;
     const isHigh = multiplierRatio >= 2;
     const isMega = multiplierRatio >= 5;
-    const bursts = reducedMotion ? [] : buildFireworks(isMega ? 9 : isHigh ? 7 : 5);
-    const coins = reducedMotion ? [] : buildGoldCoins(isMega ? 56 : isHigh ? 42 : 32);
+    const bursts = reducedMotion ? [] : buildFireworks(isMega ? 11 : isHigh ? 8 : 6);
+    const coins = reducedMotion ? [] : buildGoldCoins(isMega ? 64 : isHigh ? 48 : 36);
+    const sparkles = reducedMotion ? [] : buildScreenSparkles(isMega ? 38 : isHigh ? 30 : 24);
     const startTs = performance.now();
-    const durationMs = reducedMotion ? 1600 : isMega ? 3800 : isHigh ? 3200 : 2550;
+    const durationMs = reducedMotion ? 1600 : isMega ? 4000 : isHigh ? 3400 : 2700;
 
     const showTimer = window.setTimeout(() => {
       setVisibleKey(triggerKey);
@@ -167,15 +197,26 @@ export function WinCelebrationOverlay({
           ctx.save();
           ctx.globalCompositeOperation = "lighter";
 
-          // 1. Raios luminosos volumétricos giratórios atrás do card
-          const rayCount = 14;
-          const cx = w * 0.5;
-          const cy = h * 0.5;
+          // 0. Flash radial inicial de impacto dourado na tela inteira
           const fadeGlobal = t > 0.86 ? Math.max(0, 1 - (t - 0.86) / 0.14) : 1;
+          if (elapsedSec < 0.45) {
+            const flashK = 1 - elapsedSec / 0.45;
+            const flashGrad = ctx.createRadialGradient(w * 0.5, h * 0.44, 12, w * 0.5, h * 0.44, Math.max(w, h) * 0.68);
+            flashGrad.addColorStop(0, `rgba(254, 249, 195, ${(0.62 * flashK).toFixed(3)})`);
+            flashGrad.addColorStop(0.45, `rgba(250, 204, 21, ${(0.38 * flashK).toFixed(3)})`);
+            flashGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
+            ctx.fillStyle = flashGrad;
+            ctx.fillRect(0, 0, w, h);
+          }
+
+          // 1. Raios luminosos volumétricos giratórios atrás do card
+          const rayCount = 16;
+          const cx = w * 0.5;
+          const cy = h * 0.44;
           for (let r = 0; r < rayCount; r += 1) {
-            const a0 = (r * Math.PI * 2) / rayCount + elapsedSec * 0.55;
-            const a1 = a0 + 0.15;
-            const len = Math.max(w, h) * 0.72;
+            const a0 = (r * Math.PI * 2) / rayCount + elapsedSec * 0.65;
+            const a1 = a0 + 0.16;
+            const len = Math.max(w, h) * 0.78;
             ctx.beginPath();
             ctx.moveTo(cx, cy);
             ctx.lineTo(cx + Math.cos(a0) * len, cy + Math.sin(a0) * len);
@@ -183,9 +224,49 @@ export function WinCelebrationOverlay({
             ctx.closePath();
             ctx.fillStyle =
               r % 2 === 0
-                ? `rgba(253, 224, 71, ${(0.14 * fadeGlobal).toFixed(3)})`
-                : `rgba(52, 211, 153, ${(0.12 * fadeGlobal).toFixed(3)})`;
+                ? `rgba(253, 224, 71, ${(0.19 * fadeGlobal).toFixed(3)})`
+                : `rgba(52, 211, 153, ${(0.14 * fadeGlobal).toFixed(3)})`;
             ctx.fill();
+          }
+
+          // 1b. Estrelas cintilantes de 4 pontas pelo palco
+          for (const spk of sparkles) {
+            const blink = Math.pow(Math.abs(Math.sin(elapsedSec * spk.freq + spk.phase)), 2);
+            const sz = spk.radius * (0.45 + blink * 0.9);
+            const sx = spk.x * w;
+            const sy = spk.y * h;
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.globalAlpha = (0.25 + blink * 0.72) * fadeGlobal;
+            ctx.fillStyle = spk.color;
+            ctx.beginPath();
+            ctx.moveTo(0, -sz);
+            ctx.lineTo(sz * 0.24, -sz * 0.24);
+            ctx.lineTo(sz, 0);
+            ctx.lineTo(sz * 0.24, sz * 0.24);
+            ctx.lineTo(0, sz);
+            ctx.lineTo(-sz * 0.24, sz * 0.24);
+            ctx.lineTo(-sz, 0);
+            ctx.lineTo(-sz * 0.24, -sz * 0.24);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 1c. Feixe diagonal luminoso varrendo a tela
+          const glintP = (elapsedSec * 0.78) % 1.35;
+          if (glintP <= 1) {
+            const gx = -w * 0.35 + glintP * w * 1.7;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(gx, 0);
+            ctx.lineTo(gx + w * 0.18, 0);
+            ctx.lineTo(gx - w * 0.14, h);
+            ctx.lineTo(gx - w * 0.32, h);
+            ctx.closePath();
+            ctx.fillStyle = `rgba(254, 249, 195, ${(0.16 * Math.sin(glintP * Math.PI) * fadeGlobal).toFixed(3)})`;
+            ctx.fill();
+            ctx.restore();
           }
 
           // 2. Foguetes subindo + estouro de fogos com anéis duplos e flash luminoso
@@ -281,10 +362,14 @@ export function WinCelebrationOverlay({
             c.phase += c.vPhase;
           }
 
-          // 4. Pulso luminoso dourado nas bordas da tela
-          const edgeAlpha = (0.18 + Math.abs(Math.sin(elapsedSec * 7.5)) * 0.18) * fadeGlobal;
-          ctx.lineWidth = 14;
-          ctx.strokeStyle = "#facc15";
+          // 4. Pulso luminoso duplo dourado nas bordas da tela
+          const edgeAlpha = (0.24 + Math.abs(Math.sin(elapsedSec * 8)) * 0.24) * fadeGlobal;
+          ctx.lineWidth = 22;
+          ctx.strokeStyle = "#f59e0b";
+          ctx.globalAlpha = edgeAlpha * 0.45;
+          ctx.strokeRect(4, 4, w - 8, h - 8);
+          ctx.lineWidth = 8;
+          ctx.strokeStyle = "#fef08a";
           ctx.globalAlpha = edgeAlpha;
           ctx.strokeRect(4, 4, w - 8, h - 8);
           ctx.restore();

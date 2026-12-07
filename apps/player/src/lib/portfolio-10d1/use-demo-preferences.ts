@@ -29,6 +29,7 @@ export function useDemoPreferences() {
     soundEnabledRef.current = soundEnabled;
     if (!soundEnabled) {
       audioRef.current?.stopContinuous();
+      audioRef.current?.stopBackgroundMusic();
     }
   }, [soundEnabled]);
 

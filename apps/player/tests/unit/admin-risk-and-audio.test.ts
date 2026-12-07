@@ -77,9 +77,11 @@ describe("Admin Risk Store e Game Audio Engine", () => {
         audio.onRoundReveal(m, true, 4);
         audio.onRoundReveal(m, false, 0);
       }
+      audio.startBackgroundMusic("obsidian_festival");
       audio.startGoldenForgeMusic(3200);
       audio.playWinFanfare(5, "slots");
       audio.stopContinuous();
+      audio.stopBackgroundMusic();
       audio.dispose();
     }
   });
