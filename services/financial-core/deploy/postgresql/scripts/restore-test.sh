@@ -38,7 +38,7 @@ run_pg() {
   shift 4
   local -a env_args=("PGPASSWORD=${pass}" "PGSSLMODE=${PGSSLMODE}")
   [[ -n "${PGSSLROOTCERT}" ]] && env_args+=("PGSSLROOTCERT=${PGSSLROOTCERT}")
-  if command -v "${tool}" >/dev/null 2>&1; then
+  if command -v "${tool}" >/dev/null 2>&1 && "${tool}" --version >/dev/null 2>&1; then
     env "${env_args[@]}" "${tool}" -h "${PGHOST}" -p "${PGPORT}" -U "${user}" -d "${db}" "$@"
   elif command -v mise >/dev/null 2>&1; then
     env "${env_args[@]}" mise exec -- "${tool}" -h "${PGHOST}" -p "${PGPORT}" -U "${user}" -d "${db}" "$@"

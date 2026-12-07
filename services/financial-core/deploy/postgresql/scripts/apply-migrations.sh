@@ -48,7 +48,7 @@ fi
 run_psql() {
   local -a ssl_env=("PGPASSWORD=${MIGRATOR_PASSWORD}" "PGSSLMODE=${PGSSLMODE}")
   [[ -n "${PGSSLROOTCERT}" ]] && ssl_env+=("PGSSLROOTCERT=${PGSSLROOTCERT}")
-  if command -v psql >/dev/null 2>&1; then
+  if command -v psql >/dev/null 2>&1 && psql --version >/dev/null 2>&1; then
     env "${ssl_env[@]}" psql -h "${PGHOST}" -p "${PGPORT}" -U "${MIGRATOR_USER}" -d "${PGDATABASE}" -v ON_ERROR_STOP=1 "$@"
   elif command -v mise >/dev/null 2>&1; then
     env "${ssl_env[@]}" mise exec -- psql -h "${PGHOST}" -p "${PGPORT}" -U "${MIGRATOR_USER}" -d "${PGDATABASE}" -v ON_ERROR_STOP=1 "$@"

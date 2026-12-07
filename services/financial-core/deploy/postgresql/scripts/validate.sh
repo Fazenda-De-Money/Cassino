@@ -45,7 +45,7 @@ run_psql() {
   shift 2
   local -a env_args=("PGPASSWORD=${pass}" "PGSSLMODE=${PGSSLMODE}")
   [[ -n "${PGSSLROOTCERT}" ]] && env_args+=("PGSSLROOTCERT=${PGSSLROOTCERT}")
-  if command -v psql >/dev/null 2>&1; then
+  if command -v psql >/dev/null 2>&1 && psql --version >/dev/null 2>&1; then
     env "${env_args[@]}" psql -h "${PGHOST}" -p "${PGPORT}" -U "${user}" -d "${PGDATABASE}" -v ON_ERROR_STOP=1 "$@"
   elif command -v mise >/dev/null 2>&1; then
     env "${env_args[@]}" mise exec -- psql -h "${PGHOST}" -p "${PGPORT}" -U "${user}" -d "${PGDATABASE}" -v ON_ERROR_STOP=1 "$@"
