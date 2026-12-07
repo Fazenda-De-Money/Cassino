@@ -1,0 +1,14 @@
+{
+  "idle_continuous_guardian_region": {
+    "meanDeltaRgb": 9.598,
+    "changedPixelsPct": 51.96
+  },
+  "guardian_idle_to_surge_region": {
+    "meanDeltaRgb": 21.525,
+    "changedPixelsPct": 75.26
+  },
+  "reels_343_spinning_region": {
+    "meanDeltaRgb": 35.811,
+    "changedPixelsPct": 35.92
+  }
+}
