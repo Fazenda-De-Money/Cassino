@@ -89,12 +89,18 @@ test.describe("Mission 13D.2 Multi-Provider Lab Hub & 3 Fortune Demos E2E", () =
       expect(sessRes.ok()).toBe(true);
       const isRedesignedBull = slug === "obsidian-bull";
       const isRedesignedLynx = slug === "guardian-lynx";
-      const isRedesigned = isRedesignedBull || isRedesignedLynx;
+      const isRedesignedHare = slug === "jade-hare";
+      const isRedesigned = isRedesignedBull || isRedesignedLynx || isRedesignedHare;
+      if (isRedesignedHare) {
+        await page.getByTestId("hare-splash-start-btn").click();
+      }
       const rootTestId = isRedesignedBull
         ? "obsidian-bull-stage-root"
         : isRedesignedLynx
           ? "guardian-lynx-stage-root"
-          : "lab-mascot-renderer";
+          : isRedesignedHare
+            ? "jade-hare-stage-root"
+            : "lab-mascot-renderer";
       await expect(page.getByTestId(rootTestId)).toBeVisible();
       await expect(page.getByTestId("lab-credits-counter")).toContainText("1.000,00");
 
@@ -149,7 +155,8 @@ test.describe("Mission 13D.2 Multi-Provider Lab Hub & 3 Fortune Demos E2E", () =
       rmSync(tmpFrames, { recursive: true, force: true });
 
       if (isRedesigned) {
-        await page.getByTestId(isRedesignedLynx ? "lynx-info-btn" : "obsidian-info-btn").click();
+        const infoBtnId = isRedesignedLynx ? "lynx-info-btn" : isRedesignedHare ? "hare-info-btn" : "obsidian-info-btn";
+        await page.getByTestId(infoBtnId).click();
         await expect(page.getByTestId("lab-info-modal")).toBeVisible();
         await page.screenshot({ path: resolve(SHOTS_DIR, `${slug}-390x844-overlay.png`) });
         await page.getByRole("button", { name: "Fechar informações" }).click();
