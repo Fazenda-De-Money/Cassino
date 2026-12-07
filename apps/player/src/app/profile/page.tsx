@@ -25,7 +25,7 @@ interface ProfileRecord {
   display_name: string;
   role: string;
   status: string;
-  declared_birth_year: number;
+  declared_birth_year: number | null;
   region_code: string;
   locale: string;
   timezone: string;

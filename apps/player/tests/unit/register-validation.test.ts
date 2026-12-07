@@ -7,7 +7,6 @@ import {
   validateFirstName,
   validateLastName,
   validatePassword,
-  validateRegionCode,
   validateRegisterForm,
   validateTermsAccepted,
 } from "@/lib/validation/register-validation";
@@ -47,34 +46,26 @@ describe("Validação imediata de cadastro", () => {
     expect(validatePassword("Salombras")).toBeUndefined();
   });
 
-  it("valida confirmação de senha, idade >= 18, região elegível e termos", () => {
+  it("valida confirmação de senha, idade >= 18 e termos", () => {
     expect(validateConfirmPassword("Salombras", "OutraSenha")).toBeDefined();
     expect(validateConfirmPassword("Salombras", "Salombras")).toBeUndefined();
 
     expect(validateDeclaredBirthYear("2015", 2026)).toContain("maiores de 18");
     expect(validateDeclaredBirthYear("2002", 2026)).toBeUndefined();
 
-    expect(validateRegionCode("RESTRICTED-01")).toContain("RESTRICTED-01");
-    expect(validateRegionCode("BR-LAB")).toBeUndefined();
-
     expect(validateTermsAccepted(false)).toBeDefined();
     expect(validateTermsAccepted(true)).toBeUndefined();
   });
 
   it("valida formulário completo apenas com nome, sobrenome, e-mail e senha", () => {
-    const errors = validateRegisterForm(
-      {
-        firstName: "Lucas",
-        lastName: "Almeida",
-        email: "teste4@teste.com",
-        password: "Salombras",
-        confirmPassword: "Salombras",
-        declaredBirthYear: "2002",
-        regionCode: "BR-LAB",
-        termsAccepted: true,
-      },
-      2026,
-    );
+    const errors = validateRegisterForm({
+      firstName: "Lucas",
+      lastName: "Almeida",
+      email: "teste4@teste.com",
+      password: "Salombras",
+      confirmPassword: "Salombras",
+      termsAccepted: true,
+    });
     expect(errors).toEqual({});
   });
 });

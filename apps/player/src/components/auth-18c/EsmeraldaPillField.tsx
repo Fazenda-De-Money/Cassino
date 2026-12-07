@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Eye, EyeOff } from "lucide-react";
-import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 interface PillBaseProps {
@@ -93,50 +93,6 @@ export function EsmeraldaPillInput({
       ) : validMessage ? (
         <p id={validId} className="sr-only">
           {validMessage}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-export function EsmeraldaPillSelect({
-  label,
-  icon,
-  error,
-  id,
-  className,
-  children,
-  ...rest
-}: PillBaseProps & SelectHTMLAttributes<HTMLSelectElement>) {
-  const autoId = useId();
-  const selectId = id ?? autoId;
-  const errorId = error ? `${selectId}-error` : undefined;
-
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={selectId} className="sr-only">
-        {label}
-      </label>
-      <div className={cn("eb-pill-shell relative flex items-center px-3.5", error ? "eb-pill-shell-error" : "")}>
-        <span aria-hidden="true" className="mr-2.5 flex shrink-0 items-center text-[#9fc1b2]">
-          {icon}
-        </span>
-        <select
-          id={selectId}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={errorId}
-          className={cn(
-            "min-h-12 w-full cursor-pointer bg-transparent py-2 pr-2 text-sm text-[#f5f7f4] focus:outline-none",
-            className,
-          )}
-          {...rest}
-        >
-          {children}
-        </select>
-      </div>
-      {error ? (
-        <p id={errorId} role="alert" className="pl-3.5 text-xs font-medium text-[#ff9aa0]">
-          {error}
         </p>
       ) : null}
     </div>

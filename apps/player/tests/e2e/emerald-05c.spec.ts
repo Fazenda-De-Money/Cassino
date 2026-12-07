@@ -173,6 +173,13 @@ test.describe("CORE_ZERO 05C — Player Esmeralda, Identidade & Storybook", () =
     await authPage.getByLabel(/Aceito os termos do ambiente experimental/i).check();
     await authPage.getByRole("button", { name: "Criar conta sintética" }).click();
     await expect(authPage.locator('[data-register-state="CONFIRMED"]')).toBeVisible();
+    await authPage.goto("/profile", { waitUntil: "load" });
+    const birthYearInput = authPage.getByLabel("Ano de nascimento");
+    if (await birthYearInput.isVisible()) {
+      await birthYearInput.fill("1995");
+      await authPage.getByRole("button", { name: "Confirmar e continuar" }).click();
+      await expect(birthYearInput).toBeHidden();
+    }
     const storageState = await authCtx.storageState();
     await authCtx.close();
 

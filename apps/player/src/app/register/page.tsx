@@ -7,7 +7,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Button } from "@/components/ui/Button";
-import { CheckboxField, Input, PasswordInput, Select } from "@/components/ui/FormFields";
+import { CheckboxField, Input, PasswordInput } from "@/components/ui/FormFields";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import {
   evaluatePasswordRules,
@@ -27,8 +27,6 @@ const ALL_TOUCHED: TouchedFields = {
   email: true,
   password: true,
   confirmPassword: true,
-  declaredBirthYear: true,
-  regionCode: true,
   termsAccepted: true,
 };
 
@@ -39,8 +37,6 @@ export default function RegisterPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [declaredBirthYear, setDeclaredBirthYear] = useState("1995");
-  const [regionCode, setRegionCode] = useState("BR-LAB");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -65,8 +61,6 @@ export default function RegisterPage() {
     email,
     password,
     confirmPassword,
-    declaredBirthYear,
-    regionCode,
     termsAccepted,
   };
 
@@ -127,8 +121,6 @@ export default function RegisterPage() {
           lastName: cleanLast,
           displayName: `${cleanFirst} ${cleanLast}`,
           email: email.trim(),
-          declaredBirthYear: Number.parseInt(declaredBirthYear, 10),
-          regionCode,
           password,
         }),
       });
@@ -140,12 +132,8 @@ export default function RegisterPage() {
       if (err instanceof ApiClientError) {
         if (err.code === "WEAK_PASSWORD") {
           setFieldErrors((prev) => ({ ...prev, password: err.message }));
-        } else if (err.code === "UNDERAGE_RESTRICTED") {
-          setFieldErrors((prev) => ({ ...prev, declaredBirthYear: err.message }));
         } else if (err.code === "ACCOUNT_CONFLICT") {
           setFieldErrors((prev) => ({ ...prev, email: err.message }));
-        } else if (err.code === "REGION_RESTRICTED") {
-          setFieldErrors((prev) => ({ ...prev, regionCode: err.message }));
         }
         setServerError(err.message);
       } else {
@@ -336,50 +324,6 @@ export default function RegisterPage() {
               syncFieldValidation("confirmPassword", { ...currentValues, confirmPassword: nextConfirm });
             }}
           />
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Input
-              label="Ano declarado"
-              type="number"
-              inputMode="numeric"
-              min={1920}
-              max={2025}
-              required
-              value={declaredBirthYear}
-              error={fieldErrors.declaredBirthYear}
-              validMessage={
-                touched.declaredBirthYear
-                  ? getValidMessage("declaredBirthYear", "Maior de 18 anos confirmado.")
-                  : undefined
-              }
-              onBlur={() => handleFieldBlur("declaredBirthYear")}
-              onChange={(e) => {
-                const nextYear = e.target.value;
-                setTouched((prev) => ({ ...prev, declaredBirthYear: true }));
-                setDeclaredBirthYear(nextYear);
-                syncFieldValidation("declaredBirthYear", { ...currentValues, declaredBirthYear: nextYear }, true);
-              }}
-            />
-            <Select
-              label="Região sintética"
-              value={regionCode}
-              error={fieldErrors.regionCode}
-              validMessage={
-                touched.regionCode ? getValidMessage("regionCode", "Região elegível confirmada.") : undefined
-              }
-              onBlur={() => handleFieldBlur("regionCode")}
-              onChange={(e) => {
-                const nextRegion = e.target.value;
-                setTouched((prev) => ({ ...prev, regionCode: true }));
-                setRegionCode(nextRegion);
-                syncFieldValidation("regionCode", { ...currentValues, regionCode: nextRegion }, true);
-              }}
-            >
-              <option value="BR-LAB">BR-LAB (Elegível)</option>
-              <option value="EU-LAB">EU-LAB (Elegível)</option>
-              <option value="RESTRICTED-01">RESTRICTED-01 (Restrita)</option>
-            </Select>
-          </div>
 
           <CheckboxField
             label="Aceito os termos do ambiente experimental local (créditos fictícios FCRED, sem valor real)."
