@@ -18,6 +18,17 @@ import {
   type EnvironmentConfig,
   type LightingMode,
 } from "@/lib/animation-lab-14d2/environment-effects";
+import { JadeAudioSynth } from "@/lib/jade-hare-14d4/jade-audio-synth";
+import {
+  evaluateRabbitFrame,
+  getRabbitStateSpec,
+  RABBIT_ANIMATION_STATES,
+  type RabbitAnimationState,
+} from "@/lib/jade-hare-14d4/rabbit-rig";
+import {
+  AnimationLabProfileStage,
+  type LabProfileId,
+} from "./AnimationLabProfileStage";
 import { NeutralResultOverlay } from "./NeutralResultOverlay";
 import { NumericAnimationLab } from "./NumericAnimationLab";
 
@@ -33,7 +44,11 @@ const OVERLAY_PRESETS = [
 ] as const;
 
 export function AnimationLabWorkspace() {
+  const [profile, setProfile] = useState<LabProfileId>("obsidian-bull");
   const [animState, setAnimState] = useState<CharacterAnimationState>("CHARACTER_IDLE");
+  const [hareState, setHareState] = useState<RabbitAnimationState>("RABBIT_IDLE");
+  const [showSymbolMotion, setShowSymbolMotion] = useState(false);
+  const [cinematicSeq, setCinematicSeq] = useState(false);
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
@@ -44,8 +59,9 @@ export function AnimationLabWorkspace() {
   const [overlayPresetIdx, setOverlayPresetIdx] = useState(1);
 
   const overlayTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const stateSpec = getCharacterStateSpec(animState);
+  const stateSpec = profile === "jade-hare" ? getRabbitStateSpec(hareState) : getCharacterStateSpec(animState);
   const currentPose = evaluateCharacterFrame(animState, reducedMotion ? 0 : frame);
+  const harePose = evaluateRabbitFrame(hareState, reducedMotion ? 0 : frame);
   const activeOverlayPreset = OVERLAY_PRESETS[overlayPresetIdx]!;
 
   const handleSelectState = (next: CharacterAnimationState) => {
@@ -67,6 +83,9 @@ export function AnimationLabWorkspace() {
 
   const handleResetInitial = () => {
     setAnimState("CHARACTER_IDLE");
+    setHareState("RABBIT_IDLE");
+    setShowSymbolMotion(false);
+    setCinematicSeq(false);
     setEnvConfig(DEFAULT_ENVIRONMENT_CONFIG);
     setFrame(0);
     setPlaying(true);
@@ -109,13 +128,30 @@ export function AnimationLabWorkspace() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Link
-                href="/mobile-shell-preview/game-lab-13d2/obsidian-bull"
-                className="hidden min-h-10 items-center rounded-xl border border-[#166534] bg-[#0d2e1f] px-3 text-xs font-bold text-[#bbf7d0] sm:inline-flex"
-              >
-                Touro 13D.3 (Preservado)
-              </Link>
-              <span className="rounded-full border border-[#2f4538] bg-[#111f18] px-2.5 py-1 text-[11px] font-extrabold text-[#86efac]">
+              <div className="flex items-center gap-1 rounded-xl border border-[#2f4538] bg-[#101915] p-1">
+                {([
+                  { id: "obsidian-bull", label: "Touro" },
+                  { id: "guardian-lynx", label: "Lince 14D.3" },
+                  { id: "jade-hare", label: "Lebre 14D.4" },
+                ] as const).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`lab-profile-${item.id}`}
+                    aria-pressed={profile === item.id}
+                    onClick={() => {
+                      setProfile(item.id);
+                      setFrame(0);
+                    }}
+                    className={`min-h-9 rounded-lg px-2.5 text-xs font-extrabold ${
+                      profile === item.id ? "bg-[#15803d] text-[#fefce8]" : "text-[#cbd5e1] hover:text-[#fef3c7]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <span className="hidden rounded-full border border-[#2f4538] bg-[#111f18] px-2.5 py-1 text-[11px] font-extrabold text-[#86efac] sm:inline-flex">
                 LOCAL_ONLY · FCRED
               </span>
             </div>
@@ -161,6 +197,19 @@ export function AnimationLabWorkspace() {
                     />
                   </picture>
                 </div>
+              ) : profile !== "obsidian-bull" ? (
+                <AnimationLabProfileStage
+                  profile={profile}
+                  hareState={hareState}
+                  lynxState={animState}
+                  frame={frame}
+                  playing={playing}
+                  reducedMotion={reducedMotion}
+                  envConfig={envConfig}
+                  showSymbolMotion={showSymbolMotion}
+                  cinematicSeq={cinematicSeq}
+                  onFrameReport={(f) => setFrame(f)}
+                />
               ) : (
                 <LazyPixiStage
                   animState={animState}
@@ -269,7 +318,9 @@ export function AnimationLabWorkspace() {
             <section className="rounded-2xl border border-[#2a3830] bg-[#101613] p-3.5">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-extrabold text-[#fef3c7]">
-                  1. Character Animation System (7 Estados Independentes)
+                  {profile === "jade-hare"
+                    ? "1. Lebre de Jade · 14 Controles & Orelhas (14D.4 / 14D.5.1)"
+                    : "1. Character Animation System (7 Estados Independentes)"}
                 </h2>
                 <button
                   type="button"
@@ -285,36 +336,105 @@ export function AnimationLabWorkspace() {
                   Reduced Motion: {reducedMotion ? "Ativo" : "Desligado"}
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {CHARACTER_ANIMATION_STATES.map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    data-testid={`state-btn-${st.id}`}
-                    aria-pressed={animState === st.id}
-                    onClick={() => handleSelectState(st.id)}
-                    className={`flex min-h-11 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-colors ${
-                      animState === st.id
-                        ? "border-[#34d399] bg-[#0e3624] text-[#ecfdf5]"
-                        : "border-[#27332c] bg-[#141c18] text-[#cbd5e1] hover:border-[#b98c38]"
-                    }`}
+              {profile === "jade-hare" ? (
+                <>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {RABBIT_ANIMATION_STATES.map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        data-testid={`hare-state-btn-${st.id}`}
+                        aria-pressed={hareState === st.id}
+                        onClick={() => {
+                          setHareState(st.id);
+                          setFrame(0);
+                          setPlaying(true);
+                        }}
+                        className={`flex min-h-11 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-colors ${
+                          hareState === st.id
+                            ? "border-[#34d399] bg-[#0e3624] text-[#ecfdf5]"
+                            : "border-[#27332c] bg-[#141c18] text-[#cbd5e1] hover:border-[#b98c38]"
+                        }`}
+                      >
+                        <span className="text-xs font-extrabold">{st.label}</span>
+                        <span className="font-mono text-[10px] text-[#94a3b8]">{st.provenance}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      data-testid="hare-lab-symbol-motion-btn"
+                      aria-pressed={showSymbolMotion}
+                      onClick={() => setShowSymbolMotion((v) => !v)}
+                      className={`min-h-10 rounded-xl border px-3 text-xs font-bold ${
+                        showSymbolMotion ? "border-[#34d399] bg-[#0e3624] text-[#d1fae5]" : "border-[#27332c] bg-[#141c18] text-[#cbd5e1]"
+                      }`}
+                    >
+                      11. Movimento dos Símbolos
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="hare-lab-cinematic-btn"
+                      aria-pressed={cinematicSeq}
+                      onClick={() => {
+                        const next = !cinematicSeq;
+                        setCinematicSeq(next);
+                        if (next) JadeAudioSynth.playCategory("cinematic", true);
+                      }}
+                      className={`min-h-10 rounded-xl border px-3 text-xs font-bold ${
+                        cinematicSeq ? "border-[#fde047] bg-[#2f240e] text-[#fef08a]" : "border-[#27332c] bg-[#141c18] text-[#cbd5e1]"
+                      }`}
+                    >
+                      Sequência Cinematográfica 14D.5.1 + Áudio
+                    </button>
+                  </div>
+                  <div
+                    data-testid="hare-telemetry-bar"
+                    className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl border border-[#243029] bg-[#0a0f0c] p-2 font-mono text-[11px] text-[#cbd5e1] sm:grid-cols-6"
                   >
-                    <span className="text-xs font-extrabold">{st.label}</span>
-                    <span className="font-mono text-[10px] text-[#94a3b8]">{st.id}</span>
-                  </button>
-                ))}
-              </div>
-              <div
-                data-testid="rig-telemetry-bar"
-                className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl border border-[#243029] bg-[#0a0f0c] p-2 font-mono text-[11px] text-[#cbd5e1] sm:grid-cols-6"
-              >
-                <span>cabRot:{currentPose.headRot.toFixed(2)}</span>
-                <span>brEsq:{currentPose.leftArmRot.toFixed(2)}</span>
-                <span>brDir:{currentPose.rightArmRot.toFixed(2)}</span>
-                <span>piscar:{currentPose.eyelidClose.toFixed(2)}</span>
-                <span>olhar:{currentPose.gazeX.toFixed(1)}</span>
-                <span className="text-[#fbbf24]">ouro:{currentPose.materialGoldMix.toFixed(2)}</span>
-              </div>
+                    <span>orelhaE:{harePose.leftEarRot.toFixed(2)}</span>
+                    <span>orelhaD:{harePose.rightEarRot.toFixed(2)}</span>
+                    <span>cabRot:{harePose.headRot.toFixed(2)}</span>
+                    <span>brEsq:{harePose.leftArmRot.toFixed(2)}</span>
+                    <span>skate:{harePose.skateY.toFixed(1)}</span>
+                    <span className="text-[#fbbf24]">ouro:{harePose.goldMix.toFixed(2)}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {CHARACTER_ANIMATION_STATES.map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        data-testid={`state-btn-${st.id}`}
+                        aria-pressed={animState === st.id}
+                        onClick={() => handleSelectState(st.id)}
+                        className={`flex min-h-11 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-colors ${
+                          animState === st.id
+                            ? "border-[#34d399] bg-[#0e3624] text-[#ecfdf5]"
+                            : "border-[#27332c] bg-[#141c18] text-[#cbd5e1] hover:border-[#b98c38]"
+                        }`}
+                      >
+                        <span className="text-xs font-extrabold">{st.label}</span>
+                        <span className="font-mono text-[10px] text-[#94a3b8]">{st.id}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div
+                    data-testid="rig-telemetry-bar"
+                    className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl border border-[#243029] bg-[#0a0f0c] p-2 font-mono text-[11px] text-[#cbd5e1] sm:grid-cols-6"
+                  >
+                    <span>cabRot:{currentPose.headRot.toFixed(2)}</span>
+                    <span>brEsq:{currentPose.leftArmRot.toFixed(2)}</span>
+                    <span>brDir:{currentPose.rightArmRot.toFixed(2)}</span>
+                    <span>piscar:{currentPose.eyelidClose.toFixed(2)}</span>
+                    <span>olhar:{currentPose.gazeX.toFixed(1)}</span>
+                    <span className="text-[#fbbf24]">ouro:{currentPose.materialGoldMix.toFixed(2)}</span>
+                  </div>
+                </>
+              )}
             </section>
 
             {/* 2. Environment Effect System & Iluminação */}
