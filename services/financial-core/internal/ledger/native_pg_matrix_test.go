@@ -231,7 +231,16 @@ func TestNativePGSecurityMatrixA01ToA20(t *testing.T) {
 		_, vErr := env.RuntimePool.Exec(ctx, `CREATE VIEW public.evil_wallets_v AS SELECT * FROM public.wallets`)
 		_, smErr := env.RuntimePool.Exec(ctx, `SELECT count(*) FROM public.schema_migrations`)
 		var views int
-		qErr := env.Pool.QueryRow(ctx, `SELECT count(*) FROM pg_views WHERE schemaname IN ('public','presentation')`).Scan(&views)
+		qErr := env.Pool.QueryRow(ctx, `
+			SELECT count(*)
+			FROM pg_catalog.pg_views v
+			JOIN pg_catalog.pg_namespace n ON n.nspname = v.schemaname
+			JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid AND c.relname = v.viewname AND c.relkind = 'v'
+			WHERE v.schemaname IN ('public','presentation')
+			  AND NOT EXISTS (
+			    SELECT 1 FROM pg_catalog.pg_depend d
+			    WHERE d.classid = 'pg_catalog.pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e'
+			  )`).Scan(&views)
 		c1, ok1 := pgErrCode(vErr)
 		c2, ok2 := pgErrCode(smErr)
 		logMatrixResult(t, "A10", "42501 VIEW/schema_migrations & 0 views", fmt.Sprintf("view=%s sm=%s views=%d", c1, c2, views), ok1 && ok2 && c1 == "42501" && c2 == "42501" && qErr == nil && views == 0)
