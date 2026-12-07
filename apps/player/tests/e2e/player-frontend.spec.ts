@@ -30,9 +30,9 @@ test.describe("Player Frontend CORE_ZERO — E2E Loopback", () => {
 
     // 3. Cadastro sintético no PAM (:3105) via BFF do Player (:3106)
     await page.goto("/register");
-    await page.getByLabel("Identificador sintético (handle)").fill(handle);
-    await page.getByLabel("Nome de exibição").fill("Participante E2E");
-    await page.getByLabel("E-mail sintético").fill(email);
+    await page.getByLabel("Nome").fill("Participante");
+    await page.getByLabel("Sobrenome").fill("EndToEnd");
+    await page.getByLabel("E-mail").fill(email);
     await page.getByLabel("Senha (mínimo 6 caracteres)").fill(pass);
     await page.getByRole("button", { name: "Criar conta sintética" }).click();
 

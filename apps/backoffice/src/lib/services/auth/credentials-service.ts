@@ -14,10 +14,28 @@ import {
 } from "@/lib/services/auth/session-tokens";
 import type { Role, UserStatus } from "@/lib/types";
 
+function buildAutoSyntheticHandle(displayName: string, email: string): string {
+  const cleanName = displayName
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]+/g, "_")
+    .replace(/^[_.-]+|[_.-]+$/g, "")
+    .slice(0, 24);
+  if (cleanName.length >= 3) return cleanName;
+  const emailLocal = (email.split("@")[0] ?? "user")
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]+/g, "_")
+    .replace(/^[_.-]+|[_.-]+$/g, "")
+    .slice(0, 20);
+  if (emailLocal.length >= 3) return emailLocal;
+  return `usr_${crypto.randomBytes(3).toString("hex")}`;
+}
+
 export function registerPlayer(
   input: {
     email: string;
-    syntheticHandle: string;
+    syntheticHandle?: string;
     displayName: string;
     password: string;
     declaredBirthYear: number;
@@ -27,7 +45,6 @@ export function registerPlayer(
 ): IssuedSessionTokens {
   const db = getDb();
   const email = input.email.trim().toLowerCase();
-  const handle = assertSafeText(input.syntheticHandle, "syntheticHandle").toLowerCase();
   const displayName = assertSafeText(input.displayName, "displayName");
 
   const currentYear = new Date().getUTCFullYear();
@@ -40,11 +57,32 @@ export function registerPlayer(
     throw new ServiceError(400, "WEAK_PASSWORD", pwError);
   }
 
-  const dup = db
-    .prepare("SELECT id FROM users WHERE email = ? OR synthetic_handle = ?")
-    .get(email, handle) as { id: string } | undefined;
-  if (dup) {
-    throw new ServiceError(409, "ACCOUNT_CONFLICT", "E-mail ou identificador sintético já cadastrado.");
+  let handle: string;
+  if (input.syntheticHandle && input.syntheticHandle.trim().length > 0) {
+    handle = assertSafeText(input.syntheticHandle, "syntheticHandle").toLowerCase();
+    const dup = db
+      .prepare("SELECT id FROM users WHERE email = ? OR synthetic_handle = ?")
+      .get(email, handle) as { id: string } | undefined;
+    if (dup) {
+      throw new ServiceError(409, "ACCOUNT_CONFLICT", "E-mail ou identificador sintético já cadastrado.");
+    }
+  } else {
+    const emailDup = db.prepare("SELECT id FROM users WHERE email = ?").get(email) as { id: string } | undefined;
+    if (emailDup) {
+      throw new ServiceError(409, "ACCOUNT_CONFLICT", "E-mail já cadastrado.");
+    }
+    const baseHandle = buildAutoSyntheticHandle(displayName, email);
+    handle = baseHandle;
+    let attempt = 0;
+    while (db.prepare("SELECT id FROM users WHERE synthetic_handle = ?").get(handle)) {
+      attempt += 1;
+      const suffix = crypto.randomBytes(2).toString("hex");
+      handle = `${baseHandle.slice(0, 27)}_${suffix}`;
+      if (attempt > 10) {
+        handle = `usr_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+        break;
+      }
+    }
   }
 
   const userId = `usr_${crypto.randomUUID()}`;

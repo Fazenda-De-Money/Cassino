@@ -61,8 +61,9 @@ test.describe("CORE_ZERO 05C — Player Esmeralda, Identidade & Storybook", () =
     await expect(page.getByText(/Aceite os termos do laboratório/i)).toBeVisible();
     await expect(page.getByRole("combobox", { name: /papel|role/i })).toHaveCount(0);
 
-    await page.getByLabel("Nome de exibição").fill(`Participante ${suffix}`);
-    await page.getByLabel("E-mail sintético").fill(email);
+    await page.getByLabel("Nome").fill("Participante");
+    await page.getByLabel("Sobrenome").fill(`Teste${suffix}`);
+    await page.getByLabel("E-mail").fill(email);
     await page.getByLabel("Senha (mínimo 6 caracteres)").fill(pass);
     await page.getByLabel("Confirmar senha").fill(pass);
     await page.getByLabel(/Aceito os termos do ambiente experimental/i).check();
@@ -164,8 +165,9 @@ test.describe("CORE_ZERO 05C — Player Esmeralda, Identidade & Storybook", () =
     const authPage = await authCtx.newPage();
     const s = Date.now();
     await authPage.goto("/register", { waitUntil: "load" });
-    await authPage.getByLabel("Nome de exibição").fill(`Visual ${s}`);
-    await authPage.getByLabel("E-mail sintético").fill(`v05c_${s}@exemplo.test`);
+    await authPage.getByLabel("Nome").fill("Visual");
+    await authPage.getByLabel("Sobrenome").fill(`Estudio${s}`);
+    await authPage.getByLabel("E-mail").fill(`v05c_${s}@exemplo.test`);
     await authPage.getByLabel("Senha (mínimo 6 caracteres)").fill("EsmeraldaVisual#26!");
     await authPage.getByLabel("Confirmar senha").fill("EsmeraldaVisual#26!");
     await authPage.getByLabel(/Aceito os termos do ambiente experimental/i).check();
