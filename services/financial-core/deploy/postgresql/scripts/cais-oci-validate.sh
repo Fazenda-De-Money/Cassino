@@ -196,7 +196,10 @@ if [[ "${MODE}" == "install-local" || "${MODE}" == "full" ]]; then
   (
     cd "${REPO_ROOT}"
     export CORE_ZERO_TEST_DSN="postgres://postgres:${PASS1}@127.0.0.1:${PORT1}/corezero_rls_matrix?sslmode=verify-full&sslrootcert=${CA1}"
-    mise exec -- go test -v -race -count=1 ./internal/ledger -run "TestNativePGSecurityMatrixA01ToA20" > "${TMP_ROOT}/go_rls.log"
+    if ! mise exec -- go test -v -race -count=1 ./internal/ledger -run "TestNativePGSecurityMatrixA01ToA20" > "${TMP_ROOT}/go_rls.log" 2>&1; then
+      tail -n 60 "${TMP_ROOT}/go_rls.log" >&2 || true
+      exit 1
+    fi
   )
   python3 - "${TMP_ROOT}/go_rls.log" "${REP_DIR}/rls-matrix.json" <<'PY'
 import datetime, json, re, sys
