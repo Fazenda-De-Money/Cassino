@@ -1,4 +1,13 @@
-/* Missao 18C - Direcao Artistica de Autenticacao (apenas transform/opacity na GPU) */
+/* Missao 18C - Paleta Oficial Esmeralda Bet & Motion GPU (apenas transform/opacity) */
+
+:root {
+  --eb-emerald: #10c27a;
+  --eb-emerald-hover: #0eb36f;
+  --eb-emerald-dark: #0a5b3f;
+  --eb-charcoal: #0b1411;
+  --eb-gold: #d9b56a;
+  --eb-offwhite: #f5f7f4;
+}
 
 .auth18-display-heading {
   font-family: var(--font-emerald-display), var(--font-emerald-sans), Georgia, serif;
@@ -8,53 +17,74 @@
 }
 
 .auth18-panel-deco {
-  background-color: #101614;
-  border: 1px solid rgba(201, 166, 107, 0.34);
-  box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.72);
+  background-color: rgba(11, 20, 17, 0.9);
+  border: 1px solid rgba(217, 181, 106, 0.34);
+  box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.8), 0 0 36px -14px rgba(16, 194, 122, 0.22);
 }
 
 .auth18-panel-sanctuary {
-  background-color: #111917;
-  border: 1px solid rgba(22, 179, 100, 0.3);
-  box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.75);
+  background-color: #0e1915;
+  border: 1px solid rgba(16, 194, 122, 0.32);
+  box-shadow: 0 26px 58px -18px rgba(0, 0, 0, 0.78);
 }
 
 .auth18-panel-editorial {
-  background-color: rgba(15, 25, 22, 0.84);
+  background-color: rgba(12, 22, 19, 0.84);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(114, 212, 162, 0.24);
-  box-shadow: 0 22px 48px -16px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(16, 194, 122, 0.26);
+  box-shadow: 0 24px 52px -16px rgba(0, 0, 0, 0.7);
 }
 
 .auth18-stage-deco {
-  background-color: #080b0a;
+  background-color: #0b1411;
   background-image:
-    radial-gradient(ellipse 80% 60% at 32% 28%, rgba(16, 98, 63, 0.28), transparent 65%),
-    linear-gradient(140deg, #070a09 0%, #0d1412 52%, #070a09 100%);
+    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(10, 91, 63, 0.42), transparent 68%),
+    linear-gradient(160deg, #070d0b 0%, #0b1411 52%, #07120e 100%);
 }
 
 .auth18-stage-guardians {
-  background-color: #070d0c;
+  background-color: #09120f;
   background-image:
-    radial-gradient(ellipse 75% 65% at 50% 42%, rgba(22, 179, 100, 0.18), transparent 68%),
-    linear-gradient(165deg, #060a09 0%, #0b1613 55%, #060a09 100%);
+    radial-gradient(ellipse 75% 65% at 50% 42%, rgba(16, 194, 122, 0.18), transparent 68%),
+    linear-gradient(165deg, #070d0b 0%, #0b1914 55%, #070c0a 100%);
 }
 
 .auth18-stage-motion {
-  background-color: #080e0c;
+  background-color: #09110f;
   background-image:
-    radial-gradient(ellipse 70% 55% at 24% 35%, rgba(22, 179, 100, 0.16), transparent 64%),
-    linear-gradient(155deg, #070b0a 0%, #0d1714 55%, #070a09 100%);
+    radial-gradient(ellipse 70% 55% at 24% 35%, rgba(16, 194, 122, 0.16), transparent 64%),
+    linear-gradient(155deg, #070c0a 0%, #0c1914 55%, #070b0a 100%);
 }
 
-@keyframes auth18-camera-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(0, -6px, 0) scale(1.014); }
+.auth18-cta-emerald {
+  background-color: #10c27a;
+  color: #041a10;
+  box-shadow: 0 8px 24px -6px rgba(16, 194, 122, 0.45);
+  transition: background-color 150ms ease-out, transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.auth18-cta-emerald:hover:not(:disabled) {
+  background-color: #14d486;
+  box-shadow: 0 10px 28px -4px rgba(16, 194, 122, 0.6);
+}
+
+.auth18-cta-emerald:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+@keyframes auth18-emblem-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.96; }
+  50% { transform: scale(1.035); opacity: 1; }
+}
+
+@keyframes auth18-ring-glow {
+  0%, 100% { transform: rotate(0deg) scale(1); opacity: 0.72; }
+  50% { transform: rotate(4deg) scale(1.018); opacity: 0.96; }
 }
 
 @keyframes auth18-brass-sweep {
-  0%, 100% { transform: translate3d(-18%, 0, 0); opacity: 0.24; }
-  50% { transform: translate3d(18%, 0, 0); opacity: 0.56; }
+  0%, 100% { transform: translate3d(-18%, 0, 0); opacity: 0.2; }
+  50% { transform: translate3d(18%, 0, 0); opacity: 0.48; }
 }
 
 @keyframes auth18-breathe {
@@ -87,43 +117,18 @@
   50% { transform: translate3d(12px, -10px, 0) rotate(2.4deg) scale(1.03); }
 }
 
-.auth18-anim-camera {
-  animation: auth18-camera-drift 14s ease-in-out infinite;
-}
+.auth18-emblem-pulse { animation: auth18-emblem-pulse 4.2s ease-in-out infinite; }
+.auth18-ring-glow { animation: auth18-ring-glow 11s ease-in-out infinite; transform-origin: center center; }
+.auth18-anim-brass { animation: auth18-brass-sweep 8s ease-in-out infinite; }
+.auth18-anim-breathe { animation: auth18-breathe 4.4s ease-in-out infinite; }
+.auth18-anim-head { animation: auth18-head-idle 5.2s ease-in-out infinite; transform-origin: center bottom; }
+.auth18-anim-ear { animation: auth18-ear-sway 3.6s ease-in-out infinite; transform-origin: center bottom; }
+.auth18-anim-cloth { animation: auth18-cloth-sway 5.6s ease-in-out infinite; transform-origin: top center; }
+.auth18-anim-blink { animation: auth18-eye-blink 4.8s ease-in-out infinite; transform-origin: center center; }
+.auth18-anim-silk { animation: auth18-silk-drift 12s ease-in-out infinite; }
 
-.auth18-anim-brass {
-  animation: auth18-brass-sweep 8s ease-in-out infinite;
-}
-
-.auth18-anim-breathe {
-  animation: auth18-breathe 4.4s ease-in-out infinite;
-}
-
-.auth18-anim-head {
-  animation: auth18-head-idle 5.2s ease-in-out infinite;
-  transform-origin: center bottom;
-}
-
-.auth18-anim-ear {
-  animation: auth18-ear-sway 3.6s ease-in-out infinite;
-  transform-origin: center bottom;
-}
-
-.auth18-anim-cloth {
-  animation: auth18-cloth-sway 5.6s ease-in-out infinite;
-  transform-origin: top center;
-}
-
-.auth18-anim-blink {
-  animation: auth18-eye-blink 4.8s ease-in-out infinite;
-  transform-origin: center center;
-}
-
-.auth18-anim-silk {
-  animation: auth18-silk-drift 12s ease-in-out infinite;
-}
-
-[data-auth-static="true"] .auth18-anim-camera,
+[data-auth-static="true"] .auth18-emblem-pulse,
+[data-auth-static="true"] .auth18-ring-glow,
 [data-auth-static="true"] .auth18-anim-brass,
 [data-auth-static="true"] .auth18-anim-breathe,
 [data-auth-static="true"] .auth18-anim-head,
@@ -136,7 +141,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth18-anim-camera,
+  .auth18-emblem-pulse,
+  .auth18-ring-glow,
   .auth18-anim-brass,
   .auth18-anim-breathe,
   .auth18-anim-head,
