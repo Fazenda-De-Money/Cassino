@@ -125,3 +125,29 @@ export function createPixiTeardownController() {
     dispose,
   };
 }
+
+export async function loadLocalPixiTexture(
+  PIXI: typeof import("pixi.js"),
+  url: string,
+): Promise<import("pixi.js").Texture> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      const done = () => {
+        try {
+          resolve(PIXI.Texture.from(img));
+        } catch (err) {
+          reject(err);
+        }
+      };
+      if (typeof img.decode === "function") {
+        img.decode().then(done, done);
+      } else {
+        done();
+      }
+    };
+    img.onerror = () => reject(new Error(`Falha ao carregar textura local: ${url}`));
+    img.src = url;
+  });
+}
