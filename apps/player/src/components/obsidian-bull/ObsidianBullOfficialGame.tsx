@@ -60,10 +60,16 @@ export function ObsidianBullOfficialGame() {
   });
 
   const rafRef = useRef<number | null>(null);
+  const stopAudioRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    stopAudioRef.current = () => prefs.getAudio()?.stopContinuous();
+  }, [prefs]);
 
   useEffect(() => {
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      stopAudioRef.current?.();
     };
   }, []);
 
@@ -149,12 +155,15 @@ export function ObsidianBullOfficialGame() {
         return;
       }
 
+      const durationMs = resolveObsidianSpinDurationMs(isGoldEvent, quickSpin);
       prefs.getAudio()?.onRoundStart("slots_3x1");
+      if (isGoldEvent && !prefs.reducedMotion) {
+        prefs.getAudio()?.startGoldenForgeMusic(durationMs);
+      }
       setPhase("spinning");
       setProgress(0);
 
       const startTs = performance.now();
-      const durationMs = resolveObsidianSpinDurationMs(isGoldEvent, quickSpin);
 
       const tick = (now: number) => {
         const p = Math.min(1, (now - startTs) / durationMs);
@@ -219,14 +228,14 @@ export function ObsidianBullOfficialGame() {
           onFallbackRequired={prefs.toggleFallback}
         />
 
-        <div className="pointer-events-none absolute inset-x-[9.5%] top-[54.9%] z-20 flex h-[4.3%] items-center justify-center px-2">
+        <div className="pointer-events-none absolute inset-x-[9.5%] top-[54.9%] z-10 flex h-[4.3%] items-center justify-center px-2">
           <span className="truncate text-[10px] font-black tracking-[0.06em] text-[#fde68a] uppercase sm:text-[11px]">
             {stageMarquee}
           </span>
         </div>
 
         {highPrizeGold && (phase === "spinning" || phase === "won") && (
-          <div className="pointer-events-none absolute top-2.5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-[#fde047]/80 bg-black/80 px-3 py-1 text-[11px] font-black tracking-wide text-[#fde047] shadow-lg">
+          <div className="pointer-events-none absolute top-2.5 left-1/2 z-10 -translate-x-1/2 rounded-full border border-[#fde047]/80 bg-black/80 px-3 py-1 text-[11px] font-black tracking-wide text-[#fde047] shadow-lg">
             <span className="inline-flex items-center gap-1">
               <Flame aria-hidden="true" className="h-3.5 w-3.5 text-[#f59e0b]" />
               FORJA DOURADA
@@ -251,7 +260,7 @@ export function ObsidianBullOfficialGame() {
           reducedMotion={prefs.reducedMotion}
           accessibleText={outcomeText}
         />
-        <div className="pointer-events-none absolute inset-x-[9.5%] top-[54.9%] z-20 flex h-[4.3%] items-center justify-center px-2">
+        <div className="pointer-events-none absolute inset-x-[9.5%] top-[54.9%] z-10 flex h-[4.3%] items-center justify-center px-2">
           <span className="truncate text-[10px] font-black tracking-[0.06em] text-[#fde68a] uppercase sm:text-[11px]">
             {stageMarquee}
           </span>
