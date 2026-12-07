@@ -200,7 +200,7 @@ export function useConsumerRuntime({
           visualState: nextUiState,
           consumerState: vm.consumerState,
           activeOpSeq: vm.activeOpSeq,
-          revealed: vm.revealed,
+          revealed: vm.revealed && (nextUiState === "REVEALING" || nextUiState === "COMPLETED"),
           replayCount: Math.max(prev.replayCount, vm.replayCount),
           progress: vm.consumerState === ConsumerState.COMPLETED || vm.consumerState === ConsumerState.REVEALING ? 1 : prev.progress,
           fallbackActive: prev.fallbackReason === "manual_toggle" && !prev.fallbackActive ? false : vm.fallbackActive || prev.fallbackActive,
@@ -301,7 +301,7 @@ export function useConsumerRuntime({
     const s = stateRef.current.visualState;
     if (s !== "IDLE" && s !== "COMPLETED" && s !== "CANCELLED") return;
     elapsedMotionMsRef.current = 0;
-    setState((prev) => ({ ...prev, ariaAnnouncement: "", errorMessage: null, pauseReason: null }));
+    setState((prev) => ({ ...prev, revealed: false, ariaAnnouncement: "", errorMessage: null, pauseReason: null }));
     void session.loadAndStart(book, { reducedMotion });
   }, [book, reducedMotion, session]);
 
@@ -309,7 +309,7 @@ export function useConsumerRuntime({
     const s = stateRef.current.visualState;
     if (s !== "COMPLETED" && s !== "CANCELLED") return;
     elapsedMotionMsRef.current = 0;
-    setState((prev) => ({ ...prev, ariaAnnouncement: "", errorMessage: null, pauseReason: null }));
+    setState((prev) => ({ ...prev, revealed: false, ariaAnnouncement: "", errorMessage: null, pauseReason: null }));
     void session.replay({ reducedMotion }).then((res) => {
       if (res.status === "ERROR") {
         void session.loadAndStart(book, { reducedMotion });

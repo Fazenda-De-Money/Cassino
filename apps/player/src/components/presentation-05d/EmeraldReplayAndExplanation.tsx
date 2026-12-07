@@ -34,6 +34,8 @@ export function EmeraldReplayAndExplanation({
   const spec = CATALOG_V1_MODELS[book.model.model_id];
   const summary = book.authoritative_summary;
   const canReplay = visualState === "COMPLETED" || visualState === "CANCELLED";
+  const showOutcome = revealed && (visualState === "REVEALING" || visualState === "COMPLETED");
+  const isInFlight = visualState === "PREPARING" || visualState === "PLAYING" || visualState === "PAUSED";
 
   return (
     <div className="space-y-4">
@@ -74,9 +76,9 @@ export function EmeraldReplayAndExplanation({
             <strong
               data-testid="presented-outcome-value"
               data-copyable="true"
-              className="mt-1 block select-text text-sm font-extrabold text-[var(--foreground)]"
+              className="mt-1 block min-h-[24px] select-text text-sm font-extrabold text-[var(--foreground)]"
             >
-              {revealed ? `${summary.value} (${summary.label})` : "Aguardando exibição"}
+              {showOutcome ? `${summary.value} (${summary.label})` : isInFlight ? "Em apresentação..." : "Aguardando exibição"}
             </strong>
           </div>
 
@@ -84,8 +86,8 @@ export function EmeraldReplayAndExplanation({
             <span className="block text-[11px] font-bold uppercase tracking-[0.04em] text-[var(--muted-foreground)]">
               Multiplicador Racional
             </span>
-            <strong className="mt-1 block text-sm font-extrabold text-[var(--accent-gold)]">
-              {revealed ? `${summary.multiplier_rational} (${summary.multiplier_num}/${summary.multiplier_den})` : "—"}
+            <strong className="mt-1 block min-h-[24px] text-sm font-extrabold text-[var(--accent-gold)]">
+              {showOutcome ? `${summary.multiplier_rational} (${summary.multiplier_num}/${summary.multiplier_den})` : "—"}
             </strong>
           </div>
 
@@ -93,8 +95,8 @@ export function EmeraldReplayAndExplanation({
             <span className="block text-[11px] font-bold uppercase tracking-[0.04em] text-[var(--muted-foreground)]">
               Referência Sintética
             </span>
-            <strong className="mt-1 block text-sm font-extrabold text-[var(--foreground)]">
-              {revealed
+            <strong className="mt-1 block min-h-[24px] text-sm font-extrabold text-[var(--foreground)]">
+              {showOutcome
                 ? `${formatFcredMinor(summary.stake_minor)} → ${formatFcredMinor(summary.payout_minor)}`
                 : formatFcredMinor(summary.stake_minor)}
             </strong>
