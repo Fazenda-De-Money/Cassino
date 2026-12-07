@@ -1,0 +1,10 @@
+[Unit]
+Description=CORE_ZERO PostgreSQL 15A.1 Daily Backup Timer
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+Unit=core-zero-pg-15a1-backup.service
+
+[Install]
+WantedBy=timers.target

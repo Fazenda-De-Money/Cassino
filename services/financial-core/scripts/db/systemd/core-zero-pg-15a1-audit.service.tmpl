@@ -1,0 +1,11 @@
+[Unit]
+Description=CORE_ZERO PostgreSQL 15A.1 Security Audit and Restore Test
+After=core-zero-pg-15a1.service core-zero-pg-15a1-backup.service
+Requires=core-zero-pg-15a1.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=__T1_ROOT__
+Environment="PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/usr/bin/env bash __T1_ROOT__/scripts/db/security-audit.sh
+ExecStart=/usr/bin/env bash __T1_ROOT__/scripts/db/restore-test.sh
