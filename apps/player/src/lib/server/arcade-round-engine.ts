@@ -2,6 +2,13 @@ import "server-only";
 
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import {
+  evaluate343Grid,
+  LUNAR_RABBIT_SYMBOL_BY_ID,
+  LUNAR_RABBIT_WEIGHTED_REEL_STRIP,
+  type Fortune343Columns,
+  type Fortune343SymbolMeta,
+} from "@/lib/obsidian-bull/fortune-343-themes";
+import {
   evaluateObsidianBullGrid,
   WEIGHTED_REEL_STRIP,
   type ObsidianBullColumns,
@@ -423,56 +430,67 @@ export function spinJackpotRound(input: { stakeMinor: number; chosenGroupId: str
   };
 }
 
-function drawWeightedSymbol(): ObsidianSymbolId {
-  return WEIGHTED_REEL_STRIP[randomInt(0, WEIGHTED_REEL_STRIP.length)]!;
+function drawWeighted343Symbol<T extends string>(strip: readonly T[]): T {
+  return strip[randomInt(0, strip.length)]!;
 }
 
-export function spinObsidianBullRound(input: { stakeMinor: number }) {
+function spinFortune343Round(opts: {
+  modelId: "obsidian_bull" | "lunar_rabbit";
+  highModeLabel: string;
+  idPrefix: string;
+  strip: readonly string[];
+  symbolById: Record<string, Fortune343SymbolMeta>;
+  wildId: string;
+  stakeMinor: number;
+}) {
   const goldenForgeTriggered = randomInt(0, 100) < 15;
   const riskDecision = evaluateRiskBeforeRound({
-    modelId: "obsidian_bull",
-    mode: goldenForgeTriggered ? "FORJA_DOURADA" : "GRID_343",
-    stakeMinor: input.stakeMinor,
+    modelId: opts.modelId,
+    mode: goldenForgeTriggered ? opts.highModeLabel : "GRID_343",
+    stakeMinor: opts.stakeMinor,
   });
   if (!riskDecision.allowed) {
     throw new ArcadeValidationError(riskDecision.reason, riskDecision.status);
   }
 
-  let columns: ObsidianBullColumns;
+  let columns: Fortune343Columns;
   if (goldenForgeTriggered) {
-    const mirrorCol: [ObsidianSymbolId, ObsidianSymbolId, ObsidianSymbolId] = [
-      drawWeightedSymbol(),
-      drawWeightedSymbol(),
-      drawWeightedSymbol(),
+    const mirrorCol: readonly [string, string, string] = [
+      drawWeighted343Symbol(opts.strip),
+      drawWeighted343Symbol(opts.strip),
+      drawWeighted343Symbol(opts.strip),
     ];
     const guaranteedRowSym = mirrorCol[1]!;
     columns = [
       mirrorCol,
-      [drawWeightedSymbol(), guaranteedRowSym, drawWeightedSymbol(), drawWeightedSymbol()],
-      [...mirrorCol] as [ObsidianSymbolId, ObsidianSymbolId, ObsidianSymbolId],
+      [drawWeighted343Symbol(opts.strip), guaranteedRowSym, drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip)],
+      [...mirrorCol] as [string, string, string],
     ];
   } else {
     columns = [
-      [drawWeightedSymbol(), drawWeightedSymbol(), drawWeightedSymbol()],
-      [drawWeightedSymbol(), drawWeightedSymbol(), drawWeightedSymbol(), drawWeightedSymbol()],
-      [drawWeightedSymbol(), drawWeightedSymbol(), drawWeightedSymbol()],
+      [drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip)],
+      [drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip)],
+      [drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip), drawWeighted343Symbol(opts.strip)],
     ];
   }
 
-  const evalResult = evaluateObsidianBullGrid(columns);
+  const evalResult =
+    opts.modelId === "obsidian_bull"
+      ? evaluateObsidianBullGrid(columns as unknown as ObsidianBullColumns)
+      : evaluate343Grid(columns, opts.symbolById, opts.wildId);
   const won = evalResult.totalMultiplierX100 > 0;
-  const payoutMinor = won ? Math.round((input.stakeMinor * evalResult.totalMultiplierX100) / 100) : 0;
-  const roundId = `bull-${randomUUID().slice(0, 10)}`;
+  const payoutMinor = won ? Math.round((opts.stakeMinor * evalResult.totalMultiplierX100) / 100) : 0;
+  const roundId = `${opts.idPrefix}-${randomUUID().slice(0, 10)}`;
   const integrityHash = makeHash(
-    `${roundId}:${columns.map((c) => c.join(",")).join("|")}:${evalResult.totalMultiplierX100}:${input.stakeMinor}`,
+    `${roundId}:${columns.map((c) => c.join(",")).join("|")}:${evalResult.totalMultiplierX100}:${opts.stakeMinor}`,
   );
   const multiplierLabel = `${(evalResult.totalMultiplierX100 / 100).toFixed(2).replace(".", ",")}×`;
 
   recordArcadeRound({
     roundId,
-    modelId: "obsidian_bull",
-    mode: goldenForgeTriggered ? "FORJA_DOURADA" : "GRID_343",
-    stakeMinor: input.stakeMinor,
+    modelId: opts.modelId,
+    mode: goldenForgeTriggered ? opts.highModeLabel : "GRID_343",
+    stakeMinor: opts.stakeMinor,
     payoutMinor,
     won,
     multiplierLabel,
@@ -491,4 +509,28 @@ export function spinObsidianBullRound(input: { stakeMinor: number }) {
     won,
     integrityHash,
   };
+}
+
+export function spinObsidianBullRound(input: { stakeMinor: number }) {
+  return spinFortune343Round({
+    modelId: "obsidian_bull",
+    highModeLabel: "FORJA_DOURADA",
+    idPrefix: "bull",
+    strip: WEIGHTED_REEL_STRIP as readonly ObsidianSymbolId[],
+    symbolById: {},
+    wildId: "guardian_wild",
+    stakeMinor: input.stakeMinor,
+  });
+}
+
+export function spinLunarRabbitRound(input: { stakeMinor: number }) {
+  return spinFortune343Round({
+    modelId: "lunar_rabbit",
+    highModeLabel: "LUA_DOURADA",
+    idPrefix: "rabbit",
+    strip: LUNAR_RABBIT_WEIGHTED_REEL_STRIP,
+    symbolById: LUNAR_RABBIT_SYMBOL_BY_ID,
+    wildId: "rabbit_wild",
+    stakeMinor: input.stakeMinor,
+  });
 }

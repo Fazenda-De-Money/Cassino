@@ -27,7 +27,7 @@ describe("CORE_ZERO 11C.1 — Portfólio Unificado (4 V1 + 4 Demos Isoladas)", (
       "limbo",
     ]);
     expect(EMERALD_CATALOG_CARDS).toHaveLength(6);
-    expect(EXPERIMENTAL_VISUAL_DEMOS.map((d) => d.slug)).toEqual(["obsidian-bull", "mines", "wheel", "crash", "jackpot"]);
+    expect(EXPERIMENTAL_VISUAL_DEMOS.map((d) => d.slug)).toEqual(["obsidian-bull", "lunar-rabbit", "mines", "wheel", "crash", "jackpot"]);
     for (const demo of EXPERIMENTAL_VISUAL_DEMOS) {
       expect(demo.href).toBe(`/demos/${demo.slug}`);
       expect(demo.avifSrcSet).toContain("/art/emerald/portfolio/opt/");

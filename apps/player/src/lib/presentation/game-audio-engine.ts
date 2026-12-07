@@ -1,5 +1,7 @@
 import type { PresentationModelId } from "./event-book-types";
 
+export type FestivalAudioTheme = "obsidian_festival" | "lunar_rabbit_festival";
+
 export interface RoundProgressAudioContext {
   limboTargetRatio?: number;
   limboCurrentRatio?: number;
@@ -21,9 +23,9 @@ export interface GameAudioEngine {
   playCrashBoom: () => void;
   playCashout: (bigWin: boolean) => void;
   playWheelTick: (speedNorm: number) => void;
-  startGoldenForgeMusic: (durationMs: number) => void;
-  playWinFanfare: (multiplierRatio: number, style?: "slots" | "arcade" | "table") => void;
-  startBackgroundMusic: (theme?: "obsidian_festival") => void;
+  startGoldenForgeMusic: (durationMs: number, theme?: FestivalAudioTheme) => void;
+  playWinFanfare: (multiplierRatio: number, style?: "slots" | "arcade" | "table", theme?: FestivalAudioTheme) => void;
+  startBackgroundMusic: (theme?: FestivalAudioTheme) => void;
   stopBackgroundMusic: () => void;
   stopContinuous: () => void;
   dispose: () => void;
@@ -54,6 +56,7 @@ export function createGameAudioEngine(
   let bgmBus: GainNode | null = null;
   let bgmScheduledNodes: AudioScheduledSourceNode[] = [];
   let bgmBarIndex = 0;
+  let activeBgmTheme: FestivalAudioTheme = "obsidian_festival";
   let realBuffers: Partial<Record<"cheer" | "fireworks", AudioBuffer>> = {};
   let samplesLoadStarted = false;
   let activeSampleSources: AudioBufferSourceNode[] = [];
@@ -336,26 +339,47 @@ export function createGameAudioEngine(
     const g = baseGain();
     const barIsB = bgmBarIndex % 2 === 1;
     bgmBarIndex += 1;
+    const isRabbit = activeBgmTheme === "lunar_rabbit_festival";
 
-    // 16 semicolcheias a ~128 BPM (compasso de 1.875s) em D maior pentatônica festiva
-    const stepSec = 0.1171875;
-    const scale = [587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51] as const;
-    const phraseA = [0, -1, 2, 3, 4, -1, 3, 2, 1, 2, 3, -1, 5, 4, 3, -1] as const;
-    const phraseB = [3, -1, 4, 5, 6, -1, 5, 4, 3, 2, 4, -1, 2, 1, 0, -1] as const;
+    // Coelho Lunar (~134 BPM, Fá maior pentatônica) vs Touro (~128 BPM, Ré maior pentatônica)
+    const stepSec = isRabbit ? 0.1119 : 0.1171875;
+    const scale = isRabbit
+      ? ([698.46, 783.99, 880, 1046.5, 1174.66, 1396.91, 1567.98] as const)
+      : ([587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51] as const);
+    const phraseA = isRabbit
+      ? ([0, 2, 3, -1, 5, 4, 3, 2, 1, 3, 4, -1, 6, 5, 3, -1] as const)
+      : ([0, -1, 2, 3, 4, -1, 3, 2, 1, 2, 3, -1, 5, 4, 3, -1] as const);
+    const phraseB = isRabbit
+      ? ([4, 5, 6, -1, 5, 3, 4, 2, 3, 4, 5, -1, 3, 2, 0, -1] as const)
+      : ([3, -1, 4, 5, 6, -1, 5, 4, 3, 2, 4, -1, 2, 1, 0, -1] as const);
     const melody = barIsB ? phraseB : phraseA;
-    const bassSteps = barIsB
-      ? ([
-          [0, 146.83],
-          [4, 164.81],
-          [8, 123.47],
-          [12, 110.0],
-        ] as const)
-      : ([
-          [0, 146.83],
-          [4, 110.0],
-          [8, 123.47],
-          [12, 146.83],
-        ] as const);
+    const bassSteps = isRabbit
+      ? barIsB
+        ? ([
+            [0, 174.61],
+            [4, 196.0],
+            [8, 146.83],
+            [12, 130.81],
+          ] as const)
+        : ([
+            [0, 174.61],
+            [4, 130.81],
+            [8, 146.83],
+            [12, 174.61],
+          ] as const)
+      : barIsB
+        ? ([
+            [0, 146.83],
+            [4, 164.81],
+            [8, 123.47],
+            [12, 110.0],
+          ] as const)
+        : ([
+            [0, 146.83],
+            [4, 110.0],
+            [8, 123.47],
+            [12, 146.83],
+          ] as const);
 
     for (let s = 0; s < 16; s += 1) {
       const delay = s * stepSec;
@@ -820,11 +844,12 @@ export function createGameAudioEngine(
       playFilteredClick(audio, 1950 + speedNorm * 700, 5.2, 0.022, amp);
     },
 
-    startGoldenForgeMusic(durationMs) {
+    startGoldenForgeMusic(durationMs, theme = "obsidian_festival") {
       stopContinuous();
       const audio = ensureContext();
       if (!audio) return;
       const g = baseGain();
+      const isRabbit = theme === "lunar_rabbit_festival";
       const durSec = Math.max(0.8, Math.min(5, durationMs / 1000));
       duckBgm(0.18, durSec + 0.15);
       const now = audio.currentTime;
@@ -837,15 +862,19 @@ export function createGameAudioEngine(
       bus.connect(ensureMasterBus(audio));
       masterMusicGain = bus;
 
-      // Ignição explosiva da Forja Dourada logo no segundo 0
-      playTone(audio, 125, 36, 0, 0.34, "sawtooth", g * 0.95);
-      playTone(audio, 96, 32, 0, 0.38, "sine", g * 1.1);
-      playFilteredClick(audio, 680, 0.9, 0.28, g * 1.15, 0);
-      playTone(audio, 220, 880, 0.02, 0.26, "triangle", g * 0.72);
+      // Ignição explosiva logo no segundo 0
+      playTone(audio, isRabbit ? 146.83 : 125, isRabbit ? 42 : 36, 0, 0.34, "sawtooth", g * 0.95);
+      playTone(audio, isRabbit ? 110 : 96, 34, 0, 0.38, "sine", g * 1.1);
+      playFilteredClick(audio, isRabbit ? 840 : 680, 0.9, 0.28, g * 1.15, 0);
+      playTone(audio, isRabbit ? 261.63 : 220, isRabbit ? 1046.5 : 880, 0.02, 0.26, "triangle", g * 0.72);
 
-      const scale = [587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98] as const;
-      const pattern = [0, 2, 3, 5, 4, 6, 5, 7, 4, 5, 6, 7] as const;
-      const stepSec = 0.115;
+      const scale = isRabbit
+        ? ([698.46, 783.99, 880, 1046.5, 1174.66, 1396.91, 1567.98, 1760] as const)
+        : ([587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98] as const);
+      const pattern = isRabbit
+        ? ([0, 2, 3, 5, 6, 4, 5, 7, 5, 6, 7, 7] as const)
+        : ([0, 2, 3, 5, 4, 6, 5, 7, 4, 5, 6, 7] as const);
+      const stepSec = isRabbit ? 0.108 : 0.115;
       const stepCount = Math.floor(durSec / stepSec);
 
       const scheduleMusicOsc = (
@@ -911,27 +940,31 @@ export function createGameAudioEngine(
       }
     },
 
-    playWinFanfare(multiplierRatio, style = "arcade") {
+    playWinFanfare(multiplierRatio, style = "arcade", theme = "obsidian_festival") {
       stopContinuous();
       const audio = ensureContext();
       if (!audio) return;
       const g = baseGain();
       const isGoodWin = multiplierRatio >= 2;
       const isMega = multiplierRatio >= 5;
+      const isRabbit = theme === "lunar_rabbit_festival";
       duckBgm(0.15, isMega ? 3.5 : isGoodWin ? 2.8 : 2.1);
 
       // 1. Abertura explosiva: sub-bass boom + cymbal shimmer + acorde de metais filtrado
       playTone(audio, 138, 36, 0, 0.34, "sine", g * 1.12);
       playFilteredClick(audio, 4800, 1.4, 0.36, g * 0.78, 0);
       playFilteredClick(audio, 920, 1.1, 0.24, g * 1.0, 0);
-      const brassChord = [523.25, 659.25, 783.99] as const;
+      const brassChord = isRabbit
+        ? ([698.46, 880, 1046.5] as const)
+        : ([523.25, 659.25, 783.99] as const);
       brassChord.forEach((hz) => {
         playFilteredTone(audio, hz, hz * 1.004, 0.01, 0.28, "sawtooth", g * 0.34, 2200);
       });
 
-      // 2. Música celebratória animada (duas frases crescentes em prêmio bom)
-      const phrase1 =
-        style === "slots"
+      // 2. Música celebratória animada (Fá maior brilhante para Coelho / Dó-Ré para Touro)
+      const phrase1 = isRabbit
+        ? [698.46, 880, 1046.5, 1396.91, 1567.98, 1760.0, 2093.0]
+        : style === "slots"
           ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0]
           : [587.33, 739.99, 880, 1174.66, 1479.98];
       phrase1.forEach((hz, idx) => {
@@ -939,12 +972,14 @@ export function createGameAudioEngine(
         playTone(audio, hz, hz * 1.005, dt, 0.24, "triangle", g * 0.85);
         playTone(audio, hz * 1.5, hz * 1.505, dt, 0.13, "sine", g * 0.28);
         if (idx % 2 === 0) {
-          playTone(audio, 130.81, 65, dt, 0.12, "sine", g * 0.48);
+          playTone(audio, isRabbit ? 174.61 : 130.81, 65, dt, 0.12, "sine", g * 0.48);
         }
       });
 
       if (isGoodWin) {
-        const phrase2 = [783.99, 987.77, 1174.66, 1567.98, 1760.0, 2093.0] as const;
+        const phrase2 = isRabbit
+          ? ([880, 1046.5, 1396.91, 1567.98, 1760.0, 2093.0] as const)
+          : ([783.99, 987.77, 1174.66, 1567.98, 1760.0, 2093.0] as const);
         phrase2.forEach((hz, idx) => {
           const dt = 0.62 + idx * 0.095;
           playFilteredTone(audio, hz, hz * 1.006, dt, 0.28, "triangle", g * 0.82, 3800);
@@ -1006,12 +1041,11 @@ export function createGameAudioEngine(
       }
     },
 
-    startBackgroundMusic(_theme = "obsidian_festival") {
-      void _theme;
+    startBackgroundMusic(theme = "obsidian_festival") {
       const audio = ensureContext();
       if (!audio) return;
       preloadRealSamples(audio);
-      if (bgmActive && bgmBus) {
+      if (bgmActive && bgmBus && activeBgmTheme === theme) {
         try {
           bgmBus.gain.setTargetAtTime(1, audio.currentTime, 0.1);
         } catch {
@@ -1019,6 +1053,10 @@ export function createGameAudioEngine(
         }
         return;
       }
+      if (bgmActive && activeBgmTheme !== theme) {
+        stopBackgroundMusicInternal();
+      }
+      activeBgmTheme = theme;
       bgmActive = true;
       bgmBarIndex = 0;
       const bus = audio.createGain();
@@ -1028,12 +1066,13 @@ export function createGameAudioEngine(
       bgmBus = bus;
 
       scheduleBgmBar(audio);
+      const barMs = theme === "lunar_rabbit_festival" ? 1791 : 1875;
       if (typeof window !== "undefined") {
         bgmTimer = window.setInterval(() => {
           if (bgmActive && ctx && getEnabled()) {
             scheduleBgmBar(ctx);
           }
-        }, 1875);
+        }, barMs);
       }
     },
 

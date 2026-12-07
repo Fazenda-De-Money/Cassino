@@ -72,4 +72,46 @@ test.describe("Touro Obsidiana 3-4-3 no Projeto Oficial", () => {
       expect(overflow, `Overflow em ${vp.name}`).toBeLessThanOrEqual(0);
     }
   });
+
+  test("vitrine inicial exibe Coelho Lunar, abre /demos/lunar-rabbit, gira via /api/play/arcade e passa axe-core", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("response", (r) => {
+      const isExpectedOfflinePam = r.url().includes("/api/auth/me") && r.status() === 503;
+      if (r.status() >= 400 && !r.url().endsWith("/favicon.ico") && !isExpectedOfflinePam) {
+        errors.push(`HTTP ${r.status()} ${r.url()}`);
+      }
+    });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const card = page.locator('[data-demo-card="lunar-rabbit"]');
+    await expect(card).toBeVisible();
+    await card.click();
+
+    await page.waitForURL("**/demos/lunar-rabbit");
+    await expect(page.getByTestId("obsidian-bull-spin-btn")).toBeEnabled();
+
+    const spinResPromise = page.waitForResponse(
+      (r) => r.url().includes("/api/play/arcade") && r.request().method() === "POST",
+    );
+    await page.getByTestId("obsidian-bull-spin-btn").click();
+    const spinRes = await spinResPromise;
+    expect(spinRes.status()).toBe(200);
+
+    await expect(page.getByTestId("obsidian-bull-spin-btn")).toBeEnabled({ timeout: 8000 });
+
+    const axe = await new AxeBuilder({ page }).analyze();
+    const severe = axe.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
+    expect(severe).toEqual([]);
+    expect(errors).toEqual([]);
+
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `Overflow Rabbit em ${vp.name}`).toBeLessThanOrEqual(0);
+    }
+  });
 });

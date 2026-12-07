@@ -1,6 +1,6 @@
 import type { EmeraldCatalogCardItem } from "@/components/catalog/EmeraldModelCard";
 
-export type ExperimentalDemoSlug = "obsidian-bull" | "mines" | "wheel" | "crash" | "jackpot";
+export type ExperimentalDemoSlug = "obsidian-bull" | "lunar-rabbit" | "mines" | "wheel" | "crash" | "jackpot";
 
 export interface ExperimentalDemoEntry {
   readonly slug: ExperimentalDemoSlug;
@@ -31,6 +31,19 @@ export const EXPERIMENTAL_VISUAL_DEMOS: readonly ExperimentalDemoEntry[] = [
       "/art/emerald/portfolio/opt/card-obsidian-bull-480.webp 480w, /art/emerald/portfolio/opt/card-obsidian-bull-768.webp 768w",
     imageAlt: "Guardião Touro Obsidiana em Ouro 24K no santuário esmeralda",
     searchKeywords: "Touro Obsidiana 3-4-3 Forja Dourada slots guardiao santuario",
+  },
+  {
+    slug: "lunar-rabbit",
+    title: "Coelho Lunar 3-4-3",
+    categoryLabel: "Grade 3-4-3 · Rig 2D",
+    href: "/demos/lunar-rabbit",
+    imageSrc: "/art/emerald/portfolio/card-lunar-rabbit.jpg",
+    avifSrcSet:
+      "/art/emerald/portfolio/opt/card-lunar-rabbit-480.avif 480w, /art/emerald/portfolio/opt/card-lunar-rabbit-768.avif 768w",
+    webpSrcSet:
+      "/art/emerald/portfolio/opt/card-lunar-rabbit-480.webp 480w, /art/emerald/portfolio/opt/card-lunar-rabbit-768.webp 768w",
+    imageAlt: "Coelho Lunar no pagode noturno sob a lua cheia",
+    searchKeywords: "Coelho Lunar 3-4-3 Fortune Rabbit Lua Dourada slots pagode",
   },
   {
     slug: "mines",

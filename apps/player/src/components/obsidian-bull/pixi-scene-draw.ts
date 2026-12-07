@@ -1,4 +1,5 @@
 import type { Container as PixiContainer, Graphics as PixiGraphics } from "pixi.js";
+import type { Fortune343CrownStyle, Fortune343FramePalette } from "@/lib/obsidian-bull/fortune-343-themes";
 import { PAYLINES_343 } from "@/lib/obsidian-bull/symbols";
 
 export const SCENE_W = 432;
@@ -10,43 +11,67 @@ export const CELL_H = 98;
 export const REEL_ROWS = [3, 4, 3] as const;
 export const REEL_TOP_Y = [153, 104, 153] as const;
 
+const DEFAULT_FRAME_PALETTE: Fortune343FramePalette = {
+  outerBg: 0x17130f,
+  outerBorder: 0xd4a448,
+  centerBorder: 0xe3b85d,
+  innerTrim: 0x6f5120,
+  crownFill: 0xc4933b,
+  crownStroke: 0xf7d889,
+  reelBg: 0xf3e6c8,
+  gemFill: 0x24d184,
+  plaqueBg: 0x111716,
+  auraPrimary: 0xf2c04c,
+  auraSecondary: 0x25d383,
+  winAccentHex: "#22c55e",
+};
+
 export function buildArchitecturalFrame(
   PIXI: typeof import("pixi.js"),
   parent: PixiContainer,
+  palette: Fortune343FramePalette = DEFAULT_FRAME_PALETTE,
+  crownStyle: Fortune343CrownStyle = "bull-horns",
 ): { paylineGems: PixiGraphics[]; headerGem: PixiGraphics } {
   const frame = new PIXI.Graphics();
 
-  // Moldura assimétrica 3-4-3 em bronze escuro e filetes dourados
-  frame.roundRect(18, 138, 396, 326, 20).fill({ color: 0x17130f, alpha: 0.94 }).stroke({ width: 3.5, color: 0xd4a448 });
-  frame.roundRect(156, 86, 120, 424, 18).fill({ color: 0x17130f, alpha: 0.96 }).stroke({ width: 3.5, color: 0xe3b85d });
-  frame.roundRect(24, 144, 384, 314, 15).stroke({ width: 1.5, color: 0x6f5120 });
+  // Moldura assimétrica 3-4-3 com paleta do tema
+  frame.roundRect(18, 138, 396, 326, 20).fill({ color: palette.outerBg, alpha: 0.94 }).stroke({ width: 3.5, color: palette.outerBorder });
+  frame.roundRect(156, 86, 120, 424, 18).fill({ color: palette.outerBg, alpha: 0.96 }).stroke({ width: 3.5, color: palette.centerBorder });
+  frame.roundRect(24, 144, 384, 314, 15).stroke({ width: 1.5, color: palette.innerTrim });
 
-  // Frontão esculpido com chifres de bronze no topo do cilindro central
+  // Frontão esculpido no topo do cilindro central (chifres do Touro ou orelhas do Coelho)
   frame.moveTo(154, 92).quadraticCurveTo(216, 48, 278, 92).lineTo(266, 104).quadraticCurveTo(216, 74, 166, 104).closePath();
-  frame.fill(0xc4933b).stroke({ width: 2, color: 0xf7d889 });
-  frame.moveTo(146, 86).quadraticCurveTo(132, 60, 154, 48).quadraticCurveTo(148, 70, 168, 84).closePath().fill(0xd9ab4e);
-  frame.moveTo(286, 86).quadraticCurveTo(300, 60, 278, 48).quadraticCurveTo(284, 70, 264, 84).closePath().fill(0xd9ab4e);
+  frame.fill(palette.crownFill).stroke({ width: 2, color: palette.crownStroke });
+  if (crownStyle === "rabbit-ears") {
+    frame.ellipse(174, 52, 11, 28).fill(palette.crownFill).stroke({ width: 2, color: palette.crownStroke });
+    frame.ellipse(175, 53, 5, 18).fill(palette.gemFill);
+    frame.ellipse(258, 52, 11, 28).fill(palette.crownFill).stroke({ width: 2, color: palette.crownStroke });
+    frame.ellipse(257, 53, 5, 18).fill(palette.gemFill);
+  } else {
+    frame.moveTo(146, 86).quadraticCurveTo(132, 60, 154, 48).quadraticCurveTo(148, 70, 168, 84).closePath().fill(palette.outerBorder);
+    frame.moveTo(286, 86).quadraticCurveTo(300, 60, 278, 48).quadraticCurveTo(284, 70, 264, 84).closePath().fill(palette.outerBorder);
+  }
 
   for (let c = 0; c < 3; c++) {
     const x = REEL_X[c]!;
     const y = REEL_TOP_Y[c]!;
     const h = REEL_ROWS[c]! * CELL_H;
-    frame.roundRect(x - 3, y - 3, REEL_W + 6, h + 6, 12).fill(0x2a1f10).stroke({ width: 2.2, color: 0xd9aa4c });
-    frame.roundRect(x, y, REEL_W, h, 9).fill(0xf3e6c8);
+    frame.roundRect(x - 3, y - 3, REEL_W + 6, h + 6, 12).fill(0x2a1f10).stroke({ width: 2.2, color: palette.outerBorder });
+    frame.roundRect(x, y, REEL_W, h, 9).fill(palette.reelBg);
     for (let r = 1; r < REEL_ROWS[c]!; r++) {
       frame.rect(x + 6, y + r * CELL_H, REEL_W - 12, 1.5).fill({ color: 0xb99a62, alpha: 0.35 });
     }
   }
 
   for (const divX of [157, 268]) {
-    frame.roundRect(divX, 146, 7, 310, 3.5).fill(0x9b6f27).stroke({ width: 1, color: 0xf6d482 });
+    frame.roundRect(divX, 146, 7, 310, 3.5).fill(0x9b6f27).stroke({ width: 1, color: palette.crownStroke });
   }
 
   // Barra informativa abaixo do cilindro central
-  frame.roundRect(30, 514, 372, 40, 12).fill({ color: 0x111716, alpha: 0.94 }).stroke({ width: 2.2, color: 0xd9aa4c });
-  frame.roundRect(35, 518, 362, 32, 9).stroke({ width: 1, color: 0x2d8b62, alpha: 0.7 });
-  frame.circle(44, 534, 5.5).fill(0x23c47b).stroke({ width: 1.5, color: 0xf7d889 });
-  frame.circle(388, 534, 5.5).fill(0x23c47b).stroke({ width: 1.5, color: 0xf7d889 });
+  frame.roundRect(30, 514, 372, 40, 12).fill({ color: palette.plaqueBg, alpha: 0.94 }).stroke({ width: 2.2, color: palette.outerBorder });
+  frame.roundRect(35, 518, 362, 32, 9).stroke({ width: 1, color: palette.gemFill, alpha: 0.7 });
+  frame.circle(44, 534, 5.5).fill(palette.gemFill).stroke({ width: 1.5, color: palette.crownStroke });
+  frame.circle(388, 534, 5.5).fill(palette.gemFill).stroke({ width: 1.5, color: palette.crownStroke });
 
   parent.addChild(frame);
 
@@ -56,8 +81,8 @@ export function buildArchitecturalFrame(
     const gx = isLeft ? 39 : 393;
     const gy = 176 + (i % 5) * 62;
     const g = new PIXI.Graphics();
-    g.circle(0, 0, 9).fill(0x2b2214).stroke({ width: 1.6, color: 0xc59540 });
-    g.circle(0, 0, 4.5).fill(0x1e6b4a);
+    g.circle(0, 0, 9).fill(palette.outerBg).stroke({ width: 1.6, color: palette.outerBorder });
+    g.circle(0, 0, 4.5).fill(palette.innerTrim);
     g.position.set(gx, gy);
     const label = new PIXI.Text({
       text: String(i + 1),
@@ -70,7 +95,7 @@ export function buildArchitecturalFrame(
   }
 
   const headerGem = new PIXI.Graphics();
-  headerGem.poly([0, -13, 10, 0, 0, 13, -10, 0]).fill(0x24d184).stroke({ width: 2, color: 0xfae198 });
+  headerGem.poly([0, -13, 10, 0, 0, 13, -10, 0]).fill(palette.gemFill).stroke({ width: 2, color: palette.crownStroke });
   headerGem.position.set(216, 76);
   parent.addChild(headerGem);
 
@@ -94,7 +119,11 @@ export function buildReelCylinderShade(PIXI: typeof import("pixi.js"), parent: P
   parent.addChild(shade);
 }
 
-export function buildAuraRays(PIXI: typeof import("pixi.js")): PixiGraphics {
+export function buildAuraRays(
+  PIXI: typeof import("pixi.js"),
+  primaryColor = 0xf2c04c,
+  secondaryColor = 0x25d383,
+): PixiGraphics {
   const rays = new PIXI.Graphics();
   const spokes = 12;
   for (let i = 0; i < spokes; i++) {
@@ -106,7 +135,7 @@ export function buildAuraRays(PIXI: typeof import("pixi.js")): PixiGraphics {
       .lineTo(Math.cos(a0) * r, Math.sin(a0) * r)
       .lineTo(Math.cos(a1) * r, Math.sin(a1) * r)
       .closePath()
-      .fill({ color: i % 2 === 0 ? 0xf2c04c : 0x25d383, alpha: 0.24 });
+      .fill({ color: i % 2 === 0 ? primaryColor : secondaryColor, alpha: 0.24 });
   }
   rays.blendMode = "add";
   return rays;

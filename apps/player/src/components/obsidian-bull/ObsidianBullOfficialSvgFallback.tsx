@@ -1,10 +1,15 @@
 "use client";
 
-import { SYMBOL_BY_ID, type Grid343Snapshot } from "@/lib/obsidian-bull/symbols";
+import {
+  FORTUNE_343_THEMES,
+  type Fortune343GridSnapshot,
+  type Fortune343ThemeId,
+} from "@/lib/obsidian-bull/fortune-343-themes";
 import type { BullGameVisualPhase } from "./ObsidianBullOfficialPixiCanvas";
 
 export interface ObsidianBullOfficialSvgFallbackProps {
-  readonly grid: Grid343Snapshot;
+  readonly themeId?: Fortune343ThemeId;
+  readonly grid: Fortune343GridSnapshot;
   readonly won: boolean;
   readonly phase: BullGameVisualPhase;
   readonly highPrizeGold: boolean;
@@ -13,6 +18,7 @@ export interface ObsidianBullOfficialSvgFallbackProps {
 }
 
 export function ObsidianBullOfficialSvgFallback({
+  themeId = "obsidian-bull",
   grid,
   won,
   phase,
@@ -20,23 +26,22 @@ export function ObsidianBullOfficialSvgFallback({
   reducedMotion,
   accessibleText,
 }: ObsidianBullOfficialSvgFallbackProps) {
+  const theme = FORTUNE_343_THEMES[themeId];
   const isSpinning = phase === "spinning";
   const isRevealed = phase === "won" || phase === "lost";
   const showGold = highPrizeGold && (phase === "won" || phase === "spinning");
   const mascotSrc = showGold
-    ? "/art/obsidian-bull/bull-golden-transform.webp"
+    ? theme.assets.mascotGold
     : isSpinning
-      ? "/art/obsidian-bull/bull-gesture.webp"
-      : "/art/obsidian-bull/guardian-bull-idle.webp";
-  const backdropSrc = showGold
-    ? "/art/obsidian-bull/sanctuary-gold-backdrop.webp"
-    : "/art/obsidian-bull/sanctuary-backdrop.webp";
+      ? theme.assets.mascotGesture
+      : theme.assets.mascotIdle;
+  const backdropSrc = showGold ? theme.assets.backdropGold : theme.assets.backdrop;
 
   return (
     <div
       data-testid="obsidian-official-svg-fallback"
       role="img"
-      aria-label={`Touro Obsidiana 3-4-3 acessível · ${accessibleText}`}
+      aria-label={`${theme.copy.svgAriaPrefix} · ${accessibleText}`}
       className="relative h-full w-full overflow-hidden bg-[#090f0c]"
     >
       <svg viewBox="0 0 432 936" className="h-full w-full">
@@ -60,7 +65,7 @@ export function ObsidianBullOfficialSvgFallback({
             }`}
           >
             {col.map((symId, r) => {
-              const meta = SYMBOL_BY_ID[symId];
+              const meta = theme.symbolById[symId] ?? theme.symbols[theme.symbols.length - 1]!;
               const isWinCell = isRevealed && won && grid.highlightedKeys.has(`${c}:${r}`);
               return (
                 <div
