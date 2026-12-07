@@ -25,9 +25,32 @@ function isSecurePlayerRequest(req?: NextRequest | Request): boolean {
   return req.url.startsWith("https://");
 }
 
+function parseConfiguredOriginHostname(rawUrl: string | undefined): string | null {
+  const trimmed = (rawUrl ?? "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || parsed.username || parsed.password) {
+      return null;
+    }
+    return parsed.hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function getAllowedPlayerHostnames(): Set<string> {
+  const allowed = new Set(ALLOWED_PLAYER_HOSTNAMES);
+  const configuredHost = parseConfiguredOriginHostname(process.env.PLAYER_ORIGIN);
+  if (configuredHost) {
+    allowed.add(configuredHost);
+  }
+  return allowed;
+}
+
 export function verifyBrowserSameOrigin(req: NextRequest): boolean {
   const host = req.headers.get("host");
-  if (!host || !ALLOWED_PLAYER_HOSTNAMES.has(extractHostname(host))) {
+  if (!host || !getAllowedPlayerHostnames().has(extractHostname(host).toLowerCase())) {
     return false;
   }
 
