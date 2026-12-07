@@ -6,38 +6,43 @@ import type { SceneSignal } from "./types";
 interface CoreZeroEmblemProps {
   signal: SceneSignal;
   staticFallback: boolean;
-  layout?: "stacked" | "compact";
+  subtitle?: string;
 }
 
-export function CoreZeroEmblem({ signal, staticFallback, layout = "stacked" }: CoreZeroEmblemProps) {
+export function CoreZeroEmblem({ signal, staticFallback, subtitle }: CoreZeroEmblemProps) {
   const isError = signal === "error";
   const isLoading = signal === "loading";
 
   return (
-    <motion.div
-      className={layout === "compact" ? "flex items-center" : "flex flex-col items-center text-center"}
-      animate={
-        staticFallback
-          ? undefined
-          : isLoading
-            ? { opacity: [0.82, 1, 0.82], scale: [0.99, 1.02, 0.99] }
-            : isError
-              ? { scale: [1, 0.96, 1] }
-              : { scale: signal === "confirmed" ? [1, 1.04, 1] : 1 }
-      }
-      transition={
-        isLoading
-          ? { duration: 1.3, repeat: Infinity, ease: "easeInOut" }
-          : { duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }
-      }
-    >
-      <img
-        src="/art/auth-18c/brand/esmeralda-bet-logo.webp"
+    <div className="flex flex-col items-center text-center">
+      <motion.img
+        src="/art/auth-18c/brand/esmeralda-bet-emblem.webp"
         alt="Esmeralda Bet"
-        width={260}
-        height={78}
-        className={`w-auto object-contain ${layout === "compact" ? "h-10" : "h-12 sm:h-14"} ${staticFallback ? "" : "auth18-emblem-pulse"}`}
+        width={68}
+        height={68}
+        className={`h-16 w-16 object-contain ${staticFallback ? "" : "auth18-emblem-pulse"}`}
+        animate={
+          staticFallback
+            ? undefined
+            : isLoading
+              ? { rotate: [0, 360] }
+              : isError
+                ? { scale: [1, 0.94, 1] }
+                : { scale: signal === "confirmed" ? [1, 1.06, 1] : 1 }
+        }
+        transition={
+          isLoading
+            ? { duration: 2.2, repeat: Infinity, ease: "linear" }
+            : { duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }
+        }
       />
-    </motion.div>
+      <p className="mt-2 text-lg font-bold tracking-[0.14em] text-[#f5f7f4]">ESMERALDA</p>
+      <div className="mt-0.5 flex items-center gap-2">
+        <span aria-hidden="true" className="eb-gold-bar-left" />
+        <span className="text-xs font-bold tracking-[0.26em] text-[#d9b56a]">BET</span>
+        <span aria-hidden="true" className="eb-gold-bar-right" />
+      </div>
+      {subtitle ? <p className="mt-1.5 text-xs font-medium text-[#d9b56a]">{subtitle}</p> : null}
+    </div>
   );
 }
