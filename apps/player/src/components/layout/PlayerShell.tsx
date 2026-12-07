@@ -5,6 +5,7 @@ import { LogOut, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, type ReactNode } from "react";
+import { FirstLoginBirthYearModal } from "@/components/account/FirstLoginBirthYearModal";
 import { AppShell } from "@/components/layout/AppShell";
 import {
   MobileDrawer,
@@ -228,27 +229,33 @@ export function PlayerShell({
   );
 
   return (
-    <AppShell
-      title={title}
-      subtitle={subtitle}
-      showInformativeBanner={showInformativeBanner}
-      hidePageHeader={hidePageHeader}
-      compactMainPadding={compactMainPadding}
-      heroSlot={heroSlot}
-      showFooter={showFooter}
-      pathname={pathname}
-      actor={actor}
-      servicesSummary={svcSummary}
-      theme={theme}
-      mobileNavOpen={mobileNavOpen}
-      onSetMobileNavOpen={setMobileNavOpen}
-      onToggleTheme={toggleTheme}
-      onLogout={handleLogout}
-      renderMobileHeader={renderMobileHeader ?? renderDefaultMobileHeader}
-      renderMobileDrawer={renderMobileDrawer ?? defaultRenderMobileDrawer}
-      renderSafeAreaWrapper={renderSafeAreaWrapper ?? renderDefaultSafeAreaWrapper}
-    >
-      {children}
-    </AppShell>
+    <>
+      <AppShell
+        title={title}
+        subtitle={subtitle}
+        showInformativeBanner={showInformativeBanner}
+        hidePageHeader={hidePageHeader}
+        compactMainPadding={compactMainPadding}
+        heroSlot={heroSlot}
+        showFooter={showFooter}
+        pathname={pathname}
+        actor={actor}
+        servicesSummary={svcSummary}
+        theme={theme}
+        mobileNavOpen={mobileNavOpen}
+        onSetMobileNavOpen={setMobileNavOpen}
+        onToggleTheme={toggleTheme}
+        onLogout={handleLogout}
+        renderMobileHeader={renderMobileHeader ?? renderDefaultMobileHeader}
+        renderMobileDrawer={renderMobileDrawer ?? defaultRenderMobileDrawer}
+        renderSafeAreaWrapper={renderSafeAreaWrapper ?? renderDefaultSafeAreaWrapper}
+      >
+        {children}
+      </AppShell>
+      <FirstLoginBirthYearModal
+        open={Boolean(actor && actor.role === "PLAYER" && actor.requiresBirthYear)}
+        onLogout={handleLogout}
+      />
+    </>
   );
 }

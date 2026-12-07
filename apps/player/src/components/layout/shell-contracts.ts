@@ -63,6 +63,7 @@ export interface ShellSessionActor {
   displayName: string;
   role: string;
   status: string;
+  requiresBirthYear?: boolean;
 }
 
 export interface ShellServicesSummary {
