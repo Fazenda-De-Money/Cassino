@@ -1,0 +1,43 @@
+{
+  "capturedAtIso": "2026-12-07T03:49:46.851Z",
+  "hubViewports": {
+    "360x800": {
+      "overflowPx": 0
+    },
+    "390x844": {
+      "overflowPx": 0
+    },
+    "430x932": {
+      "overflowPx": 0
+    },
+    "768x1024": {
+      "overflowPx": 0
+    },
+    "1440x900": {
+      "overflowPx": 0
+    }
+  },
+  "demos": {
+    "guardian-lynx": {
+      "overflowPx": 0,
+      "recordedFrames": 93,
+      "axeDarkViolations": 0,
+      "axeLightViolations": 0,
+      "cspViolations": 0
+    },
+    "obsidian-bull": {
+      "overflowPx": 0,
+      "recordedFrames": 95,
+      "axeDarkViolations": 0,
+      "axeLightViolations": 0,
+      "cspViolations": 0
+    },
+    "jade-hare": {
+      "overflowPx": 0,
+      "recordedFrames": 99,
+      "axeDarkViolations": 0,
+      "axeLightViolations": 0,
+      "cspViolations": 0
+    }
+  }
+}
