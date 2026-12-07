@@ -2,57 +2,57 @@
   "perfResults": [
     {
       "target": "player/emerald-entrance",
-      "domContentLoadedMs": 278,
-      "loadMs": 418,
-      "fcpMs": 360,
-      "resourceCount": 31,
-      "transferBytes": 1323518,
+      "domContentLoadedMs": 122,
+      "loadMs": 170,
+      "fcpMs": 152,
+      "resourceCount": 23,
+      "transferBytes": 810618,
       "estimatedFps": 60
     },
     {
       "target": "player/guardians",
-      "domContentLoadedMs": 126,
-      "loadMs": 229,
-      "fcpMs": 180,
-      "resourceCount": 48,
-      "transferBytes": 1803314,
+      "domContentLoadedMs": 29,
+      "loadMs": 98,
+      "fcpMs": 96,
+      "resourceCount": 39,
+      "transferBytes": 1179816,
       "estimatedFps": 60
     },
     {
       "target": "player/emerald-motion",
-      "domContentLoadedMs": 70,
-      "loadMs": 230,
-      "fcpMs": 244,
-      "resourceCount": 31,
-      "transferBytes": 1323953,
-      "estimatedFps": 24
+      "domContentLoadedMs": 25,
+      "loadMs": 86,
+      "fcpMs": 76,
+      "resourceCount": 22,
+      "transferBytes": 753529,
+      "estimatedFps": 61
     },
     {
       "target": "admin/emerald-entrance",
-      "domContentLoadedMs": 42,
-      "loadMs": 77,
-      "fcpMs": 56,
-      "resourceCount": 23,
-      "transferBytes": 852122,
-      "estimatedFps": 60
+      "domContentLoadedMs": 29,
+      "loadMs": 83,
+      "fcpMs": 76,
+      "resourceCount": 17,
+      "transferBytes": 763749,
+      "estimatedFps": 61
     },
     {
       "target": "admin/guardians",
-      "domContentLoadedMs": 22,
-      "loadMs": 62,
-      "fcpMs": 84,
-      "resourceCount": 26,
-      "transferBytes": 950108,
+      "domContentLoadedMs": 20,
+      "loadMs": 59,
+      "fcpMs": 108,
+      "resourceCount": 19,
+      "transferBytes": 848509,
       "estimatedFps": 60
     },
     {
       "target": "admin/emerald-motion",
-      "domContentLoadedMs": 30,
-      "loadMs": 66,
-      "fcpMs": 44,
-      "resourceCount": 23,
-      "transferBytes": 852122,
-      "estimatedFps": 56
+      "domContentLoadedMs": 23,
+      "loadMs": 74,
+      "fcpMs": 48,
+      "resourceCount": 16,
+      "transferBytes": 706681,
+      "estimatedFps": 60
     }
   ],
   "viewportMatrix": [
@@ -63,7 +63,7 @@
       "scrollWidth": 320,
       "clientWidth": 320,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-entrance",
@@ -72,7 +72,7 @@
       "scrollWidth": 360,
       "clientWidth": 360,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-entrance",
@@ -81,7 +81,7 @@
       "scrollWidth": 390,
       "clientWidth": 390,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-entrance",
@@ -90,7 +90,7 @@
       "scrollWidth": 430,
       "clientWidth": 430,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-entrance",
@@ -99,7 +99,7 @@
       "scrollWidth": 768,
       "clientWidth": 768,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-entrance",
@@ -108,7 +108,7 @@
       "scrollWidth": 1440,
       "clientWidth": 1440,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-entrance",
@@ -117,7 +117,7 @@
       "scrollWidth": 1920,
       "clientWidth": 1920,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-entrance",
@@ -199,7 +199,7 @@
       "scrollWidth": 320,
       "clientWidth": 320,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-motion",
@@ -208,7 +208,7 @@
       "scrollWidth": 360,
       "clientWidth": 360,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-motion",
@@ -217,7 +217,7 @@
       "scrollWidth": 390,
       "clientWidth": 390,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-motion",
@@ -226,7 +226,7 @@
       "scrollWidth": 430,
       "clientWidth": 430,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-motion",
@@ -235,7 +235,7 @@
       "scrollWidth": 768,
       "clientWidth": 768,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-motion",
@@ -244,7 +244,7 @@
       "scrollWidth": 1440,
       "clientWidth": 1440,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-motion",
@@ -253,7 +253,7 @@
       "scrollWidth": 1920,
       "clientWidth": 1920,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "player/emerald-motion",
@@ -267,7 +267,7 @@
       "scrollWidth": 320,
       "clientWidth": 320,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-entrance",
@@ -276,7 +276,7 @@
       "scrollWidth": 360,
       "clientWidth": 360,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-entrance",
@@ -285,7 +285,7 @@
       "scrollWidth": 390,
       "clientWidth": 390,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-entrance",
@@ -294,7 +294,7 @@
       "scrollWidth": 430,
       "clientWidth": 430,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-entrance",
@@ -303,7 +303,7 @@
       "scrollWidth": 768,
       "clientWidth": 768,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-entrance",
@@ -312,7 +312,7 @@
       "scrollWidth": 1440,
       "clientWidth": 1440,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-entrance",
@@ -321,7 +321,7 @@
       "scrollWidth": 1920,
       "clientWidth": 1920,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-entrance",
@@ -335,7 +335,7 @@
       "scrollWidth": 320,
       "clientWidth": 320,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/guardians",
@@ -344,7 +344,7 @@
       "scrollWidth": 360,
       "clientWidth": 360,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/guardians",
@@ -353,7 +353,7 @@
       "scrollWidth": 390,
       "clientWidth": 390,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/guardians",
@@ -362,7 +362,7 @@
       "scrollWidth": 430,
       "clientWidth": 430,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/guardians",
@@ -371,7 +371,7 @@
       "scrollWidth": 768,
       "clientWidth": 768,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/guardians",
@@ -380,7 +380,7 @@
       "scrollWidth": 1440,
       "clientWidth": 1440,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/guardians",
@@ -389,7 +389,7 @@
       "scrollWidth": 1920,
       "clientWidth": 1920,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/guardians",
@@ -403,7 +403,7 @@
       "scrollWidth": 320,
       "clientWidth": 320,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-motion",
@@ -412,7 +412,7 @@
       "scrollWidth": 360,
       "clientWidth": 360,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-motion",
@@ -421,7 +421,7 @@
       "scrollWidth": 390,
       "clientWidth": 390,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-motion",
@@ -430,7 +430,7 @@
       "scrollWidth": 430,
       "clientWidth": 430,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-motion",
@@ -439,7 +439,7 @@
       "scrollWidth": 768,
       "clientWidth": 768,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-motion",
@@ -448,7 +448,7 @@
       "scrollWidth": 1440,
       "clientWidth": 1440,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-motion",
@@ -457,7 +457,7 @@
       "scrollWidth": 1920,
       "clientWidth": 1920,
       "undersizedControls": 0,
-      "activeTag": "BUTTON"
+      "activeTag": "INPUT"
     },
     {
       "target": "admin/emerald-motion",
