@@ -63,7 +63,7 @@ export const ORIGINAL_FORTUNE_DEMOS: readonly OriginalFortuneDemoSpec[] = [
     slug: "jade-hare",
     title: "Lebre de Jade",
     mascotName: "Guardião Lebre de Jade",
-    subtitle: "Família Fortune · Arquétipo Cristal & Ouro",
+    subtitle: "Família Fortune · Arquétipo Urbano-Oriental 3-4-3 (10 linhas)",
     structuralReference: "Fortune Rabbit (PG Soft) — clean-room estrutural",
     accentClass: "border-[#34d399]/60 text-[#d1fae5] bg-[#0b2f26]",
     glowStyle: "radial-gradient(circle at 18% 45%, rgba(52,211,153,0.22), transparent 58%)",
