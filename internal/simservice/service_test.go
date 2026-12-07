@@ -226,3 +226,38 @@ func TestSimulationReportService_EndpointsExportVerifyAndIsolation(t *testing.T)
 		t.Fatalf("GET /v1/fixtures/bad.id want 400, got %d", rrBadFix.Code)
 	}
 }
+
+func TestCanonicalBindAddrAndAllowedOrigins(t *testing.T) {
+	for _, ok := range []string{"127.0.0.1:8181", ":8181", "172.22.0.5:8181"} {
+		got, err := simservice.CanonicalBindAddr(ok, true)
+		if err != nil || got == "" {
+			t.Fatalf("CanonicalBindAddr(%q, true) falhou: got=%q err=%v", ok, got, err)
+		}
+	}
+	for _, bad := range []string{"8.8.8.8:8181", "0.0.0.0:8181", ":0"} {
+		if _, err := simservice.CanonicalBindAddr(bad, true); err == nil {
+			t.Fatalf("CanonicalBindAddr(%q, true) deveria falhar", bad)
+		}
+	}
+	if _, err := simservice.NewService(simservice.Config{
+		Registry:       model.NewDefaultRegistry(),
+		AllowedOrigins: []string{"*"},
+	}); err == nil {
+		t.Fatal("origem wildcard '*' deveria ser rejeitada")
+	}
+	svc, err := simservice.NewService(simservice.Config{
+		Registry:       model.NewDefaultRegistry(),
+		ReportsDir:     t.TempDir(),
+		AllowedOrigins: []string{"http://player:3002"},
+	})
+	if err != nil {
+		t.Fatalf("NewService com origem interna falhou: %v", err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	req.Header.Set("Origin", "http://player:3002")
+	rr := httptest.NewRecorder()
+	svc.Handler().ServeHTTP(rr, req)
+	if rr.Header().Get("Access-Control-Allow-Origin") != "http://player:3002" {
+		t.Fatalf("origem configurada nao permitida: %q", rr.Header().Get("Access-Control-Allow-Origin"))
+	}
+}

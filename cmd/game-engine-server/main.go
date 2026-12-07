@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -30,8 +32,9 @@ func main() {
 	defer stop()
 
 	httpAddr := envOrDefault("HTTP_ADDR", "127.0.0.1:8081")
-	if !isLoopbackAddr(httpAddr) {
-		logger.Error("HTTP_ADDR deve usar exclusivamente host loopback", "addr", httpAddr)
+	allowPrivateBind := strings.EqualFold(strings.TrimSpace(os.Getenv("GAME_ENGINE_ALLOW_PRIVATE_BIND")), "true")
+	if err := validateListenAddr(httpAddr, allowPrivateBind); err != nil {
+		logger.Error("HTTP_ADDR inválido para política de bind", "addr", httpAddr, "allow_private_bind", allowPrivateBind, "error", err)
 		os.Exit(1)
 	}
 
@@ -188,16 +191,42 @@ func main() {
 	logger.Info("game-engine-server finalizado com segurança")
 }
 
-func isLoopbackAddr(addr string) bool {
-	host, _, err := net.SplitHostPort(addr)
+func validateListenAddr(addr string, allowPrivate bool) error {
+	host, portStr, err := net.SplitHostPort(strings.TrimSpace(addr))
 	if err != nil {
-		return false
+		return err
 	}
+	portNum, err := strconv.Atoi(portStr)
+	if err != nil || portNum < 1 || portNum > 65535 {
+		return fmt.Errorf("porta inválida %q", portStr)
+	}
+	if !allowPrivate {
+		if !isLoopbackHost(host) {
+			return errors.New("host fora de loopback exige GAME_ENGINE_ALLOW_PRIVATE_BIND=true")
+		}
+		return nil
+	}
+	// Container isolado pode usar host vazio (:<port>) ou IP privado/loopback; IP público continua bloqueado.
+	if host == "" || isLoopbackHost(host) {
+		return nil
+	}
+	ip := net.ParseIP(host)
+	if ip != nil && ip.IsPrivate() {
+		return nil
+	}
+	return fmt.Errorf("host %q proibido (permitido apenas loopback, RFC1918/ULA privado ou :porta em container)", host)
+}
+
+func isLoopbackHost(host string) bool {
 	if host == "127.0.0.1" || host == "localhost" || host == "::1" {
 		return true
 	}
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
+}
+
+func isLoopbackAddr(addr string) bool {
+	return validateListenAddr(addr, false) == nil
 }
 
 func envOrDefault(k, fallback string) string {

@@ -48,23 +48,52 @@ var allowedLoopbackCORS = map[string]bool{
 
 // Config configura o serviço read-only de relatórios matemáticos e verificação independente.
 type Config struct {
-	Registry    *model.Registry
-	ReportsDir  string
-	FixturesDir string
+	Registry       *model.Registry
+	ReportsDir     string
+	FixturesDir    string
+	AllowedOrigins []string
 }
 
 // Service disponibiliza metadados matemáticos, resultados de simulações e verificação pública em loopback.
 type Service struct {
-	reg         *model.Registry
-	reportsDir  string
-	fixturesDir string
-	mux         *http.ServeMux
+	reg            *model.Registry
+	reportsDir     string
+	fixturesDir    string
+	allowedOrigins map[string]bool
+	mux            *http.ServeMux
 }
 
 // ValidateLoopbackAddr garante bind restrito ao loopback (proíbe 0.0.0.0).
 func ValidateLoopbackAddr(addr string) error {
 	_, err := CanonicalLoopbackAddr(addr)
 	return err
+}
+
+// CanonicalBindAddr valida o endereço de escuta em loopback estrito ou rede privada de container.
+func CanonicalBindAddr(addr string, allowPrivate bool) (string, error) {
+	if !allowPrivate {
+		return CanonicalLoopbackAddr(addr)
+	}
+	host, portStr, err := net.SplitHostPort(strings.TrimSpace(addr))
+	if err != nil {
+		return "", fmtErrInvalidAddr(addr, err)
+	}
+	portNum, err := strconv.Atoi(portStr)
+	if err != nil || portNum < 1 || portNum > 65535 {
+		return "", errors.New("simservice: porta de bind invalida")
+	}
+	switch {
+	case host == "":
+		return net.JoinHostPort("", strconv.Itoa(portNum)), nil
+	case host == "127.0.0.1" || host == "localhost" || host == "::1":
+		return net.JoinHostPort(host, strconv.Itoa(portNum)), nil
+	default:
+		ip := net.ParseIP(host)
+		if ip != nil && (ip.IsLoopback() || ip.IsPrivate()) {
+			return net.JoinHostPort(ip.String(), strconv.Itoa(portNum)), nil
+		}
+		return "", errors.New("simservice: bind privado permite apenas loopback, IP privado RFC1918/ULA ou :porta")
+	}
 }
 
 // CanonicalLoopbackAddr valida e reconstroi o endereço loopback com host e porta canonizados.
@@ -108,11 +137,23 @@ func NewService(cfg Config) (*Service, error) {
 	if fixDir == "" {
 		fixDir = "contracts"
 	}
+	origins := make(map[string]bool, len(allowedLoopbackCORS)+len(cfg.AllowedOrigins))
+	for k, v := range allowedLoopbackCORS {
+		origins[k] = v
+	}
+	for _, raw := range cfg.AllowedOrigins {
+		o := strings.TrimRight(strings.TrimSpace(raw), "/")
+		if o == "" || o == "*" || (!strings.HasPrefix(o, "http://") && !strings.HasPrefix(o, "https://")) {
+			return nil, errors.New("simservice: origem CORS explicita http(s) obrigatoria (wildcard proibido)")
+		}
+		origins[o] = true
+	}
 	s := &Service{
-		reg:         cfg.Registry,
-		reportsDir:  filepath.Clean(dir),
-		fixturesDir: filepath.Clean(fixDir),
-		mux:         http.NewServeMux(),
+		reg:            cfg.Registry,
+		reportsDir:     filepath.Clean(dir),
+		fixturesDir:    filepath.Clean(fixDir),
+		allowedOrigins: origins,
+		mux:            http.NewServeMux(),
 	}
 	s.registerRoutes()
 	return s, nil
@@ -126,7 +167,7 @@ func (s *Service) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Core-Zero-Data-Source", DataSourceLiveReadOnly)
 		origin := strings.TrimSpace(r.Header.Get("Origin"))
-		if allowedLoopbackCORS[origin] {
+		if s.allowedOrigins[origin] {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Vary", "Origin")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
