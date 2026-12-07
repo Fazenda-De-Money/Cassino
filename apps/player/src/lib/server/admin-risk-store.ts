@@ -7,7 +7,14 @@ import { LIMBO_TARGET_X100 } from "@core-zero/consumer-lab";
 import { CATALOG_V1_MODELS } from "@/lib/presentation/catalog-v1";
 import type { EventBookV1, PresentationModelId } from "@/lib/presentation/event-book-types";
 
-export type ArcadeGameId = "mines" | "crash" | "wheel" | "jackpot" | "obsidian_bull" | "lunar_rabbit";
+export type ArcadeGameId =
+  | "mines"
+  | "crash"
+  | "wheel"
+  | "jackpot"
+  | "obsidian_bull"
+  | "lunar_rabbit"
+  | "imperial_tiger";
 export type AdminManagedGameId = PresentationModelId | ArcadeGameId;
 
 export const ADMIN_ARCADE_IDS: readonly ArcadeGameId[] = [
@@ -17,6 +24,7 @@ export const ADMIN_ARCADE_IDS: readonly ArcadeGameId[] = [
   "jackpot",
   "obsidian_bull",
   "lunar_rabbit",
+  "imperial_tiger",
 ];
 
 export const ADMIN_MODEL_IDS: readonly AdminManagedGameId[] = [
@@ -32,6 +40,7 @@ export const ADMIN_MODEL_IDS: readonly AdminManagedGameId[] = [
   "jackpot",
   "obsidian_bull",
   "lunar_rabbit",
+  "imperial_tiger",
 ];
 
 interface ManagedGameMeta {
@@ -126,6 +135,13 @@ const MANAGED_GAME_META: Record<AdminManagedGameId, ManagedGameMeta> = {
     stakeMinMinor: 100,
     stakeMaxMinor: 100000,
     routeHref: "/demos/lunar-rabbit",
+  },
+  imperial_tiger: {
+    title: "Tigre Imperial 3×3",
+    theoreticalRtp: 0.963,
+    stakeMinMinor: 100,
+    stakeMaxMinor: 100000,
+    routeHref: "/demos/imperial-tiger",
   },
 };
 
@@ -333,6 +349,7 @@ export function estimateMaxMultiplierX100ForRisk(modelId: AdminManagedGameId, mo
   }
   if (modelId === "mines" || modelId === "crash") return 2500;
   if (modelId === "obsidian_bull" || modelId === "lunar_rabbit") return 20000;
+  if (modelId === "imperial_tiger") return 250000;
   return 80000;
 }
 

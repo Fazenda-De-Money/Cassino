@@ -1,6 +1,9 @@
 import type { PresentationModelId } from "./event-book-types";
 
-export type FestivalAudioTheme = "obsidian_festival" | "lunar_rabbit_festival";
+export type FestivalAudioTheme =
+  | "obsidian_festival"
+  | "lunar_rabbit_festival"
+  | "imperial_tiger_festival";
 
 export interface RoundProgressAudioContext {
   limboTargetRatio?: number;
@@ -342,46 +345,67 @@ export function createGameAudioEngine(
     const barIsB = bgmBarIndex % 2 === 1;
     bgmBarIndex += 1;
     const isRabbit = activeBgmTheme === "lunar_rabbit_festival";
+    const isTiger = activeBgmTheme === "imperial_tiger_festival";
 
-    // Coelho Lunar (~134 BPM, Fá maior pentatônica) vs Touro (~128 BPM, Ré maior pentatônica)
-    const stepSec = isRabbit ? 0.1119 : 0.1171875;
-    const scale = isRabbit
-      ? ([698.46, 783.99, 880, 1046.5, 1174.66, 1396.91, 1567.98] as const)
-      : ([587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51] as const);
-    const phraseA = isRabbit
-      ? ([0, 2, 3, -1, 5, 4, 3, 2, 1, 3, 4, -1, 6, 5, 3, -1] as const)
-      : ([0, -1, 2, 3, 4, -1, 3, 2, 1, 2, 3, -1, 5, 4, 3, -1] as const);
-    const phraseB = isRabbit
-      ? ([4, 5, 6, -1, 5, 3, 4, 2, 3, 4, 5, -1, 3, 2, 0, -1] as const)
-      : ([3, -1, 4, 5, 6, -1, 5, 4, 3, 2, 4, -1, 2, 1, 0, -1] as const);
+    // Tigre (~138 BPM, Sol maior pentatônica), Coelho (~134 BPM, Fá maior) ou Touro (~128 BPM, Ré maior)
+    const stepSec = isTiger ? 0.1087 : isRabbit ? 0.1119 : 0.1171875;
+    const scale = isTiger
+      ? ([783.99, 880, 987.77, 1174.66, 1318.51, 1567.98, 1760] as const)
+      : isRabbit
+        ? ([698.46, 783.99, 880, 1046.5, 1174.66, 1396.91, 1567.98] as const)
+        : ([587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51] as const);
+    const phraseA = isTiger
+      ? ([0, 2, 4, 3, 5, -1, 4, 2, 3, 4, 5, -1, 6, 4, 3, -1] as const)
+      : isRabbit
+        ? ([0, 2, 3, -1, 5, 4, 3, 2, 1, 3, 4, -1, 6, 5, 3, -1] as const)
+        : ([0, -1, 2, 3, 4, -1, 3, 2, 1, 2, 3, -1, 5, 4, 3, -1] as const);
+    const phraseB = isTiger
+      ? ([4, 5, 6, -1, 5, 4, 2, 3, 4, 3, 2, -1, 3, 1, 0, -1] as const)
+      : isRabbit
+        ? ([4, 5, 6, -1, 5, 3, 4, 2, 3, 4, 5, -1, 3, 2, 0, -1] as const)
+        : ([3, -1, 4, 5, 6, -1, 5, 4, 3, 2, 4, -1, 2, 1, 0, -1] as const);
     const melody = barIsB ? phraseB : phraseA;
-    const bassSteps = isRabbit
+    const bassSteps = isTiger
       ? barIsB
         ? ([
-            [0, 174.61],
-            [4, 196.0],
-            [8, 146.83],
-            [12, 130.81],
-          ] as const)
-        : ([
-            [0, 174.61],
-            [4, 130.81],
-            [8, 146.83],
-            [12, 174.61],
-          ] as const)
-      : barIsB
-        ? ([
-            [0, 146.83],
-            [4, 164.81],
-            [8, 123.47],
-            [12, 110.0],
-          ] as const)
-        : ([
-            [0, 146.83],
-            [4, 110.0],
-            [8, 123.47],
+            [0, 196.0],
+            [4, 220.0],
+            [8, 164.81],
             [12, 146.83],
-          ] as const);
+          ] as const)
+        : ([
+            [0, 196.0],
+            [4, 146.83],
+            [8, 164.81],
+            [12, 196.0],
+          ] as const)
+      : isRabbit
+        ? barIsB
+          ? ([
+              [0, 174.61],
+              [4, 196.0],
+              [8, 146.83],
+              [12, 130.81],
+            ] as const)
+          : ([
+              [0, 174.61],
+              [4, 130.81],
+              [8, 146.83],
+              [12, 174.61],
+            ] as const)
+        : barIsB
+          ? ([
+              [0, 146.83],
+              [4, 164.81],
+              [8, 123.47],
+              [12, 110.0],
+            ] as const)
+          : ([
+              [0, 146.83],
+              [4, 110.0],
+              [8, 123.47],
+              [12, 146.83],
+            ] as const);
 
     for (let s = 0; s < 16; s += 1) {
       const delay = s * stepSec;
@@ -852,6 +876,7 @@ export function createGameAudioEngine(
       if (!audio) return;
       const g = baseGain();
       const isRabbit = theme === "lunar_rabbit_festival";
+      const isTiger = theme === "imperial_tiger_festival";
       const durSec = Math.max(0.8, Math.min(5, durationMs / 1000));
       duckBgm(0.18, durSec + 0.15);
       const now = audio.currentTime;
@@ -865,18 +890,22 @@ export function createGameAudioEngine(
       masterMusicGain = bus;
 
       // Ignição explosiva logo no segundo 0
-      playTone(audio, isRabbit ? 146.83 : 125, isRabbit ? 42 : 36, 0, 0.34, "sawtooth", g * 0.95);
-      playTone(audio, isRabbit ? 110 : 96, 34, 0, 0.38, "sine", g * 1.1);
-      playFilteredClick(audio, isRabbit ? 840 : 680, 0.9, 0.28, g * 1.15, 0);
-      playTone(audio, isRabbit ? 261.63 : 220, isRabbit ? 1046.5 : 880, 0.02, 0.26, "triangle", g * 0.72);
+      playTone(audio, isTiger ? 164.81 : isRabbit ? 146.83 : 125, isTiger ? 46 : isRabbit ? 42 : 36, 0, 0.34, "sawtooth", g * 0.95);
+      playTone(audio, isTiger ? 123.47 : isRabbit ? 110 : 96, 34, 0, 0.38, "sine", g * 1.1);
+      playFilteredClick(audio, isTiger ? 920 : isRabbit ? 840 : 680, 0.9, 0.28, g * 1.15, 0);
+      playTone(audio, isTiger ? 293.66 : isRabbit ? 261.63 : 220, isTiger ? 1174.66 : isRabbit ? 1046.5 : 880, 0.02, 0.26, "triangle", g * 0.72);
 
-      const scale = isRabbit
-        ? ([698.46, 783.99, 880, 1046.5, 1174.66, 1396.91, 1567.98, 1760] as const)
-        : ([587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98] as const);
-      const pattern = isRabbit
-        ? ([0, 2, 3, 5, 6, 4, 5, 7, 5, 6, 7, 7] as const)
-        : ([0, 2, 3, 5, 4, 6, 5, 7, 4, 5, 6, 7] as const);
-      const stepSec = isRabbit ? 0.108 : 0.115;
+      const scale = isTiger
+        ? ([783.99, 880, 987.77, 1174.66, 1318.51, 1567.98, 1760, 1975.53] as const)
+        : isRabbit
+          ? ([698.46, 783.99, 880, 1046.5, 1174.66, 1396.91, 1567.98, 1760] as const)
+          : ([587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98] as const);
+      const pattern = isTiger
+        ? ([0, 2, 4, 5, 6, 4, 5, 7, 6, 5, 7, 7] as const)
+        : isRabbit
+          ? ([0, 2, 3, 5, 6, 4, 5, 7, 5, 6, 7, 7] as const)
+          : ([0, 2, 3, 5, 4, 6, 5, 7, 4, 5, 6, 7] as const);
+      const stepSec = isTiger ? 0.104 : isRabbit ? 0.108 : 0.115;
       const stepCount = Math.floor(durSec / stepSec);
 
       const scheduleMusicOsc = (
@@ -950,23 +979,28 @@ export function createGameAudioEngine(
       const isGoodWin = multiplierRatio >= 2;
       const isMega = multiplierRatio >= 5;
       const isRabbit = theme === "lunar_rabbit_festival";
+      const isTiger = theme === "imperial_tiger_festival";
       duckBgm(0.15, isMega ? 3.5 : isGoodWin ? 2.8 : 2.1);
 
       // 1. Abertura real de cassino: KA-CHING + sub-bass boom + acorde quente filtrado
       playRealSample(audio, "kaching", 0, g * (isGoodWin ? 1.2 : 1.05), 1.0);
       playTone(audio, 132, 34, 0, 0.34, "sine", g * 1.12);
       playFilteredClick(audio, 4200, 1.4, 0.32, g * 0.65, 0);
-      const brassChord = isRabbit
-        ? ([698.46, 880, 1046.5] as const)
-        : ([523.25, 659.25, 783.99] as const);
+      const brassChord = isTiger
+        ? ([783.99, 987.77, 1174.66] as const)
+        : isRabbit
+          ? ([698.46, 880, 1046.5] as const)
+          : ([523.25, 659.25, 783.99] as const);
       brassChord.forEach((hz) => {
         playFilteredTone(audio, hz, hz * 1.004, 0.01, 0.28, "sawtooth", g * 0.32, 2000);
       });
 
       // 2. Música celebratória quente (filtrada em lowpass 2200 Hz para soar encorpada)
-      const phrase1 = isRabbit
-        ? [698.46, 880, 1046.5, 1396.91, 1567.98, 1760.0]
-        : [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+      const phrase1 = isTiger
+        ? [783.99, 987.77, 1174.66, 1318.51, 1567.98, 1760.0]
+        : isRabbit
+          ? [698.46, 880, 1046.5, 1396.91, 1567.98, 1760.0]
+          : [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
       phrase1.forEach((hz, idx) => {
         const dt = 0.05 + idx * 0.072;
         playFilteredTone(audio, hz, hz * 1.005, dt, 0.25, "triangle", g * 0.72, 2200);
@@ -974,9 +1008,11 @@ export function createGameAudioEngine(
       });
 
       if (isGoodWin) {
-        const phrase2 = isRabbit
-          ? ([880, 1046.5, 1396.91, 1567.98, 1760.0] as const)
-          : ([783.99, 987.77, 1174.66, 1567.98, 1760.0] as const);
+        const phrase2 = isTiger
+          ? ([987.77, 1174.66, 1318.51, 1567.98, 1975.53] as const)
+          : isRabbit
+            ? ([880, 1046.5, 1396.91, 1567.98, 1760.0] as const)
+            : ([783.99, 987.77, 1174.66, 1567.98, 1760.0] as const);
         phrase2.forEach((hz, idx) => {
           const dt = 0.66 + idx * 0.1;
           playFilteredTone(audio, hz, hz * 1.006, dt, 0.28, "triangle", g * 0.68, 2200);
@@ -988,7 +1024,11 @@ export function createGameAudioEngine(
 
       // Acorde final triunfal quente no fechamento da contagem
       const resolveAt = isGoodWin ? 1.32 : 0.72;
-      const jackpotChord = isRabbit ? ([698.46, 1046.5, 1396.91] as const) : ([523.25, 783.99, 1046.5] as const);
+      const jackpotChord = isTiger
+        ? ([783.99, 1174.66, 1567.98] as const)
+        : isRabbit
+          ? ([698.46, 1046.5, 1396.91] as const)
+          : ([523.25, 783.99, 1046.5] as const);
       jackpotChord.forEach((hz, idx) => {
         playFilteredTone(audio, hz, hz * 1.002, resolveAt + idx * 0.035, 0.46, "triangle", g * 0.44, 2200);
       });
@@ -1067,7 +1107,12 @@ export function createGameAudioEngine(
       bgmBus = bus;
 
       scheduleBgmBar(audio);
-      const barMs = theme === "lunar_rabbit_festival" ? 1791 : 1875;
+      const barMs =
+        theme === "imperial_tiger_festival"
+          ? 1739
+          : theme === "lunar_rabbit_festival"
+            ? 1791
+            : 1875;
       if (typeof window !== "undefined") {
         bgmTimer = window.setInterval(() => {
           if (bgmActive && ctx && getEnabled()) {

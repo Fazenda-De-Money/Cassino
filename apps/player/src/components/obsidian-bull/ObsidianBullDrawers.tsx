@@ -24,8 +24,24 @@ export interface BullHistoryEntry {
   readonly won: boolean;
 }
 
+export interface DrawerGameOverride {
+  readonly titlePaytable: string;
+  readonly paytableBanner: string;
+  readonly rulesIntro: string;
+  readonly spinRuleDesc: string;
+  readonly historyHighTag: string;
+  readonly symbols: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly tierLabel: string;
+    readonly lineMultiplierX100: number;
+    readonly webpSrc: string;
+  }[];
+}
+
 export interface ObsidianBullDrawersProps {
   readonly themeId?: Fortune343ThemeId;
+  readonly override?: DrawerGameOverride;
   readonly activeTab: BullDrawerTab;
   readonly balanceMinor: number;
   readonly stakeMinor: number;
@@ -63,6 +79,7 @@ const DRAWER_TITLES: Record<Exclude<BullDrawerTab, null>, string> = {
 
 export function ObsidianBullDrawers({
   themeId = "obsidian-bull",
+  override,
   activeTab,
   balanceMinor,
   stakeMinor,
@@ -94,6 +111,13 @@ export function ObsidianBullDrawers({
   if (!activeTab) return null;
 
   const theme = FORTUNE_343_THEMES[themeId];
+  const symbolsList = override?.symbols ?? theme.symbols;
+  const rulesIntro = override?.rulesIntro ?? theme.copy.rulesIntro;
+  const highTag = override?.historyHighTag ?? theme.copy.historyHighTag;
+  const drawerTitle = activeTab === "paytable" && override ? override.titlePaytable : DRAWER_TITLES[activeTab];
+  const guideItems = override
+    ? [{ name: "GIRAR / <Espaço>", desc: override.spinRuleDesc }, ...CONTROL_GUIDE_ITEMS.slice(1)]
+    : CONTROL_GUIDE_ITEMS;
   const parseMinor = (raw: string) => {
     const val = Number(raw.replace(",", "."));
     return Number.isFinite(val) && val > 0 ? Math.round(val * 100) : 0;
@@ -116,7 +140,7 @@ export function ObsidianBullDrawers({
       >
         <div className="flex items-center justify-between border-b border-[#224634] px-4 py-3">
           <h2 id="bull-drawer-title" className="text-base font-extrabold text-[#fde047]">
-            {DRAWER_TITLES[activeTab]}
+            {drawerTitle}
           </h2>
           <button
             type="button"
@@ -288,11 +312,17 @@ export function ObsidianBullDrawers({
           {activeTab === "paytable" && (
             <div className="space-y-2.5">
               <div className="rounded-xl border border-[#d4a448]/45 bg-[#122b1e] p-2.5 text-xs text-[#fde68a]">
-                <strong>{theme.copy.historyHighTag} (15%):</strong> {theme.copy.highEventDesc}{" "}
-                <strong>Tabuleiro Cheio:</strong> multiplica todos os ganhos por <strong>×2</strong>.
+                {override ? (
+                  override.paytableBanner
+                ) : (
+                  <>
+                    <strong>{highTag} (15%):</strong> {theme.copy.highEventDesc}{" "}
+                    <strong>Tabuleiro Cheio:</strong> multiplica todos os ganhos por <strong>×2</strong>.
+                  </>
+                )}
               </div>
               <div className="space-y-1.5">
-                {theme.symbols.map((sym) => (
+                {symbolsList.map((sym) => (
                   <div
                     key={sym.id}
                     className="flex items-center justify-between gap-3 rounded-xl border border-[#244835] bg-[#0e2218] px-3 py-2"
@@ -319,12 +349,12 @@ export function ObsidianBullDrawers({
             <div className="space-y-3 text-xs">
               <div className="rounded-2xl border border-[#244835] bg-[#0e2218] p-3 leading-relaxed text-[#e2e8f0]">
                 <p>
-                  {theme.copy.rulesIntro} Sorteios auditáveis via CSPRNG em{" "}
+                  {rulesIntro} Sorteios auditáveis via CSPRNG em{" "}
                   <code className="font-mono text-[#fde68a]">/api/play/arcade</code>.
                 </p>
               </div>
               <div className="space-y-1.5">
-                {CONTROL_GUIDE_ITEMS.map((item) => (
+                {guideItems.map((item) => (
                   <div key={item.name} className="rounded-xl border border-[#244835] bg-[#0d1f16] p-2.5">
                     <p className="font-extrabold text-[#fde047]">{item.name}</p>
                     <p className="mt-0.5 text-[#cbd5e1]">{item.desc}</p>
@@ -364,7 +394,7 @@ export function ObsidianBullDrawers({
                   >
                     <div>
                       <p className="font-bold text-[#f8fafc]">
-                        {h.timestampLabel} {h.goldenForge ? `· ${theme.copy.historyHighTag}` : ""}
+                        {h.timestampLabel} {h.goldenForge ? `· ${highTag}` : ""}
                       </p>
                       <p className="text-[11px] text-[#94a3b8]">
                         Aposta {formatFcredMinor(h.stakeMinor)} · {h.winningLinesCount}{" "}

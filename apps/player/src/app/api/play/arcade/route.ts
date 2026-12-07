@@ -7,6 +7,7 @@ import {
   settleCrashRound,
   spinJackpotRound,
   spinLunarRabbitRound,
+  spinImperialTigerRound,
   spinObsidianBullRound,
   spinWheelRound,
   startCrashRound,
@@ -55,6 +56,10 @@ const ArcadeActionSchema = z.discriminatedUnion("action", [
     action: z.literal("lunar_rabbit_spin"),
     stakeMinor: z.number().int().positive(),
   }),
+  z.object({
+    action: z.literal("imperial_tiger_spin"),
+    stakeMinor: z.number().int().positive(),
+  }),
 ]);
 
 export async function POST(request: Request) {
@@ -94,6 +99,8 @@ export async function POST(request: Request) {
         return NextResponse.json(spinObsidianBullRound(req));
       case "lunar_rabbit_spin":
         return NextResponse.json(spinLunarRabbitRound(req));
+      case "imperial_tiger_spin":
+        return NextResponse.json(spinImperialTigerRound(req));
     }
   } catch (err) {
     if (err instanceof ArcadeValidationError) {

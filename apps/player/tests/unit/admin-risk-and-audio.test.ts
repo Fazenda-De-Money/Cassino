@@ -83,6 +83,9 @@ describe("Admin Risk Store e Game Audio Engine", () => {
       audio.startBackgroundMusic("lunar_rabbit_festival");
       audio.startGoldenForgeMusic(3200, "lunar_rabbit_festival");
       audio.playWinFanfare(5, "slots", "lunar_rabbit_festival");
+      audio.startBackgroundMusic("imperial_tiger_festival");
+      audio.startGoldenForgeMusic(3200, "imperial_tiger_festival");
+      audio.playWinFanfare(5, "slots", "imperial_tiger_festival");
       audio.stopContinuous();
       audio.stopBackgroundMusic();
       audio.dispose();
