@@ -77,8 +77,16 @@
 | 66 | `PR-T02-066` | `feat/t02-pr-066-local-service-lifecycle-scripts` (`105593c`) | `PR-T02-065` | Pronto | [PR-T02-066.md](./PR-T02-066.md) |
 | 67 | `PR-T02-067` | `feat/t02-pr-067-integration-lab-and-sdk-verify` (`3d0c105`) | `PR-T02-066` | Pronto | [PR-T02-067.md](./PR-T02-067.md) |
 | 68 | `PR-T02-068` | `docs/t02-pr-068-mission-07b-integration-handoffs` (`02c1e94`) | `PR-T02-067` | Pronto | [PR-T02-068.md](./PR-T02-068.md) |
-| 69 | `PR-T02-069` | `sec/t02-pr-069-audit-manifests-and-bundle-07b` (`HEAD`) | `PR-T02-068` | Pronto | [PR-T02-069.md](./PR-T02-069.md) |
+| 69 | `PR-T02-069` | `sec/t02-pr-069-audit-manifests-and-bundle-07b` (`af90181`) | `PR-T02-068` | Pronto | [PR-T02-069.md](./PR-T02-069.md) |
 | 70 | `PR-T02-070` | `feat/t02-pr-070-plinko-limbo-v1` (`6fa3bac`) | `PR-T02-069` | Publicado (PR #31) | [PR-T02-070.md](./PR-T02-070.md) |
+| 71 | `PR-T02-071` | `feat/t02-pr-071-cais-private-staging-readiness` (`720d5f2`) | `PR-T02-070` | Pronto | [PR-T02-071.md](./PR-T02-071.md) |
+| 72 | `PR-T02-072` | `feat/t02-pr-071-cais-private-staging-readiness` (`f931582`) | `PR-T02-071` | Pronto | [PR-T02-072.md](./PR-T02-072.md) |
+| 73 | `PR-T02-073` | `feat/t02-pr-071-cais-private-staging-readiness` (`babc2ba`) | `PR-T02-072` | Pronto | [PR-T02-073.md](./PR-T02-073.md) |
+| 74 | `PR-T02-074` | `feat/t02-pr-071-cais-private-staging-readiness` (`2a9af49`) | `PR-T02-073` | Pronto | [PR-T02-074.md](./PR-T02-074.md) |
+| 75 | `PR-T02-075` | `feat/t02-pr-071-cais-private-staging-readiness` (`a6ad84e`) | `PR-T02-074` | Pronto | [PR-T02-075.md](./PR-T02-075.md) |
+| 76 | `PR-T02-076` | `feat/t02-pr-071-cais-private-staging-readiness` (`561840b`) | `PR-T02-075` | Pronto | [PR-T02-076.md](./PR-T02-076.md) |
+| 77 | `PR-T02-077` | `feat/t02-pr-071-cais-private-staging-readiness` (`7d35233`) | `PR-T02-076` | Pronto | [PR-T02-077.md](./PR-T02-077.md) |
+| 78 | `PR-T02-078` | `feat/t02-pr-071-cais-private-staging-readiness` (`HEAD`) | `PR-T02-077` | Pronto | [PR-T02-078.md](./PR-T02-078.md) |
 
 ## Artefatos Consolidados Locais
 
@@ -90,4 +98,5 @@
 - Bundle completo Missão 05A.1: `reports/bundles/terminal-02-mission-05a1.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 06B: `reports/bundles/terminal-02-mission-06b.bundle` (ignorado no git, validado via `git bundle verify`)
 - Bundle completo Missão 07B (Local Service Integration): `reports/bundles/terminal-02-mission-07b-local-integration.bundle` (ignorado no git, validado via `git bundle verify`)
+- Bundle completo Missão 16B / 16B.1 / 16B.2 (CAIS + PRUMO + PG 17 Readiness): `reports/bundles/terminal-02-mission-16b.bundle` + `.sha256` (ignorado no git, validado via `git bundle verify`)
 - Release offline SDK: `reports/releases/core-zero-consumer-lab-0.2.0.tgz` (ignorado no git, gerado por `./scripts/t02/build-consumer-sdk-release.sh`)

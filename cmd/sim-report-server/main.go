@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -36,16 +37,27 @@ func main() {
 	flag.Parse()
 
 	logger := observability.NewRedactedJSONLogger(os.Stdout)
-	canonAddr, err := simservice.CanonicalLoopbackAddr(*addr)
+	allowPrivate := strings.EqualFold(strings.TrimSpace(os.Getenv("SIM_REPORT_ALLOW_PRIVATE_BIND")), "true")
+	canonAddr, err := simservice.CanonicalBindAddr(*addr, allowPrivate)
 	if err != nil {
 		logger.Error("endereco invalido", "error", err)
 		os.Exit(1)
 	}
 
+	var extraOrigins []string
+	if rawOrigins := strings.TrimSpace(os.Getenv("SIM_REPORT_ALLOWED_ORIGINS")); rawOrigins != "" {
+		for _, item := range strings.Split(rawOrigins, ",") {
+			if trimmed := strings.TrimSpace(item); trimmed != "" {
+				extraOrigins = append(extraOrigins, trimmed)
+			}
+		}
+	}
+
 	svc, err := simservice.NewService(simservice.Config{
-		Registry:    model.NewDefaultRegistry(),
-		ReportsDir:  *reportsDir,
-		FixturesDir: *fixturesDir,
+		Registry:       model.NewDefaultRegistry(),
+		ReportsDir:     *reportsDir,
+		FixturesDir:    *fixturesDir,
+		AllowedOrigins: extraOrigins,
 	})
 	if err != nil {
 		logger.Error("falha ao inicializar simservice", "error", err)
