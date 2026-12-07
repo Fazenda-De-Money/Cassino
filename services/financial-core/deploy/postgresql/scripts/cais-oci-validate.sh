@@ -71,6 +71,11 @@ gen_tls_certs() {
   chmod 644 "${dir}/ca.crt" "${dir}/server.crt"
 }
 
+LAST_CA_CERT=""
+clear_role_passwords() {
+  unset CZ_PG_MIGRATOR_PASS CZ_PG_RUNTIME_PASS CZ_PG_AUDITOR_PASS CZ_PG_RECONCILER_PASS CZ_PG_READONLY_PASS CZ_PG_BACKUP_PASS CZ_PG_MONITOR_PASS
+}
+
 start_oci_pg() {
   local name="$1" cache_slug="$2" repo="$3" digest="$4" port="$5" admin_pass="$6"
   local meta_json inst_dir pgdata certs
@@ -89,10 +94,10 @@ start_oci_pg() {
 
   local -a bw=(bwrap --unshare-user --uid "${uid}" --gid "${gid}" --unshare-pid --unshare-ipc --unshare-uts
     --ro-bind "${rootfs}" / --proc /proc --dev /dev --tmpfs /dev/shm --tmpfs /tmp --tmpfs /run/postgresql
-    --bind "${pgdata}" /var/lib/postgresql/data --bind "${certs}" /etc/postgresql/certs
+    --bind "${pgdata}" /var/lib/postgresql/data --bind "${certs}" /tmp/pgcerts
     --setenv PATH "${oci_path}" --setenv LANG C.UTF-8 --setenv TZ UTC)
 
-  "${bw[@]}" initdb -D /var/lib/postgresql/data -U postgres --pwfile=/etc/postgresql/certs/pwfile \
+  "${bw[@]}" initdb -D /var/lib/postgresql/data -U postgres --pwfile=/tmp/pgcerts/pwfile \
     --encoding=UTF8 --locale=C.UTF-8 --auth-local=scram-sha-256 --auth-host=scram-sha-256 >/dev/null
 
   cat >> "${pgdata}/postgresql.conf" <<EOF
@@ -101,8 +106,8 @@ port = ${port}
 unix_socket_directories = '/run/postgresql'
 password_encryption = 'scram-sha-256'
 ssl = on
-ssl_cert_file = '/etc/postgresql/certs/server.crt'
-ssl_key_file = '/etc/postgresql/certs/server.key'
+ssl_cert_file = '/tmp/pgcerts/server.crt'
+ssl_key_file = '/tmp/pgcerts/server.key'
 ssl_min_protocol_version = 'TLSv1.2'
 shared_preload_libraries = 'pg_stat_statements'
 pg_stat_statements.track = 'all'
@@ -116,30 +121,44 @@ hostssl all all 127.0.0.1/32    scram-sha-256
 EOF
   chmod 600 "${pgdata}/postgresql.conf" "${pgdata}/pg_hba.conf"
 
-  "${bw[@]}" postgres -D /var/lib/postgresql/data >> "${inst_dir}/pg.log" 2>&1 &
+  "${bw[@]}" postgres -D /var/lib/postgresql/data </dev/null >>"${inst_dir}/pg.log" 2>&1 &
   local pid=$!
   PIDS+=("${pid}")
 
+  local ready=0
   for _ in $(seq 1 40); do
+    if ! kill -0 "${pid}" 2>/dev/null; then
+      echo "ERRO start_oci_pg (${name}): postgres encerrou prematuramente:" >&2
+      tail -n 30 "${inst_dir}/pg.log" >&2 || true
+      return 1
+    fi
     if PGPASSWORD="${admin_pass}" PGSSLMODE=verify-full PGSSLROOTCERT="${certs}/ca.crt" \
       mise exec -- psql -h 127.0.0.1 -p "${port}" -U postgres -d postgres -At -c "SELECT 1;" >/dev/null 2>&1; then
+      ready=1
       break
     fi
     sleep 0.25
   done
+  if (( ready == 0 )); then
+    echo "ERRO start_oci_pg (${name}): timeout aguardando porta ${port}" >&2
+    tail -n 30 "${inst_dir}/pg.log" >&2 || true
+    return 1
+  fi
   PGPASSWORD="${admin_pass}" PGSSLMODE=verify-full PGSSLROOTCERT="${certs}/ca.crt" \
     mise exec -- psql -h 127.0.0.1 -p "${port}" -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
     -c "CREATE DATABASE corezero ENCODING 'UTF8';" >/dev/null
-  echo "${certs}/ca.crt"
+  LAST_CA_CERT="${certs}/ca.crt"
 }
 
 [[ -f "${PKG_DIR}/checksums.sha256" ]] || "${SCRIPT_DIR}/package.sh"
 REP_DIR="${PKG_DIR}/reports"
 mkdir -p "${REP_DIR}"
 
+clear_role_passwords
 PASS1="$(openssl rand -hex 24)"
 PORT1="$(pick_free_port 5440)"
-CA1="$(start_oci_pg "pg17-inst1" "postgres-17-alpine" "${PG17_ALPINE_REPO}" "${PG17_ALPINE_DIGEST}" "${PORT1}" "${PASS1}")"
+start_oci_pg "pg17-inst1" "postgres-17-alpine" "${PG17_ALPINE_REPO}" "${PG17_ALPINE_DIGEST}" "${PORT1}" "${PASS1}"
+CA1="${LAST_CA_CERT}"
 
 if [[ "${MODE}" == "install-local" || "${MODE}" == "full" ]]; then
   PGPASSWORD="${PASS1}" "${PKG_DIR}/scripts/install.sh" \
@@ -200,9 +219,11 @@ PY
 fi
 
 # Instancia descartavel #2: SQL import (CAIS psql) e Custom dump restore (pg_restore)
+clear_role_passwords
 PASS2="$(openssl rand -hex 24)"
 PORT2="$(pick_free_port "$(( PORT1 + 1 ))")"
-CA2="$(start_oci_pg "pg17-inst2" "postgres-17-alpine" "${PG17_ALPINE_REPO}" "${PG17_ALPINE_DIGEST}" "${PORT2}" "${PASS2}")"
+start_oci_pg "pg17-inst2" "postgres-17-alpine" "${PG17_ALPINE_REPO}" "${PG17_ALPINE_DIGEST}" "${PORT2}" "${PASS2}"
+CA2="${LAST_CA_CERT}"
 "${PKG_DIR}/scripts/restore-test.sh" --mode sql-import --host 127.0.0.1 --port "${PORT2}" --db corezero \
   --admin-user postgres --admin-password "${PASS2}" --sslmode verify-full --sslrootcert "${CA2}" \
   --report-out "${REP_DIR}/sql-import.json"
@@ -211,6 +232,7 @@ CA2="$(start_oci_pg "pg17-inst2" "postgres-17-alpine" "${PG17_ALPINE_REPO}" "${P
   --target-host 127.0.0.1 --target-port "${PORT2}" --target-db corezero --target-password "${PASS2}" --target-sslmode verify-full --target-sslrootcert "${CA2}" \
   >/dev/null
 
+clear_role_passwords
 PGPASSWORD="${PASS2}" PGSSLMODE=verify-full PGSSLROOTCERT="${CA2}" mise exec -- psql -h 127.0.0.1 -p "${PORT2}" -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
   -c "CREATE DATABASE corezero_custom ENCODING 'UTF8';" >/dev/null
 "${PKG_DIR}/scripts/restore-test.sh" --mode custom-dump --host 127.0.0.1 --port "${PORT2}" --db corezero_custom \
@@ -223,9 +245,11 @@ PGPASSWORD="${PASS2}" PGSSLMODE=verify-full PGSSLROOTCERT="${CA2}" mise exec -- 
 
 if [[ "${MODE}" == "full" ]]; then
   # Instancia descartavel #3: compatibilidade pgvector/pgvector:pg17
+  clear_role_passwords
   PASS3="$(openssl rand -hex 24)"
   PORT3="$(pick_free_port "$(( PORT2 + 1 ))")"
-  CA3="$(start_oci_pg "pgvector-inst3" "pgvector-pg17" "${PGVECTOR_REPO}" "${PGVECTOR_DIGEST}" "${PORT3}" "${PASS3}")"
+  start_oci_pg "pgvector-inst3" "pgvector-pg17" "${PGVECTOR_REPO}" "${PGVECTOR_DIGEST}" "${PORT3}" "${PASS3}"
+  CA3="${LAST_CA_CERT}"
   PGPASSWORD="${PASS3}" "${PKG_DIR}/scripts/install.sh" \
     --host 127.0.0.1 --port "${PORT3}" --db corezero --admin-user postgres \
     --sslmode verify-full --sslrootcert "${CA3}" \
