@@ -1,0 +1,280 @@
+{
+  "targetUrl": "http://127.0.0.1:3304/mobile-shell-preview/portfolio/slots",
+  "capturedAt": "2026-12-07T02:07:02.411Z",
+  "viewports": {
+    "360x800": {
+      "loadMs": 1146,
+      "overflowPx": 0,
+      "header": {
+        "x": 0,
+        "y": 0,
+        "w": 360,
+        "h": 61,
+        "pctH": 7.6
+      },
+      "stageSection": {
+        "x": 12,
+        "y": 219,
+        "w": 336,
+        "h": 280,
+        "pctH": 35
+      },
+      "canvas": {
+        "x": 23,
+        "y": 242,
+        "w": 314,
+        "h": 162,
+        "pctH": 20.3
+      },
+      "outcomeBar": {
+        "x": 12,
+        "y": 511,
+        "w": 336,
+        "h": 46,
+        "pctH": 5.8
+      },
+      "footer": {
+        "x": 0,
+        "y": 715,
+        "w": 360,
+        "h": 85,
+        "pctH": 10.6
+      },
+      "primaryCta": {
+        "x": 12,
+        "y": 726,
+        "w": 213,
+        "h": 48,
+        "pctH": 6
+      },
+      "domCount": 101,
+      "svgCount": 5,
+      "canvasCount": 1
+    },
+    "390x844": {
+      "loadMs": 913,
+      "overflowPx": 0,
+      "header": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "pctH": 7.2
+      },
+      "stageSection": {
+        "x": 12,
+        "y": 241,
+        "w": 366,
+        "h": 280,
+        "pctH": 33.2
+      },
+      "canvas": {
+        "x": 23,
+        "y": 256,
+        "w": 344,
+        "h": 178,
+        "pctH": 21.1
+      },
+      "outcomeBar": {
+        "x": 12,
+        "y": 533,
+        "w": 366,
+        "h": 46,
+        "pctH": 5.5
+      },
+      "footer": {
+        "x": 0,
+        "y": 759,
+        "w": 390,
+        "h": 85,
+        "pctH": 10.1
+      },
+      "primaryCta": {
+        "x": 12,
+        "y": 770,
+        "w": 243,
+        "h": 48,
+        "pctH": 5.7
+      },
+      "domCount": 101,
+      "svgCount": 5,
+      "canvasCount": 1
+    },
+    "430x932": {
+      "loadMs": 921,
+      "overflowPx": 0,
+      "header": {
+        "x": 0,
+        "y": 0,
+        "w": 430,
+        "h": 61,
+        "pctH": 6.5
+      },
+      "stageSection": {
+        "x": 12,
+        "y": 285,
+        "w": 406,
+        "h": 280,
+        "pctH": 30
+      },
+      "canvas": {
+        "x": 35,
+        "y": 296,
+        "w": 360,
+        "h": 186,
+        "pctH": 20
+      },
+      "outcomeBar": {
+        "x": 12,
+        "y": 577,
+        "w": 406,
+        "h": 46,
+        "pctH": 4.9
+      },
+      "footer": {
+        "x": 0,
+        "y": 847,
+        "w": 430,
+        "h": 85,
+        "pctH": 9.1
+      },
+      "primaryCta": {
+        "x": 12,
+        "y": 858,
+        "w": 283,
+        "h": 48,
+        "pctH": 5.2
+      },
+      "domCount": 101,
+      "svgCount": 5,
+      "canvasCount": 1
+    },
+    "768x1024": {
+      "loadMs": 925,
+      "overflowPx": 0,
+      "header": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 61,
+        "pctH": 6
+      },
+      "stageSection": {
+        "x": 60,
+        "y": 325,
+        "w": 648,
+        "h": 292,
+        "pctH": 28.5
+      },
+      "canvas": {
+        "x": 204,
+        "y": 342,
+        "w": 360,
+        "h": 186,
+        "pctH": 18.2
+      },
+      "outcomeBar": {
+        "x": 60,
+        "y": 629,
+        "w": 648,
+        "h": 46,
+        "pctH": 4.5
+      },
+      "footer": {
+        "x": 0,
+        "y": 939,
+        "w": 768,
+        "h": 85,
+        "pctH": 8.3
+      },
+      "primaryCta": {
+        "x": 60,
+        "y": 950,
+        "w": 525,
+        "h": 48,
+        "pctH": 4.7
+      },
+      "domCount": 101,
+      "svgCount": 5,
+      "canvasCount": 1
+    },
+    "1440x900": {
+      "loadMs": 914,
+      "overflowPx": 0,
+      "header": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 61,
+        "pctH": 6.8
+      },
+      "stageSection": {
+        "x": 396,
+        "y": 263,
+        "w": 648,
+        "h": 292,
+        "pctH": 32.4
+      },
+      "canvas": {
+        "x": 540,
+        "y": 280,
+        "w": 360,
+        "h": 186,
+        "pctH": 20.7
+      },
+      "outcomeBar": {
+        "x": 396,
+        "y": 567,
+        "w": 648,
+        "h": 46,
+        "pctH": 5.1
+      },
+      "footer": {
+        "x": 0,
+        "y": 815,
+        "w": 1440,
+        "h": 85,
+        "pctH": 9.4
+      },
+      "primaryCta": {
+        "x": 396,
+        "y": 826,
+        "w": 525,
+        "h": 48,
+        "pctH": 5.3
+      },
+      "domCount": 101,
+      "svgCount": 5,
+      "canvasCount": 1
+    }
+  },
+  "webgl390x844": {
+    "drawCalls": 440,
+    "frames": [],
+    "texCreated": 3,
+    "buffersCreated": 4,
+    "outcomeText": "Slots 3x1: s\u00edmbolos CHERRY, LEMON e CHERRY. Combina\u00e7\u00e3o DOUBLE_CHERRY com multiplicador 5/4."
+  },
+  "recording": {
+    "rawCapturedFrames": 95,
+    "webmBytes": 245146,
+    "keyframeCount": 8
+  },
+  "pixelDiff": {
+    "method": "PIL.ImageChops.difference (pixelmatch npm absent offline)",
+    "idleVsPlaying": {
+      "width": 390,
+      "height": 844,
+      "changedPixelsOver12": 27295,
+      "changedPct": 8.29,
+      "rmse": 17.58
+    },
+    "idleVsResult": {
+      "width": 390,
+      "height": 844,
+      "changedPixelsOver12": 93452,
+      "changedPct": 28.39,
+      "rmse": 36.021
+    }
+  }
+}
