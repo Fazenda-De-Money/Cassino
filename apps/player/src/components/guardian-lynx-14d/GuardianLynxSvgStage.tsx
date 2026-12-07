@@ -83,8 +83,8 @@ export function GuardianLynxSvgStage({
         )}
       </div>
 
-      {/* Grade simétrica 3×3 central */}
-      <div className="absolute inset-x-[6%] top-[24.8%] z-20 flex h-[41%] items-center justify-center gap-2 rounded-2xl border-2 border-[#e5b84b] bg-[#3b0b10]/95 p-2.5 shadow-2xl">
+      {/* Grade simétrica 3×3 central ampliada */}
+      <div className="absolute inset-x-[6%] top-[24.2%] z-20 flex h-[44.8%] items-center justify-center gap-2 rounded-2xl border-2 border-[#e5b84b] bg-[#3b0b10]/95 p-2.5 shadow-2xl">
         {grid.columns.map((col, c) => (
           <div
             key={c}
