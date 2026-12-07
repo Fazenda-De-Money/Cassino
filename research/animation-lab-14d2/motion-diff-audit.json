@@ -1,0 +1,82 @@
+{
+  "keyframes-A-character-idle.png": {
+    "mid_vs_start": {
+      "meanDeltaRgb": 9.56,
+      "changedPixelsPct": 31.76
+    },
+    "end_vs_start": {
+      "meanDeltaRgb": 12.23,
+      "changedPixelsPct": 38.99
+    }
+  },
+  "keyframes-B-body-movement.png": {
+    "mid_vs_start": {
+      "meanDeltaRgb": 9.92,
+      "changedPixelsPct": 33.87
+    },
+    "end_vs_start": {
+      "meanDeltaRgb": 12.51,
+      "changedPixelsPct": 40.11
+    }
+  },
+  "keyframes-C-material-transformation.png": {
+    "mid_vs_start": {
+      "meanDeltaRgb": 13.13,
+      "changedPixelsPct": 37.13
+    },
+    "end_vs_start": {
+      "meanDeltaRgb": 18.43,
+      "changedPixelsPct": 42.8
+    }
+  },
+  "keyframes-D-lighting-transition.png": {
+    "mid_vs_start": {
+      "meanDeltaRgb": 13.29,
+      "changedPixelsPct": 36.35
+    },
+    "end_vs_start": {
+      "meanDeltaRgb": 15.77,
+      "changedPixelsPct": 40.48
+    }
+  },
+  "keyframes-E-environment-effects.png": {
+    "mid_vs_start": {
+      "meanDeltaRgb": 16.53,
+      "changedPixelsPct": 38.0
+    },
+    "end_vs_start": {
+      "meanDeltaRgb": 18.8,
+      "changedPixelsPct": 42.45
+    }
+  },
+  "keyframes-F-result-overlay.png": {
+    "mid_vs_start": {
+      "meanDeltaRgb": 22.75,
+      "changedPixelsPct": 81.35
+    },
+    "end_vs_start": {
+      "meanDeltaRgb": 22.85,
+      "changedPixelsPct": 80.4
+    }
+  },
+  "keyframes-G-numeric-animation.png": {
+    "mid_vs_start": {
+      "meanDeltaRgb": 9.86,
+      "changedPixelsPct": 33.4
+    },
+    "end_vs_start": {
+      "meanDeltaRgb": 12.24,
+      "changedPixelsPct": 38.82
+    }
+  },
+  "keyframes-H-return-to-initial.png": {
+    "mid_vs_start": {
+      "meanDeltaRgb": 13.77,
+      "changedPixelsPct": 37.47
+    },
+    "end_vs_start": {
+      "meanDeltaRgb": 18.82,
+      "changedPixelsPct": 42.79
+    }
+  }
+}
