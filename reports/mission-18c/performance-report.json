@@ -1,0 +1,468 @@
+{
+  "perfResults": [
+    {
+      "target": "player/emerald-entrance",
+      "domContentLoadedMs": 122,
+      "loadMs": 170,
+      "fcpMs": 152,
+      "resourceCount": 23,
+      "transferBytes": 810618,
+      "estimatedFps": 60
+    },
+    {
+      "target": "player/guardians",
+      "domContentLoadedMs": 29,
+      "loadMs": 98,
+      "fcpMs": 96,
+      "resourceCount": 39,
+      "transferBytes": 1179816,
+      "estimatedFps": 60
+    },
+    {
+      "target": "player/emerald-motion",
+      "domContentLoadedMs": 25,
+      "loadMs": 86,
+      "fcpMs": 76,
+      "resourceCount": 22,
+      "transferBytes": 753529,
+      "estimatedFps": 61
+    },
+    {
+      "target": "admin/emerald-entrance",
+      "domContentLoadedMs": 29,
+      "loadMs": 83,
+      "fcpMs": 76,
+      "resourceCount": 17,
+      "transferBytes": 763749,
+      "estimatedFps": 61
+    },
+    {
+      "target": "admin/guardians",
+      "domContentLoadedMs": 20,
+      "loadMs": 59,
+      "fcpMs": 108,
+      "resourceCount": 19,
+      "transferBytes": 848509,
+      "estimatedFps": 60
+    },
+    {
+      "target": "admin/emerald-motion",
+      "domContentLoadedMs": 23,
+      "loadMs": 74,
+      "fcpMs": 48,
+      "resourceCount": 16,
+      "transferBytes": 706681,
+      "estimatedFps": 60
+    }
+  ],
+  "viewportMatrix": [
+    {
+      "target": "player/emerald-entrance",
+      "viewport": "mobile-se",
+      "overflow": false,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-entrance",
+      "viewport": "mobile-android",
+      "overflow": false,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-entrance",
+      "viewport": "mobile-ios",
+      "overflow": false,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-entrance",
+      "viewport": "mobile-plus",
+      "overflow": false,
+      "scrollWidth": 430,
+      "clientWidth": 430,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-entrance",
+      "viewport": "tablet",
+      "overflow": false,
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-entrance",
+      "viewport": "desktop",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-entrance",
+      "viewport": "desktop-fhd",
+      "overflow": false,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-entrance",
+      "viewport": "reduced-motion",
+      "staticAttr": "true"
+    },
+    {
+      "target": "player/guardians",
+      "viewport": "mobile-se",
+      "overflow": false,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "undersizedControls": 0,
+      "activeTag": "BUTTON"
+    },
+    {
+      "target": "player/guardians",
+      "viewport": "mobile-android",
+      "overflow": false,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "undersizedControls": 0,
+      "activeTag": "BUTTON"
+    },
+    {
+      "target": "player/guardians",
+      "viewport": "mobile-ios",
+      "overflow": false,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "undersizedControls": 0,
+      "activeTag": "BUTTON"
+    },
+    {
+      "target": "player/guardians",
+      "viewport": "mobile-plus",
+      "overflow": false,
+      "scrollWidth": 430,
+      "clientWidth": 430,
+      "undersizedControls": 0,
+      "activeTag": "BUTTON"
+    },
+    {
+      "target": "player/guardians",
+      "viewport": "tablet",
+      "overflow": false,
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "undersizedControls": 0,
+      "activeTag": "BUTTON"
+    },
+    {
+      "target": "player/guardians",
+      "viewport": "desktop",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "undersizedControls": 0,
+      "activeTag": "BUTTON"
+    },
+    {
+      "target": "player/guardians",
+      "viewport": "desktop-fhd",
+      "overflow": false,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "undersizedControls": 0,
+      "activeTag": "BUTTON"
+    },
+    {
+      "target": "player/guardians",
+      "viewport": "reduced-motion",
+      "staticAttr": "true"
+    },
+    {
+      "target": "player/emerald-motion",
+      "viewport": "mobile-se",
+      "overflow": false,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-motion",
+      "viewport": "mobile-android",
+      "overflow": false,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-motion",
+      "viewport": "mobile-ios",
+      "overflow": false,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-motion",
+      "viewport": "mobile-plus",
+      "overflow": false,
+      "scrollWidth": 430,
+      "clientWidth": 430,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-motion",
+      "viewport": "tablet",
+      "overflow": false,
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-motion",
+      "viewport": "desktop",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-motion",
+      "viewport": "desktop-fhd",
+      "overflow": false,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "player/emerald-motion",
+      "viewport": "reduced-motion",
+      "staticAttr": "true"
+    },
+    {
+      "target": "admin/emerald-entrance",
+      "viewport": "mobile-se",
+      "overflow": false,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-entrance",
+      "viewport": "mobile-android",
+      "overflow": false,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-entrance",
+      "viewport": "mobile-ios",
+      "overflow": false,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-entrance",
+      "viewport": "mobile-plus",
+      "overflow": false,
+      "scrollWidth": 430,
+      "clientWidth": 430,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-entrance",
+      "viewport": "tablet",
+      "overflow": false,
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-entrance",
+      "viewport": "desktop",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-entrance",
+      "viewport": "desktop-fhd",
+      "overflow": false,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-entrance",
+      "viewport": "reduced-motion",
+      "staticAttr": "true"
+    },
+    {
+      "target": "admin/guardians",
+      "viewport": "mobile-se",
+      "overflow": false,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/guardians",
+      "viewport": "mobile-android",
+      "overflow": false,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/guardians",
+      "viewport": "mobile-ios",
+      "overflow": false,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/guardians",
+      "viewport": "mobile-plus",
+      "overflow": false,
+      "scrollWidth": 430,
+      "clientWidth": 430,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/guardians",
+      "viewport": "tablet",
+      "overflow": false,
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/guardians",
+      "viewport": "desktop",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/guardians",
+      "viewport": "desktop-fhd",
+      "overflow": false,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/guardians",
+      "viewport": "reduced-motion",
+      "staticAttr": "true"
+    },
+    {
+      "target": "admin/emerald-motion",
+      "viewport": "mobile-se",
+      "overflow": false,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-motion",
+      "viewport": "mobile-android",
+      "overflow": false,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-motion",
+      "viewport": "mobile-ios",
+      "overflow": false,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-motion",
+      "viewport": "mobile-plus",
+      "overflow": false,
+      "scrollWidth": 430,
+      "clientWidth": 430,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-motion",
+      "viewport": "tablet",
+      "overflow": false,
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-motion",
+      "viewport": "desktop",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-motion",
+      "viewport": "desktop-fhd",
+      "overflow": false,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "undersizedControls": 0,
+      "activeTag": "INPUT"
+    },
+    {
+      "target": "admin/emerald-motion",
+      "viewport": "reduced-motion",
+      "staticAttr": "true"
+    }
+  ]
+}

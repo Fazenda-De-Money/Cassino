@@ -12,13 +12,20 @@ const RegisterSchema = z
       .string()
       .min(3)
       .max(32)
-      .regex(/^[a-zA-Z0-9_.-]+$/),
-    displayName: z.string().min(2).max(80),
+      .regex(/^[a-zA-Z0-9_.-]+$/)
+      .optional(),
+    firstName: z.string().min(2).max(40).optional(),
+    lastName: z.string().min(2).max(40).optional(),
+    displayName: z.string().min(2).max(80).optional(),
     password: z.string().min(6).max(128),
     declaredBirthYear: z.number().int().min(1920).max(2025),
     regionCode: z.string().min(2).max(16).default("BR-LAB"),
   })
-  .strict();
+  .strict()
+  .refine((data) => Boolean(data.displayName?.trim() || (data.firstName?.trim() && data.lastName?.trim())), {
+    message: "Informe nome e sobrenome ou nome de exibição.",
+    path: ["firstName"],
+  });
 
 export async function POST(req: NextRequest) {
   if (!verifySameOriginHeaders(req)) {
@@ -35,13 +42,24 @@ export async function POST(req: NextRequest) {
   try {
     const body = await parseJsonBody(req, RegisterSchema);
     const ua = getUserAgentInfo(req);
+    const fullName =
+      body.displayName?.trim() ||
+      `${body.firstName?.trim() ?? ""} ${body.lastName?.trim() ?? ""}`.trim();
     const issued = registerPlayer(
-      { ...body, regionCode: body.regionCode ?? "BR-LAB" },
       {
-      ipHash: getClientIpHash(req),
-      uaHash: ua.hash,
-      uaLabel: ua.label,
-    });
+        email: body.email,
+        syntheticHandle: body.syntheticHandle,
+        displayName: fullName,
+        password: body.password,
+        declaredBirthYear: body.declaredBirthYear,
+        regionCode: body.regionCode ?? "BR-LAB",
+      },
+      {
+        ipHash: getClientIpHash(req),
+        uaHash: ua.hash,
+        uaLabel: ua.label,
+      },
+    );
     const res = NextResponse.json(
       { user: issued.user, csrfToken: issued.csrfToken, sessionId: issued.sessionId },
       { status: 201 },

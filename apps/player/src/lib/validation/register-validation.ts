@@ -1,6 +1,6 @@
 export type RegisterFieldName =
-  | "displayName"
-  | "syntheticHandle"
+  | "firstName"
+  | "lastName"
   | "email"
   | "password"
   | "confirmPassword"
@@ -11,8 +11,8 @@ export type RegisterFieldName =
 export type RegisterErrors = Partial<Record<RegisterFieldName, string>>;
 
 export interface RegisterFormValues {
-  displayName: string;
-  syntheticHandle: string;
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
   confirmPassword: string;
@@ -28,7 +28,6 @@ export interface PasswordRuleCheck {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const HANDLE_CHAR_RE = /^[a-zA-Z0-9_.-]+$/;
 const DANGEROUS_HTML_RE = /<\s*\/?\s*(script|iframe|object|embed|svg|img|style|link|meta)|on\w+\s*=|javascript\s*:/i;
 const REAL_CPF_RE = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/;
 const REAL_SSN_RE = /\b\d{3}-\d{2}-\d{4}\b/;
@@ -44,16 +43,6 @@ export const COMMON_WEAK_PASSWORDS = new Set([
   "welcome123!",
 ]);
 
-export function slugifyHandle(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9_.-]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 32);
-}
-
 export function evaluatePasswordRules(password: string): {
   rules: PasswordRuleCheck[];
   satisfiedCount: number;
@@ -68,34 +57,34 @@ export function evaluatePasswordRules(password: string): {
   return { rules, satisfiedCount, allSatisfied: satisfiedCount === rules.length };
 }
 
-export function validateDisplayName(value: string): string | undefined {
+function validatePersonPart(value: string, label: "nome" | "sobrenome"): string | undefined {
   const trimmed = value.trim();
-  if (trimmed.length === 0) return "Informe um nome de exibição.";
+  if (trimmed.length === 0) return `Informe seu ${label}.`;
   if (DANGEROUS_HTML_RE.test(trimmed) || REAL_CPF_RE.test(trimmed) || REAL_SSN_RE.test(trimmed)) {
     return "Não use tags HTML nem CPF ou documento real.";
   }
+  if (/\d/.test(trimmed)) {
+    return `O ${label} não deve conter números.`;
+  }
   if (trimmed.length < 2) return "Informe ao menos 2 caracteres.";
-  if (trimmed.length > 80) return "Máximo de 80 caracteres.";
+  if (trimmed.length > 40) return "Máximo de 40 caracteres.";
   return undefined;
 }
 
-export function validateSyntheticHandle(value: string): string | undefined {
-  const trimmed = value.trim();
-  if (trimmed.length === 0) return "Informe um identificador sintético (handle).";
-  if (/\s/.test(trimmed) || !HANDLE_CHAR_RE.test(trimmed)) {
-    return "Caractere não permitido: use apenas letras, números, ponto (.), hífen (-) ou underscore (_).";
-  }
-  if (trimmed.length < 3) return "Informe ao menos 3 caracteres.";
-  if (trimmed.length > 32) return "Máximo de 32 caracteres.";
-  return undefined;
+export function validateFirstName(value: string): string | undefined {
+  return validatePersonPart(value, "nome");
+}
+
+export function validateLastName(value: string): string | undefined {
+  return validatePersonPart(value, "sobrenome");
 }
 
 export function validateEmail(value: string): string | undefined {
   const trimmed = value.trim();
-  if (trimmed.length === 0) return "Informe um e-mail sintético.";
+  if (trimmed.length === 0) return "Informe um e-mail válido.";
   if (/\s/.test(trimmed)) return "E-mail não pode conter espaços.";
   if (DANGEROUS_HTML_RE.test(trimmed)) return "Caractere não permitido no e-mail.";
-  if (!EMAIL_RE.test(trimmed) || trimmed.length > 120) return "Informe um e-mail sintético válido.";
+  if (!EMAIL_RE.test(trimmed) || trimmed.length > 120) return "Informe um e-mail válido.";
   return undefined;
 }
 
@@ -161,10 +150,10 @@ export function validateRegisterField(
   currentYear: number = new Date().getUTCFullYear(),
 ): string | undefined {
   switch (field) {
-    case "displayName":
-      return validateDisplayName(values.displayName);
-    case "syntheticHandle":
-      return validateSyntheticHandle(values.syntheticHandle);
+    case "firstName":
+      return validateFirstName(values.firstName);
+    case "lastName":
+      return validateLastName(values.lastName);
     case "email":
       return validateEmail(values.email);
     case "password":
@@ -186,8 +175,8 @@ export function validateRegisterForm(
 ): RegisterErrors {
   const errors: RegisterErrors = {};
   const fields: RegisterFieldName[] = [
-    "displayName",
-    "syntheticHandle",
+    "firstName",
+    "lastName",
     "email",
     "password",
     "confirmPassword",
