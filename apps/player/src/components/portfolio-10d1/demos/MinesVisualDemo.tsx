@@ -59,7 +59,7 @@ export function MinesVisualDemo() {
     <div data-testid="mines-visual-board" className="mx-auto flex w-full max-w-[348px] flex-col items-center gap-3 py-1">
       <div className="flex w-full items-center justify-between px-1 text-xs font-bold text-[var(--muted-foreground)]">
         <span>{scenario.label}</span>
-        <span className="tabular-nums text-[var(--primary)]">Gemas: {gemsCount}</span>
+        <span className="tabular-nums text-[var(--foreground)]">Gemas: {gemsCount}</span>
       </div>
 
       <div role="grid" aria-label="Tabuleiro 5 por 5 de Minas Esmeralda" className="grid w-full grid-cols-5 gap-2">

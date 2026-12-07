@@ -149,7 +149,7 @@ export function WheelVisualDemo() {
             key={s.index}
             className={`rounded-lg border px-2 py-2 ${
               status === "completed" && s.index === scenario.targetIndex
-                ? "border-[var(--primary)] bg-[var(--primary)]/20 text-[var(--primary)]"
+                ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
                 : "border-[var(--border)] bg-[var(--surface)]"
             }`}
           >
