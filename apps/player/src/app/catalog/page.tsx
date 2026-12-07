@@ -23,9 +23,9 @@ type SortOrder = "default" | "az" | "za";
 type CatalogScopeFilter = "all" | "v1" | "demos" | ShowcaseCategory;
 
 const CATALOG_FILTERS: ReadonlyArray<{ key: CatalogScopeFilter; label: string }> = [
-  { key: "all", label: "Todos (10)" },
+  { key: "all", label: "Todos (11)" },
   { key: "v1", label: "Modelos V1 (6)" },
-  { key: "demos", label: "Demos Visuais (4)" },
+  { key: "demos", label: "Demos Visuais (5)" },
   ...EMERALD_CATEGORY_FILTERS.filter((c) => c.key !== "all").map((c) => ({ key: c.key as CatalogScopeFilter, label: c.label })),
 ];
 
