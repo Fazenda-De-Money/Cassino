@@ -53,7 +53,7 @@ function navigate(href, { replace = false, focusMain = false } = {}) {
 function closeDrawer(restoreFocus = true) {
   state.drawerOpen = false;
   render();
-  if (restoreFocus && state.drawerTrigger) state.drawerTrigger.focus();
+  if (restoreFocus) headerEl.querySelector('[data-action="open-drawer"]')?.focus();
 }
 
 function applyUrlFilters() {
