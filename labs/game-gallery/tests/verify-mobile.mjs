@@ -13,7 +13,7 @@ function assert(cond, msg) {
 }
 
 try {
-  // 1. Mobile lobby em 390x844
+  // 1. Lobby /mobile em 390x844
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
@@ -35,26 +35,26 @@ try {
     const countBackAll = await page.locator('a.m-card').count();
     await page.screenshot({ path: path.join(PREVIEWS, 'mobile-lobby.png') });
 
-    assert(countAll === 13 && countOrig === 5 && countSlots === 8 && countBackAll === 13, `Contagens inesperadas: all=${countAll} orig=${countOrig} slots=${countSlots}`);
+    assert(countAll === 7 && countOrig === 2 && countSlots === 5 && countBackAll === 7, `Contagens inesperadas: all=${countAll} orig=${countOrig} slots=${countSlots}`);
     assert(radios === 0 && textareas === 0 && chips === 0, 'Lobby mobile expôs controles de avaliação/técnicos');
     assert(!overflow, 'Lobby mobile possui scroll horizontal');
     assert(errs.length === 0, `Erros JS no lobby mobile: ${errs.join('; ')}`);
     console.log('[MOBILE] lobby-390:', JSON.stringify({ countAll, countOrig, countSlots, overflow, errs }));
 
-    // Fluxo 1 clique -> jogar Limbo e voltar
-    await page.locator('a.m-card[href="/mobile/play/vfair-limbo"]').click();
+    // Fluxo 1 clique -> Plinko e volta
+    await page.locator('a.m-card[href="/mobile/play/ansonh-plinko"]').click();
     await page.waitForSelector('iframe#m-frame', { timeout: 10000 });
-    await page.waitForTimeout(2500);
+    await page.waitForTimeout(1800);
     const bar = await page.locator('.m-play-bar').boundingBox();
     const frameBox = await page.locator('iframe#m-frame').boundingBox();
     const frame = await (await page.locator('iframe#m-frame').elementHandle()).contentFrame();
-    const hasBetBtn = (await frame.locator('button').filter({ hasText: /place bet|\bbet\b/i }).count()) > 0;
-    await page.screenshot({ path: path.join(PREVIEWS, 'mobile-play-limbo.png') });
+    await frame.locator('button').filter({ hasText: /drop|bet|play/i }).first().click();
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: path.join(PREVIEWS, 'mobile-play-plinko.png') });
     assert(Math.round(bar.height) === 44 && frameBox.y >= bar.y + bar.height - 1, 'Barra mobile sobrepôs ou altura != 44');
-    assert(hasBetBtn, 'Limbo mobile não exibiu botão de aposta');
     await page.locator('a.m-back-btn').click();
     await page.waitForURL('**/mobile');
-    console.log('[MOBILE] 1-click-limbo:', JSON.stringify({ barH: Math.round(bar.height), hasBetBtn, backOk: page.url().endsWith('/mobile') }));
+    console.log('[MOBILE] 1-click-plinko:', JSON.stringify({ barH: Math.round(bar.height), backOk: page.url().endsWith('/mobile') }));
     await ctx.close();
   }
 
@@ -70,8 +70,8 @@ try {
     await ctx.close();
   }
 
-  // 3. Jogabilidade mobile em ansonh-plinko, stake-lines, payline, fortune-tiger-web
-  for (const id of ['ansonh-plinko', 'stake-lines', 'payline', 'fortune-tiger-web']) {
+  // 3. Jogabilidade mobile nos outros 6 escolhidos
+  for (const id of ['vfair-mines', 'stake-lines', 'stake-ways', 'stake-cluster', 'stake-scatter', 'parol-nights']) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     const errs = [];
@@ -81,21 +81,16 @@ try {
     await page.goto(`${BASE}/mobile/play/${id}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('iframe#m-frame', { timeout: 10000 });
     const frame = await (await page.locator('iframe#m-frame').elementHandle()).contentFrame();
-    await page.waitForTimeout(id === 'stake-lines' ? 4000 : 1800);
+    await page.waitForTimeout(id.startsWith('stake-') ? 4200 : 2200);
 
-    if (id === 'fortune-tiger-web') {
-      const noticeVisible = await frame.locator('.notice').isVisible();
-      const balBefore = await frame.locator('#balance').innerText();
-      await frame.locator('#force-bonus').click();
-      await frame.locator('#spin-btn').click();
-      await page.waitForTimeout(700);
-      const balAfter = await frame.locator('#balance').innerText();
-      await page.screenshot({ path: path.join(PREVIEWS, 'mobile-play-fortune.png') });
-      assert(!noticeVisible && balBefore !== balAfter, `Fortune Tiger clean falhou: notice=${noticeVisible} bal=${balBefore}->${balAfter}`);
-      console.log(`[MOBILE] ${id}:`, JSON.stringify({ noticeVisible, balBefore, balAfter, errs }));
+    if (id === 'vfair-mines') {
+      const hasBetBtn = (await frame.locator('button').filter({ hasText: /place bet|\bbet\b/i }).count()) > 0;
+      await page.screenshot({ path: path.join(PREVIEWS, 'mobile-play-mines.png') });
+      assert(hasBetBtn, 'Mines mobile sem botão de aposta');
+      console.log(`[MOBILE] ${id}:`, JSON.stringify({ hasBetBtn, errs }));
     } else {
       const canvasCount = await frame.locator('canvas').count();
-      if (id === 'stake-lines') assert(rgsAuth, 'stake-lines mobile não autenticou no RGS');
+      if (id.startsWith('stake-')) assert(rgsAuth, `${id} mobile não autenticou no RGS`);
       assert(canvasCount >= 1, `${id} sem canvas`);
       console.log(`[MOBILE] ${id}:`, JSON.stringify({ canvasCount, rgsAuth, errs }));
     }
@@ -103,15 +98,16 @@ try {
     await ctx.close();
   }
 
-  // 4. Galeria principal (/) continua intacta com link para /mobile
+  // 4. Galeria principal (/) com 7 cards e link para /mobile
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
     await page.goto(BASE, { waitUntil: 'networkidle' });
     const mobileLink = await page.locator('a[href="/mobile"]').count();
+    const cardCount = await page.locator('article.card').count();
     const checked = await page.locator('input[type="radio"]:checked').count();
-    assert(mobileLink >= 1 && checked === 0, `Galeria principal alterada: mobileLink=${mobileLink} checked=${checked}`);
-    console.log('[MOBILE] home-link-check:', JSON.stringify({ mobileLink, checked }));
+    assert(mobileLink >= 1 && cardCount === 7 && checked === 0, `Galeria principal inválida: cards=${cardCount} mobileLink=${mobileLink} checked=${checked}`);
+    console.log('[MOBILE] home-link-check:', JSON.stringify({ cardCount, mobileLink, checked }));
     await ctx.close();
   }
 } finally {
