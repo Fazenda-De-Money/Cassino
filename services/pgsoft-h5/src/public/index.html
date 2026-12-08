@@ -97,7 +97,10 @@
                     }),
                 }).then((r) => r.json());
                 if (r.status === 1) {
-                    location.href = r.launch_url.replace("https://m.pgsoft.com", location.origin);
+                    location.href = r.launch_url
+                        .replace("https://m.pgsoft.com", location.origin)
+                        .replace(/&or=[^&]*/, "")
+                        .replace(/&api=[^&]*/, "");
                 } else {
                     card.querySelector(".code").textContent = r.message || "erro";
                 }
