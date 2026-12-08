@@ -366,6 +366,59 @@ func (e *Engine) PlayRound(ctx context.Context, req PlayRequest) (*RoundRecord, 
 		CreatedAtUTC:    now,
 		UpdatedAtUTC:    now,
 	}
+	if opened, err := e.openReservedRound(ctx, rec); err != nil {
+		return opened, err
+	}
+
+	// 2. Aloca stream criptográfico (nonce único para a sessão dona da semente) e avalia modelo puro (Blind Math).
+	alloc, err := e.rng.AllocateRoundStream(rec.SessionID, rec.SeedID)
+	if err != nil {
+		return e.cancelReservedRound(ctx, rec, "rng allocation failed: "+err.Error(), err)
+	}
+	outcome, err := m.Evaluate(alloc.Stream, validatedParams)
+	if err != nil {
+		return e.cancelReservedRound(ctx, rec, "model evaluation failed: "+err.Error(), err)
+	}
+	payout, err := model.ComputePayout(rec.Stake, outcome.MultiplierNum, outcome.MultiplierDen)
+	if err != nil {
+		return e.cancelReservedRound(ctx, rec, "payout compute failed: "+err.Error(), err)
+	}
+
+	// 3. Persiste o resultado IMUTÁVEL antes de liquidar (crash-safe: nunca haverá re-sorteio).
+	rec.ServerSeedHash = alloc.ServerSeedHash
+	rec.ClientSeed = alloc.ClientSeed
+	rec.Nonce = alloc.Nonce
+	rec.Outcome = &outcome
+	rec.Payout = payout
+	rec.OutcomeIntegrityHash = ComputeOutcomeIntegrityHash(rec)
+	rec.State = StateOutcomeGenerated
+	rec.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
+	if err := e.store.Save(rec); err != nil {
+		return rec, err
+	}
+	var outcomePayload any
+	if raw, ok := appendOutcomeAuditPayload(rec); ok {
+		outcomePayload = raw
+	} else {
+		outcomePayload = auditRoundOutcomePayload{
+			ServerSeedHash:       rec.ServerSeedHash,
+			ClientSeed:           rec.ClientSeed,
+			Nonce:                rec.Nonce,
+			Outcome:              rec.Outcome,
+			Payout:               rec.Payout,
+			OutcomeIntegrityHash: rec.OutcomeIntegrityHash,
+		}
+	}
+	if _, err := e.audit.Append("ROUND_OUTCOME_GENERATED", rec.RoundID, rec.SessionID, outcomePayload); err != nil {
+		return rec, err
+	}
+
+	// 4. Liquidação no ledger com idempotency key determinística.
+	return e.settlePersistedRound(ctx, rec)
+}
+
+// openReservedRound persiste CREATED, reserva a aposta no Financial Core e persiste RESERVED (saga comum a todos os modelos).
+func (e *Engine) openReservedRound(ctx context.Context, rec *RoundRecord) (*RoundRecord, error) {
 	if err := e.store.Save(rec); err != nil {
 		return nil, err
 	}
@@ -427,52 +480,7 @@ func (e *Engine) PlayRound(ctx context.Context, req PlayRequest) (*RoundRecord, 
 	if _, err := e.audit.Append("ROUND_RESERVED", rec.RoundID, rec.SessionID, reservedPayload); err != nil {
 		return rec, err
 	}
-
-	// 2. Aloca stream criptográfico (nonce único para a sessão dona da semente) e avalia modelo puro (Blind Math).
-	alloc, err := e.rng.AllocateRoundStream(rec.SessionID, rec.SeedID)
-	if err != nil {
-		return e.cancelReservedRound(ctx, rec, "rng allocation failed: "+err.Error(), err)
-	}
-	outcome, err := m.Evaluate(alloc.Stream, validatedParams)
-	if err != nil {
-		return e.cancelReservedRound(ctx, rec, "model evaluation failed: "+err.Error(), err)
-	}
-	payout, err := model.ComputePayout(rec.Stake, outcome.MultiplierNum, outcome.MultiplierDen)
-	if err != nil {
-		return e.cancelReservedRound(ctx, rec, "payout compute failed: "+err.Error(), err)
-	}
-
-	// 3. Persiste o resultado IMUTÁVEL antes de liquidar (crash-safe: nunca haverá re-sorteio).
-	rec.ServerSeedHash = alloc.ServerSeedHash
-	rec.ClientSeed = alloc.ClientSeed
-	rec.Nonce = alloc.Nonce
-	rec.Outcome = &outcome
-	rec.Payout = payout
-	rec.OutcomeIntegrityHash = ComputeOutcomeIntegrityHash(rec)
-	rec.State = StateOutcomeGenerated
-	rec.UpdatedAtUTC = time.Now().UTC().Format(time.RFC3339Nano)
-	if err := e.store.Save(rec); err != nil {
-		return rec, err
-	}
-	var outcomePayload any
-	if raw, ok := appendOutcomeAuditPayload(rec); ok {
-		outcomePayload = raw
-	} else {
-		outcomePayload = auditRoundOutcomePayload{
-			ServerSeedHash:       rec.ServerSeedHash,
-			ClientSeed:           rec.ClientSeed,
-			Nonce:                rec.Nonce,
-			Outcome:              rec.Outcome,
-			Payout:               rec.Payout,
-			OutcomeIntegrityHash: rec.OutcomeIntegrityHash,
-		}
-	}
-	if _, err := e.audit.Append("ROUND_OUTCOME_GENERATED", rec.RoundID, rec.SessionID, outcomePayload); err != nil {
-		return rec, err
-	}
-
-	// 4. Liquidação no ledger com idempotency key determinística.
-	return e.settlePersistedRound(ctx, rec)
+	return rec, nil
 }
 
 func (e *Engine) cancelReservedRound(ctx context.Context, rec *RoundRecord, reason string, cause error) (*RoundRecord, error) {
