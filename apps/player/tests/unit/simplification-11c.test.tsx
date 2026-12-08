@@ -13,14 +13,13 @@ afterEach(() => {
 });
 
 describe("CORE_ZERO 11C — Simplificação Visual e Palco First", () => {
-  it("EmeraldModelCard exibe apenas arte, título, categoria e ação única sem métricas promocionais", () => {
+  it("EmeraldModelCard exibe apenas arte retrato 4:5 e título acessível sem métricas promocionais", () => {
     const roulette = EMERALD_CATALOG_CARDS.find((c) => c.modelId === "roulette_eu")!;
-    render(<EmeraldModelCard item={roulette} priorityImage />);
+    const { container } = render(<EmeraldModelCard item={roulette} priorityImage />);
 
     const link = screen.getByRole("link", { name: /Roleta Europeia/i });
     expect(link.getAttribute("href")).toBe("/simulation/roulette_eu");
-    expect(screen.getByText("Mesa Clássica")).toBeTruthy();
-    expect(screen.getByText("Jogar")).toBeTruthy();
+    expect(container.querySelector("article")?.className).toContain("aspect-[4/5]");
     expect(document.body.textContent).not.toMatch(/RTP|multiplicador|usuários ativos|popular/i);
   });
 
