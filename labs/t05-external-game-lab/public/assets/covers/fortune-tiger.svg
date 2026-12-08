@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Fortune Tiger capa autoral">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e6f7a"/><stop offset="55%" stop-color="#0d3a3a"/><stop offset="100%" stop-color="#3a0d16"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe08a"/><stop offset="50%" stop-color="#e5a93b"/><stop offset="100%" stop-color="#9e6312"/></linearGradient>
+  </defs>
+  <rect width="400" height="500" rx="20" fill="url(#bg)"/>
+  <circle cx="200" cy="180" r="120" fill="#f5b841" opacity=".16"/>
+  <path d="M55 245 Q200 185 345 245 L330 270 Q200 225 70 270 Z" fill="#138a57" stroke="url(#gold)" stroke-width="4"/>
+  <rect x="82" y="268" width="236" height="145" rx="12" fill="#22090e" stroke="url(#gold)" stroke-width="5"/>
+  <g stroke="#e5a93b" stroke-width="2" opacity=".45">
+    <line x1="161" y1="274" x2="161" y2="407"/><line x1="239" y1="274" x2="239" y2="407"/>
+    <line x1="88" y1="316" x2="312" y2="316"/><line x1="88" y1="364" x2="312" y2="364"/>
+  </g>
+  <g transform="translate(200 155)">
+    <circle cx="-46" cy="-42" r="18" fill="#f49d27" stroke="#572608" stroke-width="4"/>
+    <circle cx="46" cy="-42" r="18" fill="#f49d27" stroke="#572608" stroke-width="4"/>
+    <circle cx="0" cy="0" r="56" fill="#ffad33" stroke="#572608" stroke-width="4"/>
+    <path d="M-18 -36 L0 -14 L18 -36 M-8 -44 L0 -26 L8 -44" fill="none" stroke="#4a1d06" stroke-width="5" stroke-linecap="round"/>
+    <rect x="-44" y="-14" width="38" height="22" rx="6" fill="#0d1418" stroke="url(#gold)" stroke-width="3"/>
+    <rect x="6" y="-14" width="38" height="22" rx="6" fill="#0d1418" stroke="url(#gold)" stroke-width="3"/>
+    <line x1="-6" y1="-4" x2="6" y2="-4" stroke="url(#gold)" stroke-width="3"/>
+    <path d="M-12 20 Q0 32 12 20" fill="none" stroke="#4a1d06" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <text x="200" y="458" text-anchor="middle" fill="url(#gold)" font-family="Georgia,serif" font-size="28" font-weight="700">FORTUNE TIGER</text>
+  <text x="200" y="482" text-anchor="middle" fill="#a8e3ca" font-family="system-ui,sans-serif" font-size="13" letter-spacing="2">GRADE 3x3 · 5 LINHAS</text>
+</svg>

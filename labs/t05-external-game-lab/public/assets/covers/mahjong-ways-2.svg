@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Mahjong Ways 2 capa autoral">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0b4f4a"/><stop offset="60%" stop-color="#0a3334"/><stop offset="100%" stop-color="#061b1e"/></linearGradient></defs>
+  <rect width="400" height="500" rx="20" fill="url(#bg)"/>
+  <rect x="64" y="56" width="272" height="44" rx="10" fill="#082828" stroke="#eab308" stroke-width="3"/>
+  <text x="200" y="84" text-anchor="middle" fill="#5eead4" font-family="system-ui,sans-serif" font-size="16" font-weight="700" letter-spacing="4">x2 · x4 · x6 · x10</text>
+  <g fill="#0c2a2c" stroke="#2dd4bf" stroke-width="2.5">
+    <rect x="62" y="150" width="48" height="175" rx="6"/><rect x="118" y="132" width="48" height="210" rx="6"/>
+    <rect x="174" y="132" width="52" height="210" rx="6" fill="#78350f" stroke="#facc15" stroke-width="3"/>
+    <rect x="234" y="132" width="48" height="210" rx="6"/><rect x="290" y="150" width="48" height="175" rx="6"/>
+  </g>
+  <text x="200" y="246" text-anchor="middle" fill="#fde047" font-family="serif" font-size="36" font-weight="800">百搭</text>
+  <text x="200" y="388" text-anchor="middle" fill="#99f6e4" font-family="system-ui,sans-serif" font-size="16" font-weight="700">2000 WAYS · 4-5-5-5-4</text>
+  <text x="200" y="458" text-anchor="middle" fill="#fde047" font-family="Georgia,serif" font-size="25" font-weight="700">MAHJONG WAYS 2</text>
+  <text x="200" y="482" text-anchor="middle" fill="#5eead4" font-family="system-ui,sans-serif" font-size="13" letter-spacing="2">ROLO 3 DOURADO EM FS</text>
+</svg>

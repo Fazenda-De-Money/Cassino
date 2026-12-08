@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Totem Wonders capa autoral">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0b3b4e"/><stop offset="55%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#090d1f"/></linearGradient></defs>
+  <rect width="400" height="500" rx="20" fill="url(#bg)"/>
+  <path d="M20 90 Q140 30 240 85 T380 65" fill="none" stroke="#2dd4bf" stroke-width="26" opacity=".24"/>
+  <rect x="44" y="168" width="52" height="165" rx="10" fill="#132a4a" stroke="#38bdf8" stroke-width="3"/><text x="70" y="256" text-anchor="middle" fill="#7dd3fc" font-family="system-ui,sans-serif" font-size="18" font-weight="800">x5</text>
+  <rect x="304" y="168" width="52" height="165" rx="10" fill="#132a4a" stroke="#38bdf8" stroke-width="3"/><text x="330" y="256" text-anchor="middle" fill="#7dd3fc" font-family="system-ui,sans-serif" font-size="18" font-weight="800">x5</text>
+  <g transform="translate(200 245)">
+    <rect x="-48" y="-128" width="96" height="62" rx="10" fill="#0ea5e9" stroke="#facc15" stroke-width="3"/>
+    <rect x="-48" y="-58" width="96" height="62" rx="10" fill="#9333ea" stroke="#facc15" stroke-width="3"/>
+    <rect x="-48" y="12" width="96" height="62" rx="10" fill="#16a34a" stroke="#facc15" stroke-width="3"/>
+    <rect x="-48" y="82" width="96" height="62" rx="10" fill="#b45309" stroke="#facc15" stroke-width="3"/>
+  </g>
+  <text x="200" y="458" text-anchor="middle" fill="#7dd3fc" font-family="Georgia,serif" font-size="25" font-weight="700">TOTEM WONDERS</text>
+  <text x="200" y="482" text-anchor="middle" fill="#5eead4" font-family="system-ui,sans-serif" font-size="13" letter-spacing="2">3-4-3 + 2 ROLOS LATERAIS x25</text>
+</svg>

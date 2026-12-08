@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Double Fortune capa autoral">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#881337"/><stop offset="60%" stop-color="#580a22"/><stop offset="100%" stop-color="#290410"/></linearGradient></defs>
+  <rect width="400" height="500" rx="20" fill="url(#bg)"/>
+  <circle cx="96" cy="95" r="34" fill="#fbbf24" opacity=".88"/><text x="96" y="106" text-anchor="middle" fill="#991b1b" font-family="serif" font-size="28" font-weight="800">囍</text>
+  <circle cx="304" cy="95" r="34" fill="#fbbf24" opacity=".88"/><text x="304" y="106" text-anchor="middle" fill="#991b1b" font-family="serif" font-size="28" font-weight="800">囍</text>
+  <rect x="76" y="155" width="248" height="106" rx="10" fill="#3a0717" stroke="#f5b841" stroke-width="3.5"/>
+  <rect x="76" y="294" width="248" height="106" rx="10" fill="#3a0717" stroke="#f5b841" stroke-width="3.5"/>
+  <rect x="132" y="266" width="136" height="24" rx="12" fill="#e11d48" stroke="#fde047" stroke-width="2"/>
+  <text x="200" y="283" text-anchor="middle" fill="#fef08a" font-family="system-ui,sans-serif" font-size="13" font-weight="800">DUPLA GRADE · x8</text>
+  <text x="200" y="458" text-anchor="middle" fill="#fde047" font-family="Georgia,serif" font-size="25" font-weight="700">DOUBLE FORTUNE</text>
+  <text x="200" y="482" text-anchor="middle" fill="#fda4af" font-family="system-ui,sans-serif" font-size="13" letter-spacing="2">5x3 · 30 LINHAS · SÍMBOLOS DUPLOS</text>
+</svg>
