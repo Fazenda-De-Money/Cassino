@@ -130,13 +130,13 @@ describe("Mobile & Tablet AppShell Components (Mission 04B + 04B.2)", () => {
     expect(ham.getAttribute("aria-expanded")).toBe("false");
 
     fireEvent.click(ham);
-    expect(screen.getByRole("dialog", { name: /Navegação CORE_ZERO/i })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: /Esmeralda Bet/i })).toBeTruthy();
     expect(bg.getAttribute("aria-hidden")).toBe("true");
     expect(document.body.classList.contains("cz-drawer-locked")).toBe(true);
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Fechar menu de navegação");
 
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: /Navegação CORE_ZERO/i })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /Esmeralda Bet/i })).toBeNull();
     expect(bg.getAttribute("aria-hidden")).toBeNull();
     expect(document.activeElement).toBe(ham);
   });

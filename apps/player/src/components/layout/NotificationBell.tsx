@@ -1,9 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { QueryClientContext, useQuery } from "@tanstack/react-query";
 import { Bell, CheckCheck } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import type { ShellSessionActor } from "@/components/layout/shell-contracts";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { IconButton } from "@/components/ui/IconButton";
@@ -16,13 +16,12 @@ import {
 import { useUiStore } from "@/stores/ui-store";
 
 export function NotificationBell({ actor }: { actor: ShellSessionActor | null }) {
-  const [open, setOpen] = useState(false);
-  const [cat, setCat] = useState<"all" | NotificationCategory>("all");
+  const hasQueryClient = useContext(QueryClientContext) !== undefined;
+  return hasQueryClient ? <NotificationBellConnected actor={actor} /> : <NotificationBellView actor={actor} />;
+}
 
-  const readIds = useUiStore((s) => s.readNotificationIds);
-  const dismissedIds = useUiStore((s) => s.dismissedNotificationIds);
-  const markRead = useUiStore((s) => s.markNotificationRead);
-  const markAllRead = useUiStore((s) => s.markAllNotificationsRead);
+function NotificationBellConnected({ actor }: { actor: ShellSessionActor | null }) {
+  const [open, setOpen] = useState(false);
 
   const activityQuery = useQuery({
     queryKey: ["notifications", "activity", actor?.id ?? "anon"],
@@ -32,13 +31,44 @@ export function NotificationBell({ actor }: { actor: ShellSessionActor | null })
     staleTime: 30_000,
   });
 
+  return (
+    <NotificationBellView
+      actor={actor}
+      activity={activityQuery.data?.activity}
+      open={open}
+      setOpen={setOpen}
+    />
+  );
+}
+
+function NotificationBellView({
+  actor,
+  activity,
+  open: controlledOpen,
+  setOpen: setControlledOpen,
+}: {
+  actor: ShellSessionActor | null;
+  activity?: ActivityEventLike[];
+  open?: boolean;
+  setOpen?: (next: boolean | ((prev: boolean) => boolean)) => void;
+}) {
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  const setOpen = setControlledOpen ?? setLocalOpen;
+  const [cat, setCat] = useState<"all" | NotificationCategory>("all");
+
+  const readIds = useUiStore((s) => s.readNotificationIds);
+  const dismissedIds = useUiStore((s) => s.dismissedNotificationIds);
+  const markRead = useUiStore((s) => s.markNotificationRead);
+  const markAllRead = useUiStore((s) => s.markAllNotificationsRead);
+
   const notifications = useMemo(() => {
     const all = buildRealNotifications({
       authenticated: Boolean(actor),
-      activity: activityQuery.data?.activity,
+      activity,
     });
     return all.filter((n) => !dismissedIds.includes(n.id));
-  }, [actor, activityQuery.data?.activity, dismissedIds]);
+  }, [actor, activity, dismissedIds]);
 
   const unreadCount = notifications.filter((n) => !readIds.includes(n.id)).length;
   const visible = cat === "all" ? notifications : notifications.filter((n) => n.category === cat);

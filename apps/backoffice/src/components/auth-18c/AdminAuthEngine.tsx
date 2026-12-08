@@ -26,7 +26,7 @@ export function useAdminMotionCapability() {
   const [staticFallback, setStaticFallback] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const params = new URLSearchParams(window.location.search);
     const nav = navigator as Navigator & { deviceMemory?: number };

@@ -20,7 +20,7 @@ describe("CORE_ZERO 11C — Simplificação Visual e Palco First", () => {
     const link = screen.getByRole("link", { name: /Roleta Europeia/i });
     expect(link.getAttribute("href")).toBe("/simulation/roulette_eu");
     expect(screen.getByText("Mesa Clássica")).toBeTruthy();
-    expect(screen.getByText("Abrir")).toBeTruthy();
+    expect(screen.getByText("Jogar")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/RTP|multiplicador|usuários ativos|popular/i);
   });
 

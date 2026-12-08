@@ -12,6 +12,16 @@ export function DesktopNavigation({
   const linkRefs = useRef<Array<HTMLAnchorElement | null>>([]);
 
   function handleKeyDown(index: number, event: KeyboardEvent<HTMLAnchorElement>) {
+    if (event.key === "Home") {
+      event.preventDefault();
+      linkRefs.current[0]?.focus();
+      return;
+    }
+    if (event.key === "End") {
+      event.preventDefault();
+      linkRefs.current[items.length - 1]?.focus();
+      return;
+    }
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     event.preventDefault();
     const delta = event.key === "ArrowRight" ? 1 : -1;
