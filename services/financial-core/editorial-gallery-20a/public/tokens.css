@@ -1,0 +1,57 @@
+:root {
+  --bg: #0B1411;
+  --surface: #10241B;
+  --surface-subtle: #0E1915;
+  --card: #12211C;
+  --fg: #F5F7F4;
+  --muted-fg: #9EB5AC;
+  --primary: #10C27A;
+  --primary-hover: #0EA86A;
+  --primary-fg: #04160F;
+  --secondary: #0A5B3F;
+  --gold: #D9B56A;
+  --border-card: #315748;
+  --border-subtle: #213B32;
+  --focus-ring: #63F0B0;
+  --danger: #F87171;
+  --font-display: "Noto Serif Display", Georgia, "Times New Roman", serif;
+  --font-ui: "Manrope", "Inter", system-ui, -apple-system, sans-serif;
+  --radius-card: 12px;
+  --radius-control: 14px;
+  --container-max: 1440px;
+  --page-pad: 12px;
+  --grid-gap: 12px;
+  --header-h: 56px;
+  --hero-h: 196px;
+  --bottom-nav-h: 62px;
+  --dur-fast: 120ms;
+  --dur-field: 150ms;
+  --dur-card: 165ms;
+  --dur-drawer: 260ms;
+  --ease-editorial: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (min-width: 390px) {
+  :root { --page-pad: 16px; --hero-h: 200px; }
+}
+@media (min-width: 768px) {
+  :root { --page-pad: 24px; --header-h: 64px; --hero-h: 256px; --grid-gap: 14px; }
+}
+@media (min-width: 1024px) {
+  :root { --page-pad: 32px; --header-h: 66px; --hero-h: 320px; --grid-gap: 16px; }
+}
+@media (min-width: 1280px) {
+  :root { --header-h: 68px; --hero-h: 340px; }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
