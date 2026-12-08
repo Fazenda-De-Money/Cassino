@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Dreams of Macau capa autoral">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b2109"/><stop offset="50%" stop-color="#1f142e"/><stop offset="100%" stop-color="#0f0917"/></linearGradient></defs>
+  <rect width="400" height="500" rx="20" fill="url(#bg)"/>
+  <circle cx="200" cy="140" r="110" fill="#f59e0b" opacity=".2"/>
+  <polygon points="200,66 256,112 200,192 144,112" fill="#38bdf8" stroke="#fef08a" stroke-width="4"/>
+  <polygon points="200,66 226,112 200,192 174,112" fill="#bae6fd" opacity=".6"/>
+  <rect x="114" y="220" width="172" height="36" rx="8" fill="#2e1b09" stroke="#fbbf24" stroke-width="3"/>
+  <text x="200" y="243" text-anchor="middle" fill="#fde68a" font-family="system-ui,sans-serif" font-size="13" font-weight="700">ROLO TOPO 4x1</text>
+  <rect x="66" y="264" width="268" height="145" rx="10" fill="#181024" stroke="#fbbf24" stroke-width="3.5"/>
+  <text x="200" y="344" text-anchor="middle" fill="#f9a8d4" font-family="system-ui,sans-serif" font-size="20" font-weight="800">6x5 · 32.400 WAYS</text>
+  <text x="200" y="458" text-anchor="middle" fill="#fde047" font-family="Georgia,serif" font-size="24" font-weight="700">DREAMS OF MACAU</text>
+  <text x="200" y="482" text-anchor="middle" fill="#bae6fd" font-family="system-ui,sans-serif" font-size="13" letter-spacing="2">STICKY WILDS-ON-THE-WAY</text>
+</svg>

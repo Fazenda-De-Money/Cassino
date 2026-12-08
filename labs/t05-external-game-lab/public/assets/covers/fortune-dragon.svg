@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Fortune Dragon capa autoral">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#210b45"/><stop offset="60%" stop-color="#4c1159"/><stop offset="100%" stop-color="#190829"/></linearGradient></defs>
+  <rect width="400" height="500" rx="20" fill="url(#bg)"/>
+  <rect x="86" y="85" width="228" height="168" rx="12" fill="#1b0933" stroke="#e879f9" stroke-width="4"/>
+  <g transform="translate(170 338)">
+    <circle cx="0" cy="0" r="56" fill="#a21caf" stroke="#f0abfc" stroke-width="4"/>
+    <polygon points="0,-46 42,0 0,46 -42,0" fill="#ec4899" opacity=".55"/>
+    <text x="0" y="10" text-anchor="middle" fill="#fef08a" font-family="system-ui,sans-serif" font-size="28" font-weight="900">x10</text>
+  </g>
+  <g transform="translate(290 342)">
+    <path d="M-26 32 Q0 -52 24 24" fill="none" stroke="#10b981" stroke-width="24" stroke-linecap="round"/>
+    <circle cx="8" cy="-28" r="22" fill="#10b981" stroke="#fbbf24" stroke-width="3"/>
+    <path d="M-4 -52 L-14 -72 M18 -52 L28 -72" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <text x="200" y="458" text-anchor="middle" fill="#f0abfc" font-family="Georgia,serif" font-size="25" font-weight="700">FORTUNE DRAGON</text>
+  <text x="200" y="482" text-anchor="middle" fill="#fde047" font-family="system-ui,sans-serif" font-size="13" letter-spacing="2">3x3 + MULTIPLIER REEL</text>
+</svg>
