@@ -74,6 +74,9 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
 | 68 | [PR-T01-068](./PR-T01-068.md) | `feat/t01-pr-068-20a-editorial-assets-and-manifest` | `feat/t01-pr-067-20a-inventory-and-design-system` (`cd84036`) | `LOCAL_READY` | `build-assets.py`, derivados WebP das 16 capas, banners limpos desktop/mobile e `asset-manifest.json` |
 | 69 | [PR-T01-069](./PR-T01-069.md) | `feat/t01-pr-069-20a-editorial-gallery-preview` | `feat/t01-pr-068-20a-editorial-assets-and-manifest` (`db00bbf`) | `LOCAL_READY` | Galeria editorial executável (`127.0.0.1:4120`), menus, favoritos com rollback e Central da Conta |
 | 70 | [PR-T01-070](./PR-T01-070.md) | `feat/t01-pr-070-20a-qa-evidence-and-handoff` | `feat/t01-pr-069-20a-editorial-gallery-preview` (`bb25531`) | `LOCAL_READY` | Suíte Playwright 8 viewports, relatório QA, handoff T3/T4, manifestos e bundle verificado `20A` |
+| 71 | [PR-T01-071](./PR-T01-071.md) | `feat/t01-pr-071-20a1-icons-header-and-tokens` | `feat/t01-pr-070-20a-qa-evidence-and-handoff` (`4a9dee8`) | `LOCAL_READY` | Família vetorial `icons.js`, `.skip-link` por foco, tokens 20A.1, `.fav-visual` e bottom nav `64px` |
+| 72 | [PR-T01-072](./PR-T01-072.md) | `feat/t01-pr-072-20a1-covers-hero-and-layout` | `feat/t01-pr-071-20a1-icons-header-and-tokens` (`c1ad723`) | `LOCAL_READY` | Capas `4:5` cheias (`10` títulos), hero reescalado, faixa homologação separada, busca + focus trap |
+| 73 | [PR-T01-073](./PR-T01-073.md) | `feat/t01-pr-073-20a1-qa-axe-perf-and-handoff` | `feat/t01-pr-072-20a1-covers-hero-and-layout` (`7eeebd0`) | `LOCAL_READY` | Suíte 9 viewports, `axe-core`, zoom `200%`, `LCP`/`CLS`/`TBT`, relatório 20A.1 e bundle SHA-256 |
 
 ## Recuperação e Backup Local
 
@@ -93,4 +96,5 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
   - `.runtime-nextgen/bundles/terminal-01-mission-15a1-native-pg.bundle` (worktree NextGen, incremental `22cc223..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-15a3-cais-portable-pg.bundle` (worktree NextGen, incremental `caae86a..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-20a-editorial.bundle` (worktree NextGen, incremental `d349964..HEAD`)
+  - `.runtime-nextgen/bundles/terminal-01-mission-20a1-refinement.bundle` (worktree NextGen, incremental `4a9dee8..HEAD`)
 - Todos os commits individuais das Missões `06A` e `07A` (`2b6250c..HEAD`) respeitam o teto de `<= 400` linhas alteradas (maior commit `07A`: `d7875e0` com `398` linhas). Exceção histórica anterior preservada sem reescrita/squash: commit `f678278` (`538` linhas).
