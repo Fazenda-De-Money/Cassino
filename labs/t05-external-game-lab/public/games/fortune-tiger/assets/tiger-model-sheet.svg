@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" role="img" aria-label="Model Sheet Guardião Tigre Dourado T05">
+  <rect width="880" height="340" rx="16" fill="#13191c" stroke="#2f4245" stroke-width="2"/>
+  <text x="24" y="34" fill="#e5b54d" font-family="Georgia,serif" font-size="18" font-weight="700">MODEL SHEET AUTORAL — GUARDIÃO TIGRE DOURADO (T05 CLEAN-ROOM)</text>
+  <text x="24" y="54" fill="#9bc2b2" font-family="system-ui,sans-serif" font-size="12">4 poses articuladas + paleta oficial documentada (sem ativos proprietários)</text>
+  <g transform="translate(115 170)">
+    <rect x="-85" y="-95" width="170" height="205" rx="12" fill="#1a2428" stroke="#2c4448"/>
+    <circle cx="-32" cy="-32" r="14" fill="#f59e0b" stroke="#572608" stroke-width="3"/>
+    <circle cx="32" cy="-32" r="14" fill="#f59e0b" stroke="#572608" stroke-width="3"/>
+    <circle cx="0" cy="0" r="42" fill="#fbbf24" stroke="#572608" stroke-width="3"/>
+    <rect x="-32" y="-10" width="28" height="16" rx="5" fill="#0d1418" stroke="#ffd86b" stroke-width="2"/>
+    <rect x="4" y="-10" width="28" height="16" rx="5" fill="#0d1418" stroke="#ffd86b" stroke-width="2"/>
+    <path d="M-26 42 H26 L34 80 H-34 Z" fill="#b91c1c" stroke="#fbbf24" stroke-width="2"/>
+    <text x="0" y="98" text-anchor="middle" fill="#a7f3d0" font-family="monospace" font-size="11">1. IDLE_CALM</text>
+  </g>
+  <g transform="translate(330 170)">
+    <rect x="-85" y="-95" width="170" height="205" rx="12" fill="#1a2428" stroke="#2c4448"/>
+    <circle cx="-32" cy="-26" r="14" fill="#f59e0b" stroke="#572608" stroke-width="3"/>
+    <circle cx="32" cy="-26" r="14" fill="#f59e0b" stroke="#572608" stroke-width="3"/>
+    <circle cx="0" cy="6" r="42" fill="#fbbf24" stroke="#572608" stroke-width="3"/>
+    <rect x="-32" y="-2" width="28" height="16" rx="5" fill="#0d1418" stroke="#16b364" stroke-width="2.5"/>
+    <rect x="4" y="-2" width="28" height="16" rx="5" fill="#0d1418" stroke="#16b364" stroke-width="2.5"/>
+    <path d="M-26 48 H26 L32 80 H-32 Z" fill="#991b1b" stroke="#fbbf24" stroke-width="2"/>
+    <text x="0" y="98" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="11">2. SPIN_FOCUS</text>
+  </g>
+  <g transform="translate(545 170)">
+    <rect x="-85" y="-95" width="170" height="205" rx="12" fill="#2a1b12" stroke="#f59e0b"/>
+    <circle cx="0" cy="-6" r="56" fill="#f59e0b" opacity=".22"/>
+    <path d="M-48 28 L-64 -26 M48 28 L64 -26" stroke="#fbbf24" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="0" cy="-4" r="42" fill="#fbbf24" stroke="#572608" stroke-width="3"/>
+    <rect x="-32" y="-16" width="28" height="16" rx="5" fill="#0d1418" stroke="#fde047" stroke-width="2.5"/>
+    <rect x="4" y="-16" width="28" height="16" rx="5" fill="#0d1418" stroke="#fde047" stroke-width="2.5"/>
+    <path d="M-10 14 Q0 26 10 14" fill="none" stroke="#572608" stroke-width="3.5" stroke-linecap="round"/>
+    <text x="0" y="98" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="11">3. FEATURE_POWER</text>
+  </g>
+  <g transform="translate(760 170)">
+    <rect x="-85" y="-95" width="170" height="205" rx="12" fill="#2b121c" stroke="#fbbf24"/>
+    <circle cx="0" cy="-12" r="58" fill="#fbbf24" opacity=".28"/>
+    <path d="M-46 20 L-62 -36 M46 20 L62 -36" stroke="#fde047" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="0" cy="-10" r="42" fill="#fcd34d" stroke="#572608" stroke-width="3"/>
+    <rect x="-32" y="-22" width="28" height="16" rx="5" fill="#0d1418" stroke="#ffd86b" stroke-width="3"/>
+    <rect x="4" y="-22" width="28" height="16" rx="5" fill="#0d1418" stroke="#ffd86b" stroke-width="3"/>
+    <text x="0" y="62" text-anchor="middle" fill="#ffd86b" font-family="Georgia,serif" font-size="22" font-weight="900">x10</text>
+    <text x="0" y="98" text-anchor="middle" fill="#f9a8d4" font-family="monospace" font-size="11">4. CELEBRATE_X10</text>
+  </g>
+  <g transform="translate(24 302)">
+    <rect x="0" y="0" width="24" height="18" rx="4" fill="#1e6f7a"/><text x="30" y="13" fill="#cbd5e1" font-size="11">Céu #1e6f7a</text>
+    <rect x="130" y="0" width="24" height="18" rx="4" fill="#138a57"/><text x="160" y="13" fill="#cbd5e1" font-size="11">Telhado #138a57</text>
+    <rect x="285" y="0" width="24" height="18" rx="4" fill="#991b1b"/><text x="315" y="13" fill="#cbd5e1" font-size="11">Carmesim #991b1b</text>
+    <rect x="455" y="0" width="24" height="18" rx="4" fill="#e5b54d"/><text x="485" y="13" fill="#cbd5e1" font-size="11">Ouro #e5b54d</text>
+    <rect x="595" y="0" width="24" height="18" rx="4" fill="#f59e0b"/><text x="625" y="13" fill="#cbd5e1" font-size="11">Feature #f59e0b</text>
+  </g>
+</svg>
