@@ -1,0 +1,404 @@
+{
+  "gameId": "guardian-lynx",
+  "version": "2.0.0",
+  "licenseSummary": "Original Esmeralda Bet V2 visual & audio pack (see LICENSES.md)",
+  "fileCount": 66,
+  "files": [
+    {
+      "path": "/art/games/guardian-lynx/LICENSES.md",
+      "bytes": 1005,
+      "sha256": "752ca57435221cabe1ffe38855606ae01f7314a6c93ba1443094b53a750814c9",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/ambience_loop.mp3",
+      "bytes": 193580,
+      "sha256": "effa62c29092782d8a538b36bed721a88ec92fedbb1f857cd36e2970affdbc11",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/ambience_loop.ogg",
+      "bytes": 149466,
+      "sha256": "0a7327655d8b6d854a6b862851030f7fa74d32ce58d1e15cc0d49b9a52916fbc",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/ambience_loop.wav",
+      "bytes": 1536044,
+      "sha256": "943550a78c20d464ec337e20918800b9b4005d35b627668035ed1fc6df5a8187",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/character_gesture.mp3",
+      "bytes": 17324,
+      "sha256": "ab3fa6ec442fb7383464f90c41a17f393b0a6005facf4a2a589bac506f0e25c4",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/character_gesture.ogg",
+      "bytes": 10297,
+      "sha256": "9647af8553bff4767a66e8216d22e33355eb3cc5468547347657ed865eeaa0e0",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/character_gesture.wav",
+      "bytes": 124844,
+      "sha256": "a25cecfebfccb7f8b0c4435b8228b4459fa260319f02dab594f1049c1852f0c8",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/cloth_move.mp3",
+      "bytes": 12140,
+      "sha256": "ddc2fe8e2a5dd351acd36136df4cd89b0fc7a328d6d94b1186c285a4d2b23f45",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/cloth_move.ogg",
+      "bytes": 14111,
+      "sha256": "436621e50271ae2e4ffb280bb175a94b9c6ca0c64975156afd85469ddf7c8767",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/cloth_move.wav",
+      "bytes": 86444,
+      "sha256": "24f5d8a40d933648f910497cc0325c594221c53a11cce302d9f255b979febfa9",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/scene_enter.mp3",
+      "bytes": 21932,
+      "sha256": "a59293b497df944e2cfd768b4034ee222f7b2ebc21c2d8292f615049d528b5e1",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/scene_enter.ogg",
+      "bytes": 12119,
+      "sha256": "db9fa536b13c103a3040fa6a5c0cb3b2f0eede6b22dad1b784f00f4abebf9e4e",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/scene_enter.wav",
+      "bytes": 163244,
+      "sha256": "3d31d0704ad942b4e301510da2eb5a8e26e8f4c7340cfa97beccdedbabe73322",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/scene_exit.mp3",
+      "bytes": 14444,
+      "sha256": "88b649b9d9658be75f25d3cae697649b3f9c34397675c0e6412adc78482e7e6b",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/scene_exit.ogg",
+      "bytes": 10052,
+      "sha256": "dd2140aaa95b131a2e8d1d397f338c2675e0d1febf6d822f09309f1541fbc987",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/scene_exit.wav",
+      "bytes": 105644,
+      "sha256": "270440acd433aef88ace9fbb6989d97806c15139cce1863cae1139c10ee65167",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/ui_click.mp3",
+      "bytes": 4652,
+      "sha256": "2985640d9b27a01b284e6292a6ae172edd9106db3208330c45726daed941f77b",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/ui_click.ogg",
+      "bytes": 6200,
+      "sha256": "68ec87ca53cf29c99b8a410b99ae4ba857aea68d2a8c62e298fbac37ac8047e6",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/audio/ui_click.wav",
+      "bytes": 26924,
+      "sha256": "7cff63d510b4eded832f66b53b74b7470b8a64d8a62360849439b02434527b82",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/backgrounds/temple-bg.webp",
+      "bytes": 93854,
+      "sha256": "82808c576cf8efdde016012fa127b9160e0dc873e4d79abbe11d8af646526d50",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/backgrounds/temple-fg.webp",
+      "bytes": 8562,
+      "sha256": "b099d61a2eaeb88e4b0282361f390d0bec1b537eba7e36267d2273823d1eab48",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/backgrounds/temple-mid.webp",
+      "bytes": 41442,
+      "sha256": "e2d1210b4c39cefdebedb4f5aca35c175db06ac7242215d1f5217c9e419ee761",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/character/lynx-front-master.webp",
+      "bytes": 171982,
+      "sha256": "b26f609a5ddcb9ec3bfeda7b9a164c9c4559fffecb1603f9ed7b206c41766af0",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/character/lynx-gold-master.webp",
+      "bytes": 216696,
+      "sha256": "5af1db32b0097ccdfab935b28db8ca63618be0e0ed8cc3839b2778ad139e7458",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/effects/spark-emerald.webp",
+      "bytes": 2406,
+      "sha256": "ec79210137cdd4c3a80c065b9eb190c814794bc527a3e379a3560252c2373650",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/effects/spark-gold.webp",
+      "bytes": 2500,
+      "sha256": "d9b9e70b11c8c15f6871d252f11152d4aa5eb25804766fef7d2329ef2c65e241",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/expressions/alert.webp",
+      "bytes": 39952,
+      "sha256": "b1735fe4ce91d5b441907fd5251361f93e4a85d95978e62af5f83c6f77fe4fa7",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/expressions/eyes_closed.webp",
+      "bytes": 38400,
+      "sha256": "6136d1426211d23a52bf07e3a256641424bcd67577c1c8899655c09b3ba0f91d",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/expressions/neutral.webp",
+      "bytes": 40118,
+      "sha256": "feaf095d2fbd1eb36f4c2538f7d3ece07f632f0c280d51baac7ba4bbc0dac75c",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/expressions/roar.webp",
+      "bytes": 42812,
+      "sha256": "55270e1aed2cc06aeac869bdab0e60a17393b684610db2340dd23b1a567383c2",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/expressions/smile.webp",
+      "bytes": 39760,
+      "sha256": "7e46b49b3e61f606e7a964b8ea277244dd08b6ec6a605038b5678611ae456c30",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/expressions/surprise.webp",
+      "bytes": 39014,
+      "sha256": "ad78967d850ee14c3547decacbae50df0c3f32dc240ea03bbb19809e5bbbccd7",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/frames/gold-corner.webp",
+      "bytes": 954,
+      "sha256": "13546e1341672f5e529ca44ceb9b399ce54bff843c51341913363331e7d7cba7",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/frames/jade-crest.webp",
+      "bytes": 1968,
+      "sha256": "7b3c01f0e7411790b3444e5118ead2e5625ddfa25d240df4198959802fa7d21f",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/poses/crossed_arms.webp",
+      "bytes": 75236,
+      "sha256": "6569ec362bc17c4ce8a06e9cb6ed30852c00832ec37dba3f8ce327ee5e2fff3c",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/poses/golden_pose.webp",
+      "bytes": 93646,
+      "sha256": "a99bf19b980da1818b1aea276d0a910a3e8e9d563b67c4614db261ee0de15396",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/poses/open_hand.webp",
+      "bytes": 83198,
+      "sha256": "e14d5491dc2bbac34f06650c3d45dd1f1f47405bce78ed8bb4e842445f16a910",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/poses/raised_arms.webp",
+      "bytes": 86884,
+      "sha256": "b577e3ee0bdf81e71961e6d5a8464376b8231c91e3f3a2b8bba60983845059b7",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/poses/side_step.webp",
+      "bytes": 84634,
+      "sha256": "6b7ce2745d85921867a5fc49939e59afedfe763208032f635f02bd5884a31f99",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/poses/standing.webp",
+      "bytes": 83248,
+      "sha256": "2948e10d49e7c2e11f89938b82ed58af79c33164033a5cedfa5bee19b521ac17",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/arm_L.webp",
+      "bytes": 26808,
+      "sha256": "c0c5cb4f130032ee438a30708a41e1e8973f50b66fad64baafc9de609c5e8a7c",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/arm_R.webp",
+      "bytes": 25672,
+      "sha256": "96b9ba03eb2faaf60c937b7ce93cc4444f30227672b60579f8b835362b4c2ef9",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/atlas.json",
+      "bytes": 2980,
+      "sha256": "c32f1c913edd1017d852e35f6b7af214598a6f70d22f19d979d70d50c8d07987",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/atlas.png",
+      "bytes": 1817756,
+      "sha256": "54954e010b1350fe6627270d159b6400185cb8b958e5bca7cbac9f01a672d25a",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/atlas.webp",
+      "bytes": 283664,
+      "sha256": "077ae3aa3852d5133512697d2ac772be55a49b0cde443fe9625df7e00030b74d",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/cape_back.webp",
+      "bytes": 60874,
+      "sha256": "008069937d7270c9e1632d26790bcaa0de301470681a392255d42753763e0654",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/ear_L.webp",
+      "bytes": 6824,
+      "sha256": "287450ade4053b28bba8b3623a98eabc3845c2599f6a9bb0e687daaeb64d1cff",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/ear_R.webp",
+      "bytes": 7130,
+      "sha256": "528cf1c4d6c482c64ae6aee74c22635484c688684872b33e804dacffc3f677f2",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/gold_overlay.webp",
+      "bytes": 86116,
+      "sha256": "798f0b2014e680bafd72d29c0d258f75b97704d391ac2509afb1ea2203b12957",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/head_base.webp",
+      "bytes": 37706,
+      "sha256": "7418142ab551f8b0bddf9d943c37aa3abd5037846d806746d5739ba80f4fcc1b",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/rig.json",
+      "bytes": 2406,
+      "sha256": "cba006c709d123e7c4f057d5e1eabf9b461c781687bc6705ed18c786ed38510f",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/rig/torso_armor.webp",
+      "bytes": 81782,
+      "sha256": "07b68380bacefa1ef8b255bcc2dfa54dcf83f8a7d6e25fbc90b50565f4c0b65f",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/amber-lantern.png",
+      "bytes": 128482,
+      "sha256": "4207040ded1b8c51ff9b5d657208b3a8bc5fc9be957c8ac88f3fcd0c9a32e3d0",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/amber-lantern.webp",
+      "bytes": 30924,
+      "sha256": "667480d706983a8ef3021a046ee15bf68e87499e06f25d83ec49bd687fc39bcc",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/emerald-scroll.png",
+      "bytes": 141876,
+      "sha256": "1f806a2bd423a8727af1004de669fcfbeb6fcf86aad3ade6807e25bc15387b08",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/emerald-scroll.webp",
+      "bytes": 27474,
+      "sha256": "7cc48f7dda846a9b0042ccf97101fdecd017b1a0b7d2ec38a556daccebc401c4",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/guardian-shield.png",
+      "bytes": 205787,
+      "sha256": "360ac38443ef332697f3625a86ec76a05d6fffa9ff2cf31984e17a711e17c28d",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/guardian-shield.webp",
+      "bytes": 39962,
+      "sha256": "7130299f4ed4800b9c2767a2d2550214843638e4ca935d94a243250dcf43369f",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/jade-flower.png",
+      "bytes": 245143,
+      "sha256": "59a4ab570a3502c481d907294818048f66f7f1bca9bcfef3883a70055bc39e5c",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/jade-flower.webp",
+      "bytes": 48064,
+      "sha256": "7b2cc2e8fc23650d43b9b0c7f642dc4a6f63cb858008ccd473974584d35525f1",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/jade-gem.png",
+      "bytes": 245674,
+      "sha256": "6536623a1793ce25b9a4219cbdb72bb3271884a987de17ad00c2a1e2f9f1730a",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/jade-gem.webp",
+      "bytes": 48088,
+      "sha256": "1f3f7b77e464f4861a45fc6577a29e6e258b8025601907c94d89dd6ebe387c35",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/jade-leaf.png",
+      "bytes": 189794,
+      "sha256": "5f2e2a4b9e8d2ff9c8d5513db189758194f147068b0534c9ad3b782655a49b0e",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/jade-leaf.webp",
+      "bytes": 38566,
+      "sha256": "849e22ba0db1f3d8a7e11b9c46fee9cb9162112d77b13aa0552bdf27b5949494",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/paw-medallion.png",
+      "bytes": 276537,
+      "sha256": "9953918cce3064bfe702d7208894900eac7b7edf3166079244226f378b022d0f",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    },
+    {
+      "path": "/art/games/guardian-lynx/symbols/paw-medallion.webp",
+      "bytes": 58394,
+      "sha256": "0c28e7ba8b7df4460d16c74d52d43988451b707b91e91a3e1ab3c30db0b1ff98",
+      "license": "Proprietary-Esmeralda-Bet-Original-V2"
+    }
+  ]
+}

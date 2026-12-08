@@ -1,0 +1,145 @@
+{
+  "version": "2.0.0",
+  "coordinateSpace": {
+    "origin": "pelvis",
+    "masterHeightPx": 2048
+  },
+  "pivots": {
+    "root": {
+      "parent": null,
+      "x": 0,
+      "y": 0,
+      "weight": "rigid"
+    },
+    "pelvis": {
+      "parent": "root",
+      "x": 0,
+      "y": -10,
+      "weight": "rigid"
+    },
+    "spine": {
+      "parent": "pelvis",
+      "x": 0,
+      "y": -40,
+      "weight": "rigid"
+    },
+    "neck": {
+      "parent": "spine",
+      "x": 0,
+      "y": -135,
+      "weight": "soft"
+    },
+    "head": {
+      "parent": "neck",
+      "x": 0,
+      "y": -22,
+      "weight": "rigid"
+    },
+    "ear_L": {
+      "parent": "head",
+      "x": -34,
+      "y": -78,
+      "weight": "soft"
+    },
+    "ear_R": {
+      "parent": "head",
+      "x": 34,
+      "y": -78,
+      "weight": "soft"
+    },
+    "shoulder_L": {
+      "parent": "spine",
+      "x": -62,
+      "y": -108,
+      "weight": "rigid"
+    },
+    "elbow_L": {
+      "parent": "shoulder_L",
+      "x": -18,
+      "y": 54,
+      "weight": "soft"
+    },
+    "wrist_L": {
+      "parent": "elbow_L",
+      "x": -10,
+      "y": 46,
+      "weight": "soft"
+    },
+    "shoulder_R": {
+      "parent": "spine",
+      "x": 62,
+      "y": -108,
+      "weight": "rigid"
+    },
+    "elbow_R": {
+      "parent": "shoulder_R",
+      "x": 18,
+      "y": 54,
+      "weight": "soft"
+    },
+    "wrist_R": {
+      "parent": "elbow_R",
+      "x": 10,
+      "y": 46,
+      "weight": "soft"
+    },
+    "cape_01": {
+      "parent": "spine",
+      "x": 0,
+      "y": -115,
+      "weight": "soft"
+    },
+    "cape_02": {
+      "parent": "cape_01",
+      "x": 0,
+      "y": 65,
+      "weight": "soft"
+    },
+    "cape_03": {
+      "parent": "cape_02",
+      "x": 0,
+      "y": 75,
+      "weight": "soft"
+    },
+    "cape_04": {
+      "parent": "cape_03",
+      "x": 0,
+      "y": 80,
+      "weight": "soft"
+    }
+  },
+  "parts": {
+    "torso_armor": {
+      "width": 551,
+      "height": 520
+    },
+    "head_base": {
+      "width": 289,
+      "height": 460
+    },
+    "ear_L": {
+      "width": 124,
+      "height": 190
+    },
+    "ear_R": {
+      "width": 131,
+      "height": 190
+    },
+    "arm_L": {
+      "width": 258,
+      "height": 480
+    },
+    "arm_R": {
+      "width": 226,
+      "height": 480
+    },
+    "cape_back": {
+      "width": 539,
+      "height": 680
+    },
+    "gold_overlay": {
+      "width": 552,
+      "height": 680
+    }
+  }
+}
