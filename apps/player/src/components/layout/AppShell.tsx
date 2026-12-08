@@ -4,7 +4,6 @@ import { Activity, LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef } from "react";
 import { DesktopHeader } from "@/components/layout/DesktopHeader";
-import { DesktopNavigation } from "@/components/layout/DesktopNavigation";
 import { EmeraldFooter } from "@/components/layout/EmeraldFooter";
 import { MobileBottomNav, shouldHideMobileBottomNav } from "@/components/layout/mobile/MobileBottomNav";
 import { InformativeBanner } from "@/components/layout/InformativeBanner";
@@ -18,7 +17,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { ConnectivityBadge } from "@/components/ui/ConnectivityBadge";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
-import { DESKTOP_PRIMARY_NAV_ITEMS, SHELL_NAV_GROUPS } from "@/config/navigation";
+import { SHELL_NAV_GROUPS } from "@/config/navigation";
 import { cn } from "@/lib/cn";
 
 const APP_SHELL_ELEMENT_ID = "cz-app-shell";
@@ -225,8 +224,14 @@ export function AppShell({
           Pular para o conteúdo principal
         </a>
 
-        <DesktopHeader actor={actor} servicesSummary={servicesSummary} theme={theme} onToggleTheme={onToggleTheme} onLogout={onLogout} />
-        <DesktopNavigation items={DESKTOP_PRIMARY_NAV_ITEMS} pathname={pathname} />
+        <DesktopHeader
+          actor={actor}
+          servicesSummary={servicesSummary}
+          theme={theme}
+          pathname={pathname}
+          onToggleTheme={onToggleTheme}
+          onLogout={onLogout}
+        />
         <MobileHeaderSlot
           render={renderMobileHeader}
           actor={actor}
@@ -243,8 +248,8 @@ export function AppShell({
 
         {heroSlot ? (
           <main id="main-content" tabIndex={-1}>
-            {heroSlot}
-            <ResponsiveContainer className="pb-8 pt-2.5 sm:pb-11 sm:pt-5">
+            <ResponsiveContainer className="pt-4 sm:pt-5">{heroSlot}</ResponsiveContainer>
+            <ResponsiveContainer className="pb-10 pt-5 sm:pb-14 sm:pt-6">
               <ErrorBoundary>{children}</ErrorBoundary>
             </ResponsiveContainer>
           </main>
