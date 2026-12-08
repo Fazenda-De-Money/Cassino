@@ -10,7 +10,7 @@ origin, `/web-api/auth/session/v2/verifySession`, `/game-api/<slug>/v2/Spin` e
 `socket.io`. Copiar só os assets deixa o jogo parado no splash.
 
 O Terminal 05 já tinha a réplica clean-room do Fortune Tiger em Pixi
-(`PR-T05-002`). Esta entrega entra por outro lado: o **pacote original crackeado,
+(`PR-T05-002`). Esta entrega entra por outro lado: o **pacote original
 completo**, jogável dentro do player.
 
 ## 2. Arquitetura

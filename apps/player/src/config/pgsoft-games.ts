@@ -8,7 +8,7 @@ export interface PgSoftGame {
 }
 
 /**
- * Os 10 títulos PG Soft crackeados servidos pelo `services/pgsoft-h5`
+ * Os 10 títulos PG Soft originais servidos pelo `services/pgsoft-h5`
  * (builds H5 originais: gráficos, sons e mascotes da fornecedora).
  */
 export const PG_SOFT_GAMES: readonly PgSoftGame[] = [
