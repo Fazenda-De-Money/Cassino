@@ -1,0 +1,25 @@
+{
+  "terminal": "05",
+  "role": "EXTERNAL_GAME_SPECIALIST",
+  "branch": "feat/t05-001-game-lab-bootstrap",
+  "base_commit": "d6d36c366d3c4721ab3f84352a19ceba49322525",
+  "preview_url": "http://127.0.0.1:3505",
+  "isolation": {
+    "loopback_only": true,
+    "remote_publication": false,
+    "real_money_enabled": false,
+    "external_credentials": false,
+    "cais_pg_redis_access": false
+  },
+  "sdk_version": "0.2.0",
+  "event_book_schema": "event-book-v1",
+  "sha256": {
+    "contracts/event-book-v1.schema.json": "d2de17df1d8ff09325e7bb70975e213d13a7f3a0261a2b0175e44637a4454075",
+    "contracts/visual-op-v1.schema.json": "4c0006d056d747cdb1361c92813f8b5e725741a9ff3bcc037e4380819942b025",
+    "consumer-lab/package.json": "71e6bb4bc9f6cabd04752b5a052baf02e8c0a4184a3651e89384a88e4e2e0ec1",
+    "apps/player/vendor/core-zero-consumer-lab-0.2.0.tgz": "237eb2c6f3a0f4f8bdf3ea40b5bfffe5de23630067d1d74ef6c2fa4047ed860a",
+    "labs/t05-external-game-lab/server.mjs": "d0d4ed48db9ed0f2e81c682bf5d0ecd0aec11a8f941f10a0da3cb31281e5daa4",
+    "labs/t05-external-game-lab/verify-lab.mjs": "e103dbe117f6a9b441028dd8359eb7d71f44f545ed22ffa15f7281d211d2911e",
+    "labs/t05-external-game-lab/README.md": "55311f1ca2db64f433bae7df7ad7fddfa1a0737111eced7a8cba10609457f8af"
+  }
+}
