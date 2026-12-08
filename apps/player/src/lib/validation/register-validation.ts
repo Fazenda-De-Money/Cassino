@@ -4,8 +4,6 @@ export type RegisterFieldName =
   | "email"
   | "password"
   | "confirmPassword"
-  | "declaredBirthYear"
-  | "regionCode"
   | "termsAccepted";
 
 export type RegisterErrors = Partial<Record<RegisterFieldName, string>>;
@@ -16,8 +14,6 @@ export interface RegisterFormValues {
   email: string;
   password: string;
   confirmPassword: string;
-  declaredBirthYear: string;
-  regionCode: string;
   termsAccepted: boolean;
 }
 
@@ -31,7 +27,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DANGEROUS_HTML_RE = /<\s*\/?\s*(script|iframe|object|embed|svg|img|style|link|meta)|on\w+\s*=|javascript\s*:/i;
 const REAL_CPF_RE = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/;
 const REAL_SSN_RE = /\b\d{3}-\d{2}-\d{4}\b/;
-const ELIGIBLE_REGIONS = new Set(["BR-LAB", "EU-LAB"]);
 
 export const COMMON_WEAK_PASSWORDS = new Set([
   "password123!",
@@ -130,16 +125,6 @@ export function validateDeclaredBirthYear(
   return undefined;
 }
 
-export function validateRegionCode(regionCode: string): string | undefined {
-  if (regionCode === "RESTRICTED-01") {
-    return "Região RESTRICTED-01 não é elegível para cadastro.";
-  }
-  if (!ELIGIBLE_REGIONS.has(regionCode)) {
-    return "Selecione uma região sintética elegível.";
-  }
-  return undefined;
-}
-
 export function validateTermsAccepted(accepted: boolean): string | undefined {
   return accepted ? undefined : "Aceite os termos do laboratório para continuar.";
 }
@@ -147,7 +132,6 @@ export function validateTermsAccepted(accepted: boolean): string | undefined {
 export function validateRegisterField(
   field: RegisterFieldName,
   values: RegisterFormValues,
-  currentYear: number = new Date().getUTCFullYear(),
 ): string | undefined {
   switch (field) {
     case "firstName":
@@ -160,19 +144,12 @@ export function validateRegisterField(
       return validatePassword(values.password);
     case "confirmPassword":
       return validateConfirmPassword(values.password, values.confirmPassword);
-    case "declaredBirthYear":
-      return validateDeclaredBirthYear(values.declaredBirthYear, currentYear);
-    case "regionCode":
-      return validateRegionCode(values.regionCode);
     case "termsAccepted":
       return validateTermsAccepted(values.termsAccepted);
   }
 }
 
-export function validateRegisterForm(
-  values: RegisterFormValues,
-  currentYear: number = new Date().getUTCFullYear(),
-): RegisterErrors {
+export function validateRegisterForm(values: RegisterFormValues): RegisterErrors {
   const errors: RegisterErrors = {};
   const fields: RegisterFieldName[] = [
     "firstName",
@@ -180,12 +157,10 @@ export function validateRegisterForm(
     "email",
     "password",
     "confirmPassword",
-    "declaredBirthYear",
-    "regionCode",
     "termsAccepted",
   ];
   for (const field of fields) {
-    const err = validateRegisterField(field, values, currentYear);
+    const err = validateRegisterField(field, values);
     if (err) errors[field] = err;
   }
   return errors;

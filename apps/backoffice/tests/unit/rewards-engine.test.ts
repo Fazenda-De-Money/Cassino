@@ -23,6 +23,7 @@ const ADMIN_MAKER: AuthenticatedActor = {
   displayName: "Admin 1",
   role: "ADMIN",
   status: "ACTIVE",
+  requiresBirthYear: false,
   mfaEnabled: false,
   sessionId: "ses_maker",
   familyId: "fam_maker",

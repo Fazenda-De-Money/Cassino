@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Calendar, Check, CheckCircle2, Globe, Lock, Mail, User } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Lock, Mail, User } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import {
@@ -12,7 +12,7 @@ import {
   type RegisterFieldName,
   type RegisterFormValues,
 } from "@/lib/validation/register-validation";
-import { EsmeraldaPillInput, EsmeraldaPillSelect } from "./EsmeraldaPillField";
+import { EsmeraldaPillInput } from "./EsmeraldaPillField";
 import type { SceneSignal } from "./types";
 
 interface PlayerRegisterFormProps {
@@ -42,8 +42,6 @@ export function PlayerRegisterForm({
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
   const [regConfirm, setRegConfirm] = useState("");
-  const [birthYear, setBirthYear] = useState("1995");
-  const [regionCode, setRegionCode] = useState("BR-LAB");
   const [terms, setTerms] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<RegisterFieldName, boolean>>>({});
   const [regErrors, setRegErrors] = useState<RegisterErrors>({});
@@ -54,8 +52,6 @@ export function PlayerRegisterForm({
     email: regEmail,
     password: regPassword,
     confirmPassword: regConfirm,
-    declaredBirthYear: birthYear,
-    regionCode,
     termsAccepted: terms,
   };
 
@@ -81,8 +77,6 @@ export function PlayerRegisterForm({
       email: true,
       password: true,
       confirmPassword: true,
-      declaredBirthYear: true,
-      regionCode: true,
       termsAccepted: true,
     });
     const errs = validateRegisterForm(regValues);
@@ -106,8 +100,6 @@ export function PlayerRegisterForm({
           lastName: ln,
           displayName: `${fn} ${ln}`,
           email: regEmail.trim(),
-          declaredBirthYear: Number.parseInt(birthYear, 10),
-          regionCode,
           password: regPassword,
         }),
       });
@@ -239,43 +231,6 @@ export function PlayerRegisterForm({
         }}
         placeholder="Confirmar senha"
       />
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <EsmeraldaPillInput
-          label="Ano declarado"
-          icon={<Calendar className="h-4 w-4" />}
-          type="number"
-          inputMode="numeric"
-          min={1920}
-          max={2025}
-          required
-          value={birthYear}
-          error={regErrors.declaredBirthYear}
-          onChange={(e) => {
-            const v = e.target.value;
-            setTouched((p) => ({ ...p, declaredBirthYear: true }));
-            setBirthYear(v);
-            syncRegField("declaredBirthYear", { ...regValues, declaredBirthYear: v }, true);
-          }}
-          placeholder="Ano (ex: 1995)"
-        />
-        <EsmeraldaPillSelect
-          label="Região sintética"
-          icon={<Globe className="h-4 w-4" />}
-          value={regionCode}
-          error={regErrors.regionCode}
-          onChange={(e) => {
-            const v = e.target.value;
-            setTouched((p) => ({ ...p, regionCode: true }));
-            setRegionCode(v);
-            syncRegField("regionCode", { ...regValues, regionCode: v }, true);
-          }}
-        >
-          <option value="BR-LAB" className="bg-[#0b1411] text-[#f5f7f4]">BR-LAB (Elegível)</option>
-          <option value="EU-LAB" className="bg-[#0b1411] text-[#f5f7f4]">EU-LAB (Elegível)</option>
-          <option value="RESTRICTED-01" className="bg-[#0b1411] text-[#f5f7f4]">RESTRICTED-01 (Restrita)</option>
-        </EsmeraldaPillSelect>
-      </div>
 
       <div className="space-y-1">
         <label className="flex min-h-11 cursor-pointer items-center gap-2.5 px-1 text-xs leading-snug text-[#d4e4dc]">

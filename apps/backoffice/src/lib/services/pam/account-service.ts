@@ -15,32 +15,58 @@ export function getPlayerProfile(userId: string) {
               suspended_until, self_excluded_until, created_at, updated_at
        FROM users WHERE id = ?`,
     )
-    .get(userId);
+    .get(userId) as (Record<string, unknown> & { declared_birth_year: number }) | undefined;
   if (!user) throw new ServiceError(404, "USER_NOT_FOUND", "Usuário não encontrado.");
-  return user;
+  return {
+    ...user,
+    declared_birth_year: user.declared_birth_year >= 1920 ? user.declared_birth_year : null,
+  };
 }
 
 export function updatePlayerProfile(
   actor: AuthenticatedActor,
-  input: { displayName?: string; locale?: string; timezone?: string; regionCode?: string },
+  input: { displayName?: string; locale?: string; timezone?: string; regionCode?: string; declaredBirthYear?: number },
   ipHash: string,
 ) {
   const db = getDb();
-  const current = db.prepare("SELECT display_name, locale, timezone, region_code FROM users WHERE id = ?").get(actor.id) as
-    | { display_name: string; locale: string; timezone: string; region_code: string }
+  const current = db
+    .prepare("SELECT display_name, locale, timezone, region_code, declared_birth_year FROM users WHERE id = ?")
+    .get(actor.id) as
+    | { display_name: string; locale: string; timezone: string; region_code: string; declared_birth_year: number }
     | undefined;
   if (!current) throw new ServiceError(404, "USER_NOT_FOUND", "Usuário não encontrado.");
+
+  if (input.declaredBirthYear !== undefined) {
+    const currentYear = new Date().getUTCFullYear();
+    if (
+      input.declaredBirthYear < 1920 ||
+      input.declaredBirthYear > currentYear ||
+      currentYear - input.declaredBirthYear < 18
+    ) {
+      throw new ServiceError(400, "UNDERAGE_RESTRICTED", "Acesso restrito a maiores de 18 anos.");
+    }
+    if (current.declared_birth_year >= 1920 && input.declaredBirthYear !== current.declared_birth_year) {
+      throw new ServiceError(409, "BIRTH_YEAR_ALREADY_CONFIRMED", "Ano de nascimento já confirmado nesta conta.");
+    }
+  }
 
   const nextName = input.displayName !== undefined ? assertSafeText(input.displayName, "displayName") : current.display_name;
   const nextLocale = input.locale ?? current.locale;
   const nextTz = input.timezone ?? current.timezone;
   const nextRegion = input.regionCode ?? current.region_code;
+  const nextBirthYear = input.declaredBirthYear ?? current.declared_birth_year;
   const now = new Date().toISOString();
 
   runInTransaction(db, () => {
     db.prepare(
-      "UPDATE users SET display_name = ?, locale = ?, timezone = ?, region_code = ?, updated_at = ? WHERE id = ?",
-    ).run(nextName, nextLocale, nextTz, nextRegion, now, actor.id);
+      "UPDATE users SET display_name = ?, locale = ?, timezone = ?, region_code = ?, declared_birth_year = ?, updated_at = ? WHERE id = ?",
+    ).run(nextName, nextLocale, nextTz, nextRegion, nextBirthYear, now, actor.id);
+
+    if (input.declaredBirthYear !== undefined && current.declared_birth_year < 1920) {
+      db.prepare(
+        "UPDATE user_verifications SET age_status = 'VERIFIED_18_PLUS', updated_at = ? WHERE user_id = ? AND age_status = 'PENDING'",
+      ).run(now, actor.id);
+    }
 
     logAuditEvent(db, {
       actorId: actor.id,
@@ -52,7 +78,13 @@ export function updatePlayerProfile(
       outcome: "SUCCESS",
       ipHash,
       before: current,
-      after: { displayName: nextName, locale: nextLocale, timezone: nextTz, regionCode: nextRegion },
+      after: {
+        displayName: nextName,
+        locale: nextLocale,
+        timezone: nextTz,
+        regionCode: nextRegion,
+        declaredBirthYear: nextBirthYear > 0 ? nextBirthYear : null,
+      },
     });
   });
 

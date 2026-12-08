@@ -10,6 +10,7 @@ const UpdateProfileSchema = z
     locale: z.enum(["pt-BR", "en-US"]).optional(),
     timezone: z.string().min(3).max(60).optional(),
     regionCode: z.string().min(2).max(16).optional(),
+    declaredBirthYear: z.number().int().min(1920).max(2100).optional(),
   })
   .strict();
 

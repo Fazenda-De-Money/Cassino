@@ -18,7 +18,7 @@ const RegisterSchema = z
     lastName: z.string().min(2).max(40).optional(),
     displayName: z.string().min(2).max(80).optional(),
     password: z.string().min(6).max(128),
-    declaredBirthYear: z.number().int().min(1920).max(2025),
+    declaredBirthYear: z.number().int().min(1920).max(2025).optional(),
     regionCode: z.string().min(2).max(16).default("BR-LAB"),
   })
   .strict()

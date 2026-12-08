@@ -7,7 +7,8 @@ import { logAuditEvent, redactSensitive, verifyAuditChain } from "@/lib/security
 import { signAccessToken, verifyAccessToken } from "@/lib/security/jwt";
 import { validateEthicalRewardRule, validateSyntheticKycRef } from "@/lib/security/sanitize";
 import { generateTotpCode, generateTotpSecret, verifyTotpCode } from "@/lib/security/totp";
-import { registerPlayer } from "@/lib/services/auth-service";
+import { registerPlayer, ServiceError } from "@/lib/services/auth-service";
+import { getPlayerProfile, updatePlayerProfile } from "@/lib/services/pam-service";
 
 process.env.IGC_ARGON2_MEMORY = "4096";
 process.env.IGC_ARGON2_PASSES = "1";
@@ -123,6 +124,81 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
     expect(first.user.syntheticHandle).toBe("joao_silva");
     expect(second.user.syntheticHandle).not.toBe(first.user.syntheticHandle);
     expect(second.user.syntheticHandle.startsWith("joao_silva_")).toBe(true);
+
+    resetDbForTests();
+    fs.rmSync(dbFile, { force: true });
+  });
+
+  it("permite cadastrar sem ano/região e confirma ano de nascimento apenas no primeiro acesso", () => {
+    const dbFile = path.join("/tmp", `igc-unit-first-login-year-${Date.now()}.db`);
+    resetDbForTests(dbFile);
+    const db = getDb();
+
+    const meta = { ipHash: "ip1", uaHash: "ua1", uaLabel: "vitest" };
+    const issued = registerPlayer(
+      {
+        email: "primeiro.acesso@exemplo.test",
+        displayName: "Maria Costa",
+        password: "TesteA",
+      },
+      meta,
+    );
+
+    const profileBefore = getPlayerProfile(issued.user.id) as {
+      region_code: string;
+      declared_birth_year: number | null;
+    };
+    expect(profileBefore.region_code).toBe("BR-LAB");
+    expect(profileBefore.declared_birth_year).toBeNull();
+
+    const verBefore = db
+      .prepare("SELECT age_status FROM user_verifications WHERE user_id = ?")
+      .get(issued.user.id) as { age_status: string };
+    expect(verBefore.age_status).toBe("PENDING");
+
+    const actor = {
+      id: issued.user.id,
+      email: issued.user.email,
+      syntheticHandle: issued.user.syntheticHandle,
+      displayName: issued.user.displayName,
+      role: issued.user.role,
+      status: issued.user.status,
+      requiresBirthYear: true,
+      mfaEnabled: false,
+      sessionId: issued.sessionId,
+      familyId: issued.familyId,
+      mfaVerified: false,
+      csrfToken: issued.csrfToken,
+      permissions: ["pam:self:read", "pam:self:write"] as const,
+    };
+
+    expect(() =>
+      updatePlayerProfile(
+        { ...actor, permissions: [...actor.permissions] },
+        { declaredBirthYear: new Date().getUTCFullYear() - 12 },
+        "ip1",
+      ),
+    ).toThrow(ServiceError);
+
+    const updated = updatePlayerProfile(
+      { ...actor, permissions: [...actor.permissions] },
+      { declaredBirthYear: 1995 },
+      "ip1",
+    ) as { declared_birth_year: number | null };
+    expect(updated.declared_birth_year).toBe(1995);
+
+    const verAfter = db
+      .prepare("SELECT age_status FROM user_verifications WHERE user_id = ?")
+      .get(issued.user.id) as { age_status: string };
+    expect(verAfter.age_status).toBe("VERIFIED_18_PLUS");
+
+    expect(() =>
+      updatePlayerProfile(
+        { ...actor, permissions: [...actor.permissions] },
+        { declaredBirthYear: 1990 },
+        "ip1",
+      ),
+    ).toThrow(/já confirmado/i);
 
     resetDbForTests();
     fs.rmSync(dbFile, { force: true });

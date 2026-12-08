@@ -38,8 +38,8 @@ export function registerPlayer(
     syntheticHandle?: string;
     displayName: string;
     password: string;
-    declaredBirthYear: number;
-    regionCode: string;
+    declaredBirthYear?: number;
+    regionCode?: string;
   },
   meta: { ipHash: string; uaHash: string; uaLabel: string },
 ): IssuedSessionTokens {
@@ -48,9 +48,12 @@ export function registerPlayer(
   const displayName = assertSafeText(input.displayName, "displayName");
 
   const currentYear = new Date().getUTCFullYear();
-  if (currentYear - input.declaredBirthYear < 18) {
+  if (input.declaredBirthYear !== undefined && currentYear - input.declaredBirthYear < 18) {
     throw new ServiceError(400, "UNDERAGE_RESTRICTED", "Cadastro experimental restrito a maiores de 18 anos.");
   }
+  const birthYearToStore = input.declaredBirthYear ?? 0;
+  const regionCode = input.regionCode ?? "BR-LAB";
+  const initialAgeStatus = input.declaredBirthYear !== undefined ? "VERIFIED_18_PLUS" : "PENDING";
 
   const pwError = validatePasswordStrength(input.password);
   if (pwError) {
@@ -96,7 +99,7 @@ export function registerPlayer(
         id, email, synthetic_handle, display_name, password_hash, role, status,
         declared_birth_year, region_code, locale, timezone, mfa_enabled, created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, 'PLAYER', 'ACTIVE', ?, ?, 'pt-BR', 'America/Sao_Paulo', 0, ?, ?)`,
-    ).run(userId, email, handle, displayName, pwHash, input.declaredBirthYear, input.regionCode, now, now);
+    ).run(userId, email, handle, displayName, pwHash, birthYearToStore, regionCode, now, now);
 
     db.prepare(
       `INSERT INTO user_privacy_settings (
@@ -116,8 +119,8 @@ export function registerPlayer(
       `INSERT INTO user_verifications (
         user_id, kyc_status, kyc_synthetic_ref, age_status, eligibility_status,
         risk_score, risk_tier, risk_factors_json, updated_at
-      ) VALUES (?, 'PENDING_SIMULATED', ?, 'VERIFIED_18_PLUS', 'ELIGIBLE', 15, 'LOW', '["NEW_SYNTHETIC_ACCOUNT"]', ?)`,
-    ).run(userId, kycRef, now);
+      ) VALUES (?, 'PENDING_SIMULATED', ?, ?, 'ELIGIBLE', 15, 'LOW', '["NEW_SYNTHETIC_ACCOUNT"]', ?)`,
+    ).run(userId, kycRef, initialAgeStatus, now);
 
     db.prepare(
       `INSERT INTO virtual_wallets (id, user_id, currency, available_credits, locked_credits, updated_at)
