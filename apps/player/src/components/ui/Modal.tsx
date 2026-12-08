@@ -70,3 +70,5 @@ export function Modal({
     </div>
   );
 }
+
+export const Dialog = Modal;
