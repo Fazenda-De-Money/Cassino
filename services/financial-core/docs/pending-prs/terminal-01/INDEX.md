@@ -70,6 +70,10 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
 | 64 | [PR-T01-064](./PR-T01-064.md) | `feat/t01-pr-064-package-builder-oci-validator-and-makefile` | `feat/t01-pr-063-portable-install-export-and-validate-scripts` (`bb9fa4b`) | `LOCAL_READY` | `package.sh`, `README.md`, `oci-rootfs.py`, `cais-oci-validate.sh`, targets `Makefile` e fix view `A10` (`15A.3`) |
 | 65 | [PR-T01-065](./PR-T01-065.md) | `docs/t01-pr-065-15a3-cais-compat-audit-and-t2-handoff` | `feat/t01-pr-064-package-builder-oci-validator-and-makefile` (`7a683c1`) | `LOCAL_READY` | `docs/database/15a3/01..04` (CAIS, imagens OCI, paridade, inventário `gosec`, auditoria segredos e handoff T2) (`15A.3`) |
 | 66 | [PR-T01-066](./PR-T01-066.md) | `feat/t01-pr-066-15a3-manifests-and-verified-bundle` | `docs/t01-pr-065-15a3-cais-compat-audit-and-t2-handoff` (`7118d40`) | `LOCAL_READY` | Manifestos `PR-T01-062..066`, `INDEX.md` atualizado e bundle verificado `15A.3` (`caae86a..HEAD`) |
+| 67 | [PR-T01-067](./PR-T01-067.md) | `feat/t01-pr-067-20a-inventory-and-design-system` | `feat/t01-pr-066-15a3-manifests-and-verified-bundle` (`d349964`) | `LOCAL_READY` | Inventário `15` títulos reais, bloqueio `Dragão de Jade`, design system 20A, contratos e prompts |
+| 68 | [PR-T01-068](./PR-T01-068.md) | `feat/t01-pr-068-20a-editorial-assets-and-manifest` | `feat/t01-pr-067-20a-inventory-and-design-system` (`cd84036`) | `LOCAL_READY` | `build-assets.py`, derivados WebP das 16 capas, banners limpos desktop/mobile e `asset-manifest.json` |
+| 69 | [PR-T01-069](./PR-T01-069.md) | `feat/t01-pr-069-20a-editorial-gallery-preview` | `feat/t01-pr-068-20a-editorial-assets-and-manifest` (`db00bbf`) | `LOCAL_READY` | Galeria editorial executável (`127.0.0.1:4120`), menus, favoritos com rollback e Central da Conta |
+| 70 | [PR-T01-070](./PR-T01-070.md) | `feat/t01-pr-070-20a-qa-evidence-and-handoff` | `feat/t01-pr-069-20a-editorial-gallery-preview` (`bb25531`) | `LOCAL_READY` | Suíte Playwright 8 viewports, relatório QA, handoff T3/T4, manifestos e bundle verificado `20A` |
 
 ## Recuperação e Backup Local
 
@@ -88,4 +92,5 @@ Cadeia sequencial preparada exclusivamente em repositórios Git locais (`/home/c
   - `.runtime-nextgen/bundles/terminal-01-mission-12a-supabase-prep.bundle` (worktree NextGen, incremental `7dfcd29..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-15a1-native-pg.bundle` (worktree NextGen, incremental `22cc223..HEAD`)
   - `.runtime-nextgen/bundles/terminal-01-mission-15a3-cais-portable-pg.bundle` (worktree NextGen, incremental `caae86a..HEAD`)
+  - `.runtime-nextgen/bundles/terminal-01-mission-20a-editorial.bundle` (worktree NextGen, incremental `d349964..HEAD`)
 - Todos os commits individuais das Missões `06A` e `07A` (`2b6250c..HEAD`) respeitam o teto de `<= 400` linhas alteradas (maior commit `07A`: `d7875e0` com `398` linhas). Exceção histórica anterior preservada sem reescrita/squash: commit `f678278` (`538` linhas).
