@@ -217,6 +217,7 @@ func NewDefaultRegistry() *Registry {
 		NewSlotsModel(),
 		NewPlinkoModel(),
 		NewLimboModel(),
+		NewCrashModel(),
 	} {
 		if err := reg.Register(m); err != nil {
 			panic(err)

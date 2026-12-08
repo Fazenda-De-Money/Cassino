@@ -290,6 +290,13 @@ func schemaForModel(modelID string) ParamSchema {
 				{Name: "mode", Type: "string", Required: false, Enum: []string{"TARGET_2X", "TARGET_4X", "TARGET_10X", "TARGET_25X", "TARGET_100X"}, Description: "Multiplicador alvo no Limbo (RTP 96%)."},
 			},
 		}
+	case model.CrashModelID:
+		return ParamSchema{
+			AllowUnknownKeys: false,
+			Fields: []ParamFieldSchema{
+				{Name: "cashout_x100", Type: "integer", Required: false, MinInt: intPtr(int(model.CrashMinCashoutX100)), MaxInt: intPtr(int(model.CrashMaxX100)), Description: "Multiplicador (centésimos) em que o jogador saiu do voo; ausente = avião caiu com a aposta."},
+			},
+		}
 	default:
 		return ParamSchema{AllowUnknownKeys: false}
 	}
@@ -327,6 +334,11 @@ func renderHintsForModel(meta model.Metadata) RenderHints {
 		hints["min_x100"] = 100
 		hints["max_x100"] = 960000
 		hints["targets_x100"] = []int{200, 400, 1000, 2500, 10000}
+	case model.CrashModelID:
+		kind = "crash_curve"
+		hints["min_cashout_x100"] = model.CrashMinCashoutX100
+		hints["max_x100"] = model.CrashMaxX100
+		hints["deferred_cashout"] = true
 	}
 	return RenderHints{
 		RendererKind:     kind,

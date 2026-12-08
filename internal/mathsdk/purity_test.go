@@ -24,6 +24,7 @@ func TestVerifyModelPurity_AllModelsPass(t *testing.T) {
 		{"slots_3x1", map[string]any{}, 4},
 		{"plinko", map[string]any{"mode": "MEDIUM"}, 5},
 		{"limbo", map[string]any{"mode": "TARGET_4X"}, 6},
+		{"crash", map[string]any{"cashout_x100": 250}, 7},
 	}
 
 	for _, tc := range cases {
