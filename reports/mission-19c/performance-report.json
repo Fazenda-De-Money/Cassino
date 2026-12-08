@@ -1,0 +1,152 @@
+{
+  "generatedAt": "2026-12-08T02:40:21.186Z",
+  "playerBase": "http://127.0.0.1:3002",
+  "backofficeBase": "http://127.0.0.1:3000",
+  "screenshotCount": 23,
+  "pageErrorCount": 0,
+  "brokenAssetCount": 0,
+  "maxOverflowX": 0,
+  "axeSeriousOrCriticalTotal": 0,
+  "pageErrors": [],
+  "brokenAssets": [],
+  "timings": [
+    {
+      "name": "home-desktop.png",
+      "url": "http://127.0.0.1:3002/",
+      "elapsedMs": 813,
+      "overflowX": 0
+    },
+    {
+      "name": "home-mobile.png",
+      "url": "http://127.0.0.1:3002/",
+      "elapsedMs": 797,
+      "overflowX": 0
+    },
+    {
+      "name": "catalog-desktop.png",
+      "url": "http://127.0.0.1:3002/catalog",
+      "elapsedMs": 794,
+      "overflowX": 0
+    },
+    {
+      "name": "catalog-mobile.png",
+      "url": "http://127.0.0.1:3002/catalog",
+      "elapsedMs": 796,
+      "overflowX": 0
+    },
+    {
+      "name": "login-desktop.png",
+      "url": "http://127.0.0.1:3002/login",
+      "elapsedMs": 774,
+      "overflowX": 0
+    },
+    {
+      "name": "login-mobile.png",
+      "url": "http://127.0.0.1:3002/login",
+      "elapsedMs": 776,
+      "overflowX": 0
+    },
+    {
+      "name": "register-desktop.png",
+      "url": "http://127.0.0.1:3002/register",
+      "elapsedMs": 774,
+      "overflowX": 0
+    },
+    {
+      "name": "recover-desktop.png",
+      "url": "http://127.0.0.1:3002/recover",
+      "elapsedMs": 778,
+      "overflowX": 0
+    },
+    {
+      "name": "account-desktop.png",
+      "url": "http://127.0.0.1:3002/account",
+      "elapsedMs": 785,
+      "overflowX": 0
+    },
+    {
+      "name": "account-mobile.png",
+      "url": "http://127.0.0.1:3002/account",
+      "elapsedMs": 783,
+      "overflowX": 0
+    },
+    {
+      "name": "account-profile-desktop.png",
+      "url": "http://127.0.0.1:3002/account/profile",
+      "elapsedMs": 792,
+      "overflowX": 0
+    },
+    {
+      "name": "account-security-desktop.png",
+      "url": "http://127.0.0.1:3002/account/security",
+      "elapsedMs": 788,
+      "overflowX": 0
+    },
+    {
+      "name": "account-preferences-desktop.png",
+      "url": "http://127.0.0.1:3002/account/preferences",
+      "elapsedMs": 791,
+      "overflowX": 0
+    },
+    {
+      "name": "account-history-desktop.png",
+      "url": "http://127.0.0.1:3002/account/history",
+      "elapsedMs": 789,
+      "overflowX": 0
+    },
+    {
+      "name": "account-privacy-desktop.png",
+      "url": "http://127.0.0.1:3002/account/privacy",
+      "elapsedMs": 786,
+      "overflowX": 0
+    },
+    {
+      "name": "account-responsible-use-desktop.png",
+      "url": "http://127.0.0.1:3002/account/responsible-use",
+      "elapsedMs": 785,
+      "overflowX": 0
+    },
+    {
+      "name": "account-notifications-desktop.png",
+      "url": "http://127.0.0.1:3002/account/notifications",
+      "elapsedMs": 786,
+      "overflowX": 0
+    },
+    {
+      "name": "account-support-desktop.png",
+      "url": "http://127.0.0.1:3002/account/support",
+      "elapsedMs": 786,
+      "overflowX": 0
+    },
+    {
+      "name": "demo-guardian-lynx-desktop.png",
+      "url": "http://127.0.0.1:3002/demos/guardian-lynx",
+      "elapsedMs": 849,
+      "overflowX": 0
+    },
+    {
+      "name": "demo-jade-hare-desktop.png",
+      "url": "http://127.0.0.1:3002/demos/jade-hare",
+      "elapsedMs": 793,
+      "overflowX": 0
+    },
+    {
+      "name": "diagnostics-desktop.png",
+      "url": "http://127.0.0.1:3002/diagnostics",
+      "elapsedMs": 786,
+      "overflowX": 0
+    },
+    {
+      "name": "backoffice-login-desktop.png",
+      "url": "http://127.0.0.1:3000/login",
+      "elapsedMs": 770,
+      "overflowX": 0
+    },
+    {
+      "name": "backoffice-login-mobile.png",
+      "url": "http://127.0.0.1:3000/login",
+      "elapsedMs": 761,
+      "overflowX": 0
+    }
+  ]
+}
