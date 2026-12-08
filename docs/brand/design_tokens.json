@@ -1,0 +1,79 @@
+{
+  "brand": {
+    "publicName": "ESMERALDA BET",
+    "internalProject": "CORE_ZERO",
+    "designSystem": "ESMERALDA_CLASSICA",
+    "mission": "19C",
+    "environmentNotice": "Ambiente de homologação com créditos demonstrativos FCRED. Sem dinheiro real."
+  },
+  "colors": {
+    "approved": {
+      "primary": "#10C27A",
+      "secondary": "#0A5B3F",
+      "background": "#0B1411",
+      "gold": "#D9B56A",
+      "text": "#F5F7F4"
+    },
+    "dark": {
+      "--background": "#0B1411",
+      "--surface": "#101E19",
+      "--surface-subtle": "#0E1915",
+      "--surface-elevated": "#152620",
+      "--card": "#12211C",
+      "--popover": "#172B24",
+      "--muted": "#172B24",
+      "--foreground": "#F5F7F4",
+      "--muted-foreground": "#9EB5AC",
+      "--border": "#213B32",
+      "--primary": "#10C27A",
+      "--primary-hover": "#0EA86A",
+      "--primary-foreground": "#04160F",
+      "--secondary": "#0A5B3F",
+      "--accent-gold": "#D9B56A"
+    },
+    "light": {
+      "--background": "#F5F8F6",
+      "--surface": "#EBF2EE",
+      "--surface-subtle": "#EFF5F2",
+      "--surface-elevated": "#FFFFFF",
+      "--card": "#FFFFFF",
+      "--popover": "#FFFFFF",
+      "--muted": "#E3EDE8",
+      "--foreground": "#0B1411",
+      "--muted-foreground": "#3F574E",
+      "--border": "#C4D7CE",
+      "--primary": "#0A5B3F",
+      "--primary-hover": "#084731",
+      "--primary-foreground": "#F5F7F4",
+      "--secondary": "#10C27A",
+      "--accent-gold": "#8C6718"
+    }
+  },
+  "typography": {
+    "display": "var(--font-emerald-display), \"Noto Serif Display\", Georgia, serif",
+    "sans": "var(--font-emerald-sans), \"Manrope\", \"Inter\", system-ui, sans-serif",
+    "mono": "var(--font-emerald-mono), \"Liberation Mono\", ui-monospace, monospace"
+  },
+  "spacingPx": [4, 8, 12, 16, 20, 24, 32, 48, 64],
+  "radiiPx": {
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "pill": 9999
+  },
+  "motion": {
+    "instantMs": 120,
+    "microMs": 180,
+    "panelMs": 240,
+    "pageMs": 320,
+    "easing": [0.2, 0.8, 0.2, 1],
+    "respectReducedMotion": true
+  },
+  "layout": {
+    "headerHeightDesktopPx": 64,
+    "navHeightDesktopPx": 48,
+    "containerMaxWidthPx": 1200,
+    "minTouchTargetPx": 44
+  }
+}

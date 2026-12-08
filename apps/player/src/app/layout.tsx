@@ -5,6 +5,7 @@ import "./globals.css";
 import "@/styles/mobile-safe-area.css";
 import "@/styles/motion-tokens.css";
 import "@/styles/presentation-stage-05d.css";
+import "@/styles/auth-18c.css";
 
 const emeraldSans = localFont({
   src: [
@@ -40,9 +41,9 @@ const emeraldDisplay = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "CORE_ZERO Player — Laboratório Experimental FCRED",
+  title: "Esmeralda Bet — Experiência Interativa",
   description:
-    "Interface experimental não monetária do CORE_ZERO para catálogo matemático, carteira FCRED, Simulation Studio e controles PAM.",
+    "Plataforma Esmeralda Bet em ambiente de homologação com créditos demonstrativos FCRED, catálogo de jogos e central de conta.",
 };
 
 export const viewport: Viewport = {
@@ -50,8 +51,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#181a22" },
-    { media: "(prefers-color-scheme: light)", color: "#f6f8fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1411" },
+    { media: "(prefers-color-scheme: light)", color: "#F5F8F6" },
   ],
 };
 

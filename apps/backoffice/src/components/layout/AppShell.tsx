@@ -133,7 +133,7 @@ export function AppShell({
       </a>
 
       <div className="border-b bg-[var(--muted)] px-4 py-2 text-xs text-[var(--muted-foreground)] sm:px-6 lg:px-8">
-        CORE_ZERO · ADMINISTRAÇÃO · Console Administrativo Isolado · Dados Sintéticos · Sem dinheiro real (`VCR`/`PTS`)
+        Esmeralda Bet · Administração · Console Administrativo Isolado · Homologação com Dados Sintéticos · Sem dinheiro real
       </div>
 
       <div className="flex min-h-[calc(100vh-33px)]">
@@ -145,9 +145,12 @@ export function AppShell({
           } w-72 shrink-0 flex-col border-r bg-[var(--card)] p-4 lg:static lg:flex`}
         >
           <div className="mb-4 flex items-center justify-between border-b pb-3">
-            <div>
-              <p className="font-mono text-sm font-bold tracking-tight">CORE_ZERO · ADMIN</p>
-              <p className="text-xs text-[var(--muted-foreground)]">Back-Office Operacional</p>
+            <div className="flex items-center gap-2.5">
+              <img src="/brand/logo_simbolo.svg" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
+              <div>
+                <p className="text-sm font-bold tracking-tight text-[var(--foreground)]">Esmeralda Bet</p>
+                <p className="text-xs text-[var(--muted-foreground)]">Console Administrativo</p>
+              </div>
             </div>
             <button
               type="button"

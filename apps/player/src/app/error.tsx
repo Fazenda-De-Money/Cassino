@@ -12,15 +12,15 @@ export default function GlobalError({
 }) {
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-xl flex-col items-start justify-center px-6 py-12">
-      <h1 className="text-2xl font-semibold text-[var(--foreground)]">Falha ao carregar esta visualização</h1>
+      <h1 className="text-2xl font-semibold text-[var(--foreground)]">Não foi possível carregar esta página</h1>
       <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-        {error.message || "Ocorreu um erro inesperado no ambiente experimental."}
+        {error.message || "Ocorreu uma instabilidade temporária ao carregar o conteúdo."}
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button onClick={reset}>Recarregar visualização</Button>
+        <Button onClick={reset}>Tentar novamente</Button>
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--muted)] px-4 py-2 text-sm font-semibold text-[var(--foreground)]"
+          className="inline-flex min-h-11 items-center rounded-full border border-[var(--border)] bg-[var(--muted)] px-5 py-2 text-sm font-semibold text-[var(--foreground)]"
         >
           Voltar ao início
         </Link>

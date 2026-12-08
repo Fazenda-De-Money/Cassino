@@ -5,7 +5,7 @@ import { PlayerShell } from "@/components/layout/PlayerShell";
 export default function HomePage() {
   return (
     <PlayerShell
-      title="Simulações Clássicas em Alta Definição"
+      title="Esmeralda Bet · Início"
       heroSlot={<EmeraldHeroBanner />}
       showFooter
     >

@@ -3,54 +3,56 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-admin-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-admin-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Slate Operacional — Tema Claro */
-  --background: #f4f6f9;
+  /* Esmeralda Clássica Institucional — Tema Claro */
+  --background: #f5f7f4;
   --card: #ffffff;
   --popover: #ffffff;
 
-  --foreground: #0f172a;
-  --muted: #e8edf3;
-  --muted-foreground: #475569;
-  --border: #cbd5e1;
-  --input: #cbd5e1;
+  --foreground: #0b1411;
+  --muted: #e6efe9;
+  --muted-foreground: #3a5248;
+  --border: #cfe0d7;
+  --input: #cfe0d7;
 
-  --primary: #1d4ed8;
-  --primary-foreground: #ffffff;
-  --ring: #1d4ed8;
+  --primary: #0a5b3f;
+  --primary-foreground: #f5f7f4;
+  --ring: #10c27a;
+  --accent-gold: #8c6a23;
 
   --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
   --destructive-text: #991b1b;
-  --success: #166534;
+  --success: #0a5b3f;
   --warning: #854d0e;
-  --info: #1d4ed8;
+  --info: #0a5b3f;
 }
 
 .dark {
-  /* Slate Operacional — Tema Escuro (AA >= 4.5:1) */
-  --background: #0f1218;
-  --card: #151a22;
-  --popover: #151a22;
+  /* Esmeralda Clássica Institucional — Tema Escuro (AA >= 4.5:1) */
+  --background: #0b1411;
+  --card: #101e19;
+  --popover: #101e19;
 
-  --foreground: #f1f5f9;
-  --muted: #1b212b;
-  --muted-foreground: #94a3b8;
-  --border: #2b3445;
-  --input: #334155;
+  --foreground: #f5f7f4;
+  --muted: #152720;
+  --muted-foreground: #a3bdb1;
+  --border: #20382e;
+  --input: #274438;
 
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --ring: #60a5fa;
+  --primary: #10c27a;
+  --primary-foreground: #07190f;
+  --ring: #10c27a;
+  --accent-gold: #d9b56a;
 
   --destructive: #c82333;
   --destructive-foreground: #ffffff;
   --destructive-text: #ff8589;
-  --success: #4ade80;
-  --warning: #facc15;
-  --info: #60a5fa;
+  --success: #10c27a;
+  --warning: #d9b56a;
+  --info: #10c27a;
 }
 
 @layer base {

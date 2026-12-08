@@ -1,0 +1,51 @@
+[
+  {
+    "id": "player-home",
+    "url": "http://127.0.0.1:3002/",
+    "violationCount": 0,
+    "seriousOrCriticalCount": 0,
+    "violations": []
+  },
+  {
+    "id": "player-catalog",
+    "url": "http://127.0.0.1:3002/catalog",
+    "violationCount": 0,
+    "seriousOrCriticalCount": 0,
+    "violations": []
+  },
+  {
+    "id": "player-login",
+    "url": "http://127.0.0.1:3002/login",
+    "violationCount": 0,
+    "seriousOrCriticalCount": 0,
+    "violations": []
+  },
+  {
+    "id": "player-account",
+    "url": "http://127.0.0.1:3002/account",
+    "violationCount": 0,
+    "seriousOrCriticalCount": 0,
+    "violations": []
+  },
+  {
+    "id": "player-preferences",
+    "url": "http://127.0.0.1:3002/account/preferences",
+    "violationCount": 0,
+    "seriousOrCriticalCount": 0,
+    "violations": []
+  },
+  {
+    "id": "player-support",
+    "url": "http://127.0.0.1:3002/account/support",
+    "violationCount": 0,
+    "seriousOrCriticalCount": 0,
+    "violations": []
+  },
+  {
+    "id": "backoffice-login",
+    "url": "http://127.0.0.1:3000/login",
+    "violationCount": 0,
+    "seriousOrCriticalCount": 0,
+    "violations": []
+  }
+]

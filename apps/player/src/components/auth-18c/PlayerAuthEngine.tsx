@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
+import { validatePassword } from "@/lib/validation/register-validation";
 import { useUiStore } from "@/stores/ui-store";
 import { CoreZeroEmblem } from "./CoreZeroEmblem";
 import { EsmeraldaPillInput } from "./EsmeraldaPillField";
@@ -16,6 +17,8 @@ import type { AuthPanelTab, SceneSignal } from "./types";
 interface PlayerAuthEngineProps {
   initialMode?: AuthPanelTab;
   initialReason?: string | null;
+  nextPath?: string;
+  initialResetToken?: string | null;
   staticFallback: boolean;
   onSceneSignal?: (signal: SceneSignal) => void;
 }
@@ -31,6 +34,8 @@ const TAB_COPY: Record<AuthPanelTab, { heading: string; sub: string }> = {
 export function PlayerAuthEngine({
   initialMode = "login",
   initialReason = null,
+  nextPath = "/wallet",
+  initialResetToken = null,
   staticFallback,
   onSceneSignal,
 }: PlayerAuthEngineProps) {
@@ -47,6 +52,11 @@ export function PlayerAuthEngine({
   const [loginPassErr, setLoginPassErr] = useState<string | undefined>(undefined);
   const [recoverEmail, setRecoverEmail] = useState("");
   const [recoverTokenInfo, setRecoverTokenInfo] = useState<string | null>(null);
+  const [recoverConfirmMode, setRecoverConfirmMode] = useState(Boolean(initialResetToken));
+  const [resetToken, setResetToken] = useState(initialResetToken ?? "");
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetConfirmPassword, setResetConfirmPassword] = useState("");
+  const [resetCompleted, setResetCompleted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [confirmedEmail, setConfirmedEmail] = useState<string | null>(null);
@@ -66,6 +76,8 @@ export function PlayerAuthEngine({
     setBannerError(null);
     setMfaChallengeToken(null);
     setRecoverTokenInfo(null);
+    setRecoverConfirmMode(false);
+    setResetCompleted(false);
     setConfirmedEmail(null);
     emitSignal(nextTab === "recover" ? "recover" : sessionExpired ? "session-expired" : "idle");
   }
@@ -91,7 +103,7 @@ export function PlayerAuthEngine({
         await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
         emitSignal("confirmed");
         pushToast({ kind: "success", title: "Sessão autenticada com MFA" });
-        router.replace("/wallet");
+        router.replace(nextPath);
       } catch (err) {
         emitSignal("error");
         setBannerError(err instanceof ApiClientError ? err.message : "Código MFA inválido.");
@@ -125,11 +137,11 @@ export function PlayerAuthEngine({
       }
       await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
       emitSignal("confirmed");
-      pushToast({ kind: "success", title: "Sessão Player autenticada" });
-      router.replace("/wallet");
+      pushToast({ kind: "success", title: "Sessão autenticada" });
+      router.replace(nextPath);
     } catch (err) {
       emitSignal("error");
-      setBannerError(err instanceof ApiClientError ? err.message : "Credenciais inválidas ou PAM indisponível.");
+      setBannerError(err instanceof ApiClientError ? err.message : "Credenciais inválidas ou acesso temporariamente indisponível.");
     } finally {
       setBusy(false);
     }
@@ -138,6 +150,54 @@ export function PlayerAuthEngine({
   async function handleRecoverSubmit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
+    if (recoverConfirmMode) {
+      if (resetToken.trim().length < 8) {
+        emitSignal("error");
+        setBannerError("Informe o código de recuperação recebido.");
+        return;
+      }
+      const pwErr = validatePassword(resetPassword);
+      if (pwErr) {
+        emitSignal("error");
+        setBannerError(pwErr);
+        return;
+      }
+      if (resetConfirmPassword !== resetPassword) {
+        emitSignal("error");
+        setBannerError("As senhas não conferem.");
+        return;
+      }
+      setBusy(true);
+      setBannerError(null);
+      emitSignal("loading");
+      try {
+        const res = await playerFetch<{ mfaRequired?: boolean; mfaChallengeToken?: string }>(
+          "/api/auth/password-reset/confirm",
+          {
+            method: "POST",
+            body: JSON.stringify({ token: resetToken.trim(), newPassword: resetPassword }),
+          },
+        );
+        setResetToken("");
+        setResetPassword("");
+        setResetConfirmPassword("");
+        if (res.mfaRequired && res.mfaChallengeToken) {
+          setMfaChallengeToken(res.mfaChallengeToken);
+          emitSignal("mfa");
+          return;
+        }
+        emitSignal("confirmed");
+        setResetCompleted(true);
+        setRecoverTokenInfo("Senha redefinida com sucesso. Você já pode entrar na sua conta.");
+      } catch (err) {
+        emitSignal("error");
+        setBannerError(err instanceof ApiClientError ? err.message : "Não foi possível redefinir a senha.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     if (!EMAIL_RE.test(recoverEmail.trim())) {
       emitSignal("error");
       setBannerError("Informe um e-mail válido para recuperação.");
@@ -152,7 +212,7 @@ export function PlayerAuthEngine({
         body: JSON.stringify({ email: recoverEmail.trim() }),
       });
       emitSignal("confirmed");
-      setRecoverTokenInfo(res.message ?? "Se a conta existir, a solicitação foi registrada na caixa local.");
+      setRecoverTokenInfo(res.message ?? "Se a conta existir, enviamos as instruções de recuperação.");
     } catch (err) {
       emitSignal("error");
       setBannerError(err instanceof ApiClientError ? err.message : "Não foi possível processar a recuperação.");
@@ -209,10 +269,10 @@ export function PlayerAuthEngine({
         {confirmedEmail ? (
           <motion.div key="confirmed" {...slideMotion} className="space-y-4">
             <div className="rounded-2xl border border-[#10c27a]/55 bg-[#0a5b3f]/40 px-4 py-3 text-center text-xs text-[#bafce0]">
-              Cadastro de <strong>{confirmedEmail}</strong> concluído com papel Player.
+              Cadastro de <strong>{confirmedEmail}</strong> concluído na Esmeralda Bet.
             </div>
-            <Link href="/wallet" className="eb-pill-cta inline-flex w-full items-center justify-center gap-2 px-6 text-sm">
-              <span>Acessar Carteira</span>
+            <Link href={nextPath} className="eb-pill-cta inline-flex w-full items-center justify-center gap-2 px-6 text-sm">
+              <span>Continuar</span>
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </Link>
           </motion.div>
@@ -340,26 +400,83 @@ export function PlayerAuthEngine({
                 {recoverTokenInfo}
               </div>
             ) : null}
-            <EsmeraldaPillInput
-              label="E-mail da conta"
-              icon={<Mail className="h-4 w-4" />}
-              type="email"
-              autoComplete="email"
-              required
-              value={recoverEmail}
-              onFocus={() => emitSignal("recover")}
-              onChange={(e) => setRecoverEmail(e.target.value)}
-              placeholder="E-mail da conta"
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className="eb-pill-cta inline-flex w-full items-center justify-center gap-2 px-6 text-sm disabled:opacity-55"
-            >
-              <span>{busy ? "Enviando..." : "Enviar"}</span>
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </button>
-            <p className="text-center text-xs text-[#c7dbd1]">
+            {!recoverConfirmMode ? (
+              <EsmeraldaPillInput
+                label="E-mail da conta"
+                icon={<Mail className="h-4 w-4" />}
+                type="email"
+                autoComplete="email"
+                required
+                value={recoverEmail}
+                onFocus={() => emitSignal("recover")}
+                onChange={(e) => setRecoverEmail(e.target.value)}
+                placeholder="E-mail da conta"
+              />
+            ) : !resetCompleted ? (
+              <div className="space-y-3">
+                <EsmeraldaPillInput
+                  label="Código de recuperação"
+                  icon={<ShieldCheck className="h-4 w-4" />}
+                  type="text"
+                  autoComplete="one-time-code"
+                  required
+                  value={resetToken}
+                  onFocus={() => emitSignal("recover")}
+                  onChange={(e) => setResetToken(e.target.value)}
+                  placeholder="Código recebido"
+                />
+                <EsmeraldaPillInput
+                  label="Nova senha"
+                  icon={<Lock className="h-4 w-4" />}
+                  isPassword
+                  autoComplete="new-password"
+                  required
+                  value={resetPassword}
+                  onFocus={() => emitSignal("focus-password")}
+                  onChange={(e) => setResetPassword(e.target.value)}
+                  placeholder="Nova senha (mín. 6 caracteres)"
+                />
+                <EsmeraldaPillInput
+                  label="Confirmar nova senha"
+                  icon={<Lock className="h-4 w-4" />}
+                  isPassword
+                  autoComplete="new-password"
+                  required
+                  value={resetConfirmPassword}
+                  onFocus={() => emitSignal("focus-password")}
+                  onChange={(e) => setResetConfirmPassword(e.target.value)}
+                  placeholder="Confirmar nova senha"
+                />
+              </div>
+            ) : null}
+            {!resetCompleted ? (
+              <button
+                type="submit"
+                disabled={busy}
+                className="eb-pill-cta inline-flex w-full items-center justify-center gap-2 px-6 text-sm disabled:opacity-55"
+              >
+                <span>
+                  {busy
+                    ? "Processando..."
+                    : recoverConfirmMode
+                      ? "Redefinir senha"
+                      : "Enviar instruções"}
+                </span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </button>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#c7dbd1]">
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoverConfirmMode((prev) => !prev);
+                  setResetCompleted(false);
+                  setBannerError(null);
+                }}
+                className="inline-flex min-h-11 items-center font-medium text-[#d9b56a] hover:underline"
+              >
+                {recoverConfirmMode ? "Solicitar novo código" : "Já tenho um código"}
+              </button>
               <button
                 type="button"
                 onClick={() => switchTab("login")}
@@ -367,7 +484,7 @@ export function PlayerAuthEngine({
               >
                 Voltar para Entrar
               </button>
-            </p>
+            </div>
           </motion.form>
         )}
       </AnimatePresence>

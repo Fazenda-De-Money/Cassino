@@ -9,6 +9,8 @@ import { useMotionCapability } from "./useMotionCapability";
 interface EmeraldEntranceSceneProps {
   initialReason?: string | null;
   initialMode?: AuthPanelTab;
+  nextPath?: string;
+  initialResetToken?: string | null;
 }
 
 const SIGNAL_AMBIENT: Record<SceneSignal, string> = {
@@ -24,7 +26,12 @@ const SIGNAL_AMBIENT: Record<SceneSignal, string> = {
   confirmed: "rgba(16, 194, 122, 0.38)",
 };
 
-export function EmeraldEntranceScene({ initialReason, initialMode }: EmeraldEntranceSceneProps) {
+export function EmeraldEntranceScene({
+  initialReason,
+  initialMode,
+  nextPath,
+  initialResetToken,
+}: EmeraldEntranceSceneProps) {
   const { staticFallback } = useMotionCapability();
   const [signal, setSignal] = useState<SceneSignal>("idle");
 
@@ -62,6 +69,8 @@ export function EmeraldEntranceScene({ initialReason, initialMode }: EmeraldEntr
           <PlayerAuthEngine
             initialMode={initialMode}
             initialReason={initialReason}
+            nextPath={nextPath}
+            initialResetToken={initialResetToken}
             staticFallback={staticFallback}
             onSceneSignal={setSignal}
           />

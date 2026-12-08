@@ -1,66 +1,80 @@
-import Link from "next/link";
-import { ResponsiveContainer } from "@/components/layout/ResponsiveContainer";
+"use client";
 
-/** Rodapé discreto em 3 colunas alinhado à Proposta A — Esmeralda Clássica. */
+import Link from "next/link";
+import { EsmeraldaBrandMark } from "@/components/ui/EsmeraldaBrandMark";
+
 export function EmeraldFooter() {
   return (
     <footer
+      data-testid="emerald-footer"
       data-shell-footer="emerald"
-      className="border-t border-[var(--border)] bg-[var(--card)] py-7"
+      className="border-t border-[var(--border)] bg-[var(--surface)]/90 py-8 text-sm text-[var(--muted-foreground)]"
     >
-      <ResponsiveContainer className="grid gap-6 md:grid-cols-[1.4fr_1fr_1fr]">
-        <div>
-          <span className="text-[22px] font-normal tracking-[-0.02em] text-[var(--foreground)]">
-            core<strong className="font-bold">zero</strong>
-            <span className="font-extrabold text-[var(--primary)]">.</span>
-          </span>
-          <p className="mt-2 max-w-[38ch] text-[13px] text-[var(--muted-foreground)]">
-            Demonstração visual interativa com créditos fictícios FCRED sem valor monetário.
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-3">
+        <div className="space-y-3">
+          <EsmeraldaBrandMark variant="full" href="/" />
+          <p className="max-w-xs text-xs leading-relaxed text-[var(--muted-foreground)]">
+            Esmeralda Bet em ambiente de homologação com créditos FCRED demonstrativos, sem apostas em
+            dinheiro real, depósitos ou saques.
           </p>
         </div>
 
-        <div>
-          <strong className="mb-2 block text-xs font-bold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
-            Modelos
-          </strong>
-          <Link href="/simulation/roulette_eu" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
-            Roleta Europeia
-          </Link>
-          <Link href="/simulation/slots_3x1" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
-            Cilindros 3×1
-          </Link>
-          <Link href="/simulation/dice" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
-            Dado D6
-          </Link>
-          <Link href="/simulation/coinflip" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
-            Cara ou Coroa
-          </Link>
-          <Link href="/simulation/plinko" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
-            Pirâmide Plinko
-          </Link>
-          <Link href="/simulation/limbo" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
-            Multiplicador Alvo
-          </Link>
+        <div className="space-y-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+            Experiências
+          </h2>
+          <ul className="space-y-1.5 text-sm">
+            <li>
+              <Link href="/catalog" className="hover:text-[var(--foreground)]">
+                Catálogo de jogos
+              </Link>
+            </li>
+            <li>
+              <Link href="/catalog?category=slots" className="hover:text-[var(--foreground)]">
+                Slots temáticos
+              </Link>
+            </li>
+            <li>
+              <Link href="/catalog?category=classics" className="hover:text-[var(--foreground)]">
+                Clássicos
+              </Link>
+            </li>
+            <li>
+              <Link href="/wallet" className="hover:text-[var(--foreground)]">
+                Créditos FCRED
+              </Link>
+            </li>
+          </ul>
         </div>
 
-        <div>
-          <strong className="mb-2 block text-xs font-bold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
-            Transparência
-          </strong>
-          <Link href="/verification" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
-            Regras Probabilísticas
-          </Link>
-          <Link href="/history" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
-            Auditoria de Rodadas
-          </Link>
-          <Link href="/settings" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
-            Limites Educacionais
-          </Link>
-          <Link href="/admin" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:text-[var(--primary)] hover:underline">
-            Painel Administrativo
-          </Link>
+        <div className="space-y-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+            Conta &amp; Suporte
+          </h2>
+          <ul className="space-y-1.5 text-sm">
+            <li>
+              <Link href="/account" className="hover:text-[var(--foreground)]">
+                Central da conta
+              </Link>
+            </li>
+            <li>
+              <Link href="/account/security" className="hover:text-[var(--foreground)]">
+                Segurança e MFA
+              </Link>
+            </li>
+            <li>
+              <Link href="/account/responsible-use" className="hover:text-[var(--foreground)]">
+                Uso responsável e privacidade
+              </Link>
+            </li>
+            <li>
+              <Link href="/account/support" className="hover:text-[var(--foreground)]">
+                Central de ajuda
+              </Link>
+            </li>
+          </ul>
         </div>
-      </ResponsiveContainer>
+      </div>
     </footer>
   );
 }

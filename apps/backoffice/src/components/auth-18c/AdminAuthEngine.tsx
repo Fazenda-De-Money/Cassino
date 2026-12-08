@@ -26,7 +26,7 @@ export function useAdminMotionCapability() {
   const [staticFallback, setStaticFallback] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const params = new URLSearchParams(window.location.search);
     const nav = navigator as Navigator & { deviceMemory?: number };
@@ -74,7 +74,9 @@ export function AdminAuthEngine({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const sessionExpired = searchParams.get("reason") === "session_expired";
+  const reason = searchParams.get("reason");
+  const sessionExpired = reason === "session_expired";
+  const mfaRequiredReason = reason === "mfa_required";
   const safeNext = resolveSafeAdminRedirect(searchParams.get("next"));
   const emitSignal = (s: AdminSceneSignal) => onSceneSignal?.(s);
 
@@ -186,6 +188,10 @@ export function AdminAuthEngine({
       {sessionExpired && !error ? (
         <div role="status" className="mb-4 rounded-2xl border border-[#d9b56a]/45 bg-[#d9b56a]/12 px-4 py-2.5 text-xs text-[#f6de9d]">
           Sessão administrativa expirada. Reautentique-se com MFA.
+        </div>
+      ) : mfaRequiredReason && !error ? (
+        <div role="status" className="mb-4 rounded-2xl border border-[#d9b56a]/45 bg-[#d9b56a]/12 px-4 py-2.5 text-xs text-[#f6de9d]">
+          Verificação em duas etapas obrigatória para acessar o painel administrativo.
         </div>
       ) : null}
 
