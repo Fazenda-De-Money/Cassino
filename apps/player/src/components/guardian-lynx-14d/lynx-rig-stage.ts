@@ -38,13 +38,13 @@ export function mountLynxTopRig(
   textures: LynxRigV2Textures,
 ): LynxTopRigHandle {
   const rigRoot = new PIXI.Container();
-  rigRoot.position.set(216, 232);
+  rigRoot.position.set(216, 236);
 
   // Capa traseira com MeshPlane deformável para movimento secundário suave (cape_01..04)
   const capeMesh = new PIXI.MeshPlane({ texture: textures.capeTex, verticesX: 6, verticesY: 8 });
-  const capeScale = 175 / Math.max(1, textures.capeTex.height);
+  const capeScale = 162 / Math.max(1, textures.capeTex.height);
   capeMesh.scale.set(capeScale);
-  capeMesh.position.set(-(textures.capeTex.width * capeScale) / 2, -162);
+  capeMesh.position.set(-(textures.capeTex.width * capeScale) / 2, -148);
   const capeBuf = capeMesh.geometry.getBuffer("aPosition");
   const capeBase = new Float32Array(capeBuf.data);
 
@@ -52,31 +52,31 @@ export function mountLynxTopRig(
   const spineGroup = new PIXI.Container();
 
   const armLPivot = new PIXI.Container();
-  armLPivot.position.set(-48, -120);
+  armLPivot.position.set(-44, -108);
   const armLSprite = new PIXI.Sprite(textures.armLTex);
   armLSprite.anchor.set(0.5, 0.12);
-  armLSprite.scale.set(108 / Math.max(1, textures.armLTex.height));
+  armLSprite.scale.set(98 / Math.max(1, textures.armLTex.height));
   armLPivot.addChild(armLSprite);
 
   const armRPivot = new PIXI.Container();
-  armRPivot.position.set(48, -120);
+  armRPivot.position.set(44, -108);
   const armRSprite = new PIXI.Sprite(textures.armRTex);
   armRSprite.anchor.set(0.5, 0.12);
-  const armRScale = 108 / Math.max(1, textures.armRTex.height);
+  const armRScale = 98 / Math.max(1, textures.armRTex.height);
   armRSprite.scale.set(-armRScale, armRScale);
   armRPivot.addChild(armRSprite);
 
   const torsoSprite = new PIXI.Sprite(textures.torsoTex);
   torsoSprite.anchor.set(0.5, 0.96);
-  torsoSprite.scale.set(138 / Math.max(1, textures.torsoTex.height));
+  torsoSprite.scale.set(126 / Math.max(1, textures.torsoTex.height));
 
   const neckGroup = new PIXI.Container();
-  neckGroup.position.set(0, -132);
+  neckGroup.position.set(0, -118);
   const headGroup = new PIXI.Container();
 
   const headSprite = new PIXI.Sprite(textures.headTex);
   headSprite.anchor.set(0.5, 0.85);
-  headSprite.scale.set(82 / Math.max(1, textures.headTex.height));
+  headSprite.scale.set(74 / Math.max(1, textures.headTex.height));
   headGroup.addChild(headSprite);
 
   const expressionSprites = {} as Record<LynxExpressionId, PixiSprite>;
@@ -84,7 +84,7 @@ export function mountLynxTopRig(
     const tex = textures.expressions[expId];
     const sp = new PIXI.Sprite(tex);
     sp.anchor.set(0.5, 0.84);
-    sp.scale.set(96 / Math.max(1, tex.height));
+    sp.scale.set(86 / Math.max(1, tex.height));
     sp.alpha = expId === "neutral" ? 1 : 0;
     headGroup.addChild(sp);
     expressionSprites[expId] = sp;
@@ -95,16 +95,16 @@ export function mountLynxTopRig(
   pelvisGroup.addChild(capeMesh, spineGroup);
   rigRoot.addChild(pelvisGroup);
 
-  // Camada de poses teatrais inteiras (braços cruzados, braços erguidos, pose dourada preservando manchas)
+  // Camada de poses teatrais inteiras enquadradas sob o arco do santuário (sem cortar orelhas no topo)
   const fullPoseSprites = {
     crossed_arms: new PIXI.Sprite(textures.poses.crossed_arms),
     raised_arms: new PIXI.Sprite(textures.poses.raised_arms),
     golden_pose: new PIXI.Sprite(textures.poses.golden_pose),
   };
   for (const sp of Object.values(fullPoseSprites)) {
-    sp.anchor.set(0.5, 0.56);
-    sp.scale.set(356 / Math.max(1, sp.texture.height));
-    sp.position.set(0, -68);
+    sp.anchor.set(0.5, 0.52);
+    sp.scale.set(300 / Math.max(1, sp.texture.height));
+    sp.position.set(0, -52);
     sp.alpha = 0;
     rigRoot.addChild(sp);
   }
@@ -138,9 +138,9 @@ export function mountLynxTopRig(
       headGroup.rotation = f.headRot;
 
       armLPivot.rotation = f.armLRot;
-      armLPivot.position.y = -120 + f.armLY;
+      armLPivot.position.y = -108 + f.armLY;
       armRPivot.rotation = f.armRRot;
-      armRPivot.position.y = -120 + f.armRY;
+      armRPivot.position.y = -108 + f.armRY;
 
       // Crossfade suave entre base articulada e expressão ativa
       const showExpressionPortrait = params.expression !== "neutral" || f.fullPoseWeight < 0.5;

@@ -15,7 +15,8 @@ export function readStoredAudioPrefs(): { muted: boolean; volume: number } {
   if (typeof window === "undefined") return { muted: false, volume: 0.65 };
   try {
     const muted = window.localStorage.getItem(STORAGE_MUTED_KEY) === "1";
-    const rawVol = Number(window.localStorage.getItem(STORAGE_VOLUME_KEY));
+    const rawStr = window.localStorage.getItem(STORAGE_VOLUME_KEY);
+    const rawVol = rawStr === null ? Number.NaN : Number(rawStr);
     const volume = Number.isFinite(rawVol) ? Math.max(0, Math.min(1, rawVol)) : 0.65;
     return { muted, volume };
   } catch {

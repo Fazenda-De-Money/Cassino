@@ -295,7 +295,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
               ref={labTriggerRef}
               type="button"
               data-testid="lynx-lab-btn"
-              aria-label="Abrir Laboratório V2 de expressões e poses"
+              aria-label="Lab V2 — Abrir expressões e poses"
               onClick={() => {
                 playLynxCue("ui_click");
                 setLabOpen(true);

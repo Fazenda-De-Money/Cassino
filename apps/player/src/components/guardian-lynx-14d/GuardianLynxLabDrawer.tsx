@@ -98,7 +98,7 @@ export function GuardianLynxLabDrawer({
         </div>
 
         <section className="mb-4">
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#d9b56a]">
+          <h3 className="mb-2 font-sans text-xs font-bold uppercase tracking-wider text-[#d9b56a]">
             Expressões Faciais (6)
           </h3>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -125,7 +125,7 @@ export function GuardianLynxLabDrawer({
         </section>
 
         <section className="mb-4">
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#d9b56a]">
+          <h3 className="mb-2 font-sans text-xs font-bold uppercase tracking-wider text-[#d9b56a]">
             Poses Corporais (6)
           </h3>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">

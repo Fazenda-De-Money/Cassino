@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Graphics as PixiGraphics, Sprite as PixiSprite, Texture as PixiTexture } from "pixi.js";
+import type { Sprite as PixiSprite, Texture as PixiTexture } from "pixi.js";
 import type { LynxExpressionId, LynxPoseId, LynxScenePhase } from "@/lib/guardian-lynx-14d/scene-controller";
 import {
   buildDeterministicReelStrip,
@@ -290,7 +290,7 @@ export function GuardianLynxPixiCanvas(props: GuardianLynxPixiCanvasProps) {
 
         // Cache de tiras determinísticas por coluna evitando qualquer teleporte na parada
         let cachedGridRef: Grid3x3Snapshot | null = null;
-        let cachedStrips: readonly LynxSymbolId[][] = [[], [], []];
+        let cachedStrips: (readonly LynxSymbolId[])[] = [[], [], []];
         let elapsedSec = 0;
         let frameCount = 0;
         const dtHistory: number[] = [];
