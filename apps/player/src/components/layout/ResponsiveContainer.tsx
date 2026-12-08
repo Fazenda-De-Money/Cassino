@@ -1,7 +1,7 @@
 import type { ResponsiveContainerProps } from "@/components/layout/shell-contracts";
 import { cn } from "@/lib/cn";
 
-/** Container responsivo centralizado com largura máxima de 1120 px (1072 px úteis em >= 768 px). */
+/** Container responsivo centralizado com largura máxima editorial de 1280 px. */
 export function ResponsiveContainer({
   as: Tag = "div",
   id,
@@ -14,7 +14,7 @@ export function ResponsiveContainer({
       id={id}
       tabIndex={tabIndex}
       data-shell-container="responsive"
-      className={cn("mx-auto w-full max-w-[1120px] px-4 md:px-6", className)}
+      className={cn("mx-auto w-full max-w-[1280px] px-4 md:px-6", className)}
     >
       {children}
     </Tag>
