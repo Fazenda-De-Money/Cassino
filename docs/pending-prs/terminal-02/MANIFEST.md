@@ -93,6 +93,7 @@
 | 82 | `PR-T02-082` | `feat/t02-pr-079-cais-mcp-and-staging-17b` (`00fbfea`) | `PR-T02-081` | Pronto | [PR-T02-082.md](./PR-T02-082.md) |
 | 83 | `PR-T02-083` | `feat/t02-pr-079-cais-mcp-and-staging-17b` (`554a4f6`) | `PR-T02-082` | Pronto | [PR-T02-083.md](./PR-T02-083.md) |
 | 84 | `PR-T02-084` | `feat/t02-pr-079-cais-mcp-and-staging-17b` (`HEAD`) | `PR-T02-083` | Pronto | [PR-T02-084.md](./PR-T02-084.md) |
+| 85 | `PR-T02-085` | `feat/aviador-esmeralda` (`16fd126`) | `main` (`d6d36c3`) | Publicado (PR #56) | [PR-T02-085.md](./PR-T02-085.md) |
 
 ## Artefatos Consolidados Locais
 
