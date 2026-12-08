@@ -1,5 +1,6 @@
 import type { EmeraldModelCardItem } from "@/components/catalog/EmeraldModelCard";
 import { EMERALD_SHOWCASE_MODELS } from "@/config/emerald-catalog-showcase";
+import { ENGINE_GAMES } from "@/config/engine-games";
 import { EXPERIMENTAL_VISUAL_DEMOS, toExperimentalDemoCardItem } from "@/config/experimental-demos";
 
 export type ProductCatalogCategory = "all" | "featured" | "slots" | "classics" | "other";
@@ -183,6 +184,8 @@ function applyEditorialCover(base: EmeraldModelCardItem): ProductCatalogItem {
 }
 
 export const PRODUCT_CATALOG_ITEMS: readonly ProductCatalogItem[] = [
+  // Jogos do Game Engine já trazem a capa 4:5 em /art/catalog e caem em "Outros" (crash).
+  ...ENGINE_GAMES.map(applyEditorialCover),
   ...EXPERIMENTAL_VISUAL_DEMOS.map(toExperimentalDemoCardItem).map(applyEditorialCover),
   ...EMERALD_SHOWCASE_MODELS.map((model) =>
     applyEditorialCover({

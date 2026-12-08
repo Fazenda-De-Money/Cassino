@@ -66,7 +66,7 @@ describe("CORE_ZERO Esmeralda Clássica — Componentes & Home (04A.2)", () => {
     expect(document.activeElement).toBe(allLinks[allLinks.length - 1]);
   });
 
-  it("renderiza EmeraldHeroBanner e EmeraldHomeShowcase 20A.1 com 6 destaques, 15 jogos e filtro", () => {
+  it("renderiza EmeraldHeroBanner e EmeraldHomeShowcase 20A.1 com 6 destaques, 15 jogos, o Aviador Esmeralda e filtro", () => {
     const { container } = render(
       <div>
         <EmeraldHeroBanner />
@@ -77,6 +77,9 @@ describe("CORE_ZERO Esmeralda Clássica — Componentes & Home (04A.2)", () => {
     expect(screen.getByTestId("homologation-badge").textContent).toMatch(/FCRED/i);
     expect(container.querySelectorAll("#destaques [data-model-card], #destaques [data-demo-card]")).toHaveLength(6);
     expect(container.querySelectorAll("#jogos [data-model-card], #jogos [data-demo-card]")).toHaveLength(15);
+    expect(container.querySelector('#jogos [data-game-card="aviador-esmeralda"] a')?.getAttribute("href")).toBe(
+      "/jogos/aviador-esmeralda",
+    );
 
     fireEvent.change(screen.getByLabelText("Buscar jogos"), { target: { value: "Dado" } });
     expect(container.querySelectorAll("#jogos [data-model-card], #jogos [data-demo-card]")).toHaveLength(1);

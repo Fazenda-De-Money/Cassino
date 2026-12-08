@@ -56,7 +56,7 @@ export interface EmeraldModelCardProps {
   item: EmeraldModelCardItem;
   actionLabel?: string;
   kindBadge?: string;
-  dataAttrName?: "model" | "demo";
+  dataAttrName?: "model" | "demo" | "game";
   priorityImage?: boolean;
   className?: string;
 }
@@ -78,7 +78,9 @@ export function EmeraldModelCard({
   const dataAttrs =
     dataAttrName === "demo"
       ? { "data-demo-card": item.id }
-      : { "data-model-card": item.id };
+      : dataAttrName === "game"
+        ? { "data-game-card": item.id }
+        : { "data-model-card": item.id };
 
   return (
     <article
