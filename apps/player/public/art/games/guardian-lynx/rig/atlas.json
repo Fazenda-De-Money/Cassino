@@ -1,0 +1,176 @@
+{
+  "frames": {
+    "torso_armor.webp": {
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 551,
+        "h": 520
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 551,
+        "h": 520
+      },
+      "sourceSize": {
+        "w": 551,
+        "h": 520
+      }
+    },
+    "head_base.webp": {
+      "frame": {
+        "x": 559,
+        "y": 4,
+        "w": 289,
+        "h": 460
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 289,
+        "h": 460
+      },
+      "sourceSize": {
+        "w": 289,
+        "h": 460
+      }
+    },
+    "ear_L.webp": {
+      "frame": {
+        "x": 852,
+        "y": 4,
+        "w": 124,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 124,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 190
+      }
+    },
+    "ear_R.webp": {
+      "frame": {
+        "x": 980,
+        "y": 4,
+        "w": 131,
+        "h": 190
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 131,
+        "h": 190
+      },
+      "sourceSize": {
+        "w": 131,
+        "h": 190
+      }
+    },
+    "arm_L.webp": {
+      "frame": {
+        "x": 1115,
+        "y": 4,
+        "w": 258,
+        "h": 480
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 258,
+        "h": 480
+      },
+      "sourceSize": {
+        "w": 258,
+        "h": 480
+      }
+    },
+    "arm_R.webp": {
+      "frame": {
+        "x": 1377,
+        "y": 4,
+        "w": 226,
+        "h": 480
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 226,
+        "h": 480
+      },
+      "sourceSize": {
+        "w": 226,
+        "h": 480
+      }
+    },
+    "cape_back.webp": {
+      "frame": {
+        "x": 4,
+        "y": 528,
+        "w": 539,
+        "h": 680
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 539,
+        "h": 680
+      },
+      "sourceSize": {
+        "w": 539,
+        "h": 680
+      }
+    },
+    "gold_overlay.webp": {
+      "frame": {
+        "x": 547,
+        "y": 528,
+        "w": 552,
+        "h": 680
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 552,
+        "h": 680
+      },
+      "sourceSize": {
+        "w": 552,
+        "h": 680
+      }
+    }
+  },
+  "meta": {
+    "app": "Esmeralda Bet Rig Packer V2",
+    "version": "2.0.0",
+    "image": "atlas.webp",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2048,
+      "h": 2048
+    },
+    "scale": "1",
+    "padding": 4
+  }
+}

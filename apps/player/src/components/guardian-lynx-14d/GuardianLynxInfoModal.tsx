@@ -25,8 +25,8 @@ export interface GuardianLynxInfoModalProps {
 
 function Payline3x3MiniDiagram({ line, index }: { line: readonly [number, number, number]; index: number }) {
   return (
-    <div className="flex items-center gap-1.5 rounded-lg border border-[#612128] bg-[#21090d] px-2 py-1.5">
-      <span className="w-4 font-mono text-[10px] font-bold text-[#fde68a]">{String(index + 1).padStart(2, "0")}</span>
+    <div className="flex items-center gap-1.5 rounded-lg border border-[#2b483a] bg-[#11241d] px-2 py-1.5">
+      <span className="w-4 font-mono text-[10px] font-bold text-[#d9b56a]">{String(index + 1).padStart(2, "0")}</span>
       <svg viewBox="0 0 38 28" className="h-6 w-8" aria-hidden="true">
         {[0, 1, 2].map((col) =>
           [0, 1, 2].map((row) => {
@@ -41,8 +41,8 @@ function Payline3x3MiniDiagram({ line, index }: { line: readonly [number, number
                 width={8}
                 height={6}
                 rx={1.5}
-                fill={active ? "#facc15" : "#42181e"}
-                stroke={active ? "#fef08a" : "#6f2e37"}
+                fill={active ? "#10c27a" : "#162e25"}
+                stroke={active ? "#d9b56a" : "#2b483a"}
                 strokeWidth={0.7}
               />
             );
@@ -92,14 +92,14 @@ export function GuardianLynxInfoModal({
         aria-modal="true"
         aria-labelledby="lynx-info-title"
         data-testid="lab-info-modal"
-        className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#e5b84b] bg-[#1a090c] p-4 text-[#fefce8] shadow-2xl"
+        className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#d9b56a] bg-[#0b1411] p-4 text-[#f5f7f4] shadow-2xl"
       >
-        <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#4c1920] pb-2.5">
+        <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#2b483a] pb-2.5">
           <div>
-            <h2 id="lynx-info-title" className="text-base font-extrabold text-[#fef3c7]">
-              Guardião Lince Esmeralda · Guia Visual
+            <h2 id="lynx-info-title" className="font-[var(--font-display)] text-base font-bold text-[#f5f7f4]">
+              Guardião Lynx · Guia do Santuário
             </h2>
-            <p className="text-xs font-medium text-[#86efac]">
+            <p className="text-xs font-medium text-[#10c27a]">
               Grade simétrica 3×3 · Créditos fictícios FCRED
             </p>
           </div>
@@ -108,29 +108,29 @@ export function GuardianLynxInfoModal({
             type="button"
             aria-label="Fechar informações"
             onClick={onClose}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#612128] bg-[#2a0e13] text-[#fef3c7]"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#2b483a] bg-[#11241d] text-[#f5f7f4]"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
 
         <section className="mb-4">
-          <h3 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-[#fcd34d]">
-            Símbolos Ilustrados (7 níveis)
+          <h3 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-[#d9b56a]">
+            Símbolos do Templo de Jade (7 níveis)
           </h3>
           <div className="grid grid-cols-2 gap-2">
             {LYNX_SYMBOLS.map((sym) => (
               <div
                 key={sym.id}
-                className="flex items-center gap-2 rounded-xl border border-[#4c1920] bg-[#260c11] p-2"
+                className="flex items-center gap-2 rounded-xl border border-[#2b483a] bg-[#11241d] p-2"
               >
-                <picture className="h-10 w-10 shrink-0 rounded-lg bg-[#f7ebd3] p-1">
+                <picture className="h-10 w-10 shrink-0 rounded-lg border border-[#2b483a] bg-[#0b1411] p-1">
                   <source type="image/webp" srcSet={sym.webpSrc} />
                   <img src={sym.pngSrc} alt={sym.name} width={40} height={40} className="h-full w-full object-contain" />
                 </picture>
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-[#fefce8]">{sym.name}</p>
-                  <p className="text-[11px] font-semibold text-[#fbbf24]">Ref. {sym.referencePoints}</p>
+                  <p className="truncate text-xs font-bold text-[#f5f7f4]">{sym.name}</p>
+                  <p className="text-[11px] font-semibold text-[#d9b56a]">Ref. {sym.referencePoints}</p>
                 </div>
               </div>
             ))}
@@ -138,7 +138,7 @@ export function GuardianLynxInfoModal({
         </section>
 
         <section className="mb-4">
-          <h3 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-[#fcd34d]">
+          <h3 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-[#d9b56a]">
             5 Linhas de Leitura (3×3)
           </h3>
           <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
@@ -154,25 +154,25 @@ export function GuardianLynxInfoModal({
             data-testid="lab-reduced-motion-toggle"
             aria-pressed={reducedMotion}
             onClick={onToggleReducedMotion}
-            className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[#5b2129] bg-[#260d12] px-3.5 text-sm font-bold text-[#fefce8]"
+            className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[#2b483a] bg-[#11241d] px-3.5 text-sm font-bold text-[#f5f7f4]"
           >
             <span>Movimento Reduzido</span>
-            <span className="text-xs text-[#fbbf24]">{reducedMotion ? "Ativo" : "Desligado"}</span>
+            <span className="text-xs text-[#d9b56a]">{reducedMotion ? "Ativo" : "Desligado"}</span>
           </button>
           <button
             type="button"
             data-testid="lab-fallback-toggle"
             aria-pressed={fallbackActive}
             onClick={onToggleFallback}
-            className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[#5b2129] bg-[#260d12] px-3.5 text-sm font-bold text-[#fefce8]"
+            className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[#2b483a] bg-[#11241d] px-3.5 text-sm font-bold text-[#f5f7f4]"
           >
             <span>Modo Acessível (SVG)</span>
-            <span className="text-xs text-[#fbbf24]">{fallbackActive ? "Ativo" : "Desligado"}</span>
+            <span className="text-xs text-[#d9b56a]">{fallbackActive ? "Ativo" : "Desligado"}</span>
           </button>
         </section>
 
-        <details className="rounded-xl border border-[#45171d] bg-[#140608] p-2.5 text-xs text-[#e2e8f0]">
-          <summary className="cursor-pointer font-bold text-[#cbd5e1]">
+        <details className="rounded-xl border border-[#2b483a] bg-[#0e1d17] p-2.5 text-xs text-[#b8c9c0]">
+          <summary className="cursor-pointer font-bold text-[#f5f7f4]">
             Área Técnica e Auditoria Local
           </summary>
           <div className="mt-2 space-y-1 font-mono text-[11px]">
