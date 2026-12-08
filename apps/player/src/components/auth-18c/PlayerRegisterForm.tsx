@@ -108,7 +108,7 @@ export function PlayerRegisterForm({
       onRegistered(regEmail.trim());
     } catch (err) {
       emitSignal("error");
-      setBannerError(err instanceof ApiClientError ? err.message : "Falha ao registrar conta no PAM.");
+      setBannerError(err instanceof ApiClientError ? err.message : "Não foi possível concluir o cadastro.");
     } finally {
       setBusy(false);
     }
