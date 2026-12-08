@@ -19,10 +19,8 @@ async function openWrapped(id, viewport = { width: 1440, height: 900 }) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   const pageErrors = [];
-  const consoleErrors = [];
   const netState = { rgsAuth: false, rgsPlay: false };
   page.on('pageerror', (e) => pageErrors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
   page.on('response', (res) => {
     if (res.url().includes('/wallet/authenticate') && res.status() === 200) netState.rgsAuth = true;
     if (res.url().includes('/wallet/play') && res.status() === 200) netState.rgsPlay = true;
@@ -34,7 +32,7 @@ async function openWrapped(id, viewport = { width: 1440, height: 900 }) {
   const frame = await handle.contentFrame();
   await frame.waitForLoadState('domcontentloaded').catch(() => {});
   await page.waitForTimeout(1800);
-  return { context, page, frame, pageErrors, consoleErrors, netState };
+  return { context, page, frame, pageErrors, netState };
 }
 
 async function checkMobileWrapper(page) {
@@ -55,29 +53,26 @@ function record(id, detail) {
 }
 
 try {
-  // Limpar avaliações antes do teste de persistência
   await fetch(`${BASE}/api/evaluations`, { method: 'DELETE' });
 
-  // 1. VFair Limbo
+  // 1. Plinko (AnsonH)
   {
-    const { context, page, frame, pageErrors } = await openWrapped('vfair-limbo');
-    const inputs = frame.locator('input');
-    const balInput = inputs.nth(0);
-    const targetInput = inputs.nth(3);
-    const balBefore = await balInput.inputValue().catch(() => '');
-    await targetInput.fill('1.50').catch(() => {});
-    const targetAfterFill = await targetInput.inputValue().catch(() => '');
-    await frame.locator('button').filter({ hasText: /place bet|\bbet\b/i }).first().click();
-    await page.waitForTimeout(2200);
-    await page.locator('iframe#game-frame').screenshot({ path: path.join(PREVIEWS, 'vfair-limbo.png') });
-    const txt = (await frame.locator('body').innerText()).replace(/\s+/g, ' ');
-    const balAfter = await balInput.inputValue().catch(() => '');
+    const { context, page, frame, pageErrors } = await openWrapped('ansonh-plinko');
+    await page.waitForTimeout(1000);
+    const balBefore = await frame.locator('body').innerText();
+    const selects = frame.locator('select');
+    if ((await selects.count()) >= 1) await selects.first().selectOption({ index: 1 }).catch(() => {});
+    await frame.locator('button').filter({ hasText: /drop|bet|play/i }).first().click();
+    await page.waitForTimeout(1400);
+    await page.locator('iframe#game-frame').screenshot({ path: path.join(PREVIEWS, 'ansonh-plinko.png') });
+    await page.waitForTimeout(2600);
+    const balAfter = await frame.locator('body').innerText();
     const mob = await checkMobileWrapper(page);
-    record('vfair-limbo', { targetAfterFill, balBefore, balAfter, hasMultiplier: /\d+\.\d+×/.test(txt), ...mob, pageErrors });
+    record('ansonh-plinko', { canvasCount: await frame.locator('canvas').count(), uiChanged: balBefore !== balAfter, ...mob, pageErrors });
     await context.close();
   }
 
-  // 2. VFair Mines
+  // 2. Mines (VFair)
   {
     const { context, page, frame, pageErrors } = await openWrapped('vfair-mines');
     const sel = frame.locator('select').first();
@@ -107,97 +102,28 @@ try {
     await context.close();
   }
 
-  // 3. VFair Plinko
-  {
-    const { context, page, frame, pageErrors } = await openWrapped('vfair-plinko');
-    const balInput = frame.locator('input').nth(0);
-    const balBefore = await balInput.inputValue().catch(() => '');
-    const riskTrigger = frame.locator('button[role="combobox"]').first();
-    if ((await riskTrigger.count()) > 0) {
-      await riskTrigger.click();
-      const opt = frame.getByRole('option', { name: /high/i }).first();
-      if ((await opt.count()) > 0) await opt.click();
-      else await page.keyboard.press('Escape');
-    }
-    await frame.locator('button').filter({ hasText: /place bet|\bbet\b/i }).first().click();
-    await page.waitForTimeout(1000);
-    await page.locator('iframe#game-frame').screenshot({ path: path.join(PREVIEWS, 'vfair-plinko.png') });
-    await page.waitForTimeout(3500);
-    const balAfter = await balInput.inputValue().catch(() => '');
-    const canvasCount = await frame.locator('canvas').count();
-    const mob = await checkMobileWrapper(page);
-    record('vfair-plinko', { balBefore, balAfter, balanceUpdated: balBefore !== balAfter, canvasCount, ...mob, pageErrors });
-    await context.close();
-  }
-
-  // 4. Plinko AnsonH
-  {
-    const { context, page, frame, pageErrors } = await openWrapped('ansonh-plinko');
-    await page.waitForTimeout(1000);
-    const balBefore = await frame.locator('body').innerText();
-    const selects = frame.locator('select');
-    if ((await selects.count()) >= 1) {
-      await selects.first().selectOption({ index: 1 }).catch(() => {});
-    }
-    const dropBtn = frame.locator('button').filter({ hasText: /drop|bet|play/i }).first();
-    await dropBtn.click();
-    await page.waitForTimeout(1400);
-    await page.locator('iframe#game-frame').screenshot({ path: path.join(PREVIEWS, 'ansonh-plinko.png') });
-    await page.waitForTimeout(2600);
-    const balAfter = await frame.locator('body').innerText();
-    const mob = await checkMobileWrapper(page);
-    record('ansonh-plinko', { canvasCount: await frame.locator('canvas').count(), uiChanged: balBefore !== balAfter, ...mob, pageErrors });
-    await context.close();
-  }
-
-  // 5. Stake Engine Web SDK (lines, ways, cluster, scatter, price, number-picker)
-  for (const id of ['stake-lines', 'stake-ways', 'stake-cluster', 'stake-scatter', 'stake-price', 'stake-number-picker']) {
+  // 3..6 Stake Engine Web SDK (Lines, Ways, Cluster, Scatter Pays)
+  for (const id of ['stake-lines', 'stake-ways', 'stake-cluster', 'stake-scatter']) {
     const { context, page, frame, pageErrors, netState } = await openWrapped(id);
     await page.waitForTimeout(4500);
-
     const canvas = frame.locator('canvas').first();
     const hasCanvas = (await canvas.count()) > 0;
-    if (hasCanvas) {
-      const box = await canvas.boundingBox();
-      if (box) {
-        // Primeiro clique no centro dispensa LoadingScreen ("PRESS ANYWHERE TO CONTINUE")
-        await canvas.click({ position: { x: Math.round(box.width * 0.5), y: Math.round(box.height * 0.5) } });
-        await page.waitForTimeout(2500);
-        // Segundo clique no botão BET PixiJS
-        await canvas.click({ position: { x: Math.round(box.width * 0.514), y: Math.round(box.height * 0.93) } });
-        await page.waitForTimeout(3500);
-        if (!netState.rgsPlay) {
-          await page.keyboard.press('Space');
-          await page.waitForTimeout(3000);
-        }
+    const box = await canvas.boundingBox();
+    if (box) {
+      await canvas.click({ position: { x: Math.round(box.width * 0.5), y: Math.round(box.height * 0.5) } });
+      await page.waitForTimeout(2500);
+      await canvas.click({ position: { x: Math.round(box.width * 0.514), y: Math.round(box.height * 0.93) } });
+      await page.waitForTimeout(3500);
+      if (!netState.rgsPlay) {
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(3000);
       }
-    } else {
-      const pickBtn = frame.locator('button').filter({ hasText: /spin|play|pick|bet/i }).first();
-      if ((await pickBtn.count()) > 0) await pickBtn.click().catch(() => {});
-      await page.waitForTimeout(2800);
     }
     await page.locator('iframe#game-frame').screenshot({ path: path.join(PREVIEWS, `${id}.png`) });
     const mob = await checkMobileWrapper(page);
-    record(id, { hasCanvas, rgsAuth: netState.rgsAuth, rgsPlay: netState.rgsPlay, bodyLen: (await frame.locator('body').innerHTML()).length, ...mob, pageErrors });
+    record(id, { hasCanvas, rgsAuth: netState.rgsAuth, rgsPlay: netState.rgsPlay, ...mob, pageErrors });
     await context.close();
-    if (!netState.rgsAuth || !netState.rgsPlay) {
-      throw new Error(`${id} falhou no fluxo RGS (rgsAuth=${netState.rgsAuth}, rgsPlay=${netState.rgsPlay})`);
-    }
-  }
-
-  // 6. Stake Math SDK Viewers
-  for (const id of ['math-lines-feature-match', 'math-fifty-fifty']) {
-    const { context, page, frame, pageErrors } = await openWrapped(id);
-    await page.waitForTimeout(1800);
-    const eventsBefore = await frame.locator('#events-list .event-item').count();
-    await frame.locator('#btn-sim').click();
-    await page.waitForTimeout(1800);
-    const payout = await frame.locator('#m-payout').innerText();
-    const eventsAfter = await frame.locator('#events-list .event-item').count();
-    await page.locator('iframe#game-frame').screenshot({ path: path.join(PREVIEWS, `${id}.png`) });
-    const mob = await checkMobileWrapper(page);
-    record(id, { eventsBefore, eventsAfter, payout, ...mob, pageErrors });
-    await context.close();
+    if (!netState.rgsAuth || !netState.rgsPlay) throw new Error(`${id} falhou no RGS`);
   }
 
   // 7. Parol Nights (base + debug Free Spins / Hold & Win)
@@ -209,7 +135,6 @@ try {
     if (box) await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
     await page.keyboard.press('Space');
     await page.waitForTimeout(1600);
-    // Abrir DEBUG e forçar Free Spins
     const dbg = frame.locator('details#dbg');
     let debugTriggered = false;
     if ((await dbg.count()) > 0) {
@@ -229,95 +154,42 @@ try {
     await context.close();
   }
 
-  // 8. Pixi Reels (4 links)
-  for (const id of ['pixi-reels-spin', 'pixi-reels-stop', 'pixi-reels-cascade', 'pixi-reels-wilds']) {
-    const { context, page, frame, pageErrors } = await openWrapped(id);
-    await frame.evaluate(() => window.scrollTo(0, 650));
-    await page.waitForTimeout(2200);
-    const cv = frame.locator('canvas').first();
-    let clicked = false;
-    if ((await cv.count()) > 0) {
-      await cv.scrollIntoViewIfNeeded().catch(() => {});
-      await cv.click().catch(() => {});
-      clicked = true;
-    }
-    await page.waitForTimeout(1500);
-    await page.locator('iframe#game-frame').screenshot({ path: path.join(PREVIEWS, `${id}.png`) });
-    const mob = await checkMobileWrapper(page);
-    record(id, { canvasCount: await frame.locator('canvas').count(), clicked, ...mob, pageErrors });
-    await context.close();
-  }
-
-  // 9. Payline (3x3)
-  {
-    const { context, page, frame, pageErrors } = await openWrapped('payline');
-    await page.waitForTimeout(1200);
-    const before = await frame.locator('body').innerText();
-    await frame.locator('button').filter({ hasText: /spin/i }).first().click();
-    await page.waitForTimeout(2400);
-    await page.locator('iframe#game-frame').screenshot({ path: path.join(PREVIEWS, 'payline.png') });
-    const after = await frame.locator('body').innerText();
-    const mob = await checkMobileWrapper(page);
-    record('payline', { canvasCount: await frame.locator('canvas').count(), changed: before !== after, ...mob, pageErrors });
-    await context.close();
-  }
-
-  // 10. Fortune Tiger Web complementar
-  {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    const page = await context.newPage();
-    await page.goto(`${BASE}/fortune-tiger-web`, { waitUntil: 'networkidle' });
-    const balBefore = await page.locator('#balance').innerText();
-    await page.locator('#force-bonus').click();
-    await page.locator('#spin-btn').click();
-    await page.waitForTimeout(700);
-    const balAfter = await page.locator('#balance').innerText();
-    record('fortune-tiger-web', { balBefore, balAfter, updated: balBefore !== balAfter });
-    await context.close();
-  }
-
-  // 11. Galeria Home: decisões iniciais em branco, persistência pós-reload, exportação MD, reset final
+  // 8. Galeria Home (7 jogos, 0/7 avaliados, persistência e exportação MD)
   {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.goto(BASE, { waitUntil: 'networkidle' });
+    const totalCards = await page.locator('article.card').count();
     const initiallyChecked = await page.locator('input[type="radio"]:checked').count();
 
     const minesCard = page.locator('article.card[data-game-id="vfair-mines"]');
     await minesCard.locator('input[value="Implementar com ajustes"]').check();
-    await minesCard.locator('textarea.notes-input').fill('aprovar o Mines, mas aumentar as casas no mobile');
-
-    const plinkoCard = page.locator('article.card[data-game-id="vfair-plinko"]');
-    await plinkoCard.locator('input[value="Implementar no CORE_ZERO"]').check();
-    await plinkoCard.locator('textarea.notes-input').fill('quero o Plinko da VFair com a animacao da versao AnsonH');
-
+    await minesCard.locator('textarea.notes-input').fill('manter Mines com casas maiores no mobile');
     await page.waitForTimeout(600);
     await page.reload({ waitUntil: 'networkidle' });
 
-    const persistedMines = await page.locator('article.card[data-game-id="vfair-mines"] textarea.notes-input').inputValue();
+    const persistedNotes = await page.locator('article.card[data-game-id="vfair-mines"] textarea.notes-input').inputValue();
     const persistedChecked = await page.locator('input[type="radio"]:checked').count();
 
     await page.locator('#btn-export-preview').click();
-    await page.waitForFunction(() => {
-      const el = document.querySelector('#export-markdown-text');
-      return el && el.value.includes('AnsonH');
-    }, { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(400);
     const mdText = await page.locator('#export-markdown-text').inputValue();
     await page.locator('#btn-close-dialog').click();
 
-    // Limpar decisões para entrega inicial em branco para o usuário
     await fetch(`${BASE}/api/evaluations`, { method: 'DELETE' });
     await page.reload({ waitUntil: 'networkidle' });
     const resetChecked = await page.locator('input[type="radio"]:checked').count();
     await page.screenshot({ path: path.join(PREVIEWS, 'gallery-home.png'), fullPage: false });
 
     record('gallery-persistence', {
+      totalCards,
       initiallyChecked,
       persistedChecked,
-      persistedNotesOk: persistedMines.includes('aumentar as casas no mobile'),
-      exportMdOk: mdText.includes('Implementar no CORE_ZERO') && mdText.includes('AnsonH'),
+      persistedNotesOk: persistedNotes.includes('casas maiores'),
+      exportMdOk: mdText.includes('Implementar com ajustes'),
       resetChecked,
     });
+    if (totalCards !== 7) throw new Error(`Esperado 7 cards na galeria, encontrado ${totalCards}`);
     await context.close();
   }
 
