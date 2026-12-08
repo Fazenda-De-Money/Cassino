@@ -39,12 +39,12 @@ const MIME = {
 };
 
 const STATIC_APPS = [
-  { port: 4322, name: 'vfair-mines-web', dir: path.join(LAB_ROOT, 'vendor/vfair-games/dist/apps/mines-web'), spa: true },
+  { port: 4322, name: 'vfair-mines-web', dir: path.join(LAB_ROOT, 'vendor/vfair-games/dist/apps/mines-web'), spa: true, injectCss: 'http://127.0.0.1:4308/themes/mines-emerald.css' },
   { port: 4331, name: 'stake-lines', dir: path.join(LAB_ROOT, 'vendor/stake-web-sdk/apps/lines/build'), spa: true },
   { port: 4332, name: 'stake-ways', dir: path.join(LAB_ROOT, 'vendor/stake-web-sdk/apps/ways/build'), spa: true },
   { port: 4333, name: 'stake-cluster', dir: path.join(LAB_ROOT, 'vendor/stake-web-sdk/apps/cluster/build'), spa: true },
   { port: 4334, name: 'stake-scatter', dir: path.join(LAB_ROOT, 'vendor/stake-web-sdk/apps/scatter/build'), spa: true },
-  { port: 4341, name: 'ansonh-plinko', dir: path.join(LAB_ROOT, 'vendor/plinko-ansonh/build'), spa: true },
+  { port: 4341, name: 'ansonh-plinko', dir: path.join(LAB_ROOT, 'vendor/plinko-ansonh/build'), spa: true, injectCss: 'http://127.0.0.1:4308/themes/plinko-emerald.css' },
 ];
 
 let optionalHandlers = null;
@@ -85,7 +85,7 @@ function readJsonBody(req) {
   });
 }
 
-function serveFile(res, rootDir, relPath, spaFallback = false) {
+function serveFile(res, rootDir, relPath, spaFallback = false, injectCss = '') {
   const safeRel = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
   let full = path.join(rootDir, safeRel);
   if (fs.existsSync(full) && fs.statSync(full).isDirectory()) {
@@ -107,6 +107,19 @@ function serveFile(res, rootDir, relPath, spaFallback = false) {
     return res.end('Not found');
   }
   const ext = path.extname(full).toLowerCase();
+  if (ext === '.html' && injectCss) {
+    let html = fs.readFileSync(full, 'utf8');
+    const tag = `<link rel="stylesheet" href="${injectCss}" />`;
+    if (!html.includes(injectCss)) {
+      html = html.includes('</head>') ? html.replace('</head>', `  ${tag}\n</head>`) : `${html}\n${tag}`;
+    }
+    res.writeHead(200, {
+      'content-type': 'text/html; charset=utf-8',
+      'access-control-allow-origin': '*',
+      'cache-control': 'no-cache',
+    });
+    return res.end(html);
+  }
   res.writeHead(200, {
     'content-type': MIME[ext] || 'application/octet-stream',
     'access-control-allow-origin': '*',
@@ -238,7 +251,7 @@ for (const app of STATIC_APPS) {
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url || '/', `http://${HOST}:${app.port}`);
     const rel = decodeURIComponent(u.pathname).replace(/^\/+/, '') || 'index.html';
-    serveFile(res, app.dir, rel, app.spa);
+    serveFile(res, app.dir, rel, app.spa, app.injectCss || '');
   });
   srv.listen(app.port, HOST, () => {
     console.log(`[gallery-server] App "${app.name}" ouvindo em http://${HOST}:${app.port}`);

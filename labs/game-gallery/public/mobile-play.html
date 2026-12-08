@@ -37,9 +37,13 @@
       if (!res.ok) throw new Error('Jogo não disponível');
       const info = await res.json();
       const label = CLEAN_NAMES[id] || info.name || id;
-      document.title = `${label} — CORE_ZERO`;
+      document.title = `${label} — corezero.`;
       titleEl.textContent = label;
-      frame.src = info.iframeUrl;
+      let targetUrl = info.iframeUrl;
+      if (id === 'parol-nights') {
+        targetUrl += (targetUrl.includes('?') ? '&' : '?') + 'clean=1';
+      }
+      frame.src = targetUrl;
     } catch {
       titleEl.textContent = 'Jogo indisponível';
       const err = document.createElement('div');
