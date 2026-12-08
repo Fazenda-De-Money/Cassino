@@ -154,7 +154,18 @@ func (s *Server) handleRotateSeed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	revealedHex, nextCommit, err := s.cfg.RNG.RotateSeed(sess.SessionID, sess.ActiveSeedID, body.NextClientSeed)
+	// Rotação revela o server seed: bloqueada enquanto a sessão tiver voo crash no ar.
+	var revealedHex string
+	var nextCommit rng.SeedCommitment
+	err = s.cfg.Engine.WithoutCrashFlight(sess.SessionID, func() error {
+		var rotateErr error
+		revealedHex, nextCommit, rotateErr = s.cfg.RNG.RotateSeed(sess.SessionID, sess.ActiveSeedID, body.NextClientSeed)
+		return rotateErr
+	})
+	if errors.Is(err, engine.ErrCrashRoundInFlight) {
+		writeError(w, http.StatusConflict, "round_in_flight", err.Error())
+		return
+	}
 	if err != nil {
 		status := http.StatusConflict
 		if errors.Is(err, rng.ErrClientSeedTooLong) {
