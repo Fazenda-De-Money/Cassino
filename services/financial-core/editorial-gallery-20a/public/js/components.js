@@ -120,7 +120,7 @@ export function renderHome() {
       </section>
       <div class="homolog-strip" role="note">
         <span class="homolog-dot" aria-hidden="true"></span>
-        <span>Homologação privada • sem dinheiro real · créditos sintéticos FCRED</span>
+        <span>Homologação privada • sem dinheiro real</span>
       </div>
     </div>
     ${renderCategoriesBar()}
@@ -152,7 +152,7 @@ function renderCatalogSection(list, paginated = true) {
     <section aria-labelledby="catalog-heading">
       <div class="section-head">
         <h2 id="catalog-heading" class="section-title">Todos os jogos</h2>
-        <span class="homolog-strip">${list.length} títulos</span>
+        <span class="section-count">${list.length} títulos</span>
       </div>
       <div class="toolbar">
         <div class="search-wrap">
