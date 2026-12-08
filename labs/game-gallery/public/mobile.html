@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>CORE_ZERO · Jogos Mobile</title>
+  <link rel="stylesheet" href="/mobile.css" />
+</head>
+<body class="stage-center">
+  <a class="desktop-back" href="/">← Modo avaliação (Desktop)</a>
+
+  <div class="phone-shell">
+    <header class="m-header">
+      <h1 class="m-brand">CORE_ZERO</h1>
+      <span id="m-count" class="m-count">13 jogos</span>
+    </header>
+
+    <nav class="m-filters" aria-label="Categorias">
+      <button class="m-filter active" data-cat="todos" type="button">Todos</button>
+      <button class="m-filter" data-cat="originais" type="button">Originais</button>
+      <button class="m-filter" data-cat="slots" type="button">Slots</button>
+    </nav>
+
+    <div class="m-scroll">
+      <main id="m-grid" class="m-grid"></main>
+    </div>
+  </div>
+
+  <script type="module" src="/mobile.js"></script>
+</body>
+</html>

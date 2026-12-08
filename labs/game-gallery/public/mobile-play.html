@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Jogar — CORE_ZERO Mobile</title>
+  <link rel="stylesheet" href="/mobile.css" />
+</head>
+<body class="stage-center">
+  <a class="desktop-back" href="/mobile">← Voltar ao catálogo</a>
+
+  <div class="phone-shell">
+    <header class="m-play-bar">
+      <a class="m-back-btn" href="/mobile">← Jogos</a>
+      <span id="m-play-title" class="m-play-title">Carregando...</span>
+    </header>
+    <iframe id="m-frame" class="m-frame" title="Jogo mobile"></iframe>
+  </div>
+
+  <script type="module">
+    const CLEAN_NAMES = {
+      'vfair-limbo': 'Limbo (VFair)',
+      'vfair-mines': 'Mines (VFair)',
+      'vfair-plinko': 'Plinko (VFair)',
+      'ansonh-plinko': 'Plinko (AnsonH)',
+      'stake-number-picker': 'Number Picker',
+      'stake-lines': 'Lines',
+      'stake-ways': 'Ways',
+      'stake-cluster': 'Cluster',
+      'stake-scatter': 'Scatter Pays',
+      'stake-price': 'Expanding Wilds',
+      'parol-nights': 'Parol Nights',
+      payline: 'Payline 3×3',
+      'fortune-tiger-web': 'Fortune Tiger',
+    };
+
+    const id = decodeURIComponent(window.location.pathname.replace(/^\/mobile\/play\//, '').replace(/\/$/, ''));
+    const titleEl = document.getElementById('m-play-title');
+    const frame = document.getElementById('m-frame');
+
+    try {
+      const res = await fetch(`/api/resolve/${encodeURIComponent(id)}`);
+      if (!res.ok) throw new Error('Jogo não disponível');
+      const info = await res.json();
+      const label = CLEAN_NAMES[id] || info.name || id;
+      document.title = `${label} — CORE_ZERO`;
+      titleEl.textContent = label;
+      frame.src = info.iframeUrl;
+    } catch {
+      titleEl.textContent = 'Jogo indisponível';
+      const err = document.createElement('div');
+      err.className = 'm-err';
+      err.innerHTML = '<p>Não foi possível abrir este jogo.</p><a class="m-cta" href="/mobile" style="max-width:200px;margin:12px auto 0;text-decoration:none;">Voltar aos jogos</a>';
+      frame.replaceWith(err);
+    }
+  </script>
+</body>
+</html>

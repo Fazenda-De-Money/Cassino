@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fortune Tiger Simulator — Visualizador Web Complementar (Lab)</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #120b24; color: #f8fafc; padding: 16px; }
+    .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .notice { background: #1e1b4b; border: 1px solid #f59e0b; border-radius: 10px; padding: 10px 14px; font-size: 12.5px; }
+    .notice strong { color: #fbbf24; display: block; margin-bottom: 2px; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+    .btn { padding: 9px 14px; border-radius: 8px; border: 1px solid #475569; background: #1e293b; color: #fff; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 13px; }
+    .btn-spin { background: #16a34a; border-color: #4ade80; font-size: 15px; padding: 10px 24px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .stat { background: #1e1638; border: 1px solid #3730a3; border-radius: 8px; padding: 8px 10px; }
+    .stat span { display: block; font-size: 11px; color: #a5b4fc; }
+    .stat strong { font-size: 16px; }
+    .grid-box { background: linear-gradient(180deg, #312e81, #1e1b4b); border: 2px solid #818cf8; border-radius: 14px; padding: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 17px;
+      border: 2px solid rgba(255,255,255,0.28);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.65);
+      transition: transform 0.16s ease;
+    }
+    .cell.win { border-color: #fde047; box-shadow: 0 0 18px rgba(250, 204, 21, 0.55); transform: scale(1.03); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    @media (max-width: 500px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    body.clean-mode { padding: 10px; }
+    body.clean-mode .topbar, body.clean-mode .notice { display: none; }
+    body.clean-mode .btn { min-height: 44px; }
+    body.clean-mode .actions { gap: 10px; }
+    body.clean-mode .actions > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="btn" href="/">← Voltar à galeria</a>
+      <span style="font-size:12px;color:#cbd5e1;">Ref. 3×3 / 5 linhas · <a href="/play/payline" style="color:#38bdf8;">Comparar com Payline</a></span>
+    </div>
+
+    <div class="notice">
+      <strong>Visualizador web complementar — adaptação criada para o laboratório</strong>
+      Adaptação web fiel às probabilidades, pagamentos e 5 linhas de <code>ricardobarbieri/fortuneTiigerSimulator/main.py</code>. O simulador original roda como aplicativo desktop Pygame local via <code>./labs/game-gallery/launch-fortune-tiger-desktop.sh</code>.
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span>Saldo (FCRED)</span><strong id="balance">1000.00</strong></div>
+      <div class="stat"><span>Aposta</span><strong id="bet">1.00</strong></div>
+      <div class="stat"><span>Último Ganho</span><strong id="win">0.00</strong></div>
+      <div class="stat"><span>Bônus 10×</span><strong id="bonus">Normal</strong></div>
+    </div>
+
+    <div class="grid-box">
+      <div id="grid" class="grid"></div>
+    </div>
+
+    <div class="actions">
+      <div>
+        <button id="bet-minus" class="btn" type="button">− Aposta</button>
+        <button id="bet-plus" class="btn" type="button">+ Aposta</button>
+        <button id="force-bonus" class="btn" type="button">Forçar Bônus 10×</button>
+      </div>
+      <button id="spin-btn" class="btn btn-spin" type="button">Girar (Space)</button>
+    </div>
+  </div>
+
+  <script type="module">
+    const SYMBOLS = [
+      { id: 'tigre', label: 'TIGRE (WILD)', bg: 'linear-gradient(#ffd700, #d97706)', payout: 25, prob: 0.03 },
+      { id: 'jade', label: 'JADE', bg: 'linear-gradient(#16a34a, #15803d)', payout: 10, prob: 0.07 },
+      { id: 'saco', label: 'SACO', bg: 'linear-gradient(#f59e0b, #b45309)', payout: 5, prob: 0.10 },
+      { id: 'moeda', label: 'MOEDA', bg: 'linear-gradient(#eab308, #a16207)', payout: 2, prob: 0.15 },
+      { id: 'sino', label: 'SINO', bg: 'linear-gradient(#94a3b8, #475569)', payout: 1, prob: 0.20 },
+      { id: 'laranja', label: 'LARANJA', bg: 'linear-gradient(#fb923c, #c2410c)', payout: 0.5, prob: 0.20 },
+      { id: 'fogo', label: 'FOGO', bg: 'linear-gradient(#dc2626, #991b1b)', payout: 0.3, prob: 0.25 },
+    ];
+    const SYM_MAP = Object.fromEntries(SYMBOLS.map((s) => [s.id, s]));
+    const PAYLINES = [
+      [[0, 0], [0, 1], [0, 2]],
+      [[1, 0], [1, 1], [1, 2]],
+      [[2, 0], [2, 1], [2, 2]],
+      [[0, 0], [1, 1], [2, 2]],
+      [[0, 2], [1, 1], [2, 0]],
+    ];
+
+    let balance = 1000;
+    let bet = 1;
+    let bonusNext = false;
+    let spinning = false;
+    let board = [['fogo', 'fogo', 'fogo'], ['fogo', 'fogo', 'fogo'], ['fogo', 'fogo', 'fogo']];
+    let winCells = new Set();
+
+    function pickSymbol() {
+      let r = Math.random();
+      for (const s of SYMBOLS) {
+        r -= s.prob;
+        if (r <= 0) return s.id;
+      }
+      return 'fogo';
+    }
+
+    function evaluate(grid) {
+      let total = 0;
+      const cells = new Set();
+      for (const line of PAYLINES) {
+        const syms = line.map(([r, c]) => grid[r][c]);
+        if (syms[0] === syms[1] && syms[1] === syms[2]) {
+          total += SYM_MAP[syms[0]].payout * bet;
+          line.forEach(([r, c]) => cells.add(`${r}-${c}`));
+        } else if (syms.includes('tigre')) {
+          const nonWild = syms.filter((x) => x !== 'tigre');
+          if (new Set(nonWild).size === 1 && nonWild.length > 0) {
+            total += SYM_MAP[nonWild[0]].payout * bet;
+            line.forEach(([r, c]) => cells.add(`${r}-${c}`));
+          }
+        }
+      }
+      return { total, cells };
+    }
+
+    function render() {
+      document.getElementById('balance').textContent = balance.toFixed(2);
+      document.getElementById('bet').textContent = bet.toFixed(2);
+      document.getElementById('bonus').textContent = bonusNext ? 'ATIVO (próximo giro)' : 'Normal';
+      const gridEl = document.getElementById('grid');
+      gridEl.innerHTML = '';
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const id = board[r][c];
+          const sym = SYM_MAP[id];
+          const cell = document.createElement('div');
+          cell.className = `cell${winCells.has(`${r}-${c}`) ? ' win' : ''}`;
+          cell.style.background = sym.bg;
+          cell.innerHTML = `<span>${sym.label}</span><small style="font-size:11px;opacity:.85;">${sym.payout}×</small>`;
+          gridEl.appendChild(cell);
+        }
+      }
+    }
+
+    async function spin() {
+      if (spinning) return;
+      spinning = true;
+      winCells = new Set();
+      const chosenBonus = bonusNext;
+      bonusNext = false;
+
+      for (let t = 0; t < 4; t++) {
+        board = [[pickSymbol(), pickSymbol(), pickSymbol()], [pickSymbol(), pickSymbol(), pickSymbol()], [pickSymbol(), pickSymbol(), pickSymbol()]];
+        render();
+        await new Promise((r) => setTimeout(r, 70));
+      }
+
+      if (chosenBonus) {
+        const pool = SYMBOLS.filter((s) => s.id !== 'tigre');
+        const target = pool[Math.floor(Math.random() * pool.length)].id;
+        board = Array.from({ length: 3 }, () => Array.from({ length: 3 }, () => (Math.random() < 0.34 ? 'tigre' : target)));
+      } else {
+        board = [[pickSymbol(), pickSymbol(), pickSymbol()], [pickSymbol(), pickSymbol(), pickSymbol()], [pickSymbol(), pickSymbol(), pickSymbol()]];
+      }
+
+      const ev = evaluate(board);
+      let win = ev.total;
+      if (chosenBonus && board.flat().some((x) => x !== 'tigre')) win *= 10;
+      win = Math.min(win, 2500 * bet);
+      balance = Math.max(0, balance - bet + win);
+      winCells = ev.cells;
+      document.getElementById('win').textContent = win.toFixed(2);
+      render();
+      spinning = false;
+    }
+
+    document.getElementById('spin-btn').onclick = spin;
+    document.getElementById('bet-plus').onclick = () => { bet = Math.min(100, +(bet + 1).toFixed(2)); render(); };
+    document.getElementById('bet-minus').onclick = () => { bet = Math.max(0.5, +(bet - 0.5).toFixed(2)); render(); };
+    document.getElementById('force-bonus').onclick = () => { bonusNext = true; render(); };
+    window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); spin(); } });
+    if (new URLSearchParams(window.location.search).get('clean') === '1') {
+      document.body.classList.add('clean-mode');
+    }
+    render();
+  </script>
+</body>
+</html>
