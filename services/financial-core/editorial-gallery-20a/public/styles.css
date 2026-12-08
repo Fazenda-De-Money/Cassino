@@ -15,14 +15,22 @@ button, input, select { font: inherit; color: inherit; }
   position: fixed; left: 16px; top: 12px; width: auto; height: auto; min-height: 44px; overflow: visible; z-index: 100;
 }
 
-.container { width: calc(100% - 28px); margin-inline: auto; min-width: 0; }
+.container { width: calc(100% - 24px); margin-inline: auto; min-width: 0; }
 .site-header { position: sticky; top: 0; z-index: 40; height: var(--header-h); background: rgba(17, 36, 29, 0.96); border-bottom: 1px solid var(--border-subtle); backdrop-filter: blur(8px); }
-.header-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.header-left, .header-right { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.brand-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 4px; border-radius: var(--radius-icon); }
-.brand-text { display: inline-flex; align-items: baseline; gap: 4px; font-size: 13px; letter-spacing: 0.03em; white-space: nowrap; }
+.header-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+.header-left, .header-right { display: flex; align-items: center; gap: 0; min-width: 0; }
+.brand-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; min-width: 44px; padding: 0 2px; border-radius: var(--radius-icon); }
+.brand-link img { width: 22px; height: 22px; flex: 0 0 auto; }
+.brand-text { display: inline-flex; align-items: baseline; gap: 3px; font-size: 11px; letter-spacing: 0.02em; white-space: nowrap; }
 .brand-text strong { color: var(--fg); font-weight: 700; }
-.brand-text span { color: var(--gold); font-size: 11px; font-weight: 700; }
+.brand-text span { color: var(--gold); font-size: 9.5px; font-weight: 700; }
+@media (min-width: 390px) {
+  .container { width: calc(100% - 28px); }
+  .brand-link img { width: 26px; height: 26px; }
+  .brand-text { font-size: 12.5px; }
+  .brand-text span { font-size: 11px; }
+  .header-left, .header-right { gap: 4px; }
+}
 
 .icon-btn, .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px;
@@ -57,7 +65,8 @@ button, input, select { font: inherit; color: inherit; }
 .hero-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-style: normal; font-size: 26px; line-height: 1.12; max-width: 14ch; }
 .hero-sub { margin: 0; font-size: 13px; line-height: 18px; color: var(--muted-fg); max-width: 30ch; }
 .hero-actions { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
-.homolog-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--muted-fg); padding: 2px 2px 0; }
+.homolog-strip { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--muted-fg); padding: 2px 2px 0; }
+.section-count { font-size: 12px; line-height: 16px; color: var(--muted-fg); white-space: nowrap; }
 .homolog-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--gold); flex: 0 0 auto; }
 
 .cat-bar { display: flex; align-items: center; gap: 8px; min-height: 44px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
