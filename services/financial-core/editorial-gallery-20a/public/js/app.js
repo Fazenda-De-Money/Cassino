@@ -21,9 +21,10 @@ function routeInfo() {
   return { view: "home", stage: false };
 }
 
-function render() {
+function render(preserveFocusId = null, selStart = null, selEnd = null) {
   const info = routeInfo();
   document.body.dataset.stageMode = String(info.stage);
+  document.body.dataset.drawerOpen = String(state.drawerOpen);
   document.body.dataset.reducedMotion = String(Boolean(state.account?.preferences?.reducedMotion));
   headerEl.innerHTML = renderHeader(window.location.pathname);
   bottomNavEl.innerHTML = renderBottomNav(window.location.pathname);
@@ -36,6 +37,16 @@ function render() {
 
   drawerRoot.hidden = !state.drawerOpen;
   drawerRoot.innerHTML = state.drawerOpen ? renderDrawer() : "";
+
+  if (preserveFocusId) {
+    const target = document.getElementById(preserveFocusId);
+    if (target) {
+      target.focus({ preventScroll: true });
+      if (selStart !== null && typeof target.setSelectionRange === "function") {
+        target.setSelectionRange(selStart, selEnd ?? selStart);
+      }
+    }
+  }
 }
 
 function navigate(href, { replace = false, focusMain = false } = {}) {
@@ -56,7 +67,7 @@ function closeDrawer(restoreFocus = true) {
   if (restoreFocus) headerEl.querySelector('[data-action="open-drawer"]')?.focus();
 }
 
-function applyUrlFilters() {
+function applyUrlFilters(preserveFocusId = null, selStart = null, selEnd = null) {
   const base = window.location.pathname === "/games" ? "/games" : "/";
   const sp = new URLSearchParams();
   if (state.category && state.category !== "todos") sp.set("category", state.category);
@@ -64,10 +75,14 @@ function applyUrlFilters() {
   if (state.sort && state.sort !== "title_asc") sp.set("sort", state.sort);
   const qs = sp.toString();
   window.history.replaceState(null, "", qs ? `${base}?${qs}` : base);
-  render();
+  render(preserveFocusId, selStart, selEnd);
 }
 
 document.addEventListener("click", async (ev) => {
+  if (ev.target.closest(".skip-link")) {
+    setTimeout(() => mainEl.focus(), 0);
+    return;
+  }
   const favBtn = ev.target.closest('[data-action="favorite"]');
   if (favBtn) {
     ev.preventDefault();
@@ -79,7 +94,6 @@ document.addEventListener("click", async (ev) => {
   if (actEl) {
     const act = actEl.dataset.action;
     if (act === "open-drawer") {
-      state.drawerTrigger = actEl;
       state.drawerOpen = true;
       render();
       return drawerRoot.querySelector("button, a")?.focus();
@@ -89,6 +103,12 @@ document.addEventListener("click", async (ev) => {
       state.mobileSearchOpen = !state.mobileSearchOpen;
       render();
       return document.getElementById("mobile-search-input")?.focus();
+    }
+    if (act === "clear-search") {
+      state.query = "";
+      state.page = 1;
+      state.statusMsg = "Busca limpa.";
+      return applyUrlFilters(actEl.closest(".panel") ? "mobile-search-input" : "catalog-search-input");
     }
     if (act === "category") {
       state.category = actEl.dataset.category || "todos";
@@ -147,13 +167,17 @@ document.addEventListener("input", (ev) => {
   const el = ev.target;
   if (el.matches('[data-action="search-input"], #header-search-input')) {
     const val = el.value;
+    const focusId = el.id;
+    const sStart = el.selectionStart;
+    const sEnd = el.selectionEnd;
+    for (const peer of document.querySelectorAll('[data-action="search-input"], #header-search-input')) {
+      if (peer !== el) peer.value = val;
+    }
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       state.query = val;
       state.page = 1;
-      applyUrlFilters();
-      const activeId = el.id;
-      if (activeId) document.getElementById(activeId)?.focus();
+      applyUrlFilters(focusId, sStart, sEnd);
     }, 180);
   }
 });
@@ -190,7 +214,36 @@ document.addEventListener("submit", async (ev) => {
 });
 
 document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape" && state.drawerOpen) closeDrawer(true);
+  if (ev.key === "Escape") {
+    if (state.drawerOpen) return closeDrawer(true);
+    if (state.mobileSearchOpen) {
+      state.mobileSearchOpen = false;
+      render();
+      return headerEl.querySelector('[data-action="toggle-mobile-search"]')?.focus();
+    }
+  }
+  if (ev.key === "Tab" && state.drawerOpen) {
+    const focusables = [...drawerRoot.querySelectorAll("button, a[href]")];
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (ev.shiftKey && document.activeElement === first) {
+      ev.preventDefault();
+      last.focus();
+    } else if (!ev.shiftKey && document.activeElement === last) {
+      ev.preventDefault();
+      first.focus();
+    }
+  }
+  if ((ev.key === "ArrowRight" || ev.key === "ArrowLeft") && document.activeElement?.closest(".cat-bar")) {
+    const chips = [...document.querySelectorAll(".cat-bar .chip")];
+    const idx = chips.indexOf(document.activeElement);
+    if (idx >= 0) {
+      ev.preventDefault();
+      const next = (idx + (ev.key === "ArrowRight" ? 1 : -1) + chips.length) % chips.length;
+      chips[next].focus();
+    }
+  }
 });
 
 window.addEventListener("popstate", () => { syncParamsFromUrl(); render(); });

@@ -56,7 +56,7 @@ export function filteredGames() {
     if (state.category === "destaques" && !g.featured) return false;
     if (state.category !== "todos" && state.category !== "destaques" && g.category !== state.category) return false;
     if (!q) return true;
-    const hay = normalizeText(`${g.title} ${g.subtitle} ${g.category} ${g.sourceType}`);
+    const hay = normalizeText(`${g.title} ${g.subtitle} ${g.category} ${g.sourceType} ${(g.aliases || []).join(" ")}`);
     return hay.includes(q);
   });
   out.sort((a, b) => {
