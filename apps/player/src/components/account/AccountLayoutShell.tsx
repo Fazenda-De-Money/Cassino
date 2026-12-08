@@ -76,7 +76,7 @@ export function AccountLayoutShell({
                       className={cn(
                         "flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors duration-[var(--motion-instant,120ms)]",
                         active
-                          ? "bg-[var(--primary)]/15 font-semibold text-[var(--primary)]"
+                          ? "bg-[var(--primary)] font-bold text-[#07190f]"
                           : "text-[var(--muted-foreground)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]",
                       )}
                     >
