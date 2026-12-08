@@ -12,8 +12,11 @@
 | `dice` | `v1.0.0` | 6 | `EXACT` | `96.0000%` | `4.0000%` | `4.6080` | `2.1466` | `16.6667%` | 708,042 | `b891f4020cc8b057ae0a5de42c1d894b633733db8e4162c2a33a5f0b9c922626` |
 | `roulette_eu` | `v1.0.0` | 37 | `STRAIGHT` | `97.2973%` | `2.7027%` | `34.0804` | `5.8378` | `2.7027%` | 5,236,645 | `6c78a05cff7d36a7104742beaf7c3e4b7d952c53c75ded1dc84ecc5dbd972779` |
 | `slots_3x1` | `v1.0.0` | 32,768 | `STANDARD` | `95.8229%` | `4.1771%` | `27.7349` | `5.2664` | `38.1561%` | 4,261,622 | `7347f4ac808c659794791d41241f99b089208732b0a7d730caea3a273fb29062` |
+| `crash` | `v1.0.0` | 10,000 | `CASHOUT` a $2.00\times$ ¹ | `96.0000%` | `4.0000%` | `0.9984` | `0.9992` | `48.0000%` | 153,413 | `447528b977a475a663371dc7431825559030430069233e06e119b8a4fdd7627c` |
 
 > Fórmula do tamanho amostral mínimo para margem $\varepsilon = 0.005$ com 95% de confiança ($z = 1.959964$): $N \ge \lceil (z \cdot \sigma / \varepsilon)^2 \rceil$.
+>
+> ¹ No `crash` o jogador escolhe o cash-out; a linha usa o alvo de referência $2.00\times$. Qualquer alvo retorna no máximo 96% (ver 2.5).
 
 ---
 
@@ -68,6 +71,17 @@
 | `NO_WIN` | 20,265 | `61.843872%` | $0.00\times$ | `0.0000%` |
 | **Total** | **32,768** | **100.0000%** | — | **`95.8229%`** |
 
+
+### 2.5 `crash` (`v1.0.0`) — Aviador Esmeralda
+- **Sorteio:** 1 inteiro uniforme $X \in \{0,\dots,9999\}$. Ponto de queda em centésimos: $C = \max(100, \lfloor 960000/(X+1) \rfloor)$, a mesma distribuição do `limbo`.
+- **Decisão diferida:** o jogador escolhe o cash-out $T$ (centésimos) durante o voo, manualmente, ou na decolagem, como alvo automático. O motor decide pelo próprio relógio, na curva pública `exp_v1` ($D(ms) = \lfloor 100 \cdot e^{0.00012 \cdot ms} \rfloor$).
+- **Paytable:** paga $T/100\times$ se $101 \le T \le C$; caso contrário paga $0\times$.
+- **Derivação:**
+  - $P(C \ge T) = \lfloor 960000/T \rfloor / 10000$ para $101 \le T \le 960000$
+  - $E[R](T) = \lfloor 960000/T \rfloor \cdot T / 10^6 \le 0.96$ para qualquer estratégia (ex.: `95.9904%` em $1.01\times$, `96.0000%` em $2\times$, $10\times$ e $100\times$, `90.0000%` em $1000\times$)
+  - Referência $2.00\times$: $E[R] = 0.48 \times 2 = 0.96$, $E[R^2] = 0.48 \times 4 = 1.92$, $\text{Var}(R) = 0.9984$ ($\sigma = 0.9992$)
+- **Extremos:** `4.96%` dos voos caem antes de $1.01\times$ (496 dos 10.000 estados); teto de $9600\times$ ($X = 0$).
+- **Verificação:** `internal/model/crash_test.go` percorre os 10.000 estados. Contrato e operação em [`docs/integration/aviador-esmeralda.md`](./integration/aviador-esmeralda.md).
 ---
 
 ## 3. Resultados Observados (Simulação Monte Carlo 10M + Validação Go CSPRNG 100k)
