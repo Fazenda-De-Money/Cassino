@@ -76,23 +76,42 @@ try {
     const page = await ctx.newPage();
     const errs = [];
     let rgsAuth = false;
+    let rgsPlay = false;
     page.on('pageerror', (e) => errs.push(e.message));
-    page.on('response', (r) => { if (r.url().includes('/wallet/authenticate') && r.status() === 200) rgsAuth = true; });
+    page.on('response', (r) => {
+      if (r.url().includes('/wallet/authenticate') && r.status() === 200) rgsAuth = true;
+      if (r.url().includes('/wallet/play') && r.status() === 200) rgsPlay = true;
+    });
     await page.goto(`${BASE}/mobile/play/${id}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('iframe#m-frame', { timeout: 10000 });
     const frame = await (await page.locator('iframe#m-frame').elementHandle()).contentFrame();
-    await page.waitForTimeout(id.startsWith('stake-') ? 4200 : 2200);
+    await page.waitForTimeout(id.startsWith('stake-') ? 4800 : 2400);
 
     if (id === 'vfair-mines') {
       const hasBetBtn = (await frame.locator('button').filter({ hasText: /place bet|\bbet\b/i }).count()) > 0;
       await page.screenshot({ path: path.join(PREVIEWS, 'mobile-play-mines.png') });
       assert(hasBetBtn, 'Mines mobile sem botão de aposta');
       console.log(`[MOBILE] ${id}:`, JSON.stringify({ hasBetBtn, errs }));
+    } else if (id.startsWith('stake-')) {
+      const cv = frame.locator('canvas').first();
+      const canvasCount = await frame.locator('canvas').count();
+      const box = await cv.boundingBox();
+      if (box) {
+        await cv.click({ position: { x: Math.round(box.width * 0.5), y: Math.round(box.height * 0.5) } });
+        await page.waitForTimeout(2000);
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(1500);
+      }
+      if (id === 'stake-lines') await page.screenshot({ path: path.join(PREVIEWS, 'mobile-play-lines.png') });
+      if (id === 'stake-cluster') await page.screenshot({ path: path.join(PREVIEWS, 'mobile-play-cluster.png') });
+      assert(rgsAuth && canvasCount >= 1, `${id} mobile falhou (rgsAuth=${rgsAuth}, canvas=${canvasCount})`);
+      console.log(`[MOBILE] ${id}:`, JSON.stringify({ canvasCount, rgsAuth, rgsPlay, errs }));
     } else {
       const canvasCount = await frame.locator('canvas').count();
-      if (id.startsWith('stake-')) assert(rgsAuth, `${id} mobile não autenticou no RGS`);
-      assert(canvasCount >= 1, `${id} sem canvas`);
-      console.log(`[MOBILE] ${id}:`, JSON.stringify({ canvasCount, rgsAuth, errs }));
+      const dbgCount = await frame.locator('#dbg').count();
+      await page.screenshot({ path: path.join(PREVIEWS, 'mobile-play-parol.png') });
+      assert(canvasCount >= 1 && dbgCount === 0, `${id} falhou no modo clean mobile: canvas=${canvasCount}, dbg=${dbgCount}`);
+      console.log(`[MOBILE] ${id}:`, JSON.stringify({ canvasCount, dbgCount, errs }));
     }
     assert(errs.length === 0, `${id} teve pageErrors: ${errs.join('; ')}`);
     await ctx.close();
