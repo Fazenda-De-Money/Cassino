@@ -30,6 +30,7 @@ var (
 	ErrClientSeedTooLong   = errors.New("rng: client seed exceeds MaxClientSeedLen")
 	ErrNonceAlreadyUsed    = errors.New("rng: nonce already consumed for this seed pair")
 	ErrNonceExhausted      = errors.New("rng: nonce space exhausted")
+	ErrNonceNotAllocated   = errors.New("rng: nonce was never allocated for this seed pair")
 	ErrInvalidSeedBytes    = errors.New("rng: server seed must be 32 bytes (64 hex chars)")
 )
 
@@ -568,6 +569,37 @@ func (cp *CryptoProvider) ClaimSpecificNonce(sessionID, seedID string, nonce uin
 	p.usedNonces[nonce] = struct{}{}
 	p.lastNonce = nonce
 
+	stream, err := newHMACStream(p.serverSeed, p.clientSeed, nonce, p.macPool)
+	if err != nil {
+		return nil, err
+	}
+	return &SeedAllocation{
+		SeedID:         p.seedID,
+		SessionID:      p.sessionID,
+		ServerSeedHash: p.serverSeedHash,
+		ClientSeed:     p.clientSeed,
+		Nonce:          nonce,
+		Stream:         stream,
+	}, nil
+}
+
+// ReplayAllocatedStream reconstrói o stream HMAC-SHA256 de um nonce JÁ alocado pela sessão dona da semente.
+// Uso interno do motor para finalizar rodadas com decisão diferida (crash): não consome nonce, não altera
+// estado e nunca alcança nonces futuros, então só repete sorteios já comprometidos (mesmo nonce = mesmos valores).
+func (cp *CryptoProvider) ReplayAllocatedStream(sessionID, seedID string, nonce uint64) (*SeedAllocation, error) {
+	p, err := cp.getPair(seedID)
+	if err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if p.sessionID != sessionID {
+		return nil, ErrSeedSessionMismatch
+	}
+	if nonce == 0 || nonce > p.lastNonce {
+		return nil, ErrNonceNotAllocated
+	}
 	stream, err := newHMACStream(p.serverSeed, p.clientSeed, nonce, p.macPool)
 	if err != nil {
 		return nil, err
