@@ -1,4 +1,5 @@
 export { MobileSafeArea } from "./MobileSafeArea";
+export { MobileBottomNav, shouldHideMobileBottomNav } from "./MobileBottomNav";
 export { HamburgerButton } from "./HamburgerButton";
 export { MobileHeader } from "./MobileHeader";
 export { MobileDrawer } from "./MobileDrawer";
