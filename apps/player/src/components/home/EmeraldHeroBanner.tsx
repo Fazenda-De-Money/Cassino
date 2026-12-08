@@ -1,72 +1,72 @@
 import Link from "next/link";
-import { ResponsiveContainer } from "@/components/layout/ResponsiveContainer";
 
 export function EmeraldHeroBanner() {
   return (
     <section
       data-shell-banner="emerald-hero"
       aria-labelledby="emerald-hero-title"
-      className="relative flex min-h-[210px] w-full items-center overflow-hidden bg-[#0b1411] py-4 sm:min-h-[270px] sm:py-8 min-[1280px]:min-h-[304px]"
+      className="relative flex min-h-[210px] w-full items-center overflow-hidden rounded-[12px] border border-[var(--border)] bg-[#0b1411] md:min-h-[272px] md:rounded-[16px] lg:min-h-[320px] xl:min-h-[336px]"
     >
       <picture>
         <source
-          type="image/avif"
-          srcSet="/art/emerald/opt/hero-emerald-768.avif 768w, /art/emerald/opt/hero-emerald-1376.avif 1376w"
-          sizes="100vw"
+          media="(min-width: 768px)"
+          type="image/webp"
+          srcSet="/art/editorial/home/hero-desktop-1280.webp 1280w, /art/editorial/home/hero-desktop-2560.webp 2560w"
+          sizes="(max-width: 1280px) 100vw, 1280px"
         />
         <source
           type="image/webp"
-          srcSet="/art/emerald/opt/hero-emerald-768.webp 768w, /art/emerald/opt/hero-emerald-1376.webp 1376w"
+          srcSet="/art/editorial/home/hero-mobile-390.webp 390w, /art/editorial/home/hero-mobile-768.webp 768w, /art/editorial/home/hero-mobile-1080.webp 1080w"
           sizes="100vw"
         />
         <img
-          src="/art/emerald/hero-emerald.jpg"
-          alt="Composição Esmeralda Bet com detalhes dourados"
-          width={1376}
-          height={768}
+          src="/art/editorial/home/hero-desktop-1280.webp"
+          alt="Trio dos Guardiões Esmeralda Bet no santuário dourado"
+          width={1280}
+          height={540}
           loading="eager"
           fetchPriority="high"
           decoding="async"
-          className="absolute inset-0 h-full w-full object-cover object-right"
+          className="absolute inset-0 h-full w-full object-cover object-[76%_24%] md:object-[50%_18%]"
         />
       </picture>
+
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(90deg,var(--scrim-hero-start)_0%,var(--scrim-hero-mid)_54%,var(--scrim-hero-end)_100%)]"
+        className="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,20,17,0.95)_0%,rgba(11,20,17,0.84)_42%,rgba(11,20,17,0.28)_72%,rgba(11,20,17,0.04)_100%)]"
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-[#0b1411]/80 via-[#0b1411]/20 to-transparent sm:hidden"
+        className="absolute inset-0 bg-gradient-to-t from-[#0b1411]/75 via-transparent to-transparent md:hidden"
       />
 
-      <ResponsiveContainer className="relative z-[2]">
-        <div className="flex max-w-[560px] flex-col items-start gap-2.5 sm:gap-3.5">
-          <h1
-            id="emerald-hero-title"
-            className="text-2xl font-bold leading-[1.12] tracking-[-0.02em] text-[#f5f7f4] sm:text-3xl md:text-[36px]"
+      <div className="relative z-[2] max-w-[490px] px-5 py-6 sm:px-8 md:px-10">
+        <h1
+          id="emerald-hero-title"
+          className="font-[var(--font-display)] text-[26px] font-bold leading-[1.08] tracking-[-0.02em] text-[#f5f7f4] sm:text-[36px] lg:text-[42px] xl:text-[44px]"
+        >
+          Bem-vindo à Esmeralda Bet
+        </h1>
+        <p className="mt-2.5 max-w-[40ch] text-xs leading-relaxed text-[#b8c9c0] sm:text-[15px]">
+          Explore a biblioteca de demonstrações em ambiente privado.
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-5">
+          <Link
+            href="/catalog"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-[#0b1411] transition-colors duration-150 hover:bg-[var(--primary-hover)]"
           >
-            Esmeralda Bet · Jogos e Experiências
-          </h1>
-          <p className="max-w-[48ch] text-xs leading-snug text-[#d6e2dc] sm:text-[15px] sm:leading-relaxed">
-            Explore slots temáticos e clássicos de mesa em ambiente de homologação com créditos
-            demonstrativos FCRED, sem apostas em dinheiro real.
-          </p>
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <Link
-              href="/catalog"
-              className="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-[#07190f] shadow-[0_6px_18px_-4px_rgba(16,194,122,0.45)] transition-opacity duration-150 hover:opacity-90 sm:min-h-[46px] sm:text-[15px]"
-            >
-              Explorar Jogos
-            </Link>
-            <Link
-              href="#jogos"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#d9b56a]/50 bg-[#0b1411]/70 px-5 text-sm font-semibold text-[#f5f7f4] transition-colors duration-150 hover:border-[#d9b56a] sm:min-h-[46px]"
-            >
-              Destaques
-            </Link>
-          </div>
+            Explorar jogos
+          </Link>
+          <span
+            data-testid="homologation-badge"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#d9b56a] sm:text-[13px]"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[#d9b56a]" aria-hidden="true" />
+            Homologação • sem dinheiro real · FCRED
+          </span>
         </div>
-      </ResponsiveContainer>
+      </div>
     </section>
   );
 }
