@@ -261,27 +261,29 @@ function renderGallery() {
 
   const acqRoot = document.getElementById('acquisition-section');
   acqRoot.innerHTML = '';
-  const box = document.createElement('div');
-  box.className = 'acq-box';
-  const h2 = document.createElement('h2');
-  h2.textContent = 'Opções para aquisição (sem pacotes comprados no workspace)';
-  const p = document.createElement('p');
-  p.className = 'subtitle';
-  p.textContent = 'Nenhum template comercial pago foi encontrado no workspace. Nenhuma compra foi realizada; itens abaixo são apenas referência externa com preço público conhecido.';
-  const ul = document.createElement('ul');
-  ul.className = 'acq-list';
-  for (const item of catalog.acquisitionOptions) {
-    const li = document.createElement('li');
-    const a = document.createElement('a');
-    a.href = item.url;
-    a.target = '_blank';
-    a.rel = 'noreferrer noopener';
-    a.textContent = item.title;
-    li.append(a, ` — ${item.price} (${item.reason})`);
-    ul.appendChild(li);
+  if (Array.isArray(catalog.acquisitionOptions) && catalog.acquisitionOptions.length > 0) {
+    const box = document.createElement('div');
+    box.className = 'acq-box';
+    const h2 = document.createElement('h2');
+    h2.textContent = 'Opções para aquisição (sem pacotes comprados no workspace)';
+    const p = document.createElement('p');
+    p.className = 'subtitle';
+    p.textContent = 'Nenhum template comercial pago foi encontrado no workspace. Nenhuma compra foi realizada; itens abaixo são apenas referência externa com preço público conhecido.';
+    const ul = document.createElement('ul');
+    ul.className = 'acq-list';
+    for (const item of catalog.acquisitionOptions) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = item.url;
+      a.target = '_blank';
+      a.rel = 'noreferrer noopener';
+      a.textContent = item.title;
+      li.append(a, ` — ${item.price} (${item.reason})`);
+      ul.appendChild(li);
+    }
+    box.append(h2, p, ul);
+    acqRoot.appendChild(box);
   }
-  box.append(h2, p, ul);
-  acqRoot.appendChild(box);
   updateCounter();
 }
 

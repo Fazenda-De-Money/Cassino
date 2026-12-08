@@ -39,18 +39,12 @@ const MIME = {
 };
 
 const STATIC_APPS = [
-  { port: 4321, name: 'vfair-limbo-web', dir: path.join(LAB_ROOT, 'vendor/vfair-games/dist/apps/limbo-web'), spa: true },
   { port: 4322, name: 'vfair-mines-web', dir: path.join(LAB_ROOT, 'vendor/vfair-games/dist/apps/mines-web'), spa: true },
-  { port: 4323, name: 'vfair-plinko-web', dir: path.join(LAB_ROOT, 'vendor/vfair-games/dist/apps/plinko-web'), spa: true },
   { port: 4331, name: 'stake-lines', dir: path.join(LAB_ROOT, 'vendor/stake-web-sdk/apps/lines/build'), spa: true },
   { port: 4332, name: 'stake-ways', dir: path.join(LAB_ROOT, 'vendor/stake-web-sdk/apps/ways/build'), spa: true },
   { port: 4333, name: 'stake-cluster', dir: path.join(LAB_ROOT, 'vendor/stake-web-sdk/apps/cluster/build'), spa: true },
   { port: 4334, name: 'stake-scatter', dir: path.join(LAB_ROOT, 'vendor/stake-web-sdk/apps/scatter/build'), spa: true },
-  { port: 4335, name: 'stake-price', dir: path.join(LAB_ROOT, 'vendor/stake-web-sdk/apps/price/build'), spa: true },
-  { port: 4336, name: 'stake-number-picker', dir: path.join(LAB_ROOT, 'vendor/stake-web-sdk/apps/number-picker/build'), spa: true },
   { port: 4341, name: 'ansonh-plinko', dir: path.join(LAB_ROOT, 'vendor/plinko-ansonh/build'), spa: true },
-  { port: 4343, name: 'pixi-reels-site', dir: path.join(LAB_ROOT, 'vendor/pixi-reels/apps/site/dist'), spa: false },
-  { port: 4344, name: 'payline', dir: path.join(LAB_ROOT, 'vendor/payline/dist'), spa: true },
 ];
 
 let optionalHandlers = null;
@@ -178,13 +172,6 @@ const mainServer = http.createServer(async (req, res) => {
     }
     if (p.startsWith('/api/resolve/') && req.method === 'GET') {
       const id = decodeURIComponent(p.slice('/api/resolve/'.length));
-      if (id === 'fortune-tiger-web') {
-        return sendJson(res, 200, {
-          id: 'fortune-tiger-web',
-          name: 'Fortune Tiger',
-          iframeUrl: '/fortune-tiger-web?clean=1',
-        });
-      }
       const game = getGameById(id);
       if (!game) return sendJson(res, 404, { error: 'Jogo não encontrado' });
       let iframeUrl = game.targetUrl || '';
@@ -232,12 +219,6 @@ const mainServer = http.createServer(async (req, res) => {
     }
     if (p.startsWith('/play/')) {
       return serveFile(res, PUBLIC_DIR, 'play.html', false);
-    }
-    if (p.startsWith('/math-viewer/')) {
-      return serveFile(res, PUBLIC_DIR, 'math-viewer.html', false);
-    }
-    if (p === '/fortune-tiger-web') {
-      return serveFile(res, PUBLIC_DIR, 'fortune-tiger-web.html', false);
     }
 
     return serveFile(res, PUBLIC_DIR, p.replace(/^\/+/, ''), false);

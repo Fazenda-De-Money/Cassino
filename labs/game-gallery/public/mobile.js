@@ -1,22 +1,11 @@
 const MOBILE_GAMES = [
-  { id: 'vfair-limbo', name: 'Limbo', category: 'originais', tag: 'VFair' },
-  { id: 'vfair-mines', name: 'Mines', category: 'originais', tag: 'VFair' },
-  { id: 'vfair-plinko', name: 'Plinko', category: 'originais', tag: 'VFair' },
-  { id: 'ansonh-plinko', name: 'Plinko', category: 'originais', tag: 'AnsonH' },
-  { id: 'stake-number-picker', name: 'Number Picker', category: 'originais' },
+  { id: 'ansonh-plinko', name: 'Plinko', category: 'originais' },
+  { id: 'vfair-mines', name: 'Mines', category: 'originais' },
   { id: 'stake-lines', name: 'Lines', category: 'slots' },
   { id: 'stake-ways', name: 'Ways', category: 'slots' },
   { id: 'stake-cluster', name: 'Cluster', category: 'slots' },
   { id: 'stake-scatter', name: 'Scatter Pays', category: 'slots' },
-  { id: 'stake-price', name: 'Expanding Wilds', category: 'slots' },
   { id: 'parol-nights', name: 'Parol Nights', category: 'slots' },
-  { id: 'payline', name: 'Payline 3×3', category: 'slots' },
-  {
-    id: 'fortune-tiger-web',
-    name: 'Fortune Tiger',
-    category: 'slots',
-    preview: '/previews/fortune-tiger-desktop.png',
-  },
 ];
 
 let previewMap = {};
