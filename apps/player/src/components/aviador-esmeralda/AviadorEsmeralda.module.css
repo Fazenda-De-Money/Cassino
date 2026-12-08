@@ -536,3 +536,227 @@
   font-size: 11px;
   color: rgba(243, 247, 242, 0.6);
 }
+
+/* ------------------------------ cena (SVG) ------------------------------ */
+
+.twinkle {
+  animation: avi-twinkle 3.2s ease-in-out infinite;
+}
+
+.planeIdle {
+  animation: avi-bob 2.4s ease-in-out infinite;
+}
+
+.planeFlyAway {
+  transform-box: fill-box;
+  animation: avi-fly-away 900ms cubic-bezier(0.4, 0, 0.9, 0.6) forwards;
+}
+
+.prop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: avi-prop 140ms linear infinite;
+}
+
+.reduced .twinkle,
+.reduced .planeIdle,
+.reduced .planeFlyAway,
+.reduced .prop {
+  animation: none;
+}
+
+.reduced .planeFlyAway {
+  opacity: 0;
+}
+
+@keyframes avi-twinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@keyframes avi-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes avi-fly-away {
+  0% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(90px, -120px) scale(0.6); opacity: 0; }
+}
+
+@keyframes avi-prop {
+  0% { transform: scaleY(1); }
+  50% { transform: scaleY(0.35); }
+  100% { transform: scaleY(1); }
+}
+
+/* ------------------------------ folha de ajustes ------------------------------ */
+
+.sheetBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.sheet {
+  max-height: 88dvh;
+  width: 100%;
+  max-width: 440px;
+  overflow-y: auto;
+  border-radius: 22px 22px 0 0;
+  border: 1.5px solid rgba(229, 181, 77, 0.8);
+  border-bottom: 0;
+  background: linear-gradient(180deg, #0a3824 0%, #041a10 100%);
+  padding: 16px 16px max(18px, env(safe-area-inset-bottom));
+  color: #f3f7f2;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
+}
+
+@media (min-width: 640px) {
+  .sheetBackdrop {
+    align-items: center;
+  }
+
+  .sheet {
+    border-bottom: 1.5px solid rgba(229, 181, 77, 0.8);
+    border-radius: 22px;
+  }
+}
+
+.sheetTitle {
+  font-family: var(--avi-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--avi-gold-1);
+}
+
+.sheetSection {
+  margin-top: 14px;
+  border-top: 1px solid rgba(229, 181, 77, 0.3);
+  padding-top: 12px;
+}
+
+.sheetHeading {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--avi-gold-2);
+}
+
+.toggleRow {
+  display: flex;
+  min-height: 44px;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.switch {
+  position: relative;
+  height: 26px;
+  width: 46px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 1.5px solid var(--avi-gold-2);
+  background: rgba(2, 16, 10, 0.8);
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  height: 19px;
+  width: 19px;
+  border-radius: 9999px;
+  background: rgba(243, 247, 242, 0.75);
+  transition: transform 140ms ease-out;
+}
+
+.switchOn {
+  background: var(--avi-emerald-2);
+}
+
+.switchOn::after {
+  background: #fff;
+  transform: translateX(20px);
+}
+
+.mono {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11.5px;
+  color: rgba(243, 247, 242, 0.88);
+}
+
+.historyChip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  border: 1px solid rgba(229, 181, 77, 0.5);
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.historyWon {
+  border-color: var(--avi-gold-2);
+  background: rgba(22, 179, 100, 0.3);
+  color: #fff;
+}
+
+.historyLost {
+  color: #ffc2b8;
+}
+
+.sheetBtn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--avi-gold-2);
+  background: linear-gradient(180deg, #17704a, #073220);
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--avi-gold-1);
+}
+
+.sheetBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.splash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 6px 6px;
+  text-align: center;
+}
+
+.splashCover {
+  width: min(78vw, 300px);
+  border-radius: 18px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 26px rgba(22, 179, 100, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twinkle,
+  .planeIdle,
+  .prop {
+    animation: none;
+  }
+}
