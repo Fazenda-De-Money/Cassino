@@ -2,17 +2,30 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, Info, RefreshCw, RotateCw, Sparkles, Volume2, VolumeX, Zap } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Info,
+  Pause,
+  Play,
+  RefreshCw,
+  RotateCw,
+  SlidersHorizontal,
+  Sparkles,
+  Volume2,
+  VolumeX,
+  Zap,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NeutralResultOverlay } from "@/components/animation-lab-14d2/NeutralResultOverlay";
 import { formatFcredMinor } from "@/components/poc-13d1/AnimatedFcredCounter";
 import type { OriginalFortuneDemoSpec } from "@/lib/game-lab-13d2/fixture-provider";
 import {
   AnimationController,
-  AudioController,
   SessionController,
   TextureManager,
 } from "@/lib/game-lab-13d2/runtime-controllers";
+import { LynxAudioEngine, readStoredAudioPrefs, type LynxAudioCueId } from "@/lib/guardian-lynx-14d/audio-engine";
+import { useLynxSceneController } from "@/lib/guardian-lynx-14d/scene-controller";
 import { LYNX_SYMBOLS, mapEventBookTo3x3Grid } from "@/lib/guardian-lynx-14d/symbols";
 import { POC_INITIAL_CREDITS_MINOR } from "@/lib/poc-13d1/fixture-service";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
@@ -20,11 +33,12 @@ import type { EventBookV1, RevealResultOp, SlotSymbol } from "@/lib/presentation
 import { getFixturesForModel } from "@/lib/presentation/fixtures";
 import { detectWebGlSupport } from "@/lib/renderer/pixi-lifecycle";
 import { GuardianLynxInfoModal } from "./GuardianLynxInfoModal";
+import { GuardianLynxLabDrawer } from "./GuardianLynxLabDrawer";
 import { GuardianLynxSvgStage } from "./GuardianLynxSvgStage";
 
 const LazyPixiCanvas = dynamic(
   () => import("./GuardianLynxPixiCanvas").then((m) => m.GuardianLynxPixiCanvas),
-  { ssr: false, loading: () => <div className="h-full w-full bg-[#1e080c]" /> },
+  { ssr: false, loading: () => <div className="h-full w-full bg-[#0b1411]" /> },
 );
 
 interface RoundState {
@@ -46,7 +60,10 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
   const [dataSource, setDataSource] = useState("LOCAL_GAME_LAB_FIXTURES_13D2");
   const [errorText, setErrorText] = useState<string | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [labOpen, setLabOpen] = useState(false);
   const [overlayOpen, setOverlayOpen] = useState(false);
+  const [volume, setVolume] = useState(() => readStoredAudioPrefs().volume);
+
   const [round, setRound] = useState<RoundState>(() => ({
     runNonce: 0,
     creditsBeforeMinor: POC_INITIAL_CREDITS_MINOR,
@@ -57,16 +74,49 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
   }));
 
   const infoTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const labTriggerRef = useRef<HTMLButtonElement | null>(null);
   const overlayTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const audioRef = useRef<LynxAudioEngine | null>(null);
+
+  useEffect(() => {
+    const engine = new LynxAudioEngine({ muted: !prefs.soundEnabled, volume });
+    audioRef.current = engine;
+    return () => {
+      engine.dispose();
+      audioRef.current = null;
+    };
+    // Inicializa/descarta ciclo de vida único de áudio
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    audioRef.current?.setMuted(!prefs.soundEnabled);
+  }, [prefs.soundEnabled]);
+
+  const playLynxCue = useCallback(
+    (cue: LynxAudioCueId) => {
+      if (!prefs.soundEnabled) return;
+      audioRef.current?.unlockAndPlayCue(cue);
+    },
+    [prefs.soundEnabled],
+  );
+
+  const sceneCtrl = useLynxSceneController({
+    reducedMotion: prefs.reducedMotion,
+    onCue: playLynxCue,
+  });
 
   useEffect(() => {
     TextureManager.preload([
-      "/art/guardian-lynx-14d/lynx-temple-backdrop.webp",
-      "/art/guardian-lynx-14d/rig/lynx-torso.webp",
-      "/art/guardian-lynx-14d/rig/lynx-head.webp",
-      "/art/guardian-lynx-14d/rig/lynx-arm-scroll.webp",
-      "/art/guardian-lynx-14d/rig/lynx-arm-paw.webp",
-      "/art/guardian-lynx-14d/rig/lynx-transformed-solar.webp",
+      "/art/games/guardian-lynx/backgrounds/temple-bg.webp",
+      "/art/games/guardian-lynx/backgrounds/temple-mid.webp",
+      "/art/games/guardian-lynx/backgrounds/temple-fg.webp",
+      "/art/games/guardian-lynx/rig/torso_armor.webp",
+      "/art/games/guardian-lynx/rig/head_base.webp",
+      "/art/games/guardian-lynx/rig/arm_L.webp",
+      "/art/games/guardian-lynx/rig/arm_R.webp",
+      "/art/games/guardian-lynx/rig/cape_back.webp",
+      "/art/games/guardian-lynx/rig/gold_overlay.webp",
       ...LYNX_SYMBOLS.map((s) => s.webpSrc),
     ]);
   }, []);
@@ -79,9 +129,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
         setSessionId(res.session_id);
         setDataSource(res.data_source);
       })
-      .catch(() => {
-        // Mantém sessão local padrão offline
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -110,9 +158,9 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
 
   useEffect(() => {
     if (vs === "COMPLETED" && round.runNonce > 0) {
-      AudioController.playCue("complete", prefs.soundEnabled);
+      playLynxCue("character_gesture");
     }
-  }, [vs, round.runNonce, prefs.soundEnabled]);
+  }, [vs, round.runNonce, playLynxCue]);
 
   const creditsMinor = isRevealed ? round.creditsAfterMinor : round.creditsBeforeMinor;
   const deltaMinor = isRevealed ? round.demoDeltaMinor : round.previousDeltaMinor;
@@ -130,7 +178,9 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
     setErrorText(null);
     setOverlayOpen(false);
     setIsFetching(true);
-    AudioController.playCue("spin", prefs.soundEnabled);
+    playLynxCue("ambience_loop");
+    playLynxCue("scene_enter");
+    playLynxCue("cloth_move");
     try {
       const res = await SessionController.executeManualRound(spec.slug, scenarioIdx, creditsMinor);
       setRound((prev) => ({
@@ -150,6 +200,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
 
   const handleCycleScenario = () => {
     if (isBusy) return;
+    playLynxCue("ui_click");
     const nextIdx = (scenarioIdx + 1) % fixtures.length;
     setScenarioIdx(nextIdx);
     const chosen = fixtures[nextIdx]!;
@@ -159,13 +210,15 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
 
   const bannerText = errorText
     ? errorText
-    : isBusy
-      ? "Apresentação em movimento"
-      : vs === "COMPLETED"
-        ? won
-          ? `Resultado · +${formatFcredMinor(round.demoDeltaMinor)} FCRED`
-          : "Rodada concluída · 0,00 FCRED"
-        : "Guardião Lince · Demo Fictícia";
+    : sceneCtrl.state.paused
+      ? "Cena pausada manualmente"
+      : isBusy
+        ? "Apresentação em movimento"
+        : vs === "COMPLETED"
+          ? won
+            ? `Resultado · +${formatFcredMinor(round.demoDeltaMinor)} FCRED`
+            : "Rodada concluída · 0,00 FCRED"
+          : "Guardião Lynx · Templo de Jade";
 
   const useSvg = prefs.fallbackActive || controller.state.fallbackActive;
   const webglReady = typeof window !== "undefined" && detectWebGlSupport() && !useSvg;
@@ -176,22 +229,23 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
         id="game-lab-13d2-surface"
         data-testid="guardian-lynx-stage-root"
         data-phase={vs}
-        className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#140507] text-[#fefce8] select-none"
+        className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#0b1411] text-[#f5f7f4] select-none"
       >
-        {/* Preenchimento atmosférico no desktop preservando o palco vertical 19.5:9 */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 hidden bg-cover bg-center opacity-28 blur-xl sm:block"
-          style={{ backgroundImage: "url('/art/guardian-lynx-14d/lynx-temple-backdrop.webp')" }}
+          className="pointer-events-none absolute inset-0 hidden bg-cover bg-center opacity-30 blur-xl sm:block"
+          style={{ backgroundImage: "url('/art/games/guardian-lynx/backgrounds/temple-bg.webp')" }}
         />
 
-        {/* Palco vertical 19.5:9 full-bleed no celular e enquadrado no desktop */}
-        <main className="relative h-full w-full overflow-hidden shadow-[0_0_60px_rgba(0,0,0,0.9)] sm:aspect-[9/19.5] sm:h-[min(100dvh,884px)] sm:w-auto sm:rounded-3xl sm:border sm:border-[#e5b84b]/55">
+        <main className="relative h-full w-full overflow-hidden shadow-[0_0_60px_rgba(0,0,0,0.9)] sm:aspect-[9/19.5] sm:h-[min(100dvh,884px)] sm:w-auto sm:rounded-3xl sm:border sm:border-[#d9b56a]/55">
           {useSvg ? (
             <GuardianLynxSvgStage
               grid={grid}
               won={won}
               visualState={vs}
+              expression={sceneCtrl.state.expression}
+              pose={sceneCtrl.state.pose}
+              goldenActive={sceneCtrl.state.goldenActive}
               reducedMotion={prefs.reducedMotion}
               accessibleText={revealOp.accessible_text}
             />
@@ -204,60 +258,96 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
               subscribeProgress={controller.subscribeProgress}
               reducedMotion={prefs.reducedMotion}
               quickSpin={quickSpin}
+              paused={sceneCtrl.state.paused}
+              expression={sceneCtrl.state.expression}
+              pose={sceneCtrl.state.pose}
+              goldenActive={sceneCtrl.state.goldenActive}
+              scenePhase={sceneCtrl.state.phase}
+              phaseProgress={sceneCtrl.state.phaseProgress}
               accessibleText={revealOp.accessible_text}
               onFallbackRequired={(reason) => controller.setFallback(true, reason)}
               onGpuStats={controller.reportGpuResources}
             />
           )}
 
-          {/* Voltar discreto no canto superior esquerdo */}
+          {/* Barra superior limpa: Voltar + Pausar + Laboratório V2 + Resumo */}
           <Link
-            href="/mobile-shell-preview/game-lab-13d2"
-            aria-label="Voltar ao Laboratório"
-            className="absolute top-2.5 left-2.5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#e5b84b]/75 bg-[#2a0a0f]/82 text-[#fefce8] shadow-lg backdrop-blur-sm hover:bg-[#421018]"
+            href="/catalog"
+            aria-label="Voltar ao Catálogo"
+            className="absolute top-2.5 left-2.5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#d9b56a]/70 bg-[#0b1411]/85 text-[#f5f7f4] shadow-lg backdrop-blur-sm hover:border-[#10c27a]"
           >
             <ArrowLeft aria-hidden="true" className="h-5 w-5" />
           </Link>
 
-          {/* Resumo Neutro discreto no canto superior direito */}
-          <button
-            ref={overlayTriggerRef}
-            type="button"
-            data-testid="lynx-summary-btn"
-            aria-label="Abrir resumo neutro da rodada"
-            onClick={() => setOverlayOpen(true)}
-            className="absolute top-2.5 right-2.5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#e5b84b]/75 bg-[#2a0a0f]/82 text-[#fde68a] shadow-lg backdrop-blur-sm hover:bg-[#421018]"
-          >
-            <Sparkles aria-hidden="true" className="h-4 w-4" />
-          </button>
+          <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="lynx-stage-pause-btn"
+              aria-label={sceneCtrl.state.paused ? "Retomar animação" : "Pausar animação"}
+              aria-pressed={sceneCtrl.state.paused}
+              onClick={sceneCtrl.togglePause}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#2b483a] bg-[#0b1411]/85 text-[#f5f7f4] shadow-lg backdrop-blur-sm hover:border-[#d9b56a]"
+            >
+              {sceneCtrl.state.paused ? <Play aria-hidden="true" className="h-4 w-4 text-[#10c27a]" /> : <Pause aria-hidden="true" className="h-4 w-4" />}
+            </button>
 
-          {/* Faixa limpa posicionada exatamente sobre o pergaminho abaixo da grade 3×3 */}
+            <button
+              ref={labTriggerRef}
+              type="button"
+              data-testid="lynx-lab-btn"
+              aria-label="Abrir Laboratório V2 de expressões e poses"
+              onClick={() => {
+                playLynxCue("ui_click");
+                setLabOpen(true);
+              }}
+              className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#d9b56a]/75 bg-[#11241d]/90 px-3 text-xs font-bold text-[#d9b56a] shadow-lg backdrop-blur-sm hover:border-[#10c27a]"
+            >
+              <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>Lab V2</span>
+            </button>
+
+            <button
+              ref={overlayTriggerRef}
+              type="button"
+              data-testid="lynx-summary-btn"
+              aria-label="Abrir resumo neutro da rodada"
+              onClick={() => {
+                playLynxCue("ui_click");
+                setOverlayOpen(true);
+              }}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#d9b56a]/70 bg-[#0b1411]/85 text-[#d9b56a] shadow-lg backdrop-blur-sm hover:border-[#10c27a]"
+            >
+              <Sparkles aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Barra de estado sobre o pergaminho inferior */}
           <div
             role="status"
             aria-live="polite"
             data-testid="lab-outcome-bar"
             className="pointer-events-none absolute inset-x-[9%] top-[71.4%] z-10 flex h-[4.9%] items-center justify-center px-3 text-center"
           >
-            <span className="truncate text-xs font-extrabold tracking-[0.02em] text-[#fef3c7] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:text-sm">
+            <span className="truncate text-xs font-bold tracking-[0.02em] text-[#f5f7f4] sm:text-sm">
               {bannerText}
             </span>
           </div>
 
-          {/* Plinto inferior carmim-ouro compacto eliminando espaços vazios com leitura FCRED */}
-          <footer className="absolute inset-x-0 bottom-0 z-20 flex h-[22.4%] flex-col justify-between bg-gradient-to-t from-[#26060a] via-[#4a0e16]/88 to-transparent px-3 pb-3 pt-2 backdrop-blur-[1px]">
-            <div className="flex items-center justify-between gap-2 rounded-full border border-[#e5b84b]/65 bg-[#20080c]/92 px-3 py-1.5 text-[11px] shadow-inner">
+          {/* Plinto inferior Esmeralda & Ouro */}
+          <footer className="absolute inset-x-0 bottom-0 z-20 flex h-[22.4%] flex-col justify-between bg-gradient-to-t from-[#0b1411] via-[#11241d]/92 to-transparent px-3 pb-3 pt-2 backdrop-blur-[1px]">
+            <div className="flex items-center justify-between gap-2 rounded-full border border-[#2b483a] bg-[#0e1d17]/95 px-3 py-1.5 text-[11px] shadow-inner">
               <div className="flex min-w-0 items-baseline gap-1">
-                <span className="text-[10px] font-bold text-[#fde68a]">Créditos</span>
-                <span data-testid="lab-credits-counter" className="font-mono font-extrabold tabular-nums text-[#fefce8]">
+                <span className="text-[10px] font-bold text-[#d9b56a]">Créditos</span>
+                <span data-testid="lab-credits-counter" className="font-mono font-extrabold tabular-nums text-[#f5f7f4]">
                   {formatFcredMinor(creditsMinor)}
                 </span>
               </div>
-              <span className="rounded-full border border-[#34d399]/50 bg-[#0d3b26] px-2 py-0.5 text-[9.5px] font-extrabold tracking-wider text-[#a7f3d0]">
+              <span className="rounded-full border border-[#10c27a]/45 bg-[#0a5b3f] px-2 py-0.5 text-[9.5px] font-extrabold tracking-wider text-[#f5f7f4]">
                 DEMO FICTÍCIA
               </span>
               <div className="flex min-w-0 items-baseline gap-1">
-                <span className="text-[10px] font-bold text-[#fde68a]">Var.</span>
-                <span data-testid="lab-delta-counter" className="font-mono font-extrabold tabular-nums text-[#fde047]">
+                <span className="text-[10px] font-bold text-[#d9b56a]">Var.</span>
+                <span data-testid="lab-delta-counter" className="font-mono font-extrabold tabular-nums text-[#10c27a]">
                   {formatFcredMinor(deltaMinor, true)}
                 </span>
               </div>
@@ -268,11 +358,14 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
                 type="button"
                 aria-label="Alternar ritmo rápido"
                 aria-pressed={quickSpin}
-                onClick={() => setQuickSpin((v) => !v)}
+                onClick={() => {
+                  playLynxCue("ui_click");
+                  setQuickSpin((v) => !v);
+                }}
                 className={`inline-flex h-11 w-11 items-center justify-center rounded-full border shadow ${
                   quickSpin
-                    ? "border-[#fde047] bg-[#166534] text-[#fde047]"
-                    : "border-[#b98932]/75 bg-[#310b11]/92 text-[#fde68a]"
+                    ? "border-[#10c27a] bg-[#0a5b3f] text-[#10c27a]"
+                    : "border-[#2b483a] bg-[#11241d] text-[#d9b56a]"
                 }`}
               >
                 <Zap aria-hidden="true" className="h-4 w-4" />
@@ -283,7 +376,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
                 aria-label={prefs.soundEnabled ? "Desativar som" : "Ativar som"}
                 aria-pressed={prefs.soundEnabled}
                 onClick={prefs.toggleSound}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#b98932]/75 bg-[#310b11]/92 text-[#fde68a] shadow"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#2b483a] bg-[#11241d] text-[#d9b56a] shadow"
               >
                 {prefs.soundEnabled ? <Volume2 aria-hidden="true" className="h-4 w-4" /> : <VolumeX aria-hidden="true" className="h-4 w-4" />}
               </button>
@@ -294,32 +387,16 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
                 aria-label={isBusy ? "Cilindros em movimento" : "Girar"}
                 disabled={isBusy}
                 onClick={handleManualSpin}
-                className="relative -mt-2 inline-flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-full border-[3px] border-[#f4cb66] bg-[radial-gradient(circle_at_35%_30%,#34d399_0%,#15803d_55%,#064e3b_100%)] text-[#fefce8] shadow-[0_0_24px_rgba(34,197,94,0.45)] transition-transform active:scale-95 disabled:opacity-65 sm:h-[76px] sm:w-[76px]"
+                className="relative -mt-2 inline-flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-full border-[3px] border-[#d9b56a] bg-[radial-gradient(circle_at_35%_30%,#10c27a_0%,#0a5b3f_60%,#0b1411_100%)] text-[#f5f7f4] shadow-[0_0_24px_rgba(16,194,122,0.4)] transition-transform active:scale-95 disabled:opacity-65 sm:h-[76px] sm:w-[76px]"
               >
-                {/* Coroa ornamental de orelhas de lince e pétalas de lótus (distinta do touro) */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 88 88"
                   className="pointer-events-none absolute -inset-2.5 h-[calc(100%+20px)] w-[calc(100%+20px)]"
                 >
-                  <polygon
-                    points="18,22 28,6 35,20"
-                    fill="#e5b84b"
-                    stroke="#fef08a"
-                    strokeWidth="1.4"
-                  />
-                  <polygon
-                    points="70,22 60,6 53,20"
-                    fill="#e5b84b"
-                    stroke="#fef08a"
-                    strokeWidth="1.4"
-                  />
-                  <path
-                    d="M36 74 Q44 82 52 74 L44 68 Z"
-                    fill="#e5b84b"
-                    stroke="#fef08a"
-                    strokeWidth="1.2"
-                  />
+                  <polygon points="18,22 28,6 35,20" fill="#d9b56a" stroke="#f5e4c6" strokeWidth="1.3" />
+                  <polygon points="70,22 60,6 53,20" fill="#d9b56a" stroke="#f5e4c6" strokeWidth="1.3" />
+                  <path d="M36 74 Q44 82 52 74 L44 68 Z" fill="#d9b56a" stroke="#f5e4c6" strokeWidth="1.1" />
                 </svg>
                 <RotateCw
                   aria-hidden="true"
@@ -333,7 +410,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
                 aria-label="Alternar rodada demonstrativa"
                 disabled={isBusy}
                 onClick={handleCycleScenario}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#b98932]/75 bg-[#310b11]/92 text-[#fde68a] shadow disabled:opacity-50"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#2b483a] bg-[#11241d] text-[#d9b56a] shadow disabled:opacity-50"
               >
                 <RefreshCw aria-hidden="true" className="h-4 w-4" />
               </button>
@@ -343,8 +420,11 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
                 type="button"
                 data-testid="lynx-info-btn"
                 aria-label="Abrir guia de símbolos e informações"
-                onClick={() => setInfoOpen(true)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#b98932]/75 bg-[#310b11]/92 text-[#fde68a] shadow"
+                onClick={() => {
+                  playLynxCue("ui_click");
+                  setInfoOpen(true);
+                }}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#2b483a] bg-[#11241d] text-[#d9b56a] shadow"
               >
                 <Info aria-hidden="true" className="h-4 w-4" />
               </button>
@@ -352,6 +432,26 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
           </footer>
         </main>
       </div>
+
+      <GuardianLynxLabDrawer
+        open={labOpen}
+        onClose={() => setLabOpen(false)}
+        returnFocusRef={labTriggerRef}
+        inertTargetId="game-lab-13d2-surface"
+        scene={sceneCtrl.state}
+        soundEnabled={prefs.soundEnabled}
+        volume={volume}
+        onSelectExpression={sceneCtrl.triggerExpression}
+        onSelectPose={sceneCtrl.triggerPose}
+        onToggleGolden={sceneCtrl.toggleGolden}
+        onTogglePause={sceneCtrl.togglePause}
+        onResetScene={sceneCtrl.cancel}
+        onToggleSound={prefs.toggleSound}
+        onChangeVolume={(v) => {
+          setVolume(v);
+          audioRef.current?.setVolume(v);
+        }}
+      />
 
       <GuardianLynxInfoModal
         open={infoOpen}
@@ -376,7 +476,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
         onClose={() => setOverlayOpen(false)}
         returnFocusRef={overlayTriggerRef}
         inertTargetId="game-lab-13d2-surface"
-        title="Guardião Lince Esmeralda"
+        title="Guardião Lynx · Templo de Jade"
         subtitle={round.book.authoritative_summary.label}
         valueMinor={round.demoDeltaMinor}
         reducedMotion={prefs.reducedMotion}
