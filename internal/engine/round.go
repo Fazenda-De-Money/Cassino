@@ -27,6 +27,8 @@ const (
 	StateSettled                RoundState = "SETTLED"
 	StateCancelled              RoundState = "CANCELLED"
 	StateReconciliationRequired RoundState = "RECONCILIATION_REQUIRED"
+	// StateInFlight marca rodada crash com aposta reservada e nonce comprometido, aguardando cash-out ou queda.
+	StateInFlight RoundState = "IN_FLIGHT"
 )
 
 var (
@@ -45,7 +47,12 @@ var validTransitions = map[RoundState]map[RoundState]bool{
 	},
 	StateReserved: {
 		StateOutcomeGenerated:       true,
+		StateInFlight:               true,
 		StateCancelled:              true,
+		StateReconciliationRequired: true,
+	},
+	StateInFlight: {
+		StateOutcomeGenerated:       true,
 		StateReconciliationRequired: true,
 	},
 	StateOutcomeGenerated: {
@@ -106,6 +113,18 @@ type RoundRecord struct {
 	CreatedAtUTC         string         `json:"created_at_utc"`
 	UpdatedAtUTC         string         `json:"updated_at_utc"`
 	LastError            string         `json:"last_error,omitempty"`
+	Flight               *CrashFlight   `json:"flight,omitempty"`
+}
+
+// CrashFlight guarda a linha do tempo PÚBLICA de um voo crash. O ponto de queda nunca é persistido aqui:
+// ele é derivado do nonce comprometido e só aparece no outcome depois que o voo termina.
+type CrashFlight struct {
+	Curve            string `json:"curve"`
+	StartedAtUnixMs  int64  `json:"started_at_unix_ms"`
+	AutoCashoutX100  int64  `json:"auto_cashout_x100,omitempty"`
+	Resolution       string `json:"resolution,omitempty"`
+	CashoutX100      int64  `json:"cashout_x100,omitempty"`
+	ResolvedAtUnixMs int64  `json:"resolved_at_unix_ms,omitempty"`
 }
 
 type walFrame struct {
@@ -135,6 +154,10 @@ func (r *RoundRecord) Clone() *RoundRecord {
 			o.Draws = append([]rng.DrawRecord(nil), r.Outcome.Draws...)
 		}
 		cp.Outcome = &o
+	}
+	if r.Flight != nil {
+		f := *r.Flight
+		cp.Flight = &f
 	}
 	return &cp
 }
@@ -455,6 +478,14 @@ func validateRecordInvariants(rec *RoundRecord) error {
 	if rec.State == StateReserved && rec.ReservationID == "" {
 		return fmt.Errorf("%w: reserved round %s missing reservation_id", ErrTamperedRecord, rec.RoundID)
 	}
+	if rec.State == StateInFlight {
+		if rec.ReservationID == "" || rec.Nonce == 0 || rec.ServerSeedHash == "" || rec.Flight == nil || rec.Flight.StartedAtUnixMs <= 0 {
+			return fmt.Errorf("%w: in-flight round %s missing reservation/nonce/seed_hash/flight", ErrTamperedRecord, rec.RoundID)
+		}
+		if rec.Outcome != nil || rec.Flight.Resolution != "" {
+			return fmt.Errorf("%w: in-flight round %s cannot hold outcome or resolution", ErrImmutableOutcome, rec.RoundID)
+		}
+	}
 	if rec.State == StateSettled || rec.State == StateOutcomeGenerated {
 		if rec.Outcome == nil || rec.Nonce == 0 || rec.ServerSeedHash == "" {
 			return fmt.Errorf("%w: state %s missing outcome/nonce/seed_hash for round %s", ErrTamperedRecord, rec.State, rec.RoundID)
@@ -472,6 +503,25 @@ func validateRecordInvariants(rec *RoundRecord) error {
 		if rec.OutcomeIntegrityHash == "" || rec.OutcomeIntegrityHash != ComputeOutcomeIntegrityHash(rec) {
 			return fmt.Errorf("%w: round %s outcome integrity mismatch", ErrTamperedRecord, rec.RoundID)
 		}
+	}
+	return nil
+}
+
+// checkCommittedFieldsImmutable impede reescrever nonce ou linha do tempo de voo já comprometidos.
+func checkCommittedFieldsImmutable(prev, next *RoundRecord) error {
+	if prev.Nonce != 0 && (next.Nonce != prev.Nonce || next.ServerSeedHash != prev.ServerSeedHash || next.ClientSeed != prev.ClientSeed) {
+		return fmt.Errorf("%w: committed nonce/seed cannot change for round %s", ErrImmutableOutcome, prev.RoundID)
+	}
+	if prev.Flight == nil {
+		return nil
+	}
+	if next.Flight == nil || next.Flight.Curve != prev.Flight.Curve ||
+		next.Flight.StartedAtUnixMs != prev.Flight.StartedAtUnixMs ||
+		next.Flight.AutoCashoutX100 != prev.Flight.AutoCashoutX100 {
+		return fmt.Errorf("%w: flight timeline cannot change for round %s", ErrImmutableOutcome, prev.RoundID)
+	}
+	if prev.Flight.Resolution != "" && *next.Flight != *prev.Flight {
+		return fmt.Errorf("%w: flight resolution cannot change for round %s", ErrImmutableOutcome, prev.RoundID)
 	}
 	return nil
 }
@@ -628,6 +678,9 @@ func (s *RoundStore) applyLoadedRecord(rec RoundRecord) error {
 		}
 		if err := CanRecordTransition(prev, &rec); err != nil {
 			return fmt.Errorf("%w (wal round %s)", err, rec.RoundID)
+		}
+		if err := checkCommittedFieldsImmutable(prev, &rec); err != nil {
+			return err
 		}
 		if prev.Outcome != nil && prev.OutcomeIntegrityHash != rec.OutcomeIntegrityHash {
 			return fmt.Errorf("%w: wal altered persisted outcome for round %s", ErrImmutableOutcome, rec.RoundID)
@@ -806,6 +859,9 @@ func (s *RoundStore) Save(rec *RoundRecord) error {
 		if err := CanRecordTransition(prev, rec); err != nil {
 			return err
 		}
+		if err := checkCommittedFieldsImmutable(prev, rec); err != nil {
+			return err
+		}
 		if prev.Outcome != nil {
 			if prev.OutcomeIntegrityHash != rec.OutcomeIntegrityHash || prev.Nonce != rec.Nonce || prev.Payout != rec.Payout {
 				return ErrImmutableOutcome
@@ -825,6 +881,10 @@ func (s *RoundStore) Save(rec *RoundRecord) error {
 				o.Draws = append([]rng.DrawRecord(nil), rec.Outcome.Draws...)
 			}
 			val.Outcome = &o
+		}
+		if rec.Flight != nil {
+			f := *rec.Flight
+			val.Flight = &f
 		}
 		if s.walFile != nil {
 			if err := s.writeWALRecordLocked(&val); err != nil {

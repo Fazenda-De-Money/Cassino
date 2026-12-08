@@ -160,6 +160,84 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "404":
           $ref: "#/components/responses/ErrorResponse"
+  /v1/crash/rounds:
+    post:
+      summary: Decola um voo crash (Aviador Esmeralda) reservando a aposta e comprometendo o nonce; nunca revela o ponto de queda
+      description: >-
+        Erros específicos do crash: 404 wallet_not_found (carteira do jogador ausente no Financial Core),
+        409 round_in_flight (já existe voo nesta sessão), 422 insufficient_funds, 503 financial_core_unavailable.
+      security:
+        - SessionTokenAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrashBetHTTPRequest"
+      responses:
+        "200":
+          description: CrashRoundView em IN_FLIGHT (ou replay idempotente do mesmo round_id)
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/crash/rounds/{round_id}:
+    get:
+      summary: Estado do voo com long-poll opcional (wait_ms <= 8000) até cash-out automático, queda ou timeout
+      security:
+        - SessionTokenAuth: []
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoundID"
+        - $ref: "#/components/parameters/SessionIDHeader"
+        - name: wait_ms
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, maximum: 8000 }
+      responses:
+        "200":
+          description: CrashRoundView (ponto de queda e outcome só aparecem após a resolução)
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/crash/rounds/{round_id}/cashout:
+    post:
+      summary: Cash-out manual no multiplicador do servidor no instante do pedido (mínimo 1.01x)
+      security:
+        - SessionTokenAuth: []
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoundID"
+        - $ref: "#/components/parameters/SessionIDHeader"
+      responses:
+        "200":
+          description: CrashRoundView resolvida (MANUAL_CASHOUT, AUTO_CASHOUT ou CRASHED) e liquidada
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          description: cashout_too_early (antes de 1.01x)
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
   /v1/verify:
     post:
       summary: Verificação criptográfica e matemática independente após revelação da semente
@@ -221,6 +299,12 @@ components:
       required: true
       schema:
         type: string
+    SessionIDHeader:
+      name: X-Session-ID
+      in: header
+      required: true
+      schema:
+        type: string
   responses:
     ErrorResponse:
       description: Erro estruturado
@@ -251,6 +335,16 @@ components:
         model_version: { type: string }
         stake: { type: integer, format: int64, minimum: 100 }
         bet_params: { type: object }
+    CrashBetHTTPRequest:
+      type: object
+      additionalProperties: false
+      required: [round_id, session_id, stake]
+      properties:
+        round_id: { type: string }
+        session_id: { type: string }
+        player_id: { type: string }
+        stake: { type: integer, format: int64, minimum: 100 }
+        auto_cashout_x100: { type: integer, format: int64, minimum: 101, maximum: 960000, description: "0/ausente = sem cash-out automático" }
     VerifyHTTPRequest:
       type: object
       additionalProperties: false

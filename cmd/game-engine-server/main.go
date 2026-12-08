@@ -146,6 +146,8 @@ func main() {
 
 	sessions := auth.NewSessionRegistry(auth.DefaultMaxSessions, auth.DefaultSessionTTL)
 	prunerDone := sessions.StartPruner(ctx, time.Minute)
+	// Voos crash abandonados (aba fechada) são liquidados assim que o cash-out automático ou a queda acontecem.
+	crashSweeperDone := eng.StartCrashSweeper(ctx, 250*time.Millisecond)
 	srv, err := httpapi.NewServer(httpapi.ServerConfig{
 		Engine:           eng,
 		RNG:              rngProvider,
@@ -188,6 +190,7 @@ func main() {
 		logger.Warn("erro no shutdown HTTP", "error", err)
 	}
 	<-prunerDone
+	<-crashSweeperDone
 	logger.Info("game-engine-server finalizado com segurança")
 }
 

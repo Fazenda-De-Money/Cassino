@@ -24,6 +24,7 @@ describe("Client Bundle Security & Secrets Hygiene", () => {
       /FINANCIAL_CORE_TOKEN_SECRET/,
       /FINANCIAL_CORE_ADMIN_API_KEY/,
       /FINANCIAL_CORE_CLIENT_API_KEY/,
+      /GAME_ENGINE_TOKEN_SECRET/,
       /IGC_JWT_SECRET/,
       /IGC_LAB_DEFAULT_PASSWORD/,
       /service_role/,

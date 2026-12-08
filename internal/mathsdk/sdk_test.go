@@ -20,8 +20,8 @@ func TestCatalogAndModelContracts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Catalog falhou: %v", err)
 	}
-	if len(specs) != 6 {
-		t.Fatalf("esperado 6 modelos no catálogo, obtido %d", len(specs))
+	if len(specs) != 7 {
+		t.Fatalf("esperado 7 modelos no catálogo, obtido %d", len(specs))
 	}
 
 	seen := map[string]mathsdk.ModelSpec{}
@@ -60,6 +60,15 @@ func TestCatalogAndModelContracts(t *testing.T) {
 	}
 	if len(seen["roulette_eu"].Modes) != 8 {
 		t.Fatalf("roulette_eu deve expor 8 modos, obtido %d", len(seen["roulette_eu"].Modes))
+	}
+	crash := seen["crash"]
+	if crash.RenderHints.RendererKind != "crash_curve" || len(crash.ParamSchema.Fields) != 1 || crash.ParamSchema.Fields[0].Name != "cashout_x100" {
+		t.Fatalf("crash deve expor renderer crash_curve e somente cashout_x100: %+v", crash.ParamSchema)
+	}
+	for _, m := range crash.Modes {
+		if m.TheoreticalRTP > 0.96+1e-12 {
+			t.Fatalf("crash/%s acima de 96%%: %.6f", m.Mode, m.TheoreticalRTP)
+		}
 	}
 	if _, err := mathsdk.FindModelSpec(reg, "dice", "v1.0.0"); err != nil {
 		t.Fatalf("FindModelSpec falhou: %v", err)
@@ -114,6 +123,7 @@ func TestBlindMathIndependenceAcrossExternalContexts(t *testing.T) {
 		{"slots_3x1", map[string]any{}, 13},
 		{"plinko", map[string]any{"mode": "MEDIUM"}, 14},
 		{"limbo", map[string]any{"mode": "TARGET_4X"}, 15},
+		{"crash", map[string]any{"cashout_x100": 250}, 16},
 	}
 
 	// Contextos operacionais distintos simulam que o orquestrador conhece jogador/saldo/histórico,
