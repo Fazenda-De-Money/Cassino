@@ -72,26 +72,28 @@ editFile('stake-web-sdk/packages/components-ui-pixi/src/components/UiButton.svel
     .replace("fill: variant === 'dark' ? 0xffffff : 0x000000,", "fill: variant === 'dark' ? 0xf7f8fa : 0x07190f,"),
 );
 
-editFile('stake-web-sdk/packages/components-ui-pixi/src/components/ButtonBet.svelte', (s) =>
-  s
+editFile('stake-web-sdk/packages/components-ui-pixi/src/components/ButtonBet.svelte', (s) => {
+  if (s.includes('backgroundColor={0x16b364}')) return s;
+  return s
     .replace(
       'anchor={0.5}',
       'anchor={0.5}\n\t\t\t\t\t\tbackgroundColor={0x16b364}\n\t\t\t\t\t\tborderWidth={6}\n\t\t\t\t\t\tborderColor={0x0f8a4b}',
     )
     .replace('backgroundColor: 0xaaaaaa,', 'backgroundColor: 0x363c52,\n\t\t\t\t\t\t\t\t\tborderColor: 0x2b2f40,')
-    .replace("fontWeight: '600',\n\t\t\t\t\t\t\tfontSize: UI_BASE_FONT_SIZE * 0.9,\n\t\t\t\t\t\t\tfill: 0xffffff,", "fontWeight: '700',\n\t\t\t\t\t\t\tfontSize: UI_BASE_FONT_SIZE * 0.95,\n\t\t\t\t\t\t\tfill: 0x07190f,"),
-);
+    .replace("fontWeight: '600',\n\t\t\t\t\t\t\tfontSize: UI_BASE_FONT_SIZE * 0.9,\n\t\t\t\t\t\t\tfill: 0xffffff,", "fontWeight: '700',\n\t\t\t\t\t\t\tfontSize: UI_BASE_FONT_SIZE * 0.95,\n\t\t\t\t\t\t\tfill: 0x07190f,");
+});
 
-editFile('stake-web-sdk/packages/components-ui-pixi/src/components/ButtonBuyBonus.svelte', (s) =>
-  s
+editFile('stake-web-sdk/packages/components-ui-pixi/src/components/ButtonBuyBonus.svelte', (s) => {
+  if (s.includes('backgroundColor={0x222532}')) return s;
+  return s
     .replace(
       'height={sizes.height}',
       'height={sizes.height}\n\t\t\tbackgroundColor={0x222532}\n\t\t\tborderWidth={6}\n\t\t\tborderColor={0xe5b54d}',
     )
     .replace('backgroundColor: 0xaaaaaa,', 'backgroundColor: 0x1f222e,\n\t\t\t\t\t\tborderColor: 0x363c52,')
     .replace('borderColor: 0xffffff,', 'borderColor: 0x16b364,')
-    .replace('fill: 0xffffff,', 'fill: 0xe5b54d,'),
-);
+    .replace('fill: 0xffffff,', 'fill: 0xe5b54d,');
+});
 
 editFile('stake-web-sdk/packages/components-ui-pixi/src/components/UiLabel.svelte', (s) =>
   s
@@ -134,4 +136,30 @@ for (const [app, [oldName, newName]] of Object.entries(APP_TITLES)) {
     }
     return out;
   });
+
+  editFile(`stake-web-sdk/apps/${app}/src/routes/+layout.svelte`, (s) =>
+    s
+      .replace('import { Authenticate, LoaderStakeEngine, LoaderExample, LoadI18n }', 'import { Authenticate, LoaderExample, LoadI18n }')
+      .replace("\n\tlet showYourLoader = $state(false);\n", '\n')
+      .replace("\tconst loaderUrlStakeEngine = new URL('../../stake-engine-loader.gif', import.meta.url).href;\n", '')
+      .replace(
+        '<LoaderStakeEngine src={loaderUrlStakeEngine} oncomplete={() => (showYourLoader = true)} />\n\n{#if showYourLoader}\n\t<LoaderExample src={loaderUrl} />\n\t<!-- \'/loader.gif\' is served from static folder of sveltekit -->\n\t<!-- File location: apps/scatter/static/loader.gif -->\n{/if}',
+        '<LoaderExample src={loaderUrl} />',
+      ),
+  );
 }
+
+// 5. Remover logo Stake e aplicar visual Esmeralda Clássica direto na tela de carregamento
+editFile('stake-web-sdk/packages/components-shared/src/components/LoaderExample.svelte', (s) =>
+  s
+    .replace("backgroundColor={'#000000'}", "backgroundColor={'#181a22'}")
+    .replace('timeout={2000}', 'timeout={900}')
+    .replace(
+      '<span class="add-your-loader">Add Your Loader</span>',
+      '<span class="add-your-loader">core<strong>zero</strong><b class="dot">.</b> · Carregando...</span>',
+    )
+    .replace(
+      '\t.add-your-loader {\n\t\tz-index: 999;\n\t\tcolor: white;\n\t\tposition: absolute;\n\t\ttop: 50%;\n\t\tleft: 50%;\n\t\ttransform: translate(-50%, 10px);\n\t}',
+      '\t.add-your-loader {\n\t\tz-index: 999;\n\t\tcolor: #b4bcd0;\n\t\tfont-family: "Ubuntu Sans", "Noto Sans", system-ui, sans-serif;\n\t\tfont-size: 13px;\n\t\twhite-space: nowrap;\n\t\tposition: absolute;\n\t\ttop: 50%;\n\t\tleft: 50%;\n\t\ttransform: translate(-50%, 14px);\n\t}\n\t.add-your-loader :global(.dot),\n\t.add-your-loader .dot {\n\t\tcolor: #16b364;\n\t}',
+    ),
+);
