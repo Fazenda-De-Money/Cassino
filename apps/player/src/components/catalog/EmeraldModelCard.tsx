@@ -1,12 +1,15 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { ArrowRight, Heart } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import {
   EMERALD_SHOWCASE_MODELS,
   type EmeraldShowcaseModel,
   type ShowcaseCategory,
 } from "@/config/emerald-catalog-showcase";
 import { cn } from "@/lib/cn";
+import { useUiStore } from "@/stores/ui-store";
 
 export interface EmeraldModelCardItem {
   id: string;
@@ -20,7 +23,6 @@ export interface EmeraldModelCardItem {
   searchKeywords: string;
   availability: "available";
   featured?: boolean;
-  /** Slot opcional para previews visuais futuros entregues pelo Terminal 4 (10D.1). */
   previewSlot?: ReactNode;
 }
 
@@ -50,95 +52,118 @@ export const EMERALD_CATALOG_CARDS: readonly EmeraldCatalogCardItem[] =
 export interface EmeraldModelCardProps {
   item: EmeraldModelCardItem;
   actionLabel?: string;
-  kindBadge?: "Modelo V1" | "Demo Visual";
+  kindBadge?: string;
   dataAttrName?: "model" | "demo";
   priorityImage?: boolean;
   className?: string;
 }
 
-/** Card compacto Esmeralda Clássica reutilizável (Home, Catálogo e futuros previews T4). */
 export function EmeraldModelCard({
   item,
-  actionLabel = "Abrir",
-  kindBadge,
+  actionLabel = "Jogar",
   dataAttrName = "model",
   priorityImage = false,
   className,
 }: EmeraldModelCardProps) {
+  const favoriteIds = useUiStore((s) => s.favoriteIds);
+  const toggleFavorite = useUiStore((s) => s.toggleFavorite);
+  const recordRecentGame = useUiStore((s) => s.recordRecentGame);
+  const isFavorite = favoriteIds.includes(item.id);
+
   const dataAttrs =
     dataAttrName === "demo"
       ? { "data-demo-card": item.id }
       : { "data-model-card": item.id };
 
   return (
-    <Link
-      href={item.href}
+    <article
       {...dataAttrs}
       className={cn(
-        "group flex h-full min-h-11 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--elev-card)] transition-[border-color,transform,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--elev-card-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] motion-reduce:transform-none motion-reduce:transition-none",
+        "group relative flex h-full flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--elev-card)] transition-[border-color,transform,box-shadow] duration-[var(--motion-micro,180ms)] ease-out hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--elev-card-hover)] motion-reduce:transform-none motion-reduce:transition-none",
         className,
       )}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--surface)]">
-        {item.previewSlot ?? (
-          <picture>
-            <source
-              type="image/avif"
-              srcSet={item.avifSrcSet}
-              sizes="(max-width: 359px) 92vw, (max-width: 1023px) 46vw, 24vw"
-            />
-            <source
-              type="image/webp"
-              srcSet={item.webpSrcSet}
-              sizes="(max-width: 359px) 92vw, (max-width: 1023px) 46vw, 24vw"
-            />
-            <img
-              src={item.imageSrc}
-              alt={item.imageAlt}
-              width={640}
-              height={400}
-              loading={priorityImage ? "eager" : "lazy"}
-              fetchPriority={priorityImage ? "high" : "auto"}
-              decoding="async"
-              className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-            />
-          </picture>
+      <button
+        type="button"
+        aria-pressed={isFavorite}
+        aria-label={isFavorite ? `Remover ${item.title} dos favoritos` : `Favoritar ${item.title}`}
+        onClick={() => toggleFavorite(item.id)}
+        className={cn(
+          "absolute right-2 top-2 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-colors duration-[var(--motion-instant,120ms)]",
+          isFavorite
+            ? "border-[var(--accent-gold)] bg-[#0b1411]/85 text-[var(--accent-gold)]"
+            : "border-white/20 bg-[#0b1411]/70 text-[#f5f7f4] hover:border-[var(--primary)] hover:text-[var(--primary)]",
         )}
-        <div
+      >
+        <Heart
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#12141b]/65 to-transparent"
+          className={cn("h-4 w-4", isFavorite ? "fill-current" : undefined)}
         />
-      </div>
+      </button>
 
-      <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5 sm:p-3.5">
-        <div className="min-w-0">
-          <div className="flex items-center justify-between gap-1.5">
-            <span className="truncate text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--primary)]">
-              {item.categoryLabel}
-            </span>
-            {kindBadge ? (
-              <span
-                className={cn(
-                  "shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.03em] bg-[var(--surface)]",
-                  kindBadge === "Modelo V1"
-                    ? "border-[var(--primary)]/50 text-[var(--foreground)]"
-                    : "border-[var(--border)] text-[var(--muted-foreground)]",
-                )}
-              >
-                {kindBadge}
-              </span>
-            ) : null}
-          </div>
-          <strong className="mt-0.5 block truncate text-sm font-bold leading-snug text-[var(--foreground)] sm:text-base">
-            {item.title}
-          </strong>
+      <Link
+        href={item.href}
+        onClick={() => recordRecentGame(item.id)}
+        className="flex h-full min-h-11 flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+      >
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--surface)]">
+          {item.previewSlot ?? (
+            <picture>
+              <source
+                type="image/avif"
+                srcSet={item.avifSrcSet}
+                sizes="(max-width: 359px) 92vw, (max-width: 1023px) 46vw, 24vw"
+              />
+              <source
+                type="image/webp"
+                srcSet={item.webpSrcSet}
+                sizes="(max-width: 359px) 92vw, (max-width: 1023px) 46vw, 24vw"
+              />
+              <img
+                src={item.imageSrc}
+                alt={item.imageAlt}
+                width={640}
+                height={400}
+                loading={priorityImage ? "eager" : "lazy"}
+                fetchPriority={priorityImage ? "high" : "auto"}
+                decoding="async"
+                className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+              />
+            </picture>
+          )}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0b1411]/70 to-transparent"
+          />
         </div>
 
-        <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] sm:text-[13px]">
-          <span>{actionLabel}</span>
-          <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
-        </span>
-      </div>
-    </Link>
+        <div className="flex flex-1 flex-col justify-between gap-2 p-3 sm:p-3.5">
+          <div className="min-w-0">
+            <span className="block truncate text-[11px] font-semibold text-[var(--primary)]">
+              {item.categoryLabel}
+            </span>
+            <strong className="mt-0.5 block truncate text-sm font-bold leading-snug text-[var(--foreground)] sm:text-base">
+              {item.title}
+            </strong>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1 font-medium text-[var(--muted-foreground)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" aria-hidden="true" />
+              Disponível
+            </span>
+            <span className="inline-flex items-center gap-1 font-bold text-[var(--primary)] sm:text-[13px]">
+              <span>{actionLabel}</span>
+              <ArrowRight
+                aria-hidden="true"
+                className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+              />
+            </span>
+          </div>
+        </div>
+      </Link>
+    </article>
   );
 }
+
+export const GameCard = EmeraldModelCard;

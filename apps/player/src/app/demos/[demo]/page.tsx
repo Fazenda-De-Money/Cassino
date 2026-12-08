@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { GuardianLynxExperience } from "@/components/guardian-lynx-14d/GuardianLynxExperience";
+import { JadeHareExperience } from "@/components/jade-hare-14d4/JadeHareExperience";
 import { CrashVisualDemo } from "@/components/portfolio-10d1/demos/CrashVisualDemo";
 import { JackpotVisualDemo } from "@/components/portfolio-10d1/demos/JackpotVisualDemo";
 import { MinesVisualDemo } from "@/components/portfolio-10d1/demos/MinesVisualDemo";
@@ -8,6 +10,7 @@ import {
   LunarRabbitOfficialGame,
   ObsidianBullOfficialGame,
 } from "@/components/obsidian-bull/ObsidianBullOfficialGame";
+import { findFortuneDemoSpec } from "@/lib/game-lab-13d2/fixture-provider";
 
 export default async function IsolatedDemoPage({
   params,
@@ -19,6 +22,14 @@ export default async function IsolatedDemoPage({
   switch (demo) {
     case "obsidian-bull":
       return <ObsidianBullOfficialGame />;
+    case "guardian-lynx": {
+      const spec = findFortuneDemoSpec("guardian-lynx");
+      return spec ? <GuardianLynxExperience spec={spec} /> : <DemoNotFound />;
+    }
+    case "jade-hare": {
+      const spec = findFortuneDemoSpec("jade-hare");
+      return spec ? <JadeHareExperience spec={spec} /> : <DemoNotFound />;
+    }
     case "lunar-rabbit":
       return <LunarRabbitOfficialGame />;
     case "imperial-tiger":
@@ -32,19 +43,23 @@ export default async function IsolatedDemoPage({
     case "jackpot":
       return <JackpotVisualDemo />;
     default:
-      return (
-        <main className="cz-mobile-surface cz-min-h-dvh flex flex-col items-center justify-center gap-4 bg-[var(--background)] p-6 text-center text-[var(--foreground)]">
-          <h1 className="text-xl font-extrabold">Demonstração não encontrada</h1>
-          <p className="max-w-md text-sm text-[var(--muted-foreground)]">
-            Esta rota não corresponde a nenhuma demonstração visual isolada do portfólio CORE_ZERO.
-          </p>
-          <Link
-            href="/catalog"
-            className="inline-flex min-h-11 items-center rounded-xl bg-[var(--primary)] px-4 text-sm font-bold text-[var(--primary-foreground)]"
-          >
-            Voltar ao catálogo
-          </Link>
-        </main>
-      );
+      return <DemoNotFound />;
   }
+}
+
+function DemoNotFound() {
+  return (
+    <main className="cz-mobile-surface cz-min-h-dvh flex flex-col items-center justify-center gap-4 bg-[var(--background)] p-6 text-center text-[var(--foreground)]">
+      <h1 className="text-xl font-extrabold">Experiência não encontrada</h1>
+      <p className="max-w-md text-sm text-[var(--muted-foreground)]">
+        Este título não está disponível no catálogo atual da Esmeralda Bet.
+      </p>
+      <Link
+        href="/catalog"
+        className="inline-flex min-h-11 items-center rounded-xl bg-[var(--primary)] px-4 text-sm font-bold text-[var(--primary-foreground)]"
+      >
+        Voltar ao catálogo
+      </Link>
+    </main>
+  );
 }
