@@ -1,0 +1,10 @@
+[Unit]
+Description=CORE_ZERO PostgreSQL 15A.1 Logical Backup
+After=core-zero-pg-15a1.service
+Requires=core-zero-pg-15a1.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=__T1_ROOT__
+Environment="PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/usr/bin/env bash __T1_ROOT__/scripts/db/backup.sh

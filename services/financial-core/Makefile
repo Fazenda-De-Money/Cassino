@@ -1,4 +1,4 @@
-.PHONY: sqlc build test fuzz bench up down dev-local local-start local-stop local-status local-health local-logs profile k6-load contract-qa
+.PHONY: sqlc build test fuzz bench up down dev-local local-start local-stop local-status local-health local-logs profile k6-load contract-qa db-bootstrap db-start db-stop db-status db-health db-migrate db-migrate-check db-audit db-test db-test-rls db-backup db-restore-test db-benchmark db-doctor db-export db-package db-install-local db-validate db-portable-restore-test
 
 sqlc:
 	mise exec -- sqlc generate
@@ -55,3 +55,60 @@ k6-load:
 
 contract-qa:
 	./scripts/nextgen/contract-qa.sh
+
+db-bootstrap:
+	./scripts/db/bootstrap.sh
+
+db-start:
+	./scripts/db/start.sh
+
+db-stop:
+	./scripts/db/stop.sh
+
+db-status:
+	./scripts/db/status.sh
+
+db-health:
+	./scripts/db/health.sh
+
+db-migrate:
+	./scripts/db/migrate.sh
+
+db-migrate-check:
+	./scripts/db/migrate-check.sh --strict-clean
+
+db-audit:
+	./scripts/db/security-audit.sh
+
+db-test:
+	./scripts/db/test-rls.sh
+
+db-test-rls:
+	./scripts/db/test-rls.sh
+
+db-backup:
+	./scripts/db/backup.sh
+
+db-restore-test:
+	./scripts/db/restore-test.sh
+
+db-benchmark:
+	./scripts/db/benchmark.sh
+
+db-doctor:
+	./scripts/db/doctor.sh
+
+db-export:
+	./deploy/postgresql/scripts/export-sql.sh
+
+db-package:
+	./deploy/postgresql/scripts/package.sh
+
+db-install-local:
+	./deploy/postgresql/scripts/cais-oci-validate.sh --mode install-local
+
+db-validate:
+	./deploy/postgresql/scripts/cais-oci-validate.sh --mode full
+
+db-portable-restore-test:
+	./deploy/postgresql/scripts/cais-oci-validate.sh --mode restore-only

@@ -1,0 +1,10 @@
+[Unit]
+Description=CORE_ZERO PostgreSQL 15A.1 Daily Security Audit and Restore Test Timer
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+Unit=core-zero-pg-15a1-audit.service
+
+[Install]
+WantedBy=timers.target
