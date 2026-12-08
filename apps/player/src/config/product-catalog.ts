@@ -7,6 +7,7 @@ export type ProductCatalogCategory = "all" | "featured" | "slots" | "classics" |
 export interface ProductCatalogItem extends EmeraldModelCardItem {
   productCategory: Exclude<ProductCatalogCategory, "all" | "featured">;
   isFeatured: boolean;
+  featuredRank?: number;
 }
 
 export const PRODUCT_CATEGORY_FILTERS: ReadonlyArray<{
@@ -15,21 +16,120 @@ export const PRODUCT_CATEGORY_FILTERS: ReadonlyArray<{
 }> = [
   { key: "all", label: "Todos" },
   { key: "featured", label: "Destaques" },
-  { key: "slots", label: "Slots Temáticos" },
-  { key: "classics", label: "Clássicos" },
+  { key: "slots", label: "Slots demonstrativos" },
+  { key: "classics", label: "Mesa / Clássicos" },
   { key: "other", label: "Outros" },
 ];
 
-const FEATURED_IDS = new Set([
-  "guardian-lynx",
-  "jade-hare",
-  "obsidian-bull",
-  "imperial-tiger",
-  "lunar-rabbit",
-  "roulette_eu",
-  "slots_3x1",
-  "dice",
-]);
+interface EditorialCoverSpec {
+  slug: string;
+  has768: boolean;
+  embeddedTitle: boolean;
+  featuredRank?: number;
+  title?: string;
+  extraKeywords?: string;
+}
+
+const EDITORIAL_20A_COVER_MAP: Record<string, EditorialCoverSpec> = {
+  "obsidian-bull": {
+    slug: "touro-obsidiana",
+    has768: true,
+    embeddedTitle: true,
+    featuredRank: 1,
+    title: "Touro Obsidiana",
+  },
+  "jade-hare": {
+    slug: "lebre-de-jade",
+    has768: true,
+    embeddedTitle: true,
+    featuredRank: 2,
+    title: "Lebre de Jade",
+  },
+  "guardian-lynx": {
+    slug: "guardiao-lynx",
+    has768: true,
+    embeddedTitle: true,
+    featuredRank: 3,
+    title: "Guardião Lynx",
+    extraKeywords: "Guardião Lince Guardiao Lince",
+  },
+  roulette_eu: {
+    slug: "roleta",
+    has768: true,
+    embeddedTitle: true,
+    featuredRank: 4,
+    title: "Roleta Europeia",
+  },
+  dice: {
+    slug: "dados",
+    has768: true,
+    embeddedTitle: true,
+    featuredRank: 5,
+    title: "Dado D6",
+    extraKeywords: "Dados",
+  },
+  "imperial-tiger": {
+    slug: "imperial-tiger",
+    has768: false,
+    embeddedTitle: false,
+    featuredRank: 6,
+    title: "Tigre Imperial 3×3",
+  },
+  "lunar-rabbit": {
+    slug: "lunar-rabbit",
+    has768: false,
+    embeddedTitle: false,
+    title: "Coelho Lunar 3-4-3",
+  },
+  slots_3x1: {
+    slug: "slots-3x1",
+    has768: false,
+    embeddedTitle: false,
+    title: "Cilindros 3×1",
+  },
+  coinflip: {
+    slug: "coinflip",
+    has768: false,
+    embeddedTitle: false,
+    title: "Cara ou Coroa",
+  },
+  plinko: {
+    slug: "plinko",
+    has768: false,
+    embeddedTitle: false,
+    title: "Pirâmide Plinko",
+  },
+  limbo: {
+    slug: "limbo",
+    has768: false,
+    embeddedTitle: false,
+    title: "Multiplicador Alvo",
+  },
+  mines: {
+    slug: "mines",
+    has768: false,
+    embeddedTitle: false,
+    title: "Mines Esmeralda",
+  },
+  wheel: {
+    slug: "wheel",
+    has768: false,
+    embeddedTitle: false,
+    title: "Roda Esmeralda",
+  },
+  crash: {
+    slug: "crash",
+    has768: false,
+    embeddedTitle: false,
+    title: "Trajetória Crash",
+  },
+  jackpot: {
+    slug: "jackpot",
+    has768: false,
+    embeddedTitle: false,
+    title: "Anel Jackpot",
+  },
+};
 
 function mapCategory(id: string): Exclude<ProductCatalogCategory, "all" | "featured"> {
   if (
@@ -48,29 +148,62 @@ function mapCategory(id: string): Exclude<ProductCatalogCategory, "all" | "featu
   return "other";
 }
 
+function applyEditorialCover(base: EmeraldModelCardItem): ProductCatalogItem {
+  const spec = EDITORIAL_20A_COVER_MAP[base.id];
+  const isFeatured = Boolean(spec?.featuredRank);
+  if (!spec) {
+    return {
+      ...base,
+      featured: false,
+      productCategory: mapCategory(base.id),
+      isFeatured: false,
+    };
+  }
+
+  const folder = `/art/catalog/${spec.slug}`;
+  const webpSrcSet = spec.has768
+    ? `${folder}/240.webp 240w, ${folder}/480.webp 480w, ${folder}/768.webp 768w`
+    : `${folder}/240.webp 240w, ${folder}/480.webp 480w`;
+
+  return {
+    ...base,
+    title: spec.title ?? base.title,
+    imageSrc: `${folder}/480.webp`,
+    avifSrcSet: "",
+    webpSrcSet,
+    embeddedTitle: spec.embeddedTitle,
+    coverWidth: 480,
+    coverHeight: 600,
+    searchKeywords: spec.extraKeywords ? `${base.searchKeywords} ${spec.extraKeywords}` : base.searchKeywords,
+    featured: isFeatured,
+    featuredRank: spec.featuredRank,
+    productCategory: mapCategory(base.id),
+    isFeatured,
+  };
+}
+
 export const PRODUCT_CATALOG_ITEMS: readonly ProductCatalogItem[] = [
-  ...EXPERIMENTAL_VISUAL_DEMOS.map(toExperimentalDemoCardItem).map((demo) => ({
-    ...demo,
-    featured: FEATURED_IDS.has(demo.id),
-    productCategory: mapCategory(demo.id),
-    isFeatured: FEATURED_IDS.has(demo.id),
-  })),
-  ...EMERALD_SHOWCASE_MODELS.map((model) => ({
-    id: model.modelId,
-    title: model.title,
-    categoryLabel: model.categoryLabel,
-    href: model.href,
-    imageSrc: model.imageSrc,
-    avifSrcSet: model.avifSrcSet,
-    webpSrcSet: model.webpSrcSet,
-    imageAlt: model.imageAlt,
-    searchKeywords: `${model.title} ${model.subtitle} ${model.categoryLabel} ${model.modelId}`,
-    availability: "available" as const,
-    featured: FEATURED_IDS.has(model.modelId) || Boolean(model.featured),
-    productCategory: mapCategory(model.modelId),
-    isFeatured: FEATURED_IDS.has(model.modelId) || Boolean(model.featured),
-  })),
+  ...EXPERIMENTAL_VISUAL_DEMOS.map(toExperimentalDemoCardItem).map(applyEditorialCover),
+  ...EMERALD_SHOWCASE_MODELS.map((model) =>
+    applyEditorialCover({
+      id: model.modelId,
+      title: model.title,
+      categoryLabel: model.categoryLabel,
+      href: model.href,
+      imageSrc: model.imageSrc,
+      avifSrcSet: model.avifSrcSet,
+      webpSrcSet: model.webpSrcSet,
+      imageAlt: model.imageAlt,
+      searchKeywords: `${model.title} ${model.subtitle} ${model.categoryLabel} ${model.modelId}`,
+      availability: "available" as const,
+      featured: model.featured,
+    }),
+  ),
 ];
+
+export const FEATURED_CATALOG_ITEMS: readonly ProductCatalogItem[] = PRODUCT_CATALOG_ITEMS.filter(
+  (item) => item.isFeatured,
+).sort((a, b) => (a.featuredRank ?? 99) - (b.featuredRank ?? 99));
 
 export function parseProductCategory(raw: string | null): ProductCatalogCategory {
   if (raw === "featured" || raw === "slots" || raw === "classics" || raw === "other") {
