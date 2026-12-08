@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Fortune Ox capa autoral">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#194e7a"/><stop offset="50%" stop-color="#5d111a"/><stop offset="100%" stop-color="#2b070c"/></linearGradient></defs>
+  <rect width="400" height="500" rx="20" fill="url(#bg)"/>
+  <path d="M55 110 Q200 65 345 110 L330 135 Q200 100 70 135 Z" fill="#167c53" stroke="#eab446" stroke-width="4"/>
+  <g fill="#2b0a10" stroke="#eab446" stroke-width="3">
+    <rect x="80" y="155" width="70" height="125" rx="8"/><rect x="165" y="138" width="70" height="158" rx="8"/><rect x="250" y="155" width="70" height="125" rx="8"/>
+  </g>
+  <g transform="translate(200 355)">
+    <path d="M-76 -38 Q-92 -82 -44 -76 Q-60 -42 -42 -26 Z" fill="#f7c85c" stroke="#6c3f05" stroke-width="3"/>
+    <path d="M76 -38 Q92 -82 44 -76 Q60 -42 42 -26 Z" fill="#f7c85c" stroke="#6c3f05" stroke-width="3"/>
+    <ellipse cx="0" cy="0" rx="52" ry="44" fill="#c77a2b" stroke="#6c3f05" stroke-width="4"/>
+    <ellipse cx="0" cy="20" rx="30" ry="20" fill="#f0b67a"/>
+    <circle cx="0" cy="36" r="14" fill="none" stroke="#ffd86b" stroke-width="5"/>
+  </g>
+  <text x="200" y="458" text-anchor="middle" fill="#ffd86b" font-family="Georgia,serif" font-size="28" font-weight="700">FORTUNE OX</text>
+  <text x="200" y="482" text-anchor="middle" fill="#f5c6c6" font-family="system-ui,sans-serif" font-size="13" letter-spacing="2">GRADE 3-4-3 · BASE TOURO</text>
+</svg>

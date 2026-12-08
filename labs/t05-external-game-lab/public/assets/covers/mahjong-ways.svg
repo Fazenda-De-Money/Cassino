@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Mahjong Ways capa autoral">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6f2213"/><stop offset="60%" stop-color="#4d140a"/><stop offset="100%" stop-color="#240905"/></linearGradient></defs>
+  <rect width="400" height="500" rx="20" fill="url(#bg)"/>
+  <rect x="64" y="60" width="272" height="44" rx="10" fill="#2c0b05" stroke="#eab308" stroke-width="3"/>
+  <text x="200" y="88" text-anchor="middle" fill="#fde047" font-family="system-ui,sans-serif" font-size="16" font-weight="700" letter-spacing="4">x1 · x2 · x3 · x5</text>
+  <g transform="translate(88 138)">
+    <rect x="0" y="0" width="66" height="90" rx="10" fill="#faf5e8" stroke="#15803d" stroke-width="5"/><text x="33" y="56" text-anchor="middle" fill="#15803d" font-family="serif" font-size="38" font-weight="700">發</text>
+    <rect x="79" y="18" width="66" height="90" rx="10" fill="#facc15" stroke="#92400e" stroke-width="5"/><text x="112" y="74" text-anchor="middle" fill="#7c2d12" font-family="serif" font-size="38" font-weight="700">中</text>
+    <rect x="158" y="0" width="66" height="90" rx="10" fill="#faf5e8" stroke="#15803d" stroke-width="5"/><text x="191" y="56" text-anchor="middle" fill="#b91c1c" font-family="serif" font-size="38" font-weight="700">胡</text>
+  </g>
+  <rect x="86" y="264" width="228" height="145" rx="12" fill="#3a1008" stroke="#d97706" stroke-width="4"/>
+  <text x="200" y="344" text-anchor="middle" fill="#fcd34d" font-family="system-ui,sans-serif" font-size="22" font-weight="700">1024 WAYS · 5x4</text>
+  <text x="200" y="458" text-anchor="middle" fill="#fde68a" font-family="Georgia,serif" font-size="26" font-weight="700">MAHJONG WAYS</text>
+  <text x="200" y="482" text-anchor="middle" fill="#fca5a5" font-family="system-ui,sans-serif" font-size="13" letter-spacing="2">CASCATA · PEÇAS OURO</text>
+</svg>

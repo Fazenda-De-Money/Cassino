@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Esmeralda Bet — Terminal 05 · Galeria Experimental</title>
+  <link rel="stylesheet" href="/gallery.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div>
+        <span class="eyebrow">ESMERALDA BET · TERMINAL 05 · LOCAL_ONLY</span>
+        <h1>Galeria Experimental de Jogos Externos</h1>
+      </div>
+      <div class="pill-group" id="summary-pills">
+        <span class="pill ok">127.0.0.1:3505</span>
+        <span class="pill">SDK 0.2.0 · EventBook V1</span>
+        <span class="pill warn">FCRED · Sem Dinheiro Real</span>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section aria-labelledby="sec-top10">
+      <div class="section-head">
+        <div>
+          <h2 id="sec-top10">Portfólio Prioritário (10 Títulos PG Soft)</h2>
+          <p class="sub">Produção individual em clean-room: cada título possui arquitetura, assets e rota próprios.</p>
+        </div>
+        <div class="stats" id="top10-stats"></div>
+      </div>
+      <div class="grid" id="priority-grid"></div>
+    </section>
+
+    <section class="extras-box" aria-labelledby="sec-extras">
+      <div class="section-head">
+        <div>
+          <h2 id="sec-extras">Demais Títulos Inventariados nos 3 Repositórios</h2>
+          <p class="sub">Identificados na auditoria estática de <code>roofzera22/Api-PGSOFT</code> e <code>ObataTechSolucoes/API-PgSoft</code> (status honesto: pendentes de clean-room).</p>
+        </div>
+        <label class="search-wrap">
+          <span class="sr-only">Filtrar títulos extras</span>
+          <input id="extra-filter" type="search" placeholder="Filtrar por nome ou ID..." autocomplete="off" />
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Título</th><th>Repositórios</th><th>Status</th><th>Licenciamento</th><th>Ação</th></tr></thead>
+          <tbody id="extras-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/gallery.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Fortune Rabbit capa autoral">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1b1447"/><stop offset="60%" stop-color="#3c155e"/><stop offset="100%" stop-color="#170a2e"/></linearGradient></defs>
+  <rect width="400" height="500" rx="20" fill="url(#bg)"/>
+  <circle cx="200" cy="175" r="125" fill="#ec4899" opacity=".18"/>
+  <g transform="translate(200 175)">
+    <ellipse cx="-26" cy="-70" rx="14" ry="48" transform="rotate(-10 -26 -70)" fill="#f8fafc" stroke="#c026d3" stroke-width="4"/>
+    <ellipse cx="26" cy="-70" rx="14" ry="48" transform="rotate(10 26 -70)" fill="#f8fafc" stroke="#c026d3" stroke-width="4"/>
+    <circle cx="0" cy="0" r="46" fill="#f8fafc" stroke="#ec4899" stroke-width="4"/>
+    <path d="M-38 -22 Q0 -48 38 -22 Z" fill="#dc2626"/>
+    <circle cx="-16" cy="-2" r="5" fill="#1e1b4b"/><circle cx="16" cy="-2" r="5" fill="#1e1b4b"/>
+    <ellipse cx="0" cy="10" rx="6" ry="4" fill="#f43f5e"/>
+  </g>
+  <g fill="#0f172a" stroke="#22d3ee" stroke-width="3">
+    <rect x="82" y="255" width="70" height="130" rx="8"/><rect x="165" y="240" width="70" height="160" rx="8"/><rect x="248" y="255" width="70" height="130" rx="8"/>
+  </g>
+  <rect x="174" y="296" width="52" height="44" rx="8" fill="#fbbf24"/><text x="200" y="324" text-anchor="middle" fill="#7c2d12" font-family="system-ui,sans-serif" font-size="16" font-weight="800">500x</text>
+  <text x="200" y="458" text-anchor="middle" fill="#f9a8d4" font-family="Georgia,serif" font-size="22" font-weight="700">FORTUNE RABBIT</text>
+  <text x="200" y="482" text-anchor="middle" fill="#67e8f9" font-family="system-ui,sans-serif" font-size="11.5" letter-spacing="1.5">GRADE 3-4-3 · PRIZE SYMBOLS</text>
+</svg>
