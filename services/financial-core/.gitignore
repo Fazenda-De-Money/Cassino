@@ -1,0 +1,21 @@
+# Binários e artefatos de build
+bin/
+dist/
+*.exe
+*.out
+coverage.out
+coverage.html
+
+# Dados locais de desenvolvimento / testes
+.pgdata/
+.redisdata/
+.runtime/
+.runtime-nextgen/
+*.log
+
+# Ambiente e IDE
+.env
+.env.local
+.DS_Store
+.idea/
+.vscode/

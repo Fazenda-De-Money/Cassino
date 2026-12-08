@@ -1,0 +1,747 @@
+openapi: 3.1.0
+info:
+  title: CORE_ZERO Financial Core API
+  version: 1.0.0
+  description: |
+    API transacional de carteiras virtuais e ledger de partidas dobradas para laboratório privado de iGaming.
+    Opera exclusivamente com créditos fictícios inteiros (`int64`, sem floats e sem valor monetário).
+    Não existem endpoints administrativos para alteração direta de saldo; toda movimentação exige transação contábil balanceada.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Ambiente local (localhost-only)
+security:
+  - ApiKeyAuth: []
+  - BearerJWTAuth: []
+paths:
+  /healthz:
+    get:
+      summary: Liveness check
+      responses:
+        "200":
+          description: Processo ativo
+  /readyz:
+    get:
+      summary: Readiness check (PostgreSQL obrigatório, Redis fail-open)
+      responses:
+        "200":
+          description: Pronto para tráfego (Redis up ou degraded)
+        "503":
+          description: PostgreSQL indisponível
+  /metrics:
+    get:
+      summary: Métricas Prometheus / OpenTelemetry (4 Golden Signals)
+      responses:
+        "200":
+          description: Texto Prometheus exposition format
+  /openapi.yaml:
+    get:
+      summary: Especificação OpenAPI 3.1.0
+      responses:
+        "200":
+          description: Documento YAML OpenAPI
+  /v1/wallets:
+    post:
+      summary: Cria carteira virtual de jogador com saldo inicial zero
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWalletRequest"
+      responses:
+        "201":
+          description: Carteira criada (ou retornada por replay idempotente)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/wallets/{wallet_id}:
+    get:
+      summary: Consulta saldo disponível, reservado e liquidado de uma carteira
+      parameters:
+        - $ref: "#/components/parameters/WalletID"
+      responses:
+        "200":
+          description: Dados da carteira
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/owners/{owner_id}/wallet:
+    get:
+      summary: Consulta carteira por owner_id e currency opcional
+      parameters:
+        - name: owner_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: currency
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9_-]{2,16}$"
+            default: FCRED
+      responses:
+        "200":
+          description: Dados da carteira
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/wallets/{wallet_id}/entries:
+    get:
+      summary: Histórico paginado (keyset cursor) de lançamentos da carteira
+      parameters:
+        - $ref: "#/components/parameters/WalletID"
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Página do histórico
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntryHistoryPage"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/grants:
+    post:
+      summary: Emite créditos fictícios via partida dobrada (DEBIT system:mint / CREDIT carteira)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantCreditsRequest"
+      responses:
+        "201":
+          description: Lançamento de crédito efetuado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/transfers:
+    post:
+      summary: Transferência interna atômica entre duas carteiras
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferRequest"
+      responses:
+        "201":
+          description: Transferência liquidada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/reservations:
+    post:
+      summary: Reserva saldo (Fase 1 Two-Phase Transfer) movendo de available para reserved
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReserveRequest"
+      responses:
+        "201":
+          description: Reserva criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/reservations/{reservation_id}:
+    get:
+      summary: Consulta estado da reserva
+      parameters:
+        - $ref: "#/components/parameters/ReservationID"
+      responses:
+        "200":
+          description: Reserva encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/reservations/{reservation_id}/capture:
+    post:
+      summary: Confirma reserva total ou parcialmente liquidando no ledger
+      parameters:
+        - $ref: "#/components/parameters/ReservationID"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CaptureReservationRequest"
+      responses:
+        "200":
+          description: Reserva capturada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/reservations/{reservation_id}/release:
+    post:
+      summary: Cancela reserva pendente devolvendo integralmente ao saldo disponível
+      parameters:
+        - $ref: "#/components/parameters/ReservationID"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReleaseReservationRequest"
+      responses:
+        "200":
+          description: Reserva cancelada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/reservations/expire:
+    post:
+      summary: Expira lote de reservas pendentes vencidas
+      responses:
+        "200":
+          description: Contagem de reservas expiradas
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/transactions/{transaction_id}:
+    get:
+      summary: Consulta transação e seus lançamentos contábeis
+      parameters:
+        - $ref: "#/components/parameters/TransactionID"
+      responses:
+        "200":
+          description: Transação encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/transactions/{transaction_id}/reverse:
+    post:
+      summary: Estorna transação via lançamentos compensatórios imutáveis
+      parameters:
+        - $ref: "#/components/parameters/TransactionID"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReverseTransactionRequest"
+      responses:
+        "201":
+          description: Transação compensatória registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/reconciliations:
+    post:
+      summary: Executa reconciliação contábil completa em snapshot consistente
+      responses:
+        "201":
+          description: Relatório de reconciliação
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReconciliationReport"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+    get:
+      summary: Lista execuções recentes de reconciliação
+      responses:
+        "200":
+          description: Lista de relatórios
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/reconciliations/{run_id}:
+    get:
+      summary: Consulta relatório de uma execução de reconciliação
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Relatório encontrado
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/audit-events:
+    get:
+      summary: Consulta trilha de auditoria imutável
+      parameters:
+        - name: entity_id
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Lista de eventos de auditoria
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/outbox-events:
+    get:
+      summary: Consulta eventos recentes do Transactional Outbox
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Lista de eventos outbox
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Chave estática (admin ou service/client) para integrações internas e testes.
+    BearerJWTAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token HS256 emitido pelo PAM (iss=core-zero-pam, aud=core-zero-financial-core).
+        Regras de BOLA/IDOR: tokens com role=player só acessam carteiras cujo owner_id == sub.
+        Cabeçalhos X-Actor-ID são ignorados; a identidade deriva exclusivamente do token verificado.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+    WalletID:
+      name: wallet_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ReservationID:
+      name: reservation_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TransactionID:
+      name: transaction_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    ErrorResponse:
+      description: Erro estruturado
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              code:
+                type: string
+  schemas:
+    CreateWalletRequest:
+      type: object
+      additionalProperties: false
+      required: [owner_id]
+      properties:
+        owner_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        currency:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{2,16}$"
+          default: FCRED
+        metadata:
+          type: object
+    GrantCreditsRequest:
+      type: object
+      additionalProperties: false
+      required: [wallet_id, amount, reference_id]
+      properties:
+        wallet_id:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        reference_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        description:
+          type: string
+          maxLength: 512
+        metadata:
+          type: object
+    TransferRequest:
+      type: object
+      additionalProperties: false
+      required: [from_wallet_id, to_wallet_id, amount, reference_id]
+      properties:
+        from_wallet_id:
+          type: string
+          format: uuid
+        to_wallet_id:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        currency:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{2,16}$"
+          default: FCRED
+        reference_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        description:
+          type: string
+          maxLength: 512
+        metadata:
+          type: object
+    ReserveRequest:
+      type: object
+      additionalProperties: false
+      required: [source_wallet_id, destination_wallet_id, amount, reference_id]
+      properties:
+        source_wallet_id:
+          type: string
+          format: uuid
+        destination_wallet_id:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        currency:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{2,16}$"
+          default: FCRED
+        reference_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        ttl_seconds:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 86400
+          default: 300
+        metadata:
+          type: object
+    CaptureReservationRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+        description:
+          type: string
+        metadata:
+          type: object
+    ReleaseReservationRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+        metadata:
+          type: object
+    ReverseTransactionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+        metadata:
+          type: object
+    Wallet:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        owner_id: { type: string }
+        owner_type: { type: string, enum: [PLAYER, SYSTEM] }
+        currency: { type: string }
+        available_balance: { type: integer, format: int64 }
+        reserved_balance: { type: integer, format: int64 }
+        posted_balance: { type: integer, format: int64 }
+        version: { type: integer, format: int64 }
+        status: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Entry:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        entry_uid: { type: string, format: uuid }
+        transaction_id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        wallet_id: { type: string, format: uuid }
+        direction: { type: string, enum: [DEBIT, CREDIT] }
+        amount: { type: integer, format: int64 }
+        currency: { type: string }
+        balance_after: { type: integer, format: int64 }
+        created_at: { type: string, format: date-time }
+    Transaction:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        transaction_type: { type: string }
+        reference_id: { type: string }
+        idempotency_key: { type: string }
+        reversed_transaction_id: { type: ["string", "null"], format: uuid }
+        description: { type: string }
+        created_at: { type: string, format: date-time }
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/Entry"
+    Reservation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        source_wallet_id: { type: string, format: uuid }
+        destination_wallet_id: { type: string, format: uuid }
+        amount: { type: integer, format: int64 }
+        captured_amount: { type: integer, format: int64 }
+        currency: { type: string }
+        status: { type: string, enum: [PENDING, CAPTURED, RELEASED, EXPIRED] }
+        reference_id: { type: string }
+        idempotency_key: { type: string }
+        ledger_transaction_id: { type: ["string", "null"], format: uuid }
+        expires_at: { type: string, format: date-time }
+        resolved_at: { type: ["string", "null"], format: date-time }
+    EntryHistoryPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+        next_cursor:
+          type: ["integer", "null"]
+          format: int64
+        has_more:
+          type: boolean
+    ReconciliationReport:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [PASSED, FAILED] }
+        wallets_checked: { type: integer, format: int64 }
+        transactions_checked: { type: integer, format: int64 }
+        reservations_checked: { type: integer, format: int64 }
+        total_debits: { type: integer, format: int64 }
+        total_credits: { type: integer, format: int64 }
+        discrepancy_count: { type: integer }
+        duration_ms: { type: integer, format: int64 }
