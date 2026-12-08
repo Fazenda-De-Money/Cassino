@@ -25,7 +25,7 @@ export function MobileHeader({
     <header
       aria-label="Cabeçalho mobile"
       className={cn(
-        "cz-mobile-surface cz-mobile-header cz-mobile-only cz-px-safe sticky top-0 flex w-full items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--card)] lg:hidden",
+        "cz-mobile-surface cz-mobile-header cz-mobile-only cz-px-safe sticky top-0 flex w-full items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface)]/95 backdrop-blur-md lg:hidden",
         className,
       )}
     >

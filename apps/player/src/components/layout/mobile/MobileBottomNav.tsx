@@ -38,7 +38,7 @@ export function MobileBottomNav({ pathname }: { pathname: string }) {
     <nav
       aria-label="Navegação móvel inferior"
       data-testid="mobile-bottom-nav"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--background)]/95 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--surface)]/95 backdrop-blur-md md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
       <ul className="mx-auto grid max-w-md grid-cols-4 gap-1 px-2 py-1.5">

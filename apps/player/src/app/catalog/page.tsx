@@ -192,7 +192,7 @@ function CatalogView({
                 className={cn(
                   "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors duration-150 sm:text-sm",
                   active
-                    ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+                    ? "border-[var(--pill-active-border)] bg-[var(--pill-active-bg)] text-[var(--pill-active-fg)]"
                     : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]",
                 )}
               >
@@ -224,15 +224,21 @@ function CatalogView({
           }
         />
       ) : (
-        <section aria-labelledby="catalog-grid-heading" className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="catalog-grid-heading" className="text-base font-bold text-[var(--foreground)] sm:text-lg">
-              Experiências Disponíveis ({items.length})
+        <section aria-labelledby="catalog-grid-heading" className="space-y-3.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2
+              id="catalog-grid-heading"
+              className="font-[var(--font-display)] text-lg font-bold text-[var(--foreground)] sm:text-xl"
+            >
+              Experiências disponíveis
             </h2>
+            <span className="text-xs font-semibold text-[var(--accent-gold)] sm:text-sm">
+              {items.length} {items.length === 1 ? "título" : "títulos"}
+            </span>
           </div>
-          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 min-[390px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3.5 md:gap-4">
             {items.map((item, idx) => (
-              <EmeraldModelCard key={item.id} item={item} priorityImage={idx < 2} />
+              <EmeraldModelCard key={item.id} item={item} priorityImage={idx < 3} />
             ))}
           </div>
         </section>
@@ -279,7 +285,7 @@ function CatalogView({
                     className={cn(
                       "min-h-11 rounded-lg border px-3 text-left text-sm font-semibold",
                       active
-                        ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+                        ? "border-[var(--pill-active-border)] bg-[var(--pill-active-bg)] text-[var(--pill-active-fg)]"
                         : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]",
                     )}
                   >
@@ -309,7 +315,7 @@ function CatalogView({
                   className={cn(
                     "min-h-11 rounded-lg border px-3 text-sm font-semibold",
                     sortOrder === opt.id
-                      ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+                      ? "border-[var(--pill-active-border)] bg-[var(--pill-active-bg)] text-[var(--pill-active-fg)]"
                       : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]",
                   )}
                 >

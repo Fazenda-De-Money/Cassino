@@ -105,6 +105,7 @@ export interface DesktopHeaderProps {
   actor: ShellSessionActor | null;
   servicesSummary: ShellServicesSummary | null;
   theme: PlayerTheme;
+  pathname?: string;
   onToggleTheme: () => void;
   onLogout: () => Promise<void>;
 }
