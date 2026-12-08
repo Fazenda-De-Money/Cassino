@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { api, esc, state } from "./state.js";
 
 const SECTIONS = [
@@ -37,11 +38,11 @@ export function renderAccountPage(subSection = "profile") {
           ${SECTIONS.map((s) => `
             <a class="account-item" href="/account/${s.id === "profile" ? "profile" : s.id}" data-nav aria-current="${subSection === s.id ? "true" : "false"}">
               <span><strong>${esc(s.title)}</strong><small>${esc(s.desc)}</small></span>
-              <span aria-hidden="true">›</span>
+              ${icon("chevronRight", 18)}
             </a>`).join("")}
           <button class="account-item" type="button" data-action="logout">
             <span><strong>Sair</strong><small>Encerrar sessão sintética atual</small></span>
-            <span aria-hidden="true">›</span>
+            ${icon("chevronRight", 18)}
           </button>
         </nav>
         <div class="panel">
