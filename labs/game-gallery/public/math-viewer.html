@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Visualizador do Laboratório — Math SDK</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0c1118; color: #e8eef6; padding: 18px; }
+    .wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .banner {
+      background: #172030;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .tag { font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.04em; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; background: #131b26; border: 1px solid #283548; border-radius: 10px; padding: 14px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9aa9be; }
+    select, input { padding: 8px 10px; border-radius: 6px; border: 1px solid #283548; background: #090d14; color: #e8eef6; }
+    .btn { padding: 9px 16px; border-radius: 7px; border: 1px solid #38bdf8; background: #0284c7; color: #fff; font-weight: 700; cursor: pointer; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .metric { background: #131b26; border: 1px solid #283548; border-radius: 8px; padding: 10px 12px; }
+    .metric span { display: block; font-size: 11px; color: #9aa9be; }
+    .metric strong { font-size: 20px; }
+    .board { display: grid; gap: 6px; background: #131b26; border: 1px solid #283548; border-radius: 10px; padding: 14px; overflow-x: auto; }
+    .board-row { display: flex; gap: 6px; justify-content: center; }
+    .cell {
+      min-width: 68px;
+      padding: 10px 8px;
+      border-radius: 8px;
+      background: #0b1320;
+      border: 1px solid #334155;
+      text-align: center;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .events { background: #131b26; border: 1px solid #283548; border-radius: 10px; padding: 14px; }
+    .event-item { border-bottom: 1px solid #1e293b; padding: 8px 0; font-size: 12.5px; }
+    .event-item pre { margin: 4px 0 0; font-size: 11px; color: #9aa9be; white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="banner">
+      <div>
+        <div class="tag">Visualizador criado para o laboratório</div>
+        <h1 id="title" style="margin:2px 0 0;font-size:18px;">Stake Engine Math SDK</h1>
+      </div>
+      <div id="status" style="font-size:12px;color:#9aa9be;">Motor Python conectado</div>
+    </div>
+
+    <div class="controls">
+      <label>Modo de aposta
+        <select id="mode">
+          <option value="base">base</option>
+          <option value="bonus">bonus</option>
+          <option value="superspin">superspin</option>
+        </select>
+      </label>
+      <label>Seed (inteiro)
+        <input id="seed" type="number" min="1" step="1" value="1" />
+      </label>
+      <button id="btn-sim" class="btn" type="button">Simular rodada</button>
+    </div>
+
+    <div class="metrics">
+      <div class="metric"><span>Multiplicador / Payout</span><strong id="m-payout">—</strong></div>
+      <div class="metric"><span>Ganho Total (centavos)</span><strong id="m-win">—</strong></div>
+      <div class="metric"><span>Eventos no Book</span><strong id="m-events">—</strong></div>
+      <div class="metric"><span>Critério / Seed</span><strong id="m-criteria">—</strong></div>
+    </div>
+
+    <div id="board" class="board"></div>
+
+    <div class="events">
+      <h2 style="margin:0 0 8px;font-size:15px;">Sequência de eventos do Math SDK</h2>
+      <div id="events-list">Clique em “Simular rodada” para executar uma simulação real no Math SDK Python.</div>
+    </div>
+  </div>
+
+  <script type="module">
+    const game = decodeURIComponent(window.location.pathname.replace(/^\/math-viewer\//, '').replace(/\/$/, ''));
+    document.getElementById('title').textContent = `${game} — Math SDK Python`;
+    const modeEl = document.getElementById('mode');
+    const seedEl = document.getElementById('seed');
+    if (game === 'fifty_fifty') {
+      modeEl.innerHTML = '<option value="base">base</option>';
+    } else if (game === '0_0_lines_feature_match') {
+      modeEl.innerHTML = '<option value="base">base</option><option value="bonus">bonus</option>';
+    }
+
+    async function simulate() {
+      const btn = document.getElementById('btn-sim');
+      btn.disabled = true;
+      document.getElementById('status').textContent = 'Executando simulação Python...';
+      try {
+        const seed = Number(seedEl.value) || 1;
+        const res = await fetch(`/api/math-sdk/${encodeURIComponent(game)}/simulate`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ mode: modeEl.value, seed }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Falha na simulação');
+
+        document.getElementById('m-payout').textContent = `${(data.payoutMultiplier / 100).toFixed(2)}x`;
+        document.getElementById('m-win').textContent = String(data.totalWin ?? data.payoutMultiplier ?? 0);
+        document.getElementById('m-events').textContent = String(data.events.length);
+        document.getElementById('m-criteria').textContent = `${data.criteria || data.mode} (#${data.seed})`;
+
+        const boardEl = document.getElementById('board');
+        boardEl.innerHTML = '';
+        if (Array.isArray(data.board) && data.board.length > 0) {
+          const rows = data.board[0].length;
+          for (let r = 0; r < rows; r++) {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'board-row';
+            for (let c = 0; c < data.board.length; c++) {
+              const cell = document.createElement('div');
+              cell.className = 'cell';
+              const sym = data.board[c][r];
+              cell.textContent = typeof sym === 'object' && sym !== null ? (sym.name || JSON.stringify(sym)) : String(sym);
+              rowDiv.appendChild(cell);
+            }
+            boardEl.appendChild(rowDiv);
+          }
+        } else {
+          const p = document.createElement('div');
+          p.textContent = `Resultado direto sem grade de rolos (events: ${data.events.length})`;
+          boardEl.appendChild(p);
+        }
+
+        const listEl = document.getElementById('events-list');
+        listEl.innerHTML = '';
+        for (const ev of data.events) {
+          const item = document.createElement('div');
+          item.className = 'event-item';
+          item.innerHTML = `<strong>#${ev.index ?? '?'} · ${ev.type}</strong>`;
+          const pre = document.createElement('pre');
+          pre.textContent = JSON.stringify(ev, null, 2);
+          item.appendChild(pre);
+          listEl.appendChild(item);
+        }
+
+        seedEl.value = String(seed + 1);
+        document.getElementById('status').textContent = 'Rodada simulada com sucesso';
+      } catch (e) {
+        document.getElementById('status').textContent = e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('btn-sim').onclick = simulate;
+    simulate();
+  </script>
+</body>
+</html>
