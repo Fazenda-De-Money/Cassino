@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://core-zero.local/contracts/game-catalog-v1.schema.json",
+  "title": "CORE_ZERO Game Catalog v1",
+  "description": "Contrato formal congelado do catálogo educacional CORE_ZERO (somente FCRED fictícios, zero dinheiro real).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_id",
+    "schema_version",
+    "experimental_only",
+    "real_money_enabled",
+    "synthetic",
+    "currency",
+    "currency_decimals",
+    "rounding_policy",
+    "generated_at_utc",
+    "models"
+  ],
+  "properties": {
+    "contract_id": { "const": "game-catalog-v1" },
+    "schema_version": { "const": "1.0.0" },
+    "experimental_only": { "const": true },
+    "real_money_enabled": { "const": false },
+    "synthetic": { "type": "boolean" },
+    "currency": { "const": "FCRED" },
+    "currency_decimals": { "const": 2 },
+    "rounding_policy": { "const": "HALF_EVEN" },
+    "generated_at_utc": { "type": "string", "minLength": 20, "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/ModelEntry" }
+    }
+  },
+  "$defs": {
+    "RationalString": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)/[1-9]\\d*$"
+    },
+    "ModelEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_id",
+        "category",
+        "name",
+        "description",
+        "math_version",
+        "model_version_tag",
+        "spec_digest",
+        "presentation_version",
+        "availability",
+        "render_hints",
+        "graphics_metadata",
+        "param_schema",
+        "documented_distributions",
+        "accessibility"
+      ],
+      "properties": {
+        "model_id": { "enum": ["coinflip", "dice", "roulette_eu", "slots_3x1"] },
+        "category": { "enum": ["coinflip", "dice", "roulette", "slots"] },
+        "name": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "math_version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
+        "model_version_tag": { "type": "string", "pattern": "^v(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
+        "spec_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "presentation_version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
+        "availability": { "$ref": "#/$defs/Availability" },
+        "render_hints": { "$ref": "#/$defs/RenderHints" },
+        "graphics_metadata": { "$ref": "#/$defs/GraphicsMetadata" },
+        "param_schema": { "$ref": "#/$defs/ParamSchema" },
+        "documented_distributions": { "$ref": "#/$defs/DocumentedDistributions" },
+        "accessibility": { "$ref": "#/$defs/Accessibility" }
+      }
+    },
+    "Availability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "catalog_status",
+        "educational_demo_enabled",
+        "live_simulation_enabled",
+        "visibility",
+        "deprecated_reason",
+        "stake_limits_minor_units"
+      ],
+      "properties": {
+        "catalog_status": { "enum": ["ACTIVE", "MAINTENANCE", "DEPRECATED"] },
+        "educational_demo_enabled": { "type": "boolean" },
+        "live_simulation_enabled": { "type": "boolean" },
+        "visibility": { "enum": ["PUBLIC_LAB", "INTERNAL_QA"] },
+        "deprecated_reason": { "type": ["string", "null"] },
+        "stake_limits_minor_units": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max", "step"],
+          "properties": {
+            "min": { "type": "integer", "minimum": 100, "maximum": 100000000, "multipleOf": 100 },
+            "max": { "type": "integer", "minimum": 100, "maximum": 100000000, "multipleOf": 100 },
+            "step": { "type": "integer", "minimum": 100, "maximum": 100000000, "multipleOf": 100 }
+          }
+        }
+      },
+      "if": {
+        "properties": { "catalog_status": { "const": "DEPRECATED" } },
+        "required": ["catalog_status"]
+      },
+      "then": {
+        "properties": { "deprecated_reason": { "type": "string", "minLength": 3 } }
+      }
+    },
+    "RenderHints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scene_profile",
+        "default_animation_key",
+        "reduced_motion_policy",
+        "max_duration_ms",
+        "animation_hints"
+      ],
+      "properties": {
+        "scene_profile": { "enum": ["coin_toss", "dice_d6", "european_roulette", "slots_3x1"] },
+        "default_animation_key": { "enum": ["coin_flip_spin", "dice_tumble_d6", "roulette_wheel_spin", "slots_3x1_reel_spin"] },
+        "reduced_motion_policy": { "const": "skip_motion_to_reveal" },
+        "max_duration_ms": { "type": "integer", "minimum": 150, "maximum": 5000 },
+        "animation_hints": { "type": "object" }
+      }
+    },
+    "GraphicsMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "renderer_kind",
+        "fallback_renderer",
+        "asset_bundle_id",
+        "max_fps_options",
+        "dpr_cap",
+        "aspect_ratio",
+        "visual_tokens"
+      ],
+      "properties": {
+        "renderer_kind": { "enum": ["pixi_webgl", "svg_dom"] },
+        "fallback_renderer": { "enum": ["svg_dom", "text_summary", null] },
+        "asset_bundle_id": { "type": "string", "minLength": 3 },
+        "max_fps_options": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": [30, 60] }
+        },
+        "dpr_cap": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "aspect_ratio": { "enum": ["16:9", "1:1", "4:3"] },
+        "visual_tokens": { "type": "object" }
+      },
+      "if": {
+        "properties": { "renderer_kind": { "const": "pixi_webgl" } },
+        "required": ["renderer_kind"]
+      },
+      "then": {
+        "properties": { "fallback_renderer": { "const": "svg_dom" } }
+      }
+    },
+    "ParamSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allow_unknown_keys", "fields"],
+      "properties": {
+        "allow_unknown_keys": { "const": false },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "type", "required"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "not": {
+                  "enum": [
+                    "player_id", "user_id", "session_id", "balance", "wallet_id",
+                    "stake", "server_seed", "seed_id", "nonce", "outcome",
+                    "payout", "rtp_override", "force_win"
+                  ]
+                }
+              },
+              "type": { "enum": ["string", "integer"] },
+              "required": { "type": "boolean" },
+              "required_for": { "type": "array", "items": { "type": "string" } },
+              "enum": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "min_int": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+              "max_int": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+              "description": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "DocumentedDistributions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "summary",
+        "outcome_space_size",
+        "atom_probability_rational",
+        "paytable_scope",
+        "paytable_sum_rational",
+        "default_mode",
+        "possible_outcomes",
+        "modes_stats"
+      ],
+      "properties": {
+        "family": { "enum": ["DISCRETE_UNIFORM_BERNOULLI", "DISCRETE_UNIFORM", "INDEPENDENT_REEL_PRODUCT"] },
+        "summary": { "type": "string", "minLength": 10 },
+        "outcome_space_size": { "type": "integer", "minimum": 2, "maximum": 9007199254740991 },
+        "atom_probability_rational": { "$ref": "#/$defs/RationalString" },
+        "paytable_scope": { "enum": ["FULL_SPACE_PARTITION", "PER_MODE_WIN_RULES"] },
+        "paytable_sum_rational": { "type": ["string", "null"] },
+        "default_mode": { "type": "string", "minLength": 1 },
+        "reel_strips": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "array", "minItems": 32, "maxItems": 32, "items": { "type": "string" } }
+        },
+        "possible_outcomes": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule_id", "probability_rational", "multiplier_num", "multiplier_den"],
+            "properties": {
+              "rule_id": { "type": "string", "minLength": 1 },
+              "outcome_labels": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+              "probability_rational": { "$ref": "#/$defs/RationalString" },
+              "multiplier_num": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "multiplier_den": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+            }
+          }
+        },
+        "modes_stats": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode", "rtp_rational", "rtp_ppm", "rtp_bps",
+              "house_edge_rational", "house_edge_ppm",
+              "hit_frequency_rational", "hit_frequency_ppm",
+              "variance_rational", "variance_e6", "std_dev_e6"
+            ],
+            "properties": {
+              "mode": { "type": "string", "minLength": 1 },
+              "rtp_rational": { "$ref": "#/$defs/RationalString" },
+              "rtp_ppm": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+              "rtp_bps": { "type": "integer", "minimum": 0, "maximum": 10000 },
+              "house_edge_rational": { "$ref": "#/$defs/RationalString" },
+              "house_edge_ppm": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+              "hit_frequency_rational": { "$ref": "#/$defs/RationalString" },
+              "hit_frequency_ppm": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+              "variance_rational": { "$ref": "#/$defs/RationalString" },
+              "variance_e6": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "std_dev_e6": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+            }
+          }
+        }
+      },
+      "if": {
+        "properties": { "paytable_scope": { "const": "FULL_SPACE_PARTITION" } },
+        "required": ["paytable_scope"]
+      },
+      "then": {
+        "properties": { "paytable_sum_rational": { "const": "1/1" } }
+      },
+      "else": {
+        "properties": { "paytable_sum_rational": { "type": "null" } }
+      }
+    },
+    "Accessibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min_touch_target_px",
+        "prefers_reduced_motion_supported",
+        "non_webgl_fallback",
+        "keyboard_operable",
+        "aria_live_outcome_announcements",
+        "high_contrast_compatible",
+        "color_only_meaning_avoided",
+        "audio_required"
+      ],
+      "properties": {
+        "min_touch_target_px": { "type": "integer", "minimum": 44 },
+        "prefers_reduced_motion_supported": { "const": true },
+        "non_webgl_fallback": { "enum": ["svg_dom", "text_summary"] },
+        "keyboard_operable": { "const": true },
+        "aria_live_outcome_announcements": { "const": true },
+        "high_contrast_compatible": { "const": true },
+        "color_only_meaning_avoided": { "const": true },
+        "audio_required": { "const": false }
+      }
+    }
+  }
+}
