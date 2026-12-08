@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
 import "./globals.css";
+import "@/components/auth-18c/auth-18c.css";
 
 const adminSans = localFont({
   src: [
@@ -38,9 +39,9 @@ const editorialDisplay = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "CORE_ZERO · Administração Experimental",
+  title: "Esmeralda Bet · Console Administrativo",
   description:
-    "Console administrativo experimental isolado com MFA obrigatório, RBAC/ABAC, auditoria e dados exclusivamente sintéticos.",
+    "Console administrativo institucional isolado com MFA obrigatório, RBAC e dados exclusivamente sintéticos de homologação.",
 };
 
 export const viewport: Viewport = {
