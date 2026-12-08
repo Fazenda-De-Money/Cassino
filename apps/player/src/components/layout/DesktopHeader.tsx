@@ -17,7 +17,7 @@ export function DesktopHeader({
   return (
     <header
       data-testid="desktop-header"
-      className="border-b border-[var(--border)] bg-[var(--background)]/95 backdrop-blur-md"
+      className="hidden border-b border-[var(--border)] bg-[var(--background)]/95 backdrop-blur-md lg:block"
     >
       <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">

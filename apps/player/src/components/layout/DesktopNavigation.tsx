@@ -33,7 +33,7 @@ export function DesktopNavigation({
     <nav
       aria-label={ariaLabel}
       data-testid="desktop-navigation"
-      className="hidden border-b border-[var(--border)] bg-[var(--surface)]/80 md:block"
+      className="hidden border-b border-[var(--border)] bg-[var(--surface)]/80 lg:block"
     >
       <ul className="mx-auto flex max-w-7xl items-center justify-center gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
         {items.map((item, idx) => {

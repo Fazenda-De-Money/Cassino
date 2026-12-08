@@ -12,7 +12,6 @@ import type { MobileHeaderProps } from "./types";
  */
 export function MobileHeader({
   brandHref = "#main-content",
-  brandBadge = "◆",
   brandTitle = "Esmeralda Bet",
   drawerOpen,
   drawerId,
@@ -21,7 +20,6 @@ export function MobileHeader({
   actions,
   className,
 }: MobileHeaderProps) {
-  const isDefaultBrand = brandTitle === "Esmeralda Bet";
 
   return (
     <header
@@ -41,27 +39,18 @@ export function MobileHeader({
 
         <Link
           href={brandHref}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-0.5 text-[var(--foreground)] hover:opacity-95 min-[390px]:gap-2 min-[390px]:px-1"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-1 text-[var(--foreground)] hover:opacity-95"
         >
-          <span
-            aria-hidden="true"
-            className="inline-grid h-[34px] w-[34px] shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#16b364] to-[#0f8a4b] text-[15px] font-extrabold text-[#06180e]"
-          >
-            {brandBadge}
+          <img
+            src="/brand/logo_simbolo.svg"
+            alt=""
+            width={28}
+            height={28}
+            className="h-7 w-7 shrink-0 object-contain"
+          />
+          <span className="truncate text-sm font-bold tracking-tight text-[var(--foreground)]">
+            {brandTitle}
           </span>
-          {isDefaultBrand ? (
-            <>
-              <span className="cz-brand-text shrink-0 whitespace-nowrap text-[19px] font-normal tracking-[-0.02em]">
-                core<strong className="font-bold">zero</strong>
-                <span className="font-extrabold text-[var(--primary)]">.</span>
-              </span>
-              <span className="sr-only min-[360px]:hidden">Esmeralda Bet</span>
-            </>
-          ) : (
-            <span className="cz-brand-text truncate text-base font-semibold tracking-tight">
-              {brandTitle}
-            </span>
-          )}
         </Link>
       </div>
 

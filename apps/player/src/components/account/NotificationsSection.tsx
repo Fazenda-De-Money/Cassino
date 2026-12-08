@@ -149,7 +149,7 @@ export function NotificationsSection() {
                         {item.categoryLabel}
                       </Badge>
                       <span className="text-xs text-[var(--muted-foreground)]">
-                        {formatDateTimePtBr(item.createdAt)}
+                        {item.createdAt ? formatDateTimePtBr(item.createdAt) : "Status atual"}
                       </span>
                     </div>
                     <h3 className="text-sm font-bold text-[var(--foreground)]">{item.title}</h3>

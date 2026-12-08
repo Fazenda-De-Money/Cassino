@@ -37,7 +37,7 @@ export function buildRealNotifications(input: {
       summary: "Todas as demonstrações operam sem dinheiro real, depósitos ou saques.",
       detail:
         "A plataforma Esmeralda Bet encontra-se em homologação privada utilizando exclusivamente créditos demonstrativos FCRED.",
-      createdAt: new Date().toISOString(),
+      createdAt: "",
       actionHref: "/account/support",
       actionLabel: "Ver ajuda",
     },
@@ -51,7 +51,7 @@ export function buildRealNotifications(input: {
       title: "Entre ou crie sua conta de homologação",
       summary: "Salve favoritos, preferências de áudio e gerencie sessões na Central da Conta.",
       detail: "O cadastro utiliza dados sintéticos de homologação com proteção por sessão segura.",
-      createdAt: new Date().toISOString(),
+      createdAt: "",
       actionHref: "/login",
       actionLabel: "Entrar",
     });
@@ -66,7 +66,7 @@ export function buildRealNotifications(input: {
       title: "Ative a verificação em duas etapas (MFA)",
       summary: "Proteja o acesso à sua conta com código temporário TOTP.",
       detail: "Você pode habilitar e gerenciar seu autenticador diretamente em Segurança da Conta.",
-      createdAt: new Date().toISOString(),
+      createdAt: "",
       actionHref: "/account/security",
       actionLabel: "Configurar MFA",
     });
@@ -80,7 +80,7 @@ export function buildRealNotifications(input: {
       title: `${input.activeSessionCount} sessões ativas registradas`,
       summary: "Revise dispositivos conectados e encerre sessões que não reconhecer.",
       detail: "A listagem de sessões ativas permite revogação individual ou encerramento geral.",
-      createdAt: new Date().toISOString(),
+      createdAt: "",
       actionHref: "/account/security",
       actionLabel: "Revisar sessões",
     });

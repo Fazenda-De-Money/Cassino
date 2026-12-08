@@ -25,21 +25,24 @@ export function EsmeraldaBrandMark({
         className="h-[34px] w-[34px] shrink-0 object-contain"
       />
       {variant !== "symbol" ? (
-        <span className="flex flex-col leading-none">
-          <span className="text-[15px] font-extrabold tracking-[0.14em] text-[var(--foreground)]">
-            ESMERALDA
-          </span>
-          <span className="mt-0.5 flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-[1.5px] w-4 bg-gradient-to-r from-transparent to-[#d9b56a]" />
-            <span className="text-[10px] font-bold tracking-[0.26em] text-[var(--accent-gold)]">
-              BET
+        <>
+          <span className="sr-only">Esmeralda Bet</span>
+          <span aria-hidden="true" className="flex flex-col leading-none">
+            <span className="text-[15px] font-extrabold tracking-[0.14em] text-[var(--foreground)]">
+              ESMERALDA
             </span>
-            <span aria-hidden="true" className="h-[1.5px] w-4 bg-gradient-to-l from-transparent to-[#d9b56a]" />
+            <span className="mt-0.5 flex items-center gap-1.5">
+              <span className="h-[1.5px] w-4 bg-gradient-to-r from-transparent to-[#d9b56a]" />
+              <span className="text-[10px] font-bold tracking-[0.26em] text-[var(--accent-gold)]">
+                BET
+              </span>
+              <span className="h-[1.5px] w-4 bg-gradient-to-l from-transparent to-[#d9b56a]" />
+            </span>
+            {subtitle && variant === "full" ? (
+              <span className="mt-0.5 text-[10px] font-medium text-[var(--muted-foreground)]">{subtitle}</span>
+            ) : null}
           </span>
-          {subtitle && variant === "full" ? (
-            <span className="mt-0.5 text-[10px] font-medium text-[var(--muted-foreground)]">{subtitle}</span>
-          ) : null}
-        </span>
+        </>
       ) : null}
     </span>
   );
@@ -48,7 +51,7 @@ export function EsmeraldaBrandMark({
   return (
     <Link
       href={href}
-      aria-label="Esmeralda Bet — Início"
+      aria-label={variant === "symbol" ? "Esmeralda Bet — Início" : undefined}
       className="inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-md pr-1.5 transition-opacity duration-150 hover:opacity-90"
     >
       {inner}
