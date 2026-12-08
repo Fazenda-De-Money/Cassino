@@ -1,0 +1,272 @@
+/* Aviador Esmeralda — identidade esmeralda e ouro do mockup (sem assets de terceiros). */
+
+.page {
+  --avi-gold-1: #fbe7a1;
+  --avi-gold-2: #e5b54d;
+  --avi-gold-3: #b98c38;
+  --avi-gold-4: #7a5218;
+  --avi-emerald-1: #3df29a;
+  --avi-emerald-2: #16b364;
+  --avi-emerald-3: #0b7a45;
+  --avi-emerald-4: #06402a;
+  --avi-night-1: #020d08;
+  --avi-night-2: #05170f;
+  --avi-ruby: #f0857a;
+  --avi-serif: var(--font-emerald-display), "Noto Serif Display", Georgia, "Times New Roman", serif;
+
+  position: relative;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  color: #f3f7f2;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(22, 179, 100, 0.28), transparent 60%),
+    radial-gradient(90% 50% at 50% 100%, rgba(11, 122, 69, 0.35), transparent 70%),
+    linear-gradient(180deg, #04180f 0%, #031109 55%, #020b06 100%);
+}
+
+.shell {
+  position: relative;
+  z-index: 1;
+  margin: 0 auto;
+  display: flex;
+  max-width: 440px;
+  flex-direction: column;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+}
+
+.decorCrystal {
+  position: absolute;
+  bottom: -6px;
+  z-index: 0;
+  width: 120px;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+}
+
+.circleBtn {
+  display: inline-flex;
+  height: 44px;
+  width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid var(--avi-gold-2);
+  background: radial-gradient(circle at 35% 30%, #145c3a, #06281a 70%);
+  color: var(--avi-gold-1);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 236, 170, 0.35);
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.circleBtn:hover {
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 0 16px rgba(229, 181, 77, 0.45), inset 0 1px 0 rgba(255, 236, 170, 0.35);
+}
+
+.circleBtn:focus-visible,
+.modeBtn:focus-visible,
+.stakeBtn:focus-visible,
+.betBtn:focus-visible {
+  outline: 3px solid var(--avi-emerald-1);
+  outline-offset: 3px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.logoText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+
+.logoWord {
+  font-family: var(--avi-serif);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, var(--avi-gold-1) 0%, var(--avi-gold-2) 55%, var(--avi-gold-3) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+}
+
+.logoBet {
+  margin-top: 2px;
+  align-self: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5em;
+  color: var(--avi-gold-1);
+}
+
+/* ------------------------------- moldura do palco ------------------------------- */
+
+.frame {
+  position: relative;
+  margin-top: 14px;
+  border-radius: 24px;
+  padding: 4px;
+  background: linear-gradient(150deg, #fff0b5 0%, var(--avi-gold-2) 18%, var(--avi-gold-4) 38%, #f6d77f 55%, var(--avi-gold-3) 75%, #fde9a6 100%);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 22px 44px rgba(0, 0, 0, 0.6), 0 0 34px rgba(22, 179, 100, 0.22);
+}
+
+.frameInner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--avi-night-1);
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 150, 0.45), inset 0 0 36px rgba(0, 0, 0, 0.75);
+}
+
+.stageSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gem {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  z-index: 3;
+  width: 46px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 10px rgba(61, 242, 154, 0.45));
+  pointer-events: none;
+}
+
+.corner {
+  position: absolute;
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+}
+
+.cornerTL { top: -5px; left: -5px; }
+.cornerTR { top: -5px; right: -5px; transform: scaleX(-1); }
+.cornerBL { bottom: -5px; left: -5px; transform: scaleY(-1); }
+.cornerBR { right: -5px; bottom: -5px; transform: scale(-1, -1); }
+
+.plaque {
+  position: absolute;
+  top: 5.5%;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.wing {
+  width: 58px;
+  height: 34px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+
+.wingRight {
+  transform: scaleX(-1);
+}
+
+.plaqueBody {
+  margin: 0 -6px;
+  min-width: 128px;
+  border-radius: 12px;
+  border: 2px solid var(--avi-gold-2);
+  background: linear-gradient(180deg, #0e4a2f 0%, #062a1a 100%);
+  padding: 4px 14px 5px;
+  text-align: center;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 236, 170, 0.4), 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.plaqueValue {
+  display: block;
+  font-family: var(--avi-serif);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fff4c4 0%, var(--avi-gold-2) 60%, var(--avi-gold-3) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.65));
+}
+
+.plaqueLabel {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(251, 231, 161, 0.8);
+}
+
+.plaqueCrashed .plaqueValue {
+  background: linear-gradient(180deg, #ffd7d0 0%, var(--avi-ruby) 70%, #b5483d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.plaqueCrashed .plaqueLabel {
+  color: #ffc2b8;
+}
+
+.plaqueWon .plaqueBody {
+  border-color: var(--avi-gold-1);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5), 0 0 22px rgba(229, 181, 77, 0.55), inset 0 1px 0 rgba(255, 236, 170, 0.5);
+}
+
+.plaqueIdle .plaqueValue {
+  opacity: 0.75;
+}
+
+.titleRibbon {
+  position: absolute;
+  bottom: -18px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-radius: 12px;
+  border: 2px solid var(--avi-gold-2);
+  background: linear-gradient(180deg, #0f5535 0%, #06301e 100%);
+  padding: 5px 18px 6px;
+  font-family: var(--avi-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--avi-gold-1);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7), 0 0 12px rgba(229, 181, 77, 0.35);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 236, 170, 0.45), 0 8px 18px rgba(0, 0, 0, 0.6);
+}
+
+.titleRibbon::before,
+.titleRibbon::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--avi-gold-2);
+  background: var(--avi-emerald-3);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.titleRibbon::before { left: -9px; }
+.titleRibbon::after { right: -9px; }
