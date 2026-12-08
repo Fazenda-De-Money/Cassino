@@ -13,7 +13,7 @@ import type { MobileHeaderProps } from "./types";
 export function MobileHeader({
   brandHref = "#main-content",
   brandBadge = "◆",
-  brandTitle = "corezero.",
+  brandTitle = "Esmeralda Bet",
   drawerOpen,
   drawerId,
   onToggleDrawer,
@@ -21,7 +21,7 @@ export function MobileHeader({
   actions,
   className,
 }: MobileHeaderProps) {
-  const isDefaultBrand = brandTitle === "corezero.";
+  const isDefaultBrand = brandTitle === "Esmeralda Bet";
 
   return (
     <header
@@ -55,7 +55,7 @@ export function MobileHeader({
                 core<strong className="font-bold">zero</strong>
                 <span className="font-extrabold text-[var(--primary)]">.</span>
               </span>
-              <span className="sr-only min-[360px]:hidden">corezero.</span>
+              <span className="sr-only min-[360px]:hidden">Esmeralda Bet</span>
             </>
           ) : (
             <span className="cz-brand-text truncate text-base font-semibold tracking-tight">

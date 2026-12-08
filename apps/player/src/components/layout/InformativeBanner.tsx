@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 
 /** Banner informativo estático CORE_ZERO (sem marcas de terceiros, sem RNG e sem fetch). */
 export function InformativeBanner({
-  heading = "Laboratório Experimental de Transparência Probabilística",
+  heading = "Ambiente Esmeralda Bet · Homologação",
   description = "Todas as contas são sintéticas, todos os saldos utilizam créditos virtuais fictícios FCRED sem valor financeiro e nenhum serviço está exposto fora de 127.0.0.1.",
   badgeText = "EXPERIMENTO FCRED · LOOPBACK 127.0.0.1 · SEM DINHEIRO REAL",
   className,

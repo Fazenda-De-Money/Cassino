@@ -49,7 +49,7 @@ function renderDefaultMobileHeader(p: MobileHeaderProps): ReactNode {
         role="note"
         className="cz-pt-safe-compact cz-px-safe border-b border-[var(--border)] bg-[var(--regulatory-bar-bg)] pb-1 text-center text-[11px] font-semibold text-[var(--regulatory-bar-fg)]"
       >
-        Ambiente experimental CORE_ZERO · Créditos fictícios <strong>FCRED</strong> · Sem dinheiro real
+        Homologação Esmeralda Bet · Créditos <strong>FCRED</strong> · Sem dinheiro real
       </div>
       <MobileHeader
         brandHref="/"
@@ -204,10 +204,16 @@ export function PlayerShell({
 
       const footerSlot = (
         <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
-          <p className="font-semibold text-[var(--foreground)]">Serviços Locais</p>
+          <p className="font-semibold text-[var(--foreground)]">Esmeralda Bet</p>
           <p className="mt-1 text-[var(--muted-foreground)]">
-            {p.servicesSummary ? `${p.servicesSummary.onlineCount}/${p.servicesSummary.total} respondendo` : "Aguardando verificação"}
+            Homologação FCRED · Sem dinheiro real
           </p>
+          <Link
+            href="/account/support"
+            className="mt-2 inline-flex font-semibold text-[var(--primary)] hover:underline"
+          >
+            Central de ajuda
+          </Link>
         </div>
       );
 

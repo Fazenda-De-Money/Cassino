@@ -14,7 +14,7 @@ import { useModalAccessibility } from "./useModalAccessibility";
 export function MobileDrawer({
   id,
   open,
-  title = "Navegação CORE_ZERO",
+  title = "Esmeralda Bet",
   groups,
   currentPath,
   inertTargetId,

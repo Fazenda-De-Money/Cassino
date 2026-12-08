@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { DesktopHeader } from "@/components/layout/DesktopHeader";
 import { DesktopNavigation } from "@/components/layout/DesktopNavigation";
 import { EmeraldFooter } from "@/components/layout/EmeraldFooter";
+import { MobileBottomNav, shouldHideMobileBottomNav } from "@/components/layout/mobile/MobileBottomNav";
 import { InformativeBanner } from "@/components/layout/InformativeBanner";
 import { ResponsiveContainer } from "@/components/layout/ResponsiveContainer";
 import {
@@ -39,7 +40,7 @@ function FallbackMobileHeader({
         role="note"
         className="border-b border-[var(--border)] bg-[var(--regulatory-bar-bg)] px-4 py-1.5 text-center text-xs text-[var(--regulatory-bar-fg)]"
       >
-        Ambiente experimental CORE_ZERO · Exclusivo em loopback local · Créditos fictícios{" "}
+        Homologação Esmeralda Bet · Créditos FCRED{" "}
         <strong>FCRED</strong> (sem dinheiro real)
       </div>
       <div className="flex min-h-14 items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-2 md:px-6">
@@ -55,14 +56,14 @@ function FallbackMobileHeader({
           >
             <Menu aria-hidden="true" className="h-4 w-4" />
           </Button>
-          <Link href="/" aria-label="corezero início" className="inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--foreground)]">
+          <Link href="/" aria-label="Esmeralda Bet início" className="inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--foreground)]">
             <span
               aria-hidden="true"
               className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary)] font-mono text-xs font-semibold text-[var(--primary-foreground)]"
             >
               ◆
             </span>
-            <span className="hidden text-sm sm:inline">corezero.</span>
+            <span className="hidden text-sm sm:inline">Esmeralda Bet</span>
           </Link>
         </div>
         <div className="flex items-center gap-2">
@@ -129,7 +130,7 @@ function FallbackMobileDrawer({
       <div aria-hidden="true" onClick={handleClose} className="fixed inset-0 z-[var(--z-drawer-backdrop)] bg-black/60" />
       <div className="relative z-[var(--z-drawer-panel)] flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--card)] p-4">
         <div className="mb-4 flex items-center justify-between gap-2">
-          <span className="font-semibold text-[var(--foreground)]">CORE_ZERO Player</span>
+          <span className="font-semibold text-[var(--foreground)]">Esmeralda Bet</span>
           <Button ref={closeBtnRef} variant="ghost" aria-label="Fechar menu lateral" onClick={handleClose} className="min-w-11 px-3">
             <X aria-hidden="true" className="h-4 w-4" />
           </Button>
@@ -164,7 +165,7 @@ function FallbackMobileDrawer({
         </nav>
         <div className="mt-6 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
           <div className="flex items-center justify-between gap-2 font-semibold text-[var(--foreground)]">
-            <span>Serviços Locais</span>
+            <span>Central de ajuda</span>
             <Activity aria-hidden="true" className="h-3.5 w-3.5 text-[var(--primary)]" />
           </div>
           <p className="mt-1 text-[var(--muted-foreground)]">
@@ -273,7 +274,9 @@ export function AppShell({
         )}
 
         {showFooter ? <EmeraldFooter /> : null}
+        {!shouldHideMobileBottomNav(pathname) ? <div className="h-16 md:hidden" aria-hidden="true" /> : null}
       </div>
+      <MobileBottomNav pathname={pathname} />
       <MobileDrawerSlot
         render={renderMobileDrawer}
         id={MOBILE_DRAWER_ID}
