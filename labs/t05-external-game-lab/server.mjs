@@ -4,7 +4,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LAB_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(LAB_DIR, '../..');
+const PUBLIC_DIR = path.join(LAB_DIR, 'public');
 const MANIFEST_PATH = path.join(LAB_DIR, 'manifest.json');
+const CATALOG_PATH = path.join(ROOT_DIR, 'research/t05-mission-01e/catalog-inventory.json');
 const HOST = process.env.T05_HOST ?? '127.0.0.1';
 const PORT = Number(process.env.T05_PORT ?? 3505);
 
@@ -12,83 +15,68 @@ if (HOST !== '127.0.0.1') {
   throw new Error(`Bind proibido fora de loopback: ${HOST}`);
 }
 
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+};
+
 const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
 };
 
-const renderHtml = () => `<!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Esmeralda Bet — Terminal 05 Game Lab</title>
-  <style>
-    :root { color-scheme: dark; --bg: #07120e; --card: #0d211a; --line: #1c4738; --fg: #ecf7f2; --muted: #9bc2b2; --acc: #24c685; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); padding: 24px; line-height: 1.5; }
-    main { max-width: 820px; margin: 0 auto; display: grid; gap: 16px; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
-    h1 { margin: 0 0 8px; font-size: 1.35rem; color: var(--acc); }
-    ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
-    code { color: #d8fff0; font-family: ui-monospace, monospace; }
-    #t05-stage { min-height: 120px; border: 1px dashed var(--line); border-radius: 8px; display: grid; place-items: center; color: var(--muted); }
-  </style>
-</head>
-<body>
-  <main>
-    <section class="card">
-      <h1>Esmeralda Bet — Terminal 05 (External Game Lab)</h1>
-      <p>Ambiente local isolado em <code>127.0.0.1:${PORT}</code> para pesquisa, protótipos sintéticos e integração.</p>
-      <ul>
-        <li>Modo: <code>SYNTHETIC_ONLY</code> (<code>real_money_enabled: false</code>)</li>
-        <li>Contratos preservados: <code>@core-zero/consumer-lab@0.2.0</code> + <code>event-book-v1</code></li>
-        <li>Publicação remota: bloqueada (<code>REMOTE_PUBLICATION = FALSE</code>)</li>
-        <li>Endpoints locais: <code>/health</code> e <code>/api/manifest</code></li>
-      </ul>
-    </section>
-    <section class="card">
-      <div id="t05-stage" data-ready="true">Palco isolado do Terminal 05 pronto para protótipos sintéticos.</div>
-    </section>
-  </main>
-</body>
-</html>`;
-
-const sendJson = (res, status, body) => {
-  res.writeHead(status, { ...HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+const send = (res, status, type, body) => {
+  res.writeHead(status, { ...HEADERS, 'Content-Type': type });
   res.end(body);
 };
 
-const server = http.createServer((req, res) => {
-  const urlPath = (req.url ?? '/').split('?')[0];
-  if (req.method !== 'GET') {
-    return sendJson(res, 405, JSON.stringify({ error: 'method_not_allowed' }));
+const serveFile = (res, absPath) => {
+  if (!fs.existsSync(absPath) || fs.statSync(absPath).isDirectory()) {
+    return send(res, 404, MIME['.json'], JSON.stringify({ error: 'not_found' }));
   }
+  const ext = path.extname(absPath).toLowerCase();
+  return send(res, 200, MIME[ext] ?? 'application/octet-stream', fs.readFileSync(absPath));
+};
+
+const server = http.createServer((req, res) => {
+  if (req.method !== 'GET') {
+    return send(res, 405, MIME['.json'], JSON.stringify({ error: 'method_not_allowed' }));
+  }
+  const urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
   if (urlPath === '/health') {
-    return sendJson(res, 200, JSON.stringify({
-      ok: true,
-      terminal: '05',
-      role: 'EXTERNAL_GAME_SPECIALIST',
-      host: HOST,
-      port: PORT,
-      synthetic_only: true,
-      real_money_enabled: false,
-      remote_publication: false,
-      sdk_version: '0.2.0',
-      event_book_schema: 'event-book-v1',
+    return send(res, 200, MIME['.json'], JSON.stringify({
+      ok: true, terminal: '05', role: 'EXTERNAL_GAME_SPECIALIST', host: HOST, port: PORT,
+      synthetic_only: true, real_money_enabled: false, remote_publication: false,
+      sdk_version: '0.2.0', event_book_schema: 'event-book-v1',
     }));
   }
-  if (urlPath === '/api/manifest') {
-    const raw = fs.readFileSync(MANIFEST_PATH, 'utf8');
-    return sendJson(res, 200, raw);
+  if (urlPath === '/api/manifest') return serveFile(res, MANIFEST_PATH);
+  if (urlPath === '/api/catalog') return serveFile(res, CATALOG_PATH);
+  if (urlPath === '/' || urlPath === '/index.html') return serveFile(res, path.join(PUBLIC_DIR, 'index.html'));
+
+  const gameRoute = urlPath.match(/^\/games\/([a-z0-9-]+)\/?$/);
+  if (gameRoute) {
+    const slug = gameRoute[1];
+    const implIndex = path.join(PUBLIC_DIR, 'games', slug, 'index.html');
+    if (fs.existsSync(implIndex)) return serveFile(res, implIndex);
+    return serveFile(res, path.join(PUBLIC_DIR, 'dossier.html'));
   }
-  if (urlPath === '/') {
-    res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(renderHtml());
+
+  const candidate = path.resolve(PUBLIC_DIR, '.' + urlPath);
+  if (!candidate.startsWith(PUBLIC_DIR + path.sep)) {
+    return send(res, 403, MIME['.json'], JSON.stringify({ error: 'forbidden' }));
   }
-  return sendJson(res, 404, JSON.stringify({ error: 'not_found' }));
+  return serveFile(res, candidate);
 });
 
 const shutdown = () => server.close(() => process.exit(0));
