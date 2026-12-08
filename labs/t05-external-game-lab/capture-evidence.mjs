@@ -94,8 +94,12 @@ try {
   await visit(`${BASE_URL}/games/fortune-ox`, 1440, 900);
 
   await visit(`${BASE_URL}/games/fortune-tiger`, 1440, 900);
-  await cdp.eval(`document.getElementById('loading-overlay')?.classList.add('hidden')`);
-  await sleep(300);
+  for (let i = 0; i < 40; i++) {
+    const ok = await cdp.eval(`window.__T05_TELEMETRY__?.assetsLoaded === 12 && window.__T05_TELEMETRY__?.state !== 'LOADING'`);
+    if (ok) break;
+    await sleep(100);
+  }
+  await sleep(250);
   const touchCheck = await cdp.eval(`Array.from(document.querySelectorAll('button')).filter(b => b.offsetParent).every(b => b.getBoundingClientRect().height >= 44)`);
   assert.equal(touchCheck, true, 'Todos os botões visíveis devem ter altura >= 44px');
   await snap('fortune-tiger-desktop-main.png');
@@ -123,8 +127,12 @@ try {
   const perfMetrics = await cdp.send('Performance.getMetrics');
 
   await visit(`${BASE_URL}/games/fortune-tiger`, 390, 844);
-  await cdp.eval(`document.getElementById('loading-overlay')?.classList.add('hidden')`);
-  await sleep(300);
+  for (let i = 0; i < 40; i++) {
+    const ok = await cdp.eval(`window.__T05_TELEMETRY__?.assetsLoaded === 12 && window.__T05_TELEMETRY__?.state !== 'LOADING'`);
+    if (ok) break;
+    await sleep(100);
+  }
+  await sleep(250);
   await snap('fortune-tiger-mobile-main.png');
   await cdp.eval(`window.__T05_TELEMETRY__.snapScene('full-board-x10')`);
   await sleep(250);

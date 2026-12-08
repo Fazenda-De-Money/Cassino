@@ -50,7 +50,7 @@ await new Promise((resolve, reject) => {
 });
 
 try {
-  for (const route of ['/', '/health', '/api/manifest', '/api/catalog', '/games/fortune-tiger', '/games/fortune-ox', '/assets/covers/fortune-tiger.svg', '/games/fortune-tiger/assets/tiger-model-sheet.svg']) {
+  for (const route of ['/', '/health', '/api/manifest', '/api/catalog', '/games/fortune-tiger', '/games/fortune-ox', '/assets/covers/fortune-tiger.svg', '/games/fortune-tiger/assets/tiger-model-sheet.svg', '/games/fortune-tiger/art/backdrop.webp', '/games/fortune-tiger/art/idle.webp', '/games/fortune-tiger/art/symbols/tiger-wild.webp']) {
     const r = await fetch(`${BASE_URL}${route}`);
     assert.equal(r.status, 200, `Esperado HTTP 200 em ${route}, obtido ${r.status}`);
   }
