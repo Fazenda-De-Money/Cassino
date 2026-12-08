@@ -91,7 +91,7 @@ export const SCENES = [
     winLines: [1],
     eventBook: buildEnvelope({
       bookId: 't05-ft-line-win-001', roundId: 't05-round-ft-line-001', won: true, label: 'TRIPLE_BAR',
-      stops: [3, 3, 3], symbols: ['BAR', 'BAR', 'BAR'], multNum: 2000, payoutMinor: 1000000, tier: 'standard_win',
+      stops: [3, 3, 3], symbols: ['BAR', 'BAR', 'BAR'], multNum: 2000, payoutMinor: 1000000, tier: 'high_win',
       text: 'Cena sintética Fortune Tiger: linha central com 3 lingotes de ouro.',
     }),
   },

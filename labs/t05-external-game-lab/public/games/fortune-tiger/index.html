@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>01. Fortune Tiger — Lab Clean-Room 3×3 · Terminal 05</title>
+  <link rel="stylesheet" href="/games/fortune-tiger/style.css" />
+</head>
+<body>
+  <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+    <div class="loading-card">
+      <span class="tag">ESMERALDA BET · LAB T05</span>
+      <h1>Fortune Tiger — Clean-Room 3×3</h1>
+      <p>Carregando atlas Canvas autoral, model sheet e cenas sintéticas FCRED…</p>
+      <div class="progress-track"><div id="load-bar" class="progress-bar"></div></div>
+      <button id="btn-enter" class="btn-em" type="button">Entrar no Palco</button>
+    </div>
+  </div>
+  <header class="hdr">
+    <div class="hdr-wrap">
+      <a class="back-link" href="/">← Galeria T05</a>
+      <strong>01. Fortune Tiger · 3×3 (5 Linhas)</strong>
+      <span class="tag">SYNTHETIC_ONLY · FCRED</span>
+    </div>
+  </header>
+  <main class="layout">
+    <section class="cabinet" aria-label="Palco gráfico Fortune Tiger">
+      <div class="stage-frame">
+        <canvas id="stage" width="540" height="760"></canvas>
+        <div id="x10-banner" class="x10-banner hidden" role="dialog" aria-modal="true" aria-label="Celebração x10 sintética">
+          <div class="x10-card">
+            <span class="tag">CENA SINTÉTICA · SEM DINHEIRO REAL</span>
+            <h2>SUPER MEGA WIN x10</h2>
+            <p id="x10-amount">12.500,00 FCRED</p>
+            <button id="btn-close-x10" class="btn-em" type="button">Continuar</button>
+          </div>
+        </div>
+      </div>
+      <div id="status-bar" class="status-bar" aria-live="polite">Pronto. Escolha uma cena sintética ou pressione Espaço.</div>
+      <div class="meters">
+        <div class="meter"><span>Saldo</span><strong id="m-balance">10.000,00 FCRED</strong></div>
+        <div class="meter"><span>Aposta</span><strong id="m-bet">250,00 FCRED</strong></div>
+        <div class="meter"><span>Ganho</span><strong id="m-win">0,00 FCRED</strong></div>
+      </div>
+      <div class="console">
+        <button id="btn-turbo" class="ctrl" type="button" aria-pressed="false">Turbo</button>
+        <button id="btn-bet-minus" class="ctrl" type="button" aria-label="Diminuir aposta">−</button>
+        <button id="btn-spin" class="spin-orb" type="button" aria-label="Girar cilindros">GIRAR</button>
+        <button id="btn-bet-plus" class="ctrl" type="button" aria-label="Aumentar aposta">+</button>
+        <button id="btn-audio" class="ctrl" type="button" aria-pressed="false">Áudio</button>
+      </div>
+      <div class="sub-actions">
+        <button id="btn-motion" class="ctrl-sm" type="button" aria-pressed="false">Mov. Reduzido</button>
+        <button id="btn-paytable" class="ctrl-sm" type="button">Paytable &amp; Model Sheet</button>
+      </div>
+    </section>
+    <aside class="inspector" aria-label="Cenas sintéticas e EventBook V1">
+      <h2>Cenas Sintéticas Predefinidas</h2>
+      <p class="hint">Desfechos determinísticos desacoplados de RNG/dinheiro real.</p>
+      <div id="scene-buttons" class="scene-list"></div>
+      <div class="telemetry-box">
+        <h3>Telemetria de Renderização</h3>
+        <pre id="telemetry-out"></pre>
+      </div>
+      <details class="eb-box">
+        <summary>Envelope EventBook V1 (Ativo)</summary>
+        <pre id="eb-out"></pre>
+      </details>
+    </aside>
+  </main>
+  <div id="paytable-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pt-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="pt-title">Paytable &amp; Model Sheet Autoral</h2>
+        <button id="btn-close-pt" class="ctrl" type="button">Fechar</button>
+      </div>
+      <img src="/games/fortune-tiger/assets/tiger-model-sheet.svg" alt="Model Sheet Guardião Tigre Dourado" width="880" height="340" />
+      <p class="hint">Grade 3×3 simétrica · 5 linhas (Horiz. 1/2/3 e Diagonais 4/5) · Wild (250), Lingote (100), Jade (25), Bolsa (10), Envelope (8), Fogos (5), Tangerina (3). Grade cheia aplica x10.</p>
+    </div>
+  </div>
+  <script type="module" src="/games/fortune-tiger/engine.mjs"></script>
+</body>
+</html>
