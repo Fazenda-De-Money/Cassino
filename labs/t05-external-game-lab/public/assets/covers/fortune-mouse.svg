@@ -10,6 +10,6 @@
     <ellipse cx="0" cy="0" rx="44" ry="38" fill="#fef3c7" stroke="#b45309" stroke-width="4"/>
     <circle cx="0" cy="14" r="7" fill="#ef4444"/>
   </g>
-  <text x="200" y="458" text-anchor="middle" fill="#fde047" font-family="Georgia,serif" font-size="26" font-weight="700">FORTUNE MOUSE</text>
-  <text x="200" y="482" text-anchor="middle" fill="#bbf7d0" font-family="system-ui,sans-serif" font-size="13" letter-spacing="2">GRADE 3x3 · 3 WILDS NO CENTRO</text>
+  <text x="200" y="458" text-anchor="middle" fill="#fde047" font-family="Georgia,serif" font-size="22" font-weight="700">FORTUNE MOUSE</text>
+  <text x="200" y="482" text-anchor="middle" fill="#bbf7d0" font-family="system-ui,sans-serif" font-size="11.5" letter-spacing="1.5">GRADE 3x3 · 3 WILDS NO CENTRO</text>
 </svg>

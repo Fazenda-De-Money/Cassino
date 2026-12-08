@@ -14,6 +14,6 @@
     <rect x="82" y="255" width="70" height="130" rx="8"/><rect x="165" y="240" width="70" height="160" rx="8"/><rect x="248" y="255" width="70" height="130" rx="8"/>
   </g>
   <rect x="174" y="296" width="52" height="44" rx="8" fill="#fbbf24"/><text x="200" y="324" text-anchor="middle" fill="#7c2d12" font-family="system-ui,sans-serif" font-size="16" font-weight="800">500x</text>
-  <text x="200" y="458" text-anchor="middle" fill="#f9a8d4" font-family="Georgia,serif" font-size="26" font-weight="700">FORTUNE RABBIT</text>
-  <text x="200" y="482" text-anchor="middle" fill="#67e8f9" font-family="system-ui,sans-serif" font-size="13" letter-spacing="2">GRADE 3-4-3 · PRIZE SYMBOLS</text>
+  <text x="200" y="458" text-anchor="middle" fill="#f9a8d4" font-family="Georgia,serif" font-size="22" font-weight="700">FORTUNE RABBIT</text>
+  <text x="200" y="482" text-anchor="middle" fill="#67e8f9" font-family="system-ui,sans-serif" font-size="11.5" letter-spacing="1.5">GRADE 3-4-3 · PRIZE SYMBOLS</text>
 </svg>

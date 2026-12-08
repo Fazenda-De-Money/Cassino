@@ -1,0 +1,23 @@
+{
+  "capturedAt": "2026-12-08T15:44:07.465Z",
+  "consoleErrors": 0,
+  "overflowHorizontal": false,
+  "touchTargetsGe44px": true,
+  "framesRecorded": 28,
+  "telemetryDesktop": {
+    "state": "X10_CELEBRATION",
+    "sceneId": "full-board-x10",
+    "bookId": "t05-ft-x10-001",
+    "fps": 60,
+    "frameTimeP50Ms": 16.7,
+    "frameTimeP95Ms": 16.8,
+    "samples": 180,
+    "triggerScene": {},
+    "snapScene": {}
+  },
+  "cdpMetrics": {
+    "JSHeapUsedSize": 1193320,
+    "Nodes": 406,
+    "LayoutCount": 429
+  }
+}
