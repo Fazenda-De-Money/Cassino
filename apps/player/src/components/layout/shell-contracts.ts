@@ -24,35 +24,50 @@ export type ShellNavIconId =
   | "shield"
   | "help-circle";
 
+export type ShellNavHref =
+  | "/"
+  | "/catalog"
+  | "/catalog?category=slots"
+  | "/catalog?category=classics"
+  | "/catalog?filter=favorites"
+  | "/catalog?filter=recent"
+  | "/account"
+  | "/account/profile"
+  | "/account/security"
+  | "/account/history"
+  | "/account/preferences"
+  | "/account/privacy"
+  | "/account/responsible-use"
+  | "/account/notifications"
+  | "/account/support"
+  | "/wallet"
+  | "/profile"
+  | "/history"
+  | "/settings"
+  | "/security"
+  | "/help"
+  | "/simulation"
+  | "/simulation/roulette_eu"
+  | "/simulation/slots_3x1"
+  | "/simulation/dice"
+  | "/simulation/coinflip"
+  | "/simulation/plinko"
+  | "/simulation/limbo"
+  | "/verification";
+
 export interface ShellNavItem {
   id: string;
-  href:
-    | "/"
-    | "/catalog"
-    | "/simulation"
-    | "/simulation/roulette_eu"
-    | "/simulation/slots_3x1"
-    | "/simulation/dice"
-    | "/simulation/coinflip"
-    | "/simulation/plinko"
-    | "/simulation/limbo"
-    | "/verification"
-    | "/wallet"
-    | "/history"
-    | "/profile"
-    | "/settings"
-    | "/security"
-    | "/help";
+  href: ShellNavHref;
   label: string;
   desktopLabel: string;
   shortLabel: string;
   icon: ShellNavIconId;
-  group: "lab" | "pam";
+  group: "explore" | "account";
   primaryDesktop: boolean;
 }
 
 export interface ShellNavGroup {
-  id: "lab" | "pam";
+  id: "explore" | "account";
   heading: string;
   items: readonly ShellNavItem[];
 }
