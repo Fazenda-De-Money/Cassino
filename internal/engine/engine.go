@@ -67,6 +67,8 @@ type Engine struct {
 	store      *RoundStore
 	audit      *audit.Logger
 	roundLocks [roundLockShards]sync.Mutex
+	crash      crashRegistry
+	clock      func() time.Time // relógio dos voos crash (substituível apenas em testes internos)
 }
 
 // NewEngine cria o motor de execução de produção.
@@ -80,6 +82,8 @@ func NewEngine(rngProvider *rng.CryptoProvider, reg *model.Registry, wal wallet.
 		wallet:   wal,
 		store:    store,
 		audit:    auditLog,
+		crash:    newCrashRegistry(),
+		clock:    time.Now,
 	}, nil
 }
 
