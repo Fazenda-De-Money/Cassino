@@ -178,6 +178,13 @@ const mainServer = http.createServer(async (req, res) => {
     }
     if (p.startsWith('/api/resolve/') && req.method === 'GET') {
       const id = decodeURIComponent(p.slice('/api/resolve/'.length));
+      if (id === 'fortune-tiger-web') {
+        return sendJson(res, 200, {
+          id: 'fortune-tiger-web',
+          name: 'Fortune Tiger',
+          iframeUrl: '/fortune-tiger-web?clean=1',
+        });
+      }
       const game = getGameById(id);
       if (!game) return sendJson(res, 404, { error: 'Jogo não encontrado' });
       let iframeUrl = game.targetUrl || '';
@@ -216,6 +223,12 @@ const mainServer = http.createServer(async (req, res) => {
 
     if (p === '/' || p === '/index.html') {
       return serveFile(res, PUBLIC_DIR, 'index.html', false);
+    }
+    if (p === '/mobile' || p === '/mobile/') {
+      return serveFile(res, PUBLIC_DIR, 'mobile.html', false);
+    }
+    if (p.startsWith('/mobile/play/')) {
+      return serveFile(res, PUBLIC_DIR, 'mobile-play.html', false);
     }
     if (p.startsWith('/play/')) {
       return serveFile(res, PUBLIC_DIR, 'play.html', false);

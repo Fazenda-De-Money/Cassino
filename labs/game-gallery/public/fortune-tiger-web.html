@@ -36,6 +36,11 @@
     .cell.win { border-color: #fde047; box-shadow: 0 0 18px rgba(250, 204, 21, 0.55); transform: scale(1.03); }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
     @media (max-width: 500px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    body.clean-mode { padding: 10px; }
+    body.clean-mode .topbar, body.clean-mode .notice { display: none; }
+    body.clean-mode .btn { min-height: 44px; }
+    body.clean-mode .actions { gap: 10px; }
+    body.clean-mode .actions > div { display: flex; flex-wrap: wrap; gap: 6px; }
   </style>
 </head>
 <body>
@@ -181,6 +186,9 @@
     document.getElementById('bet-minus').onclick = () => { bet = Math.max(0.5, +(bet - 0.5).toFixed(2)); render(); };
     document.getElementById('force-bonus').onclick = () => { bonusNext = true; render(); };
     window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); spin(); } });
+    if (new URLSearchParams(window.location.search).get('clean') === '1') {
+      document.body.classList.add('clean-mode');
+    }
     render();
   </script>
 </body>
