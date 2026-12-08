@@ -5,7 +5,6 @@ import Link from "next/link";
 import { PlayerShell } from "@/components/layout/PlayerShell";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { ConnectivityBadge, type ConnectivityKind } from "@/components/ui/ConnectivityBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
@@ -15,7 +14,6 @@ interface WalletPayload {
   currency: "FCRED";
   actorId: string;
   status: "CONNECTED" | "DEGRADED" | "UNAVAILABLE" | "DISCONNECTED" | "MISCONFIGURED";
-  dataOrigin: ConnectivityKind;
   walletProvisioned: boolean;
   wallet: {
     id: string;
@@ -41,18 +39,18 @@ export default function WalletPage() {
   });
 
   const isAuthError = error instanceof ApiClientError && (error.status === 401 || error.status === 403);
-  const serviceUnavailable = Boolean(data && data.status !== "CONNECTED");
 
   return (
     <PlayerShell
-      title="Carteira Experimental FCRED"
-      subtitle="Saldo virtual FCRED consultado diretamente no ledger experimental."
+      title="Créditos FCRED (Homologação)"
+      subtitle="Saldo demonstrativo em ambiente de homologação, sem valor monetário real."
+      showFooter
     >
       <div className="space-y-6">
         <AlertBanner
           kind="info"
-          title="Créditos virtuais FCRED sem valor financeiro"
-          detail="Não existem depósitos nem saques reais neste ambiente. Saldo exibido exclusivamente a partir do ledger autoritativo de laboratório."
+          title="Créditos virtuais FCRED sem dinheiro real"
+          detail="Não existem depósitos, saques ou pagamentos neste ambiente. Os valores FCRED servem exclusivamente para demonstrações."
         />
 
         {isLoading ? (
@@ -70,23 +68,22 @@ export default function WalletPage() {
                 href="/login"
                 className="inline-flex min-h-11 items-center rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)]"
               >
-                Entrar no ambiente experimental
+                Entrar na conta
               </Link>
             }
           />
         ) : error ? (
           <AlertBanner
             kind="error"
-            title="Falha ao consultar carteira"
-            detail={error instanceof Error ? error.message : "Erro ao comunicar com o BFF."}
+            title="Falha ao consultar saldo"
+            detail={error instanceof Error ? error.message : "Não foi possível consultar seu saldo no momento."}
           />
         ) : data ? (
           <div className="space-y-6">
             <Card>
               <CardHeader
-                title="Status do Provisionamento e Conectividade"
+                title="Resumo de Créditos Demonstrativos"
                 subtitle={data.detail}
-                action={<ConnectivityBadge status={data.dataOrigin} />}
               />
 
               {data.wallet && data.status === "CONNECTED" ? (
@@ -124,34 +121,34 @@ export default function WalletPage() {
               ) : data.status === "CONNECTED" && !data.walletProvisioned ? (
                 <AlertBanner
                   kind="warning"
-                  title="Carteira FCRED ainda não provisionada"
-                  detail="O Financial Core respondeu normalmente, porém esta conta sintética ainda não possui carteira FCRED provisionada."
+                  title="Saldo FCRED ainda não provisionado"
+                  detail="Esta conta ainda não possui saldo demonstrativo provisionado neste ambiente."
                 />
               ) : (
                 <AlertBanner
                   kind="error"
-                  title={`Serviço financeiro ${serviceUnavailable ? data.status : "UNAVAILABLE"}`}
-                  detail="Não foi possível confirmar o saldo FCRED. Nenhum valor zerado sintético é fabricado durante indisponibilidade."
+                  title="Consulta temporariamente indisponível"
+                  detail="Não foi possível confirmar seu saldo FCRED no momento."
                 />
               )}
 
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4 text-xs text-[var(--muted-foreground)]">
                 <span>
-                  Verificado em {formatDateTimePtBr(data.checkedAt)} · Origem: {data.dataOrigin}
+                  Atualizado em {formatDateTimePtBr(data.checkedAt)}
                 </span>
                 <div className="flex flex-wrap gap-3">
                   <button
                     type="button"
                     onClick={() => void refetch()}
-                    className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--muted)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--background)]"
+                    className="inline-flex min-h-11 items-center rounded-full border border-[var(--border)] bg-[var(--muted)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--background)]"
                   >
                     Atualizar saldo
                   </button>
                   <Link
-                    href="/history"
-                    className="inline-flex min-h-11 items-center rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)]"
+                    href="/account/history"
+                    className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-bold text-[#07190f]"
                   >
-                    Ver extrato paginado
+                    Ver histórico FCRED
                   </Link>
                 </div>
               </div>
