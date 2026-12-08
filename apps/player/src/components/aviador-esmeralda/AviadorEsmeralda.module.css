@@ -270,3 +270,269 @@
 
 .titleRibbon::before { left: -9px; }
 .titleRibbon::after { right: -9px; }
+
+/* ---------------------------------- HUD ---------------------------------- */
+
+.pills {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pill {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(229, 181, 77, 0.85);
+  background: linear-gradient(180deg, rgba(14, 74, 47, 0.95), rgba(5, 34, 21, 0.95));
+  padding: 6px 14px 6px 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 170, 0.25), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.pillIcon {
+  flex-shrink: 0;
+  color: var(--avi-gold-2);
+}
+
+.pillText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.pillLabel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(243, 247, 242, 0.72);
+}
+
+.pillValue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.panel {
+  border-radius: 20px;
+  border: 1.5px solid rgba(229, 181, 77, 0.8);
+  background:
+    radial-gradient(120% 140% at 50% 0%, rgba(22, 179, 100, 0.18), transparent 60%),
+    linear-gradient(180deg, rgba(9, 52, 33, 0.96), rgba(4, 26, 16, 0.96));
+  padding: 12px 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 170, 0.25), 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.panelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.panelLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(243, 247, 242, 0.85);
+}
+
+.divider {
+  margin: 10px 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(229, 181, 77, 0.7), transparent);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stakeBtn {
+  display: inline-flex;
+  height: 36px;
+  width: 36px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1.5px solid var(--avi-gold-2);
+  background: radial-gradient(circle at 35% 30%, #17704a, #073220 75%);
+  color: var(--avi-gold-1);
+}
+
+.stakeBtn:disabled,
+.modeBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.stakeValue {
+  min-width: 112px;
+  border-radius: 10px;
+  border: 1px solid rgba(229, 181, 77, 0.45);
+  background: rgba(2, 16, 10, 0.65);
+  padding: 7px 10px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--avi-gold-2);
+}
+
+.cashoutPill {
+  min-width: 8.5rem;
+  border-radius: 9999px;
+  border: 2px solid var(--avi-gold-2);
+  background: linear-gradient(180deg, #19a463 0%, #0b6b3f 100%);
+  padding: 6px 14px;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 14px rgba(22, 179, 100, 0.35);
+}
+
+.cashoutPillIdle {
+  background: rgba(2, 16, 10, 0.6);
+  font-weight: 600;
+  color: rgba(243, 247, 242, 0.72);
+  box-shadow: none;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.modeBtn {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(229, 181, 77, 0.85);
+  background: linear-gradient(180deg, rgba(14, 74, 47, 0.9), rgba(5, 34, 21, 0.9));
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(251, 231, 161, 0.92);
+}
+
+.modeBtnActive {
+  border-color: var(--avi-gold-1);
+  background: linear-gradient(180deg, #1aa866 0%, #0b6b3f 100%);
+  color: #fff;
+  box-shadow: 0 0 16px rgba(22, 179, 100, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.betBtn {
+  position: relative;
+  display: inline-flex;
+  height: 108px;
+  width: 108px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 9999px;
+  border: 0;
+  padding: 0;
+  background: conic-gradient(from 210deg, #fff0b5, var(--avi-gold-2), var(--avi-gold-4), #f6d77f, var(--avi-gold-3), #fff0b5);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.6), 0 12px 26px rgba(0, 0, 0, 0.6), 0 0 26px rgba(22, 179, 100, 0.35);
+  color: #fff;
+  transition: transform 120ms ease-out, filter 120ms ease-out;
+}
+
+.betBtn::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 40% 30%, #34d987 0%, #14a35d 45%, #07552f 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -6px 14px rgba(0, 0, 0, 0.35);
+}
+
+.betBtnCashout::before {
+  background: radial-gradient(circle at 40% 30%, #ffe9a3 0%, #e5b54d 45%, #94661d 100%);
+}
+
+.betBtn > * {
+  position: relative;
+}
+
+.betBtn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.betBtn:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.55) brightness(0.8);
+}
+
+.betLabel {
+  font-family: var(--avi-serif);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.betSub {
+  max-width: 86px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.betBtnCashout .betLabel,
+.betBtnCashout .betSub {
+  color: #2b1a02;
+  text-shadow: 0 1px 0 rgba(255, 245, 210, 0.6);
+}
+
+.notice {
+  border-radius: 14px;
+  border: 1px solid rgba(240, 133, 122, 0.6);
+  background: rgba(70, 14, 10, 0.55);
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #ffd9d3;
+}
+
+.noticeInfo {
+  border-color: rgba(229, 181, 77, 0.6);
+  background: rgba(40, 30, 6, 0.55);
+  color: #fbe7a1;
+}
+
+.footnote {
+  text-align: center;
+  font-size: 11px;
+  color: rgba(243, 247, 242, 0.6);
+}
