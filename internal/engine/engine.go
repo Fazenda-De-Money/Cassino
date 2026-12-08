@@ -55,6 +55,7 @@ type RecoverySnapshot struct {
 	CreatedCount                int      `json:"created_count"`
 	ReservedCount               int      `json:"reserved_count"`
 	OutcomeGeneratedCount       int      `json:"outcome_generated_count"`
+	InFlightCount               int      `json:"in_flight_count"`
 	PendingRoundIDs             []string `json:"pending_round_ids"`
 }
 
@@ -76,7 +77,7 @@ func NewEngine(rngProvider *rng.CryptoProvider, reg *model.Registry, wal wallet.
 	if rngProvider == nil || reg == nil || wal == nil || store == nil || auditLog == nil {
 		return nil, errors.New("engine: all dependencies must be non-nil")
 	}
-	return &Engine{
+	e := &Engine{
 		rng:      rngProvider,
 		registry: reg,
 		wallet:   wal,
@@ -84,7 +85,9 @@ func NewEngine(rngProvider *rng.CryptoProvider, reg *model.Registry, wal wallet.
 		audit:    auditLog,
 		crash:    newCrashRegistry(),
 		clock:    time.Now,
-	}, nil
+	}
+	e.adoptInFlightCrashRounds()
+	return e, nil
 }
 
 type (
@@ -284,6 +287,9 @@ func (e *Engine) RecoveryStatus() RecoverySnapshot {
 			snap.PendingCount++
 			snap.ReconciliationRequiredCount++
 			snap.PendingRoundIDs = append(snap.PendingRoundIDs, r.RoundID)
+		case StateInFlight:
+			// Voo crash em andamento é estado operacional normal, não pendência de recovery.
+			snap.InFlightCount++
 		}
 	}
 	return snap
@@ -327,6 +333,9 @@ func (e *Engine) PlayRound(ctx context.Context, req PlayRequest) (*RoundRecord, 
 		return nil, err
 	}
 	modelID, modelVersion, specDigest := m.Identity()
+	if modelID == model.CrashModelID {
+		return nil, fmt.Errorf("%w: crash usa cash-out diferido (StartCrashRound)", model.ErrInvalidParams)
+	}
 	cleanParams := NormalizeBetParams(req.BetParams)
 	validatedParams, err := m.ValidateParams(cleanParams)
 	if err != nil {
@@ -597,6 +606,9 @@ func (e *Engine) RecoverPendingRounds(ctx context.Context) (RecoveryReport, erro
 
 		case (current.State == StateOutcomeGenerated || current.State == StateReconciliationRequired) && current.Outcome != nil:
 			e.recoverPostOutcomeRound(ctx, current, &rep)
+
+		case current.State == StateInFlight:
+			e.recoverInFlightRound(ctx, current, &rep)
 		}
 		unlock()
 	}
