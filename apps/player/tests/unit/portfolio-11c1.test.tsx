@@ -29,6 +29,8 @@ describe("CORE_ZERO 11C.1 — Portfólio Unificado (4 V1 + 4 Demos Isoladas)", (
     expect(EMERALD_CATALOG_CARDS).toHaveLength(6);
     expect(EXPERIMENTAL_VISUAL_DEMOS.map((d) => d.slug)).toEqual([
       "obsidian-bull",
+      "guardian-lynx",
+      "jade-hare",
       "lunar-rabbit",
       "imperial-tiger",
       "mines",

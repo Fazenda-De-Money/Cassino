@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 export interface MotionCapability {
   reducedMotion: boolean;
@@ -8,32 +8,49 @@ export interface MotionCapability {
   staticFallback: boolean;
 }
 
+function subscribeReducedMotion(cb: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (typeof mq.addEventListener === "function") {
+    mq.addEventListener("change", cb);
+    return () => mq.removeEventListener("change", cb);
+  }
+  return () => {};
+}
+
+function getReducedMotionSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  const forceStatic = new URLSearchParams(window.location.search).get("static") === "1";
+  const matches =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false;
+  return forceStatic || matches;
+}
+
+function subscribeNoop(): () => void {
+  return () => {};
+}
+
+function getLowPowerSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  const forceStatic = new URLSearchParams(window.location.search).get("static") === "1";
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const cores = typeof nav.hardwareConcurrency === "number" ? nav.hardwareConcurrency : 8;
+  const mem = typeof nav.deviceMemory === "number" ? nav.deviceMemory : 8;
+  return forceStatic || cores <= 2 || mem <= 2;
+}
+
 /** Detecta prefers-reduced-motion e dispositivos com hardware restrito para fallback estático. */
 export function useMotionCapability(): MotionCapability {
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [lowPower, setLowPower] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const params = new URLSearchParams(window.location.search);
-    const forceStatic = params.get("static") === "1";
-
-    const updateMq = () => setReducedMotion(forceStatic || mq.matches);
-    updateMq();
-
-    const nav = navigator as Navigator & { deviceMemory?: number };
-    const cores = typeof nav.hardwareConcurrency === "number" ? nav.hardwareConcurrency : 8;
-    const mem = typeof nav.deviceMemory === "number" ? nav.deviceMemory : 8;
-    setLowPower(forceStatic || cores <= 2 || mem <= 2);
-
-    if (typeof mq.addEventListener === "function") {
-      mq.addEventListener("change", updateMq);
-      return () => mq.removeEventListener("change", updateMq);
-    }
-    return undefined;
-  }, []);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false,
+  );
+  const lowPower = useSyncExternalStore(subscribeNoop, getLowPowerSnapshot, () => false);
 
   return {
     reducedMotion,

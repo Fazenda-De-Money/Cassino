@@ -7,6 +7,7 @@ export function EmeraldFooter() {
   return (
     <footer
       data-testid="emerald-footer"
+      data-shell-footer="emerald"
       className="border-t border-[var(--border)] bg-[var(--surface)]/90 py-8 text-sm text-[var(--muted-foreground)]"
     >
       <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-3">

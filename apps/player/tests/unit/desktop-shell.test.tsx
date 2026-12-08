@@ -25,7 +25,7 @@ describe("CORE_ZERO Esmeralda Clássica — Componentes & Home (04A.2)", () => {
     expect(el?.className).toContain("max-w-[1120px]");
   });
 
-  it("renderiza DesktopHeader Esmeralda Clássica 64px com faixa FCRED, Entrar, Criar Conta e tema", () => {
+  it("renderiza DesktopHeader Esmeralda Bet com faixa FCRED, Entrar, Criar Conta, busca e tema", () => {
     const onToggleTheme = vi.fn();
     const { container } = render(
       <DesktopHeader
@@ -37,18 +37,18 @@ describe("CORE_ZERO Esmeralda Clássica — Componentes & Home (04A.2)", () => {
       />,
     );
 
-    expect(container.querySelector('[data-shell-header-main="desktop"]')?.className).toContain("h-16");
-    expect(screen.getByText(/créditos fictícios FCRED/i)).toBeTruthy();
+    expect(container.querySelector('[data-testid="desktop-header"]')).toBeTruthy();
+    expect(screen.getByTestId("homologation-badge").textContent).toMatch(/FCRED.*Sem dinheiro real/i);
     expect(screen.getByRole("link", { name: "Entrar" }).getAttribute("href")).toBe("/login");
     expect(screen.getByRole("link", { name: "Criar Conta" }).getAttribute("href")).toBe("/register");
-    fireEvent.click(screen.getByRole("button", { name: "Ativar tema claro" }));
+    fireEvent.click(screen.getByRole("button", { name: "Alternar para tema claro" }));
     expect(onToggleTheme).toHaveBeenCalledTimes(1);
   });
 
   it("suporta navegação centrada e teclado em DesktopNavigation", () => {
     render(<DesktopNavigation items={DESKTOP_PRIMARY_NAV_ITEMS} pathname="/catalog" />);
-    const simLink = screen.getByRole("link", { name: /Simulações/i });
-    expect(simLink.getAttribute("aria-current")).toBe("page");
+    const gamesLink = screen.getByRole("link", { name: "Jogos" });
+    expect(gamesLink.getAttribute("aria-current")).toBe("page");
 
     const allLinks = screen.getAllByRole("link");
     allLinks[0].focus();
@@ -59,24 +59,23 @@ describe("CORE_ZERO Esmeralda Clássica — Componentes & Home (04A.2)", () => {
     expect(document.activeElement).toBe(allLinks[allLinks.length - 1]);
   });
 
-  it("renderiza EmeraldHeroBanner e EmeraldHomeShowcase com busca e filtro dos 4 modelos congelados", () => {
+  it("renderiza EmeraldHeroBanner e EmeraldHomeShowcase com busca e filtro unificados", () => {
     const { container } = render(
       <div>
         <EmeraldHeroBanner />
         <EmeraldHomeShowcase />
       </div>,
     );
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Simulações Interativas");
-    expect(container.querySelectorAll("[data-model-card]")).toHaveLength(6);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Esmeralda Bet · Jogos e Experiências");
+    expect(container.querySelectorAll("[data-model-card], [data-demo-card]")).toHaveLength(15);
 
-    fireEvent.change(screen.getByLabelText("Buscar simulação"), { target: { value: "Dado" } });
-    expect(container.querySelectorAll("[data-model-card]")).toHaveLength(1);
-    expect(container.querySelector('[data-model-card="dice"]')?.getAttribute("href")).toBe("/simulation/dice");
+    fireEvent.change(screen.getByLabelText("Buscar jogos"), { target: { value: "Dado" } });
+    expect(container.querySelectorAll("[data-model-card], [data-demo-card]")).toHaveLength(1);
+    expect(container.querySelector('[data-model-card="dice"] a')?.getAttribute("href")).toBe("/simulation/dice");
 
-    fireEvent.change(screen.getByLabelText("Buscar simulação"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: /^Binomial/i }));
-    expect(container.querySelectorAll("[data-model-card]")).toHaveLength(1);
-    expect(container.querySelector('[data-model-card="coinflip"]')?.getAttribute("href")).toBe("/simulation/coinflip");
+    fireEvent.change(screen.getByLabelText("Buscar jogos"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Clássicos" }));
+    expect(container.querySelectorAll("[data-model-card], [data-demo-card]")).toHaveLength(3);
   });
 
   it("AppShell preserva ausência de sidebar/aside e expõe slots congelados para Terminal 4", () => {

@@ -85,8 +85,8 @@ describe("CORE_ZERO 05C — Identidade Esmeralda e Storybook", () => {
     renderWithQuery(<RegisterPage />);
     expect(screen.queryByRole("combobox", { name: /papel|role/i })).toBeNull();
     expect(screen.queryByText(/\b(SUPER_ADMIN|ADMIN)\b/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Criar conta sintética" }));
-    expect(screen.getByText(/Aceite os termos do laboratório/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar" }));
+    expect(screen.getAllByRole("alert").some((el) => /termos/i.test(el.textContent ?? ""))).toBe(true);
   });
 
   it("Recover exibe solicitação segura e Storybook renderiza as 11 categorias", () => {
