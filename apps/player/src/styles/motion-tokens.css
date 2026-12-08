@@ -14,6 +14,13 @@
   --cz-motion-loading: 900ms;
   --cz-motion-stage: 1400ms;
 
+  /* Tokens canonicos 19C (120ms / 180ms / 240ms / 320ms) */
+  --motion-instant: 120ms;
+  --motion-micro: 180ms;
+  --motion-panel: 240ms;
+  --motion-page: 320ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   --cz-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --cz-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --cz-ease-exit: cubic-bezier(0.4, 0, 1, 1);
