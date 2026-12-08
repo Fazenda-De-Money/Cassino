@@ -20,10 +20,12 @@ export function QueryProvider({ children }: { children: ReactNode }) {
   );
 
   const hydrateThemeFromStorage = useUiStore((s) => s.hydrateThemeFromStorage);
+  const hydratePreferencesFromStorage = useUiStore((s) => s.hydratePreferencesFromStorage);
 
   useEffect(() => {
     hydrateThemeFromStorage();
-  }, [hydrateThemeFromStorage]);
+    hydratePreferencesFromStorage();
+  }, [hydratePreferencesFromStorage, hydrateThemeFromStorage]);
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -5,6 +5,24 @@ import type { AvatarStyle } from "@/components/ui/Avatar";
 import { THEME_STORAGE_KEY, normalizeTheme, type PlayerTheme } from "@/lib/theme";
 
 export type PreferredLocale = "pt-BR" | "en-US";
+export type GraphicsQuality = "high" | "eco";
+
+export const PLAYER_PREFS_STORAGE_KEY = "eb_player_prefs_v1";
+
+interface PersistedPreferences {
+  avatarStyle?: AvatarStyle;
+  soundEnabled?: boolean;
+  musicEnabled?: boolean;
+  sfxEnabled?: boolean;
+  masterVolume?: number;
+  graphicsQuality?: GraphicsQuality;
+  prefersReducedMotionOverride?: boolean;
+  preferredLocale?: PreferredLocale;
+  favoriteIds?: string[];
+  recentGameIds?: string[];
+  readNotificationIds?: string[];
+  dismissedNotificationIds?: string[];
+}
 
 export interface ToastMessage {
   id: string;
@@ -19,16 +37,34 @@ interface UiState {
   prefersReducedMotionOverride: boolean;
   avatarStyle: AvatarStyle;
   soundEnabled: boolean;
+  musicEnabled: boolean;
+  sfxEnabled: boolean;
+  masterVolume: number;
+  graphicsQuality: GraphicsQuality;
   preferredLocale: PreferredLocale;
+  favoriteIds: string[];
+  recentGameIds: string[];
+  readNotificationIds: string[];
+  dismissedNotificationIds: string[];
   toasts: ToastMessage[];
   setTheme: (theme: PlayerTheme) => void;
   toggleTheme: () => void;
   hydrateThemeFromStorage: () => void;
+  hydratePreferencesFromStorage: () => void;
   setMobileNavOpen: (open: boolean) => void;
   setReducedMotionOverride: (enabled: boolean) => void;
   setAvatarStyle: (style: AvatarStyle) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setMusicEnabled: (enabled: boolean) => void;
+  setSfxEnabled: (enabled: boolean) => void;
+  setMasterVolume: (vol: number) => void;
+  setGraphicsQuality: (q: GraphicsQuality) => void;
   setPreferredLocale: (locale: PreferredLocale) => void;
+  toggleFavorite: (gameId: string) => void;
+  recordRecentGame: (gameId: string) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: (ids: readonly string[]) => void;
+  clearReadNotifications: (ids: readonly string[]) => void;
   pushToast: (toast: Omit<ToastMessage, "id">) => string;
   dismissToast: (id: string) => void;
 }
@@ -43,13 +79,44 @@ export function clearAllToastTimers(): void {
   toastTimers.clear();
 }
 
+function savePersistedPrefs(state: UiState): void {
+  if (typeof window === "undefined") return;
+  try {
+    const payload: PersistedPreferences = {
+      avatarStyle: state.avatarStyle,
+      soundEnabled: state.soundEnabled,
+      musicEnabled: state.musicEnabled,
+      sfxEnabled: state.sfxEnabled,
+      masterVolume: state.masterVolume,
+      graphicsQuality: state.graphicsQuality,
+      prefersReducedMotionOverride: state.prefersReducedMotionOverride,
+      preferredLocale: state.preferredLocale,
+      favoriteIds: state.favoriteIds,
+      recentGameIds: state.recentGameIds,
+      readNotificationIds: state.readNotificationIds,
+      dismissedNotificationIds: state.dismissedNotificationIds,
+    };
+    window.localStorage.setItem(PLAYER_PREFS_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignora caso localStorage esteja bloqueado em sandbox
+  }
+}
+
 export const useUiStore = create<UiState>((set, get) => ({
   theme: "dark",
   mobileNavOpen: false,
   prefersReducedMotionOverride: false,
   avatarStyle: "initials",
-  soundEnabled: false,
+  soundEnabled: true,
+  musicEnabled: true,
+  sfxEnabled: true,
+  masterVolume: 0.55,
+  graphicsQuality: "high",
   preferredLocale: "pt-BR",
+  favoriteIds: [],
+  recentGameIds: [],
+  readNotificationIds: [],
+  dismissedNotificationIds: [],
   toasts: [],
   setTheme: (theme) => {
     if (typeof document !== "undefined") {
@@ -76,11 +143,99 @@ export const useUiStore = create<UiState>((set, get) => ({
       document.documentElement.dataset.theme = "dark";
     }
   },
+  hydratePreferencesFromStorage: () => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(PLAYER_PREFS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as PersistedPreferences;
+      set((s) => {
+        const reduced =
+          typeof parsed.prefersReducedMotionOverride === "boolean"
+            ? parsed.prefersReducedMotionOverride
+            : s.prefersReducedMotionOverride;
+        if (typeof document !== "undefined") {
+          document.documentElement.dataset.reducedMotion = reduced ? "true" : "false";
+        }
+        return {
+          avatarStyle: parsed.avatarStyle ?? s.avatarStyle,
+          soundEnabled: typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : s.soundEnabled,
+          musicEnabled: typeof parsed.musicEnabled === "boolean" ? parsed.musicEnabled : s.musicEnabled,
+          sfxEnabled: typeof parsed.sfxEnabled === "boolean" ? parsed.sfxEnabled : s.sfxEnabled,
+          masterVolume: typeof parsed.masterVolume === "number" ? Math.max(0, Math.min(1, parsed.masterVolume)) : s.masterVolume,
+          graphicsQuality: parsed.graphicsQuality === "eco" ? "eco" : "high",
+          prefersReducedMotionOverride: reduced,
+          preferredLocale: parsed.preferredLocale === "en-US" ? "en-US" : "pt-BR",
+          favoriteIds: Array.isArray(parsed.favoriteIds) ? parsed.favoriteIds.slice(0, 24) : s.favoriteIds,
+          recentGameIds: Array.isArray(parsed.recentGameIds) ? parsed.recentGameIds.slice(0, 12) : s.recentGameIds,
+          readNotificationIds: Array.isArray(parsed.readNotificationIds) ? parsed.readNotificationIds.slice(0, 40) : s.readNotificationIds,
+          dismissedNotificationIds: Array.isArray(parsed.dismissedNotificationIds) ? parsed.dismissedNotificationIds.slice(0, 40) : s.dismissedNotificationIds,
+        };
+      });
+    } catch {
+      // Fallback para preferências padrão
+    }
+  },
   setMobileNavOpen: (mobileNavOpen) => set({ mobileNavOpen }),
-  setReducedMotionOverride: (prefersReducedMotionOverride) => set({ prefersReducedMotionOverride }),
-  setAvatarStyle: (avatarStyle) => set({ avatarStyle }),
-  setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
-  setPreferredLocale: (preferredLocale) => set({ preferredLocale }),
+  setReducedMotionOverride: (prefersReducedMotionOverride) => {
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.reducedMotion = prefersReducedMotionOverride ? "true" : "false";
+    }
+    set({ prefersReducedMotionOverride });
+    savePersistedPrefs(get());
+  },
+  setAvatarStyle: (avatarStyle) => {
+    set({ avatarStyle });
+    savePersistedPrefs(get());
+  },
+  setSoundEnabled: (soundEnabled) => {
+    set({ soundEnabled });
+    savePersistedPrefs(get());
+  },
+  setMusicEnabled: (musicEnabled) => {
+    set({ musicEnabled, soundEnabled: musicEnabled || get().sfxEnabled });
+    savePersistedPrefs(get());
+  },
+  setSfxEnabled: (sfxEnabled) => {
+    set({ sfxEnabled, soundEnabled: sfxEnabled || get().musicEnabled });
+    savePersistedPrefs(get());
+  },
+  setMasterVolume: (vol) => {
+    set({ masterVolume: Math.max(0, Math.min(1, vol)) });
+    savePersistedPrefs(get());
+  },
+  setGraphicsQuality: (graphicsQuality) => {
+    set({ graphicsQuality });
+    savePersistedPrefs(get());
+  },
+  setPreferredLocale: (preferredLocale) => {
+    set({ preferredLocale });
+    savePersistedPrefs(get());
+  },
+  toggleFavorite: (gameId) => {
+    set((s) => {
+      const exists = s.favoriteIds.includes(gameId);
+      const favoriteIds = exists ? s.favoriteIds.filter((id) => id !== gameId) : [gameId, ...s.favoriteIds].slice(0, 24);
+      return { favoriteIds };
+    });
+    savePersistedPrefs(get());
+  },
+  recordRecentGame: (gameId) => {
+    set((s) => ({ recentGameIds: [gameId, ...s.recentGameIds.filter((id) => id !== gameId)].slice(0, 12) }));
+    savePersistedPrefs(get());
+  },
+  markNotificationRead: (id) => {
+    set((s) => ({ readNotificationIds: s.readNotificationIds.includes(id) ? s.readNotificationIds : [id, ...s.readNotificationIds].slice(0, 40) }));
+    savePersistedPrefs(get());
+  },
+  markAllNotificationsRead: (ids) => {
+    set((s) => ({ readNotificationIds: Array.from(new Set([...s.readNotificationIds, ...ids])).slice(0, 40) }));
+    savePersistedPrefs(get());
+  },
+  clearReadNotifications: (ids) => {
+    set((s) => ({ dismissedNotificationIds: Array.from(new Set([...s.dismissedNotificationIds, ...ids])).slice(0, 40) }));
+    savePersistedPrefs(get());
+  },
   pushToast: (toast) => {
     toastSeq += 1;
     const id = `toast-${toastSeq}-${Date.now()}`;

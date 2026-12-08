@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createGameAudioEngine, type GameAudioEngine } from "@/lib/presentation/game-audio-engine";
+import { useUiStore } from "@/stores/ui-store";
 
 function subscribeReducedMotion(cb: () => void) {
   if (typeof window === "undefined" || !window.matchMedia) return () => {};
@@ -16,13 +17,21 @@ function getReducedMotionSnapshot() {
 }
 
 export function useDemoPreferences() {
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [fallbackActive, setFallbackActive] = useState(false);
+  const soundEnabled = useUiStore((s) => s.soundEnabled);
+  const setSoundEnabled = useUiStore((s) => s.setSoundEnabled);
+  const masterVolume = useUiStore((s) => s.masterVolume);
+  const graphicsQuality = useUiStore((s) => s.graphicsQuality);
+  const setGraphicsQuality = useUiStore((s) => s.setGraphicsQuality);
+  const storeReduced = useUiStore((s) => s.prefersReducedMotionOverride);
+  const setStoreReduced = useUiStore((s) => s.setReducedMotionOverride);
   const systemReduced = useSyncExternalStore(subscribeReducedMotion, getReducedMotionSnapshot, () => false);
-  const [reducedOverride, setReducedOverride] = useState<boolean | null>(null);
-  const reducedMotion = reducedOverride ?? systemReduced;
+  const [localFallback, setLocalFallback] = useState(false);
+
+  const reducedMotion = storeReduced || systemReduced;
+  const fallbackActive = localFallback || graphicsQuality === "eco";
 
   const soundEnabledRef = useRef(soundEnabled);
+  const volumeRef = useRef(masterVolume);
   const audioRef = useRef<GameAudioEngine | null>(null);
 
   useEffect(() => {
@@ -34,7 +43,11 @@ export function useDemoPreferences() {
   }, [soundEnabled]);
 
   useEffect(() => {
-    const engine = createGameAudioEngine(() => soundEnabledRef.current, () => 0.5);
+    volumeRef.current = masterVolume;
+  }, [masterVolume]);
+
+  useEffect(() => {
+    const engine = createGameAudioEngine(() => soundEnabledRef.current, () => volumeRef.current);
     audioRef.current = engine;
     return () => {
       engine.dispose();
@@ -51,11 +64,15 @@ export function useDemoPreferences() {
 
   return {
     soundEnabled,
-    toggleSound: () => setSoundEnabled((prev) => !prev),
+    toggleSound: () => setSoundEnabled(!soundEnabled),
     reducedMotion,
-    toggleReducedMotion: () => setReducedOverride(!reducedMotion),
+    toggleReducedMotion: () => setStoreReduced(!reducedMotion),
     fallbackActive,
-    toggleFallback: () => setFallbackActive((prev) => !prev),
+    toggleFallback: () => {
+      const next = !fallbackActive;
+      setLocalFallback(next);
+      setGraphicsQuality(next ? "eco" : "high");
+    },
     playCue,
     getAudio,
   };
