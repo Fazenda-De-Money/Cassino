@@ -1,96 +1,78 @@
+export const ASSET_MANIFEST = {
+  backdrops: {
+    base: '/games/fortune-tiger/art/backdrop.webp',
+    feature: '/games/fortune-tiger/art/backdrop-gold.webp',
+  },
+  character: {
+    idle: '/games/fortune-tiger/art/idle.webp',
+    gesture: '/games/fortune-tiger/art/gesture.webp',
+    golden: '/games/fortune-tiger/art/golden.webp',
+  },
+  symbols: {
+    WILD: '/games/fortune-tiger/art/symbols/tiger-wild.webp',
+    INGOT: '/games/fortune-tiger/art/symbols/gold-ingot.webp',
+    JADE: '/games/fortune-tiger/art/symbols/jade-amulet.webp',
+    POUCH: '/games/fortune-tiger/art/symbols/fortune-pouch.webp',
+    ENVELOPE: '/games/fortune-tiger/art/symbols/red-envelope.webp',
+    FIRECRACKER: '/games/fortune-tiger/art/symbols/firecrackers.webp',
+    ORANGE: '/games/fortune-tiger/art/symbols/tangerine.webp',
+  },
+};
+
 export const SYMBOLS = [
-  { id: 'WILD', name: 'Wild (Tigre)', payout: 250, ring: '#ffd86b', bg: '#5a131c' },
-  { id: 'INGOT', name: 'Lingote de Ouro', payout: 100, ring: '#fbbf24', bg: '#3e1848' },
-  { id: 'JADE', name: 'Ornamento de Jade', payout: 25, ring: '#34d399', bg: '#0c3b2e' },
-  { id: 'POUCH', name: 'Bolsa da Fortuna', payout: 10, ring: '#f59e0b', bg: '#5e161d' },
-  { id: 'ENVELOPE', name: 'Envelope Vermelho', payout: 8, ring: '#fb7185', bg: '#68111c' },
-  { id: 'FIRECRACKER', name: 'Fogos Festivos', payout: 5, ring: '#f87171', bg: '#45151a' },
-  { id: 'ORANGE', name: 'Tangerina Dourada', payout: 3, ring: '#fdba74', bg: '#223823' },
+  { id: 'WILD', name: 'Wild (Tigre)', payout: 250, src: ASSET_MANIFEST.symbols.WILD },
+  { id: 'INGOT', name: 'Lingote de Ouro', payout: 100, src: ASSET_MANIFEST.symbols.INGOT },
+  { id: 'JADE', name: 'Ornamento de Jade', payout: 25, src: ASSET_MANIFEST.symbols.JADE },
+  { id: 'POUCH', name: 'Bolsa da Fortuna', payout: 10, src: ASSET_MANIFEST.symbols.POUCH },
+  { id: 'ENVELOPE', name: 'Envelope Vermelho', payout: 8, src: ASSET_MANIFEST.symbols.ENVELOPE },
+  { id: 'FIRECRACKER', name: 'Fogos Festivos', payout: 5, src: ASSET_MANIFEST.symbols.FIRECRACKER },
+  { id: 'ORANGE', name: 'Tangerina Dourada', payout: 3, src: ASSET_MANIFEST.symbols.ORANGE },
 ];
 
-const drawCardBase = (ctx, ring, bg) => {
-  const g = ctx.createRadialGradient(96, 84, 16, 128, 128, 118);
-  g.addColorStop(0, bg);
-  g.addColorStop(1, '#120a10');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.roundRect(14, 14, 228, 228, 34);
-  ctx.fill();
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = ring;
-  ctx.stroke();
+export const loadImage = (src) =>
+  new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = async () => {
+      try { await img.decode(); } catch {}
+      resolve(img);
+    };
+    img.onerror = () => reject(new Error(`Falha ao carregar asset: ${src}`));
+    img.src = src;
+  });
+
+export const loadGameAssets = async (manifest = ASSET_MANIFEST, onProgress) => {
+  const entries = [
+    ...Object.entries(manifest.backdrops).map(([k, src]) => ['backdrops', k, src]),
+    ...Object.entries(manifest.character).map(([k, src]) => ['character', k, src]),
+    ...Object.entries(manifest.symbols).map(([k, src]) => ['symbols', k, src]),
+  ];
+  const bundle = { backdrops: {}, character: {}, symbols: {}, loadedCount: 0, totalCount: entries.length };
+  await Promise.all(
+    entries.map(async ([group, key, src]) => {
+      const img = await loadImage(src);
+      bundle[group][key] = img;
+      bundle.loadedCount += 1;
+      if (onProgress) onProgress(bundle.loadedCount / bundle.totalCount);
+    }),
+  );
+  return bundle;
 };
 
-const drawGlyph = {
-  WILD(ctx) {
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath(); ctx.arc(82, 74, 20, 0, Math.PI * 2); ctx.arc(174, 74, 20, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fbbf24';
-    ctx.beginPath(); ctx.arc(128, 116, 56, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#572608'; ctx.lineWidth = 5; ctx.stroke();
-    ctx.fillStyle = '#0d1418';
-    ctx.beginPath(); ctx.roundRect(84, 96, 38, 22, 6); ctx.roundRect(134, 96, 38, 22, 6); ctx.fill();
-    ctx.strokeStyle = '#ffd86b'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#7f1d1d'; ctx.beginPath(); ctx.roundRect(54, 164, 148, 42, 12); ctx.fill();
-    ctx.strokeStyle = '#ffd86b'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.fillStyle = '#fde047'; ctx.font = '900 28px Georgia,serif'; ctx.textAlign = 'center';
-    ctx.fillText('WILD', 128, 195);
-  },
-  INGOT(ctx) {
-    ctx.fillStyle = '#6b21a8'; ctx.beginPath(); ctx.roundRect(48, 144, 160, 48, 18); ctx.fill();
-    const g = ctx.createLinearGradient(52, 76, 204, 152);
-    g.addColorStop(0, '#fef08a'); g.addColorStop(0.5, '#f59e0b'); g.addColorStop(1, '#b45309');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(46, 98); ctx.quadraticCurveTo(128, 134, 210, 98);
-    ctx.lineTo(186, 154); ctx.quadraticCurveTo(128, 168, 70, 154); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.ellipse(128, 96, 46, 22, 0, 0, Math.PI * 2); ctx.fill();
-  },
-  JADE(ctx) {
-    const g = ctx.createRadialGradient(116, 108, 12, 128, 128, 76);
-    g.addColorStop(0, '#6ee7b7'); g.addColorStop(1, '#047857');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(128, 128, 68, 0, Math.PI * 2); ctx.fill();
-    ctx.lineWidth = 8; ctx.strokeStyle = '#fbbf24'; ctx.stroke();
-    ctx.fillStyle = '#0c3b2e'; ctx.beginPath(); ctx.roundRect(108, 108, 40, 40, 6); ctx.fill(); ctx.stroke();
-  },
-  POUCH(ctx) {
-    ctx.fillStyle = '#dc2626';
-    ctx.beginPath(); ctx.ellipse(128, 148, 60, 52, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(96, 94); ctx.lineTo(160, 94); ctx.lineTo(148, 62); ctx.lineTo(108, 62); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(92, 100); ctx.lineTo(164, 100); ctx.stroke();
-    ctx.fillStyle = '#fde047'; ctx.font = '900 42px serif'; ctx.textAlign = 'center'; ctx.fillText('福', 128, 164);
-  },
-  ENVELOPE(ctx) {
-    ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.roundRect(68, 56, 120, 146, 14); ctx.fill();
-    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 5; ctx.stroke();
-    ctx.fillStyle = '#b91c1c'; ctx.beginPath(); ctx.moveTo(68, 72); ctx.lineTo(128, 124); ctx.lineTo(188, 72); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(128, 126, 24, 0, Math.PI * 2); ctx.fill();
-  },
-  FIRECRACKER(ctx) {
-    for (const [dx, rot] of [[-28, -0.14], [0, 0], [28, 0.14]]) {
-      ctx.save(); ctx.translate(128 + dx, 134); ctx.rotate(rot);
-      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.roundRect(-14, -50, 28, 100, 8); ctx.fill();
-      ctx.fillStyle = '#fbbf24'; ctx.fillRect(-14, -36, 28, 10); ctx.fillRect(-14, 24, 28, 10);
-      ctx.restore();
-    }
-    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(128, 60, 12, 0, Math.PI * 2); ctx.fill();
-  },
-  ORANGE(ctx) {
-    ctx.fillStyle = '#16a34a'; ctx.beginPath(); ctx.ellipse(152, 72, 28, 12, -0.45, 0, Math.PI * 2); ctx.fill();
-    const g = ctx.createRadialGradient(110, 118, 12, 128, 140, 62);
-    g.addColorStop(0, '#fed7aa'); g.addColorStop(0.45, '#f97316'); g.addColorStop(1, '#c2410c');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(128, 142, 58, 0, Math.PI * 2); ctx.fill();
-  },
+export const drawCover = (ctx, img, x, y, w, h) => {
+  if (!img?.naturalWidth) return;
+  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 };
 
-export const buildSymbolAtlas = () => {
-  const atlas = {};
-  for (const sym of SYMBOLS) {
-    const c = document.createElement('canvas');
-    c.width = 256; c.height = 256;
-    const ctx = c.getContext('2d');
-    drawCardBase(ctx, sym.ring, sym.bg);
-    drawGlyph[sym.id](ctx);
-    atlas[sym.id] = c;
-  }
-  return atlas;
+export const drawContain = (ctx, img, x, y, w, h, pad = 0) => {
+  if (!img?.naturalWidth) return;
+  const aw = Math.max(1, w - pad * 2);
+  const ah = Math.max(1, h - pad * 2);
+  const scale = Math.min(aw / img.naturalWidth, ah / img.naturalHeight);
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 };

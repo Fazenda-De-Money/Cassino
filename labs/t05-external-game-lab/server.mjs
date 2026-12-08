@@ -8,6 +8,7 @@ const ROOT_DIR = path.resolve(LAB_DIR, '../..');
 const PUBLIC_DIR = path.join(LAB_DIR, 'public');
 const MANIFEST_PATH = path.join(LAB_DIR, 'manifest.json');
 const CATALOG_PATH = path.join(ROOT_DIR, 'research/t05-mission-01e/catalog-inventory.json');
+const IMPERIAL_ART_DIR = path.join(ROOT_DIR, 'apps/player/public/art/imperial-tiger');
 const HOST = process.env.T05_HOST ?? '127.0.0.1';
 const PORT = Number(process.env.T05_PORT ?? 3505);
 
@@ -23,6 +24,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
 };
@@ -63,6 +65,15 @@ const server = http.createServer((req, res) => {
   if (urlPath === '/api/manifest') return serveFile(res, MANIFEST_PATH);
   if (urlPath === '/api/catalog') return serveFile(res, CATALOG_PATH);
   if (urlPath === '/' || urlPath === '/index.html') return serveFile(res, path.join(PUBLIC_DIR, 'index.html'));
+
+  if (urlPath.startsWith('/games/fortune-tiger/art/')) {
+    const rel = urlPath.slice('/games/fortune-tiger/art/'.length);
+    const artFile = path.resolve(IMPERIAL_ART_DIR, rel);
+    if (!artFile.startsWith(IMPERIAL_ART_DIR + path.sep)) {
+      return send(res, 403, MIME['.json'], JSON.stringify({ error: 'forbidden' }));
+    }
+    return serveFile(res, artFile);
+  }
 
   const gameRoute = urlPath.match(/^\/games\/([a-z0-9-]+)\/?$/);
   if (gameRoute) {

@@ -1,10 +1,9 @@
-import { buildSymbolAtlas, SYMBOLS } from './symbols.mjs';
+import { ASSET_MANIFEST, SYMBOLS, drawContain, drawCover, loadGameAssets } from './symbols.mjs';
 import { SCENES } from './scenes.mjs';
 import { TigerAudioEngine } from './audio-engine.mjs';
 
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d');
-const atlas = buildSymbolAtlas();
 const audio = new TigerAudioEngine();
 
 const PAYLINES = [
@@ -13,9 +12,11 @@ const PAYLINES = [
 ];
 const STRIP = SYMBOLS.map((s) => s.id);
 const BETS = [50, 125, 250, 500, 1000];
-let betIdx = 2, balance = 10000, turbo = false, reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let activeScene = SCENES[1], state = 'LOADING', grid = activeScene.grid.map((c) => [...c]), phaseStart = performance.now();
+let betIdx = 2, balance = 10000, turbo = false;
+let reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let activeScene = SCENES[1], state = 'LOADING', grid = activeScene.grid.map((c) => [...c]);
 let spinStopTimes = [0, 0, 0], respinStep = 0, lastFrame = performance.now();
+let assets = { backdrops: {}, character: {}, symbols: {}, loadedCount: 0, totalCount: 12 };
 const frameTimes = [], petals = Array.from({ length: 14 }, (_, i) => ({ x: (i * 41) % 540, y: (i * 59) % 420, v: 22 + (i % 4) * 9, s: 4 + (i % 3) * 2 }));
 
 const el = (id) => document.getElementById(id);
@@ -28,73 +29,79 @@ const syncHud = (win = 0) => {
   document.querySelectorAll('.scene-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === activeScene.id));
 };
 
-const drawGuardian = (t, isFeature, isX10) => {
-  const bob = reducedMotion ? 0 : Math.sin(t * (isFeature ? 0.008 : 0.003)) * (isX10 ? 7 : 3);
-  ctx.save(); ctx.translate(270, 114 + bob);
-  if (isFeature) {
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.24)';
-    ctx.beginPath(); ctx.arc(0, -10, 84, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 14; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-48, 28); ctx.lineTo(-68, -28); ctx.moveTo(48, 28); ctx.lineTo(68, -28); ctx.stroke();
+const pickCharacterImage = (isFeature) => {
+  if (isFeature) return assets.character.golden ?? assets.character.idle;
+  if (state === 'SPINNING' || (state === 'WIN_REVEAL' && activeScene.winFcred > 0)) {
+    return assets.character.gesture ?? assets.character.idle;
   }
-  ctx.fillStyle = '#991b1b'; ctx.beginPath(); ctx.roundRect(-36, 28, 72, 46, 12); ctx.fill();
-  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(-34, -34, 15, 0, Math.PI * 2); ctx.arc(34, -34, 15, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(0, -4, 44, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#572608'; ctx.lineWidth = 4; ctx.stroke();
-  ctx.strokeStyle = '#4a1d06'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(-14, -34); ctx.lineTo(0, -18); ctx.lineTo(14, -34); ctx.stroke();
-  ctx.fillStyle = '#0d1418'; ctx.beginPath(); ctx.roundRect(-34, -14, 30, 18, 5); ctx.roundRect(4, -14, 30, 18, 5); ctx.fill();
-  ctx.strokeStyle = isFeature ? '#fde047' : '#e5b54d'; ctx.lineWidth = 2.5; ctx.stroke();
-  ctx.strokeStyle = '#4a1d06'; ctx.beginPath(); ctx.arc(0, 14, 9, 0.2, Math.PI - 0.2); ctx.stroke();
-  ctx.restore();
+  return assets.character.idle;
 };
 
 const drawScene = (now) => {
-  const isFeature = (state === 'RESPIN_HOLD' || state === 'X10_CELEBRATION' || (state === 'WIN_REVEAL' && activeScene.feature));
-  const sky = ctx.createLinearGradient(0, 0, 0, 760);
-  sky.addColorStop(0, isFeature ? '#611c08' : '#185b6a');
-  sky.addColorStop(0.35, isFeature ? '#92300c' : '#2a8086');
-  sky.addColorStop(1, '#26080d');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, 540, 760);
-
-  if (isFeature && !reducedMotion) {
-    ctx.save(); ctx.translate(270, 120); ctx.rotate(now * 0.0005);
-    ctx.fillStyle = 'rgba(253, 224, 71, 0.08)';
-    for (let i = 0; i < 12; i++) {
-      ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-20, -420); ctx.lineTo(20, -420); ctx.closePath(); ctx.fill();
-    }
-    ctx.restore();
-  }
+  const isFeature = state === 'RESPIN_HOLD' || state === 'X10_CELEBRATION' || (state === 'WIN_REVEAL' && activeScene.feature);
   const dt = Math.min(50, now - lastFrame) / 1000;
   lastFrame = now;
   if (!reducedMotion && dt > 0) frameTimes.push(dt * 1000);
   if (frameTimes.length > 180) frameTimes.shift();
 
+  ctx.clearRect(0, 0, 540, 760);
+  const bgImg = isFeature ? (assets.backdrops.feature ?? assets.backdrops.base) : assets.backdrops.base;
+  if (bgImg) {
+    drawCover(ctx, bgImg, 0, 0, 540, 760);
+    ctx.fillStyle = isFeature ? 'rgba(42, 14, 4, 0.25)' : 'rgba(12, 16, 22, 0.24)';
+    ctx.fillRect(0, 0, 540, 760);
+  }
+
+  if (isFeature && !reducedMotion) {
+    ctx.save(); ctx.translate(270, 128); ctx.rotate(now * 0.0005);
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.14)';
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-22, -380); ctx.lineTo(22, -380); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   for (const p of petals) {
     if (!reducedMotion) { p.y = (p.y + p.v * dt) % 440; p.x = (p.x + Math.sin(now * 0.002 + p.y) * 0.35 + 540) % 540; }
-    ctx.fillStyle = isFeature ? 'rgba(253, 224, 71, 0.65)' : 'rgba(249, 168, 212, 0.65)';
+    ctx.fillStyle = isFeature ? 'rgba(253, 224, 71, 0.72)' : 'rgba(249, 168, 212, 0.72)';
     ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s, p.s * 0.55, 0.5, 0, Math.PI * 2); ctx.fill();
   }
 
-  drawGuardian(now, isFeature, state === 'X10_CELEBRATION');
+  const charImg = pickCharacterImage(isFeature);
+  const bob = reducedMotion ? 0 : Math.sin(now * (isFeature ? 0.007 : 0.003)) * (state === 'X10_CELEBRATION' ? 6 : 3);
+  if (isFeature) {
+    const aura = ctx.createRadialGradient(270, 125, 18, 270, 125, 130);
+    aura.addColorStop(0, 'rgba(253, 224, 71, 0.42)');
+    aura.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = aura; ctx.fillRect(110, 0, 320, 250);
+  }
+  drawContain(ctx, charImg, 132, 6 + bob, 276, 224, 0);
 
-  // Telhado verde-jade & moldura carmesim
-  ctx.fillStyle = '#138a57'; ctx.beginPath();
-  ctx.moveTo(22, 220); ctx.quadraticCurveTo(270, 152, 518, 220); ctx.lineTo(494, 248); ctx.quadraticCurveTo(270, 196, 46, 248); ctx.closePath(); ctx.fill();
+  // Telhado verde-jade & moldura carmesim-ouro
+  const roofGrad = ctx.createLinearGradient(0, 178, 0, 248);
+  roofGrad.addColorStop(0, '#1fa66b'); roofGrad.addColorStop(1, '#0b5c39');
+  ctx.fillStyle = roofGrad;
+  ctx.beginPath();
+  ctx.moveTo(20, 222); ctx.quadraticCurveTo(270, 168, 520, 222);
+  ctx.lineTo(496, 246); ctx.quadraticCurveTo(270, 200, 44, 246); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#e5b54d'; ctx.lineWidth = 4; ctx.stroke();
 
-  ctx.fillStyle = '#5d0f1a'; ctx.beginPath(); ctx.roundRect(36, 244, 468, 492, 16); ctx.fill();
+  ctx.fillStyle = '#5e0f19';
+  ctx.beginPath(); ctx.roundRect(32, 242, 476, 496, 16); ctx.fill();
   ctx.strokeStyle = '#e5b54d'; ctx.lineWidth = 5; ctx.stroke();
 
-  const gx = 68, gy = 266, cw = 132, ch = 148, gap = 6;
-  ctx.fillStyle = isFeature ? '#3b150c' : '#2a0b12';
+  const gx = 68, gy = 266, cw = 130, ch = 148, gap = 7;
+  const boardGrad = ctx.createLinearGradient(0, gy, 0, gy + ch * 3 + gap * 2);
+  if (isFeature) { boardGrad.addColorStop(0, '#8d3610'); boardGrad.addColorStop(1, '#4c1609'); }
+  else { boardGrad.addColorStop(0, '#f8e9c9'); boardGrad.addColorStop(1, '#e6c58b'); }
+  ctx.fillStyle = boardGrad;
   ctx.beginPath(); ctx.roundRect(gx - 8, gy - 8, cw * 3 + gap * 2 + 16, ch * 3 + gap * 2 + 16, 12); ctx.fill();
+  ctx.strokeStyle = '#c88d2c'; ctx.lineWidth = 3; ctx.stroke();
 
-  // Marcadores laterais 1..5
   ctx.font = '700 12px system-ui,sans-serif'; ctx.textAlign = 'center';
   [[4, 2, 1, 3, 5], [5, 2, 1, 3, 4]].forEach((nums, side) => {
-    const mx = side === 0 ? 50 : 490;
+    const mx = side === 0 ? 48 : 492;
     nums.forEach((n, idx) => {
       const my = gy + 44 + idx * 90;
       const lit = (state === 'WIN_REVEAL' || state === 'X10_CELEBRATION') && activeScene.winLines.includes(n);
@@ -104,33 +111,42 @@ const drawScene = (now) => {
     });
   });
 
-  // Grade 3x3 + fitas de rolagem
   ctx.save();
   ctx.beginPath(); ctx.rect(gx, gy, cw * 3 + gap * 2, ch * 3 + gap * 2); ctx.clip();
+  const winningCells = new Set();
+  if (state === 'WIN_REVEAL' || state === 'X10_CELEBRATION') {
+    activeScene.winLines.forEach((ln) => PAYLINES[ln - 1].forEach(([c, r]) => winningCells.add(`${c}:${r}`)));
+  }
   for (let c = 0; c < 3; c++) {
     const x = gx + c * (cw + gap);
     const spinning = state === 'SPINNING' && now < spinStopTimes[c];
+    const scrollPx = spinning && !reducedMotion ? ((now * 1.1 + c * 95) % ch) : 0;
     for (let r = 0; r < 3; r++) {
       const y = gy + r * (ch + gap);
       const symId = grid[c][r];
-      ctx.fillStyle = symId ? (isFeature ? '#4a1b0f' : '#261419') : '#1c0f10';
+      ctx.fillStyle = symId ? (isFeature ? 'rgba(92, 28, 12, 0.65)' : 'rgba(255, 250, 236, 0.72)') : '#28130e';
       ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 10); ctx.fill();
+      ctx.strokeStyle = isFeature ? 'rgba(245, 184, 65, 0.35)' : 'rgba(181, 131, 50, 0.45)';
+      ctx.lineWidth = 1.5; ctx.stroke();
+
       if (spinning && !reducedMotion) {
-        const idx = (Math.floor(now / 55) + c * 2 + r) % STRIP.length;
-        ctx.globalAlpha = 0.82;
-        ctx.drawImage(atlas[STRIP[idx]], x + 6, y + 14, cw - 12, ch - 28);
+        const idx = (Math.floor(now / 70) + c * 2 + r) % STRIP.length;
+        ctx.globalAlpha = 0.88;
+        drawContain(ctx, assets.symbols[STRIP[idx]], x, y + scrollPx - ch * 0.3, cw, ch, 8);
         ctx.globalAlpha = 1;
-      } else if (symId && atlas[symId]) {
-        ctx.drawImage(atlas[symId], x + 6, y + 14, cw - 12, ch - 28);
-        if (state === 'RESPIN_HOLD') {
-          ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.strokeRect(x + 2, y + 2, cw - 4, ch - 4);
+      } else if (symId && assets.symbols[symId]) {
+        const isLit = winningCells.has(`${c}:${r}`);
+        const pad = isLit ? 3 : 8;
+        drawContain(ctx, assets.symbols[symId], x, y, cw, ch, pad);
+        if (state === 'RESPIN_HOLD' || isLit) {
+          ctx.strokeStyle = '#fde047'; ctx.lineWidth = isLit ? 3.5 : 2.5;
+          ctx.strokeRect(x + 2, y + 2, cw - 4, ch - 4);
         }
       }
     }
   }
   ctx.restore();
 
-  // Feixes de linhas vencedoras e selo x10
   if (state === 'WIN_REVEAL' || state === 'X10_CELEBRATION') {
     for (const lineNum of activeScene.winLines) {
       const pts = PAYLINES[lineNum - 1];
@@ -142,7 +158,7 @@ const drawScene = (now) => {
       ctx.stroke();
     }
     if (activeScene.x10) {
-      ctx.fillStyle = 'rgba(136, 19, 55, 0.92)';
+      ctx.fillStyle = 'rgba(136, 19, 55, 0.94)';
       ctx.beginPath(); ctx.roundRect(190, 444, 160, 74, 16); ctx.fill();
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4; ctx.stroke();
       ctx.fillStyle = '#fde047'; ctx.font = '900 42px Georgia,serif'; ctx.textAlign = 'center';
@@ -154,10 +170,7 @@ const drawScene = (now) => {
 const finishRound = () => {
   grid = activeScene.grid.map((c) => [...c]);
   const won = activeScene.winFcred > 0;
-  if (won) {
-    balance += activeScene.winFcred;
-    audio.playWin(activeScene.x10);
-  }
+  if (won) { balance += activeScene.winFcred; audio.playWin(activeScene.x10); }
   state = activeScene.x10 ? 'X10_CELEBRATION' : 'WIN_REVEAL';
   el('status-bar').textContent = activeScene.statusText;
   el('status-bar').classList.toggle('win', won);
@@ -167,7 +180,7 @@ const finishRound = () => {
 };
 
 const runScene = (scene = activeScene) => {
-  if (state === 'SPINNING' || state === 'RESPIN_HOLD') return;
+  if (state === 'LOADING' || state === 'SPINNING' || state === 'RESPIN_HOLD') return;
   activeScene = scene;
   el('x10-banner').classList.add('hidden');
   el('status-bar').classList.remove('win');
@@ -182,12 +195,9 @@ const runScene = (scene = activeScene) => {
   const stepMs = turbo ? 180 : 320;
   spinStopTimes = [base + stepMs, base + stepMs * 2, base + stepMs * 3];
   spinStopTimes.forEach((t, col) => setTimeout(() => audio.playReelStop(col), t - base));
-
   setTimeout(() => {
     if (!scene.respinSteps) return finishRound();
-    state = 'RESPIN_HOLD';
-    audio.playFeatureGong();
-    respinStep = 0;
+    state = 'RESPIN_HOLD'; audio.playFeatureGong(); respinStep = 0;
     const advanceRespin = () => {
       if (respinStep >= scene.respinSteps.length) return finishRound();
       grid = scene.respinSteps[respinStep++].map((c) => [...c]);
@@ -216,14 +226,21 @@ el('btn-bet-plus').addEventListener('click', () => { betIdx = Math.min(BETS.leng
 el('btn-paytable').addEventListener('click', () => el('paytable-modal').classList.remove('hidden'));
 el('btn-close-pt').addEventListener('click', () => el('paytable-modal').classList.add('hidden'));
 el('btn-close-x10').addEventListener('click', () => el('x10-banner').classList.add('hidden'));
-el('btn-enter').addEventListener('click', () => { el('loading-overlay').classList.add('hidden'); state = 'IDLE'; });
+el('btn-enter').addEventListener('click', () => { el('loading-overlay').classList.add('hidden'); if (state === 'LOADING') state = 'IDLE'; });
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); runScene(activeScene); }
   if (e.code === 'Escape') { el('paytable-modal').classList.add('hidden'); el('x10-banner').classList.add('hidden'); }
 });
 
-setTimeout(() => { el('loading-overlay').classList.add('hidden'); if (state === 'LOADING') state = 'IDLE'; }, 350);
 syncHud(0);
+el('load-bar').style.width = '10%';
+loadGameAssets(ASSET_MANIFEST, (ratio) => {
+  el('load-bar').style.width = `${Math.round(ratio * 100)}%`;
+}).then((loaded) => {
+  assets = loaded;
+  if (state === 'LOADING') state = 'IDLE';
+  el('loading-overlay').classList.add('hidden');
+});
 
 const tick = (now) => {
   drawScene(now);
@@ -233,11 +250,12 @@ const tick = (now) => {
   const fps = p50 > 0 ? Math.min(60, Math.round(1000 / p50)) : 60;
   window.__T05_TELEMETRY__ = {
     state, sceneId: activeScene.id, bookId: activeScene.eventBook.book_id,
+    assetsLoaded: assets.loadedCount, assetsTotal: assets.totalCount,
     fps, frameTimeP50Ms: Number(p50.toFixed(2)), frameTimeP95Ms: Number(p95.toFixed(2)),
     samples: frameTimes.length, triggerScene: (id) => runScene(SCENES.find((s) => s.id === id) ?? activeScene),
     snapScene: (id) => { activeScene = SCENES.find((s) => s.id === id) ?? activeScene; finishRound(); },
   };
-  el('telemetry-out').textContent = JSON.stringify({ state, sceneId: activeScene.id, fps, p50Ms: window.__T05_TELEMETRY__.frameTimeP50Ms, p95Ms: window.__T05_TELEMETRY__.frameTimeP95Ms }, null, 2);
+  el('telemetry-out').textContent = JSON.stringify({ state, sceneId: activeScene.id, assets: `${assets.loadedCount}/${assets.totalCount}`, fps, p50Ms: window.__T05_TELEMETRY__.frameTimeP50Ms }, null, 2);
   requestAnimationFrame(tick);
 };
 requestAnimationFrame(tick);
