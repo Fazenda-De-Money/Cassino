@@ -1,0 +1,58 @@
+/* Esmeralda Clássica (CORE_ZERO) override para VFair Mines */
+html, body, .radix-themes, .dark, .dark-theme {
+  --color-background: #181a22 !important;
+  --color-panel-solid: #222532 !important;
+  --color-panel-translucent: rgba(34, 37, 50, 0.96) !important;
+  --color-surface: #1f222e !important;
+  --gray-1: #181a22 !important;
+  --gray-2: #1f222e !important;
+  --gray-3: #222532 !important;
+  --gray-4: #2b2f40 !important;
+  --gray-5: #363c52 !important;
+  --gray-6: #3e455e !important;
+  --gray-7: #4b5370 !important;
+  --gray-8: #5d6685 !important;
+  --gray-11: #b4bcd0 !important;
+  --gray-12: #f7f8fa !important;
+  --gray-a2: #1f222e !important;
+  --gray-a3: #2b2f40 !important;
+  --gray-a5: #363c52 !important;
+  --gray-a6: #3e455e !important;
+  --gray-a7: #4b5370 !important;
+  --accent-3: rgba(22, 179, 100, 0.16) !important;
+  --accent-4: rgba(22, 179, 100, 0.24) !important;
+  --accent-8: #16b364 !important;
+  --accent-9: #16b364 !important;
+  --accent-10: #129a55 !important;
+  --accent-11: #16b364 !important;
+  --accent-12: #f7f8fa !important;
+  --accent-contrast: #07190f !important;
+  --accent-surface: rgba(22, 179, 100, 0.14) !important;
+  --accent-indicator: #16b364 !important;
+  --accent-track: #16b364 !important;
+  --accent-a3: rgba(22, 179, 100, 0.16) !important;
+  --accent-a8: #16b364 !important;
+  --accent-a9: #16b364 !important;
+  --focus-8: #16b364 !important;
+  background-color: #181a22 !important;
+  color: #f7f8fa !important;
+}
+
+body {
+  background: #181a22 !important;
+  font-family: "Ubuntu Sans", "Noto Sans", system-ui, sans-serif !important;
+}
+
+@media (max-width: 520px) {
+  body, #root {
+    min-height: 100dvh;
+    background: #181a22 !important;
+  }
+  .rt-Container {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+  .rt-Button {
+    min-height: 42px;
+  }
+}

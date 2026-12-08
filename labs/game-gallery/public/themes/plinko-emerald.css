@@ -1,0 +1,52 @@
+/* Esmeralda Clássica (CORE_ZERO) override + foco mobile para AnsonH Plinko */
+html, body {
+  background-color: #181a22 !important;
+  color: #f7f8fa !important;
+  font-family: "Ubuntu Sans", "Noto Sans", system-ui, sans-serif !important;
+}
+
+.bg-gray-800 { background-color: #181a22 !important; }
+.bg-gray-700 { background-color: #1f222e !important; }
+.bg-gray-900 { background-color: #181a22 !important; }
+.bg-slate-900 { background-color: #181a22 !important; }
+.bg-slate-800 { background-color: #222532 !important; }
+.bg-slate-700 { background-color: #222532 !important; }
+.bg-slate-600 { background-color: #2b2f40 !important; }
+.bg-slate-500 { background-color: #363c52 !important; }
+.border-slate-700, .border-slate-600, .border-gray-700 { border-color: #363c52 !important; }
+.text-slate-300, .text-slate-400, .text-gray-300 { color: #b4bcd0 !important; }
+
+.bg-green-500, .hover\:bg-green-400:hover, button.bg-green-500 {
+  background-color: #16b364 !important;
+  color: #07190f !important;
+  font-weight: 700 !important;
+}
+.bg-green-500:hover { background-color: #129a55 !important; }
+
+.bg-blue-600, button.bg-blue-600 {
+  background-color: #2b2f40 !important;
+  border: 1px solid #16b364 !important;
+  color: #e5b54d !important;
+}
+
+nav {
+  background-color: #1f222e !important;
+  border-bottom: 1px solid #363c52 !important;
+}
+nav img[alt="logo"] { display: none !important; }
+nav > div::before {
+  content: "corezero.";
+  font-size: 16px;
+  font-weight: 700;
+  color: #16b364;
+  letter-spacing: -0.02em;
+}
+
+footer { display: none !important; }
+
+@media (max-width: 520px) {
+  .px-5 { padding-left: 10px !important; padding-right: 10px !important; }
+  .mt-5 { margin-top: 8px !important; }
+  nav > div { height: 48px !important; }
+  button, select, input { min-height: 42px; }
+}
