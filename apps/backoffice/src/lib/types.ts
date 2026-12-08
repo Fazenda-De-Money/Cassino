@@ -67,6 +67,7 @@ export interface AuthenticatedActor {
   displayName: string;
   role: Role;
   status: UserStatus;
+  requiresBirthYear: boolean;
   mfaEnabled: boolean;
   sessionId: string;
   familyId: string;
