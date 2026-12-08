@@ -1,0 +1,47 @@
+{
+  "description": "Synthetic PAM wallet creation, faucet grant and balance read lifecycle",
+  "steps": [
+    {
+      "name": "create_player_wallet",
+      "method": "POST",
+      "path": "/v1/wallets",
+      "headers": {
+        "Authorization": "Bearer <player_a_jwt>",
+        "Idempotency-Key": "fixture-create-player-001"
+      },
+      "body": {
+        "owner_id": "player-fixture-001",
+        "currency": "FCRED",
+        "metadata": {
+          "origin": "pam-onboarding"
+        }
+      },
+      "expected_status": 201
+    },
+    {
+      "name": "grant_initial_fictional_credits",
+      "method": "POST",
+      "path": "/v1/grants",
+      "headers": {
+        "X-API-Key": "<admin_api_key>",
+        "Idempotency-Key": "fixture-grant-player-001"
+      },
+      "body": {
+        "wallet_id": "<player_wallet_id>",
+        "amount": 10000,
+        "reference_id": "grant-fixture-001",
+        "description": "Credito ficticio inicial de boas-vindas"
+      },
+      "expected_status": 201
+    },
+    {
+      "name": "read_own_wallet",
+      "method": "GET",
+      "path": "/v1/wallets/<player_wallet_id>",
+      "headers": {
+        "Authorization": "Bearer <player_a_jwt>"
+      },
+      "expected_status": 200
+    }
+  ]
+}

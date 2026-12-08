@@ -1,0 +1,85 @@
+{
+  "contract_id": "game-catalog-v1",
+  "schema_version": "1.0.0",
+  "experimental_only": true,
+  "real_money_enabled": false,
+  "synthetic": true,
+  "currency": "FCRED",
+  "currency_decimals": 2,
+  "rounding_policy": "HALF_EVEN",
+  "generated_at_utc": "2026-12-03T23:40:00Z",
+  "models": [
+    {
+      "model_id": "dice",
+      "category": "dice",
+      "name": "Dado Experimental D6",
+      "description": "Lançamento uniforme discreto de dado de 6 faces (1..6) com 4 modos de aposta e RTP 24/25.",
+      "math_version": "1.0.0",
+      "model_version_tag": "v1.0.0",
+      "spec_digest": "b891f4020cc8b057ae0a5de42c1d894b633733db8e4162c2a33a5f0b9c922626",
+      "presentation_version": "1.0.0",
+      "availability": {
+        "catalog_status": "ACTIVE",
+        "educational_demo_enabled": true,
+        "live_simulation_enabled": true,
+        "visibility": "PUBLIC_LAB",
+        "deprecated_reason": null,
+        "stake_limits_minor_units": { "min": 100, "max": 100000, "step": 100 }
+      },
+      "render_hints": {
+        "scene_profile": "dice_d6",
+        "default_animation_key": "dice_tumble_d6",
+        "reduced_motion_policy": "skip_motion_to_reveal",
+        "max_duration_ms": 2400,
+        "animation_hints": { "sides": 6 }
+      },
+      "graphics_metadata": {
+        "renderer_kind": "svg_dom",
+        "fallback_renderer": "text_summary",
+        "asset_bundle_id": "core-zero-dice-svg-v1",
+        "max_fps_options": [30, 60],
+        "dpr_cap": 2,
+        "aspect_ratio": "16:9",
+        "visual_tokens": { "sides": 6 }
+      },
+      "param_schema": {
+        "allow_unknown_keys": false,
+        "fields": [
+          { "name": "mode", "type": "string", "required": true, "enum": ["EXACT", "HIGH", "LOW", "OVER_4"] },
+          { "name": "target", "type": "integer", "required": false, "required_for": ["EXACT"], "min_int": 1, "max_int": 6 }
+        ]
+      },
+      "documented_distributions": {
+        "family": "DISCRETE_UNIFORM",
+        "summary": "Uniforme discreta em {1..6}; p = 1/6 por face.",
+        "outcome_space_size": 6,
+        "atom_probability_rational": "1/6",
+        "paytable_scope": "PER_MODE_WIN_RULES",
+        "paytable_sum_rational": null,
+        "default_mode": "EXACT",
+        "possible_outcomes": [
+          { "rule_id": "EXACT", "outcome_labels": ["WIN_EXACT"], "probability_rational": "1/6", "multiplier_num": 576, "multiplier_den": 100 },
+          { "rule_id": "HIGH", "outcome_labels": ["WIN_HIGH"], "probability_rational": "1/2", "multiplier_num": 192, "multiplier_den": 100 },
+          { "rule_id": "LOW", "outcome_labels": ["WIN_LOW"], "probability_rational": "1/2", "multiplier_num": 192, "multiplier_den": 100 },
+          { "rule_id": "OVER_4", "outcome_labels": ["WIN_OVER_4"], "probability_rational": "1/3", "multiplier_num": 288, "multiplier_den": 100 }
+        ],
+        "modes_stats": [
+          { "mode": "EXACT", "rtp_rational": "24/25", "rtp_ppm": 960000, "rtp_bps": 9600, "house_edge_rational": "1/25", "house_edge_ppm": 40000, "hit_frequency_rational": "1/6", "hit_frequency_ppm": 166667, "variance_rational": "576/125", "variance_e6": 4608000, "std_dev_e6": 2146625 },
+          { "mode": "HIGH", "rtp_rational": "24/25", "rtp_ppm": 960000, "rtp_bps": 9600, "house_edge_rational": "1/25", "house_edge_ppm": 40000, "hit_frequency_rational": "1/2", "hit_frequency_ppm": 500000, "variance_rational": "576/625", "variance_e6": 921600, "std_dev_e6": 960000 },
+          { "mode": "LOW", "rtp_rational": "24/25", "rtp_ppm": 960000, "rtp_bps": 9600, "house_edge_rational": "1/25", "house_edge_ppm": 40000, "hit_frequency_rational": "1/2", "hit_frequency_ppm": 500000, "variance_rational": "576/625", "variance_e6": 921600, "std_dev_e6": 960000 },
+          { "mode": "OVER_4", "rtp_rational": "24/25", "rtp_ppm": 960000, "rtp_bps": 9600, "house_edge_rational": "1/25", "house_edge_ppm": 40000, "hit_frequency_rational": "1/3", "hit_frequency_ppm": 333333, "variance_rational": "1152/625", "variance_e6": 1843200, "std_dev_e6": 1357645 }
+        ]
+      },
+      "accessibility": {
+        "min_touch_target_px": 44,
+        "prefers_reduced_motion_supported": true,
+        "non_webgl_fallback": "svg_dom",
+        "keyboard_operable": true,
+        "aria_live_outcome_announcements": true,
+        "high_contrast_compatible": true,
+        "color_only_meaning_avoided": true,
+        "audio_required": false
+      }
+    }
+  ]
+}

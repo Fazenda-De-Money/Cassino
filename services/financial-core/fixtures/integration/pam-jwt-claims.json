@@ -1,0 +1,39 @@
+{
+  "description": "Synthetic HS256 JWT claim examples for local PAM integration (Terminal 2 -> Terminal 1)",
+  "header": {
+    "alg": "HS256",
+    "typ": "JWT"
+  },
+  "tokens": {
+    "player_a": {
+      "iss": "core-zero-pam",
+      "aud": "core-zero-financial-core",
+      "sub": "player-fixture-001",
+      "role": "player",
+      "jti": "jti-player-fixture-001",
+      "scopes": ["wallet:read", "wallet:write"],
+      "iat": 1796320000,
+      "exp": 1796320900
+    },
+    "game_engine_service": {
+      "iss": "core-zero-pam",
+      "aud": "core-zero-financial-core",
+      "sub": "game-engine-t3",
+      "role": "service",
+      "jti": "jti-service-ge-001",
+      "scopes": ["wallet:read", "wallet:write", "reservation:manage"],
+      "iat": 1796320000,
+      "exp": 1796320900
+    },
+    "operator_admin": {
+      "iss": "core-zero-pam",
+      "aud": "core-zero-financial-core",
+      "sub": "ops-admin-001",
+      "role": "admin",
+      "jti": "jti-admin-001",
+      "scopes": ["ledger:admin", "reconcile:run", "audit:read"],
+      "iat": 1796320000,
+      "exp": 1796320900
+    }
+  }
+}

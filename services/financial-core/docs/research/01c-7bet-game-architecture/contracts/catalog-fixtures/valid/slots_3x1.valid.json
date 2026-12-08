@@ -1,0 +1,85 @@
+{
+  "contract_id": "game-catalog-v1",
+  "schema_version": "1.0.0",
+  "experimental_only": true,
+  "real_money_enabled": false,
+  "synthetic": true,
+  "currency": "FCRED",
+  "currency_decimals": 2,
+  "rounding_policy": "HALF_EVEN",
+  "generated_at_utc": "2026-12-03T23:40:00Z",
+  "models": [
+    {
+      "model_id": "slots_3x1",
+      "category": "slots",
+      "name": "Máquina de Símbolos 3x1 Experimental",
+      "description": "3 rolos virtuais independentes com 32 paradas por rolo e paytable fixa sem near-miss artificial.",
+      "math_version": "1.0.0",
+      "model_version_tag": "v1.0.0",
+      "spec_digest": "7347f4ac808c659794791d41241f99b089208732b0a7d730caea3a273fb29062",
+      "presentation_version": "1.0.0",
+      "availability": {
+        "catalog_status": "ACTIVE",
+        "educational_demo_enabled": true,
+        "live_simulation_enabled": true,
+        "visibility": "PUBLIC_LAB",
+        "deprecated_reason": null,
+        "stake_limits_minor_units": { "min": 100, "max": 50000, "step": 100 }
+      },
+      "render_hints": {
+        "scene_profile": "slots_3x1",
+        "default_animation_key": "slots_3x1_reel_spin",
+        "reduced_motion_policy": "skip_motion_to_reveal",
+        "max_duration_ms": 2800,
+        "animation_hints": { "reels": 3, "stops_per_reel": 32, "symbols": ["SEVEN", "DIAMOND", "BELL", "BAR", "LEMON", "CHERRY"] }
+      },
+      "graphics_metadata": {
+        "renderer_kind": "pixi_webgl",
+        "fallback_renderer": "svg_dom",
+        "asset_bundle_id": "core-zero-slots3x1-pixi-v1",
+        "max_fps_options": [30, 60],
+        "dpr_cap": 2,
+        "aspect_ratio": "16:9",
+        "visual_tokens": { "reels": 3, "stops_per_reel": 32, "symbols": ["SEVEN", "DIAMOND", "BELL", "BAR", "LEMON", "CHERRY"] }
+      },
+      "param_schema": {
+        "allow_unknown_keys": false,
+        "fields": [
+          { "name": "mode", "type": "string", "required": false, "enum": ["STANDARD"] }
+        ]
+      },
+      "documented_distributions": {
+        "family": "INDEPENDENT_REEL_PRODUCT",
+        "summary": "3 sorteios independentes uniformes em {0..31}; 32^3 = 32.768 combinações.",
+        "outcome_space_size": 32768,
+        "atom_probability_rational": "1/32768",
+        "paytable_scope": "FULL_SPACE_PARTITION",
+        "paytable_sum_rational": "1/1",
+        "default_mode": "STANDARD",
+        "possible_outcomes": [
+          { "rule_id": "TRIPLE_SEVEN", "outcome_labels": ["TRIPLE_SEVEN"], "probability_rational": "1/32768", "multiplier_num": 80000, "multiplier_den": 100 },
+          { "rule_id": "TRIPLE_DIAMOND", "outcome_labels": ["TRIPLE_DIAMOND"], "probability_rational": "1/4096", "multiplier_num": 10000, "multiplier_den": 100 },
+          { "rule_id": "TRIPLE_BELL", "outcome_labels": ["TRIPLE_BELL"], "probability_rational": "27/32768", "multiplier_num": 5000, "multiplier_den": 100 },
+          { "rule_id": "TRIPLE_BAR", "outcome_labels": ["TRIPLE_BAR"], "probability_rational": "125/32768", "multiplier_num": 2000, "multiplier_den": 100 },
+          { "rule_id": "TRIPLE_LEMON", "outcome_labels": ["TRIPLE_LEMON"], "probability_rational": "1/64", "multiplier_num": 1000, "multiplier_den": 100 },
+          { "rule_id": "TRIPLE_CHERRY", "outcome_labels": ["TRIPLE_CHERRY"], "probability_rational": "2197/32768", "multiplier_num": 400, "multiplier_den": 100 },
+          { "rule_id": "DOUBLE_CHERRY", "outcome_labels": ["DOUBLE_CHERRY"], "probability_rational": "9633/32768", "multiplier_num": 125, "multiplier_den": 100 },
+          { "rule_id": "NO_WIN", "outcome_labels": ["NO_WIN"], "probability_rational": "20265/32768", "multiplier_num": 0, "multiplier_den": 100 }
+        ],
+        "modes_stats": [
+          { "mode": "STANDARD", "rtp_rational": "125597/131072", "rtp_ppm": 958229, "rtp_bps": 9582, "house_edge_rational": "5475/131072", "house_edge_ppm": 41771, "hit_frequency_rational": "12503/32768", "hit_frequency_ppm": 381561, "variance_rational": "476481264567/17179869184", "variance_e6": 27734860, "std_dev_e6": 5266390 }
+        ]
+      },
+      "accessibility": {
+        "min_touch_target_px": 44,
+        "prefers_reduced_motion_supported": true,
+        "non_webgl_fallback": "svg_dom",
+        "keyboard_operable": true,
+        "aria_live_outcome_announcements": true,
+        "high_contrast_compatible": true,
+        "color_only_meaning_avoided": true,
+        "audio_required": false
+      }
+    }
+  ]
+}
