@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowRight, Heart } from "lucide-react";
+import { Heart } from "lucide-react";
 import Link from "next/link";
 import {
   EMERALD_SHOWCASE_MODELS,
@@ -23,6 +23,9 @@ export interface EmeraldModelCardItem {
   searchKeywords: string;
   availability: "available";
   featured?: boolean;
+  embeddedTitle?: boolean;
+  coverWidth?: number;
+  coverHeight?: number;
   previewSlot?: ReactNode;
 }
 
@@ -58,9 +61,11 @@ export interface EmeraldModelCardProps {
   className?: string;
 }
 
+const CARD_IMAGE_SIZES =
+  "(max-width: 389px) 46vw, (max-width: 767px) 31vw, (max-width: 1023px) 23vw, (max-width: 1279px) 18vw, 200px";
+
 export function EmeraldModelCard({
   item,
-  actionLabel = "Jogar",
   dataAttrName = "model",
   priorityImage = false,
   className,
@@ -79,7 +84,7 @@ export function EmeraldModelCard({
     <article
       {...dataAttrs}
       className={cn(
-        "group relative flex h-full flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--elev-card)] transition-[border-color,transform,box-shadow] duration-[var(--motion-micro,180ms)] ease-out hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--elev-card-hover)] motion-reduce:transform-none motion-reduce:transition-none",
+        "group relative aspect-[4/5] overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--card)] shadow-[var(--elev-card)] transition-[border-color,transform,box-shadow] duration-[var(--motion-micro,180ms)] ease-out hover:-translate-y-0.5 hover:border-[var(--accent-gold)] hover:shadow-[var(--elev-card-hover)] motion-reduce:transform-none motion-reduce:transition-none",
         className,
       )}
     >
@@ -88,79 +93,58 @@ export function EmeraldModelCard({
         aria-pressed={isFavorite}
         aria-label={isFavorite ? `Remover ${item.title} dos favoritos` : `Favoritar ${item.title}`}
         onClick={() => toggleFavorite(item.id)}
-        className={cn(
-          "absolute right-2 top-2 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-colors duration-[var(--motion-instant,120ms)]",
-          isFavorite
-            ? "border-[var(--accent-gold)] bg-[#0b1411]/85 text-[var(--accent-gold)]"
-            : "border-white/20 bg-[#0b1411]/70 text-[#f5f7f4] hover:border-[var(--primary)] hover:text-[var(--primary)]",
-        )}
+        className="absolute right-0.5 top-0.5 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]"
       >
-        <Heart
-          aria-hidden="true"
-          className={cn("h-4 w-4", isFavorite ? "fill-current" : undefined)}
-        />
+        <span
+          className={cn(
+            "inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition-colors duration-[var(--motion-instant,120ms)]",
+            isFavorite
+              ? "border-[var(--accent-gold)] bg-[#0b1411]/90 text-[var(--accent-gold)]"
+              : "border-white/25 bg-[#0b1411]/75 text-[#f5f7f4] group-hover:border-[var(--accent-gold)]/70",
+          )}
+        >
+          <Heart
+            aria-hidden="true"
+            className={cn("h-4 w-4", isFavorite ? "fill-current" : undefined)}
+          />
+        </span>
       </button>
 
       <Link
         href={item.href}
         onClick={() => recordRecentGame(item.id)}
-        className="flex h-full min-h-11 flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+        className="relative block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]"
       >
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--surface)]">
-          {item.previewSlot ?? (
-            <picture>
-              <source
-                type="image/avif"
-                srcSet={item.avifSrcSet}
-                sizes="(max-width: 359px) 92vw, (max-width: 1023px) 46vw, 24vw"
-              />
-              <source
-                type="image/webp"
-                srcSet={item.webpSrcSet}
-                sizes="(max-width: 359px) 92vw, (max-width: 1023px) 46vw, 24vw"
-              />
-              <img
-                src={item.imageSrc}
-                alt={item.imageAlt}
-                width={640}
-                height={400}
-                loading={priorityImage ? "eager" : "lazy"}
-                fetchPriority={priorityImage ? "high" : "auto"}
-                decoding="async"
-                className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-              />
-            </picture>
-          )}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0b1411]/70 to-transparent"
-          />
-        </div>
+        {item.previewSlot ?? (
+          <picture>
+            {item.avifSrcSet.length > 0 ? (
+              <source type="image/avif" srcSet={item.avifSrcSet} sizes={CARD_IMAGE_SIZES} />
+            ) : null}
+            {item.webpSrcSet.length > 0 ? (
+              <source type="image/webp" srcSet={item.webpSrcSet} sizes={CARD_IMAGE_SIZES} />
+            ) : null}
+            <img
+              src={item.imageSrc}
+              alt=""
+              width={item.coverWidth ?? 480}
+              height={item.coverHeight ?? 600}
+              loading={priorityImage ? "eager" : "lazy"}
+              fetchPriority={priorityImage ? "high" : "auto"}
+              decoding="async"
+              className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            />
+          </picture>
+        )}
 
-        <div className="flex flex-1 flex-col justify-between gap-2 p-3 sm:p-3.5">
-          <div className="min-w-0">
-            <span className="block truncate text-[11px] font-semibold text-[var(--primary)]">
-              {item.categoryLabel}
-            </span>
-            <strong className="mt-0.5 block truncate text-sm font-bold leading-snug text-[var(--foreground)] sm:text-base">
+        {item.embeddedTitle ? (
+          <span className="sr-only">{item.title}</span>
+        ) : (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0b1411] via-[#0b1411]/85 to-transparent px-3 pb-3 pt-10">
+            <span className="block truncate text-[13px] font-bold leading-snug text-[#f5f7f4] sm:text-sm">
               {item.title}
-            </strong>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 font-medium text-[var(--muted-foreground)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" aria-hidden="true" />
-              Disponível
-            </span>
-            <span className="inline-flex items-center gap-1 font-bold text-[var(--primary)] sm:text-[13px]">
-              <span>{actionLabel}</span>
-              <ArrowRight
-                aria-hidden="true"
-                className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
-              />
             </span>
           </div>
-        </div>
+        )}
       </Link>
     </article>
   );
