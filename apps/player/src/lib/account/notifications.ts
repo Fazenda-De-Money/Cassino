@@ -94,7 +94,7 @@ export function buildRealNotifications(input: {
       categoryLabel: isSecurity ? "Segurança" : "Conta",
       title: humanizeAccountAction(ev.action),
       summary: `${ev.outcome === "ALLOWED" || ev.outcome === "SUCCESS" ? "Confirmado" : "Registrado"} em ${ev.resource_type.toLowerCase()}.`,
-      detail: `Registro de auditoria da sua conta (${ev.action} · ${ev.outcome}).`,
+      detail: `Evento registrado na sua conta (${ev.outcome === "ALLOWED" || ev.outcome === "SUCCESS" ? "confirmado" : "com atenção"}).`,
       createdAt: ev.created_at,
       actionHref: "/account/history",
       actionLabel: "Ver histórico",
