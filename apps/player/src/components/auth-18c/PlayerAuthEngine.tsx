@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Lock, Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { invalidateAuthSession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import { validatePassword } from "@/lib/validation/register-validation";
 import { useUiStore } from "@/stores/ui-store";
@@ -100,7 +101,7 @@ export function PlayerAuthEngine({
           method: "POST",
           body: JSON.stringify({ mfaChallengeToken, totpCode: totpCode.trim() }),
         });
-        await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+        await invalidateAuthSession(queryClient);
         emitSignal("confirmed");
         pushToast({ kind: "success", title: "Sessão autenticada com MFA" });
         router.replace(nextPath);
@@ -135,7 +136,7 @@ export function PlayerAuthEngine({
         emitSignal("mfa");
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      await invalidateAuthSession(queryClient);
       emitSignal("confirmed");
       pushToast({ kind: "success", title: "Sessão autenticada" });
       router.replace(nextPath);

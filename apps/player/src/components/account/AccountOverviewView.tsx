@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
   ChevronRight,
@@ -17,18 +16,8 @@ import Link from "next/link";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Avatar } from "@/components/ui/Avatar";
 import { Card } from "@/components/ui/Card";
-import { ApiClientError, playerFetch } from "@/lib/client/api";
+import { useAuthSession } from "@/lib/auth/session-query";
 import { useUiStore } from "@/stores/ui-store";
-
-interface AuthMeResponse {
-  authenticated: boolean;
-  actor: {
-    id: string;
-    displayName: string;
-    email: string;
-    mfaEnabled?: boolean;
-  } | null;
-}
 
 const ACCOUNT_DIRECTORY = [
   {
@@ -83,17 +72,14 @@ const ACCOUNT_DIRECTORY = [
 
 export function AccountOverviewView() {
   const avatarStyle = useUiStore((s) => s.avatarStyle);
-  const meQuery = useQuery({
-    queryKey: ["auth", "me"],
-    queryFn: () => playerFetch<AuthMeResponse>("/api/auth/me"),
-    retry: false,
-  });
+  const meQuery = useAuthSession();
 
   const actor = meQuery.data?.actor ?? null;
+  const sessionStatus = meQuery.data?.status;
   const isUnauth =
-    !actor ||
-    (meQuery.error instanceof ApiClientError &&
-      (meQuery.error.status === 401 || meQuery.error.status === 403));
+    !meQuery.isPending &&
+    (!actor || sessionStatus === "unauthenticated" || sessionStatus === "expired");
+  const isExpired = sessionStatus === "expired";
 
   return (
     <div className="space-y-5">
@@ -101,7 +87,13 @@ export function AccountOverviewView() {
         {actor ? (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3.5">
-              <Avatar name={actor.displayName} size="lg" variant={avatarStyle} />
+              <Avatar
+                name={actor.displayName}
+                loading={meQuery.isPending}
+                expired={isExpired}
+                size="lg"
+                variant={avatarStyle}
+              />
               <div className="min-w-0">
                 <h2 className="truncate text-lg font-bold text-[var(--foreground)]">
                   {actor.displayName}

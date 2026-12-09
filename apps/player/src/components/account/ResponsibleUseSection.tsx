@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input, PasswordInput } from "@/components/ui/FormFields";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { AUTH_QUERY_KEYS, invalidateAuthSession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -97,7 +98,7 @@ export function ResponsibleUseSection({ nextPath = "/account/responsible-use" }:
         });
       }
       setModalKind(null);
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      await invalidateAuthSession(queryClient);
       pushToast({ kind: "warning", title: "Solicitação aplicada e sessão encerrada" });
       router.push("/login");
     } catch (err) {

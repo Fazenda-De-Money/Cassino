@@ -21,6 +21,7 @@ import type {
   ShellSessionActor,
 } from "@/components/layout/shell-contracts";
 import { Button } from "@/components/ui/Button";
+import { invalidateAuthSession, useCanonicalSessionActor } from "@/lib/auth/session-query";
 import { readCsrfToken } from "@/lib/client/api";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -135,11 +136,7 @@ export function PlayerShell({
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen);
   const pushToast = useUiStore((s) => s.pushToast);
 
-  const { data: actor = null } = useQuery({
-    queryKey: ["auth", "me"],
-    queryFn: fetchSessionActor,
-    staleTime: 20_000,
-  });
+  const actor = useCanonicalSessionActor() ?? null;
 
   const { data: svcSummary = null } = useQuery({
     queryKey: ["services", "summary"],
@@ -154,7 +151,7 @@ export function PlayerShell({
         headers: { "x-csrf-token": readCsrfToken() },
       });
     } finally {
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      await invalidateAuthSession(queryClient);
       pushToast({ kind: "info", title: "Sessão encerrada" });
       router.push("/login");
     }

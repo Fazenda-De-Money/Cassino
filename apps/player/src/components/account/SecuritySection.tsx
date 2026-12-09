@@ -14,6 +14,7 @@ import { Input, PasswordInput } from "@/components/ui/FormFields";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { humanizeAccountAction } from "@/lib/account/notifications";
+import { AUTH_QUERY_KEYS, invalidateAuthSession, useAuthSession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch, readCsrfToken } from "@/lib/client/api";
 import { formatDateTimePtBr } from "@/lib/format/fcred";
 import { validatePassword } from "@/lib/validation/register-validation";
@@ -43,19 +44,15 @@ export function SecuritySection({ nextPath = "/account/security" }: { nextPath?:
   const pushToast = useUiStore((s) => s.pushToast);
 
   const sessionsQuery = useQuery({
-    queryKey: ["pam", "sessions"],
+    queryKey: AUTH_QUERY_KEYS.pamSessions,
     queryFn: () => playerFetch<{ sessions: SessionRow[] }>("/api/pam/sessions"),
     retry: false,
   });
 
-  const meQuery = useQuery({
-    queryKey: ["auth", "me"],
-    queryFn: () => playerFetch<{ actor: { mfaEnabled?: boolean } }>("/api/auth/me"),
-    retry: false,
-  });
+  const meQuery = useAuthSession();
 
   const activityQuery = useQuery({
-    queryKey: ["pam", "activity"],
+    queryKey: AUTH_QUERY_KEYS.pamActivity,
     queryFn: () => playerFetch<{ activity: ActivityRecord[] }>("/api/pam/activity"),
     retry: false,
   });
@@ -132,7 +129,7 @@ export function SecuritySection({ nextPath = "/account/security" }: { nextPath?:
       });
       setMfaSetupUri(null);
       setTotpCode("");
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      await invalidateAuthSession(queryClient);
       pushToast({ kind: "success", title: "Autenticação em duas etapas ativada" });
     } catch (err) {
       setSecError(err instanceof ApiClientError ? err.message : "Código TOTP inválido.");
@@ -152,7 +149,7 @@ export function SecuritySection({ nextPath = "/account/security" }: { nextPath?:
       });
       setMfaPassword("");
       setTotpCode("");
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      await invalidateAuthSession(queryClient);
       pushToast({ kind: "warning", title: "Autenticação em duas etapas desativada" });
     } catch (err) {
       setSecError(err instanceof ApiClientError ? err.message : "Falha ao desativar MFA.");
@@ -192,7 +189,7 @@ export function SecuritySection({ nextPath = "/account/security" }: { nextPath?:
         headers: { "x-csrf-token": readCsrfToken() },
       });
     } finally {
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      await invalidateAuthSession(queryClient);
       pushToast({ kind: "info", title: "Sessão atual encerrada" });
       router.push("/login");
     }

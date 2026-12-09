@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input, Select } from "@/components/ui/FormFields";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { humanizeAccountAction } from "@/lib/account/notifications";
+import { AUTH_QUERY_KEYS, invalidateAuthSession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
 import { formatDateTimePtBr } from "@/lib/format/fcred";
@@ -105,8 +106,8 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
       });
       setDraft({});
       setSavedNotice(true);
-      await queryClient.invalidateQueries({ queryKey: ["pam", "profile"] });
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      await queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEYS.pamProfile });
+      await invalidateAuthSession(queryClient);
       pushToast({ kind: "success", title: "Perfil atualizado com sucesso" });
     } catch (err) {
       setSaveError(err instanceof ApiClientError ? err.message : "Erro ao salvar perfil.");

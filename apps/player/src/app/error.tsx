@@ -14,8 +14,11 @@ export default function GlobalError({
     <div className="mx-auto flex min-h-[100dvh] max-w-xl flex-col items-start justify-center px-6 py-12">
       <h1 className="text-2xl font-semibold text-[var(--foreground)]">Não foi possível carregar esta página</h1>
       <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-        {error.message || "Ocorreu uma instabilidade temporária ao carregar o conteúdo."}
+        Ocorreu uma instabilidade temporária ao carregar o conteúdo. Tente novamente em instantes.
       </p>
+      {error.digest ? (
+        <p className="mt-1 font-mono text-xs text-[var(--muted-foreground)]">Referência: {error.digest}</p>
+      ) : null}
       <div className="mt-6 flex flex-wrap gap-3">
         <Button onClick={reset}>Tentar novamente</Button>
         <Link
