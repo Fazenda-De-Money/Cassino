@@ -1,0 +1,69 @@
+{
+  "release_candidate": "SECURITY-RC-01",
+  "mission": "CORE_ZERO_MISSION_SECURITY_01C",
+  "branch": "security/mission-01-critical-remediation",
+  "base_commit": "origin/main@c6b7db0b",
+  "code_head": "00865dcc",
+  "baseline_01b_head": "23cc72b9d6705c1c177a7a8ef228421124658601",
+  "total_commits_baseline_01b": 28,
+  "worktree": "/home/curto-circuito/Documentos/DEV/Cassino-security-01",
+  "worktree_status_at_freeze": "CLEAN",
+  "code_equivalence_00865dcc_to_23cc72b9": true,
+  "diff_summary_vs_origin_main": {
+    "added": 63,
+    "modified": 90,
+    "deleted_total": 2281,
+    "deleted_pgsoft_h5": 2276,
+    "deleted_non_pgsoft": 5
+  },
+  "mass_legacy_removal_commits": [
+    { "commit": "320b5df4", "files": 42, "deletions": 20421, "scope": "services/pgsoft-h5 runtime, SQL e lockfiles" },
+    { "commit": "043c5376", "files": 46, "deletions": 74395, "scope": "services/pgsoft-h5/src/jsons" },
+    { "commit": "b031728b", "files": 2188, "deletions": 5270, "scope": "services/pgsoft-h5/src/public" }
+  ],
+  "ordinary_commits_max_lines": 359,
+  "metrics": {
+    "CRITICAL_FIXED": 7,
+    "CRITICAL_CONTAINED": 2,
+    "CRITICAL_UNCONTAINED": 0,
+    "HIGH_FIXED": 5,
+    "HIGH_CONTAINED": 1,
+    "HIGH_NOT_CLOSED": 6
+  },
+  "verified_suites_by_commit": {
+    "00865dcc": [
+      "financial-core go test -race -count=1 ./... (PASS)",
+      "core-zero root go test -race -count=1 ./api/... ./cmd/... ./internal/... (PASS)",
+      "go vet ./... (PASS)",
+      "govulncheck (0 vulns)",
+      "gosec (7: 2 G101 FP + 5 G204 testutil)",
+      "backoffice tsc + eslint(0 err, 8 warn) + next build(74p) + vitest(14/14: 60 passed, 3 skipped)",
+      "player tsc + eslint(0 err, 44 warn) + next build + vitest(52/52: 185 passed)",
+      "pnpm audit + npm audit (0 vulns)",
+      "trivy config 0.77.0 (0 misconfigs)",
+      "semgrep offline 1.188.0 (9 hits, 0 crash-point-leak)",
+      "independent-security-reviewer 5415037b round 2 (PASS)"
+    ],
+    "24133605": [
+      "smoke full-stack loopback :15439/:16379/:18080/:18081/:13100/:13102 (PASS, stopped)",
+      "chrome headless CSP (0 violations) + HSTS verified",
+      "gitleaks 8.30.1 5 scopes (WT=42, TRACKED=24, BO=8, PL=19, ALL_REFS=125 incl 4 private-key)",
+      "trivy fs 0.77.0 + grype 0.122.1 (0 vulns) + sbom-cyclonedx.json (304 components)"
+    ],
+    "23cc72b9": [
+      "sha256sum -c terminal-a-01b/checksums.sha256 (22/22 SUCESSO)",
+      "git diff --check origin/main...HEAD (EXIT 0)",
+      "git diff --name-only 00865dcc..23cc72b9 -- :!reports/ (EMPTY)",
+      "gitleaks git origin/main..23cc72b9 --redact (1 fixture hit cd391db6)"
+    ]
+  },
+  "tools_executed": ["go 1.26.11", "node v24.23.0", "pnpm 10.34.5", "vitest 4.1.12", "gitleaks 8.30.1", "trivy 0.77.0", "grype 0.122.1", "gosec dev", "govulncheck v1.10.0", "semgrep 1.188.0", "chrome-headless"],
+  "tools_not_executed": ["osv-scanner", "zaproxy", "codeql", "pg_prove", "squawk", "syft", "playwright full post-merge E2E"],
+  "residual_risks_summary": [
+    "AUDIT-A-CRIT-004 (CONTAINED): server.key/src/server.key persistem nos commits historicos 48ba2a76 e 2aeca27f",
+    "AUDIT-A-CRIT-008 (CONTAINED): Crash demo isolado em HTTP 410 ARCADE_CRASH_ISOLATED",
+    "AUDIT-A-HIGH-001 (PARTIALLY_FIXED): 3 componentes TB sem x-csrf-token; /api/services/health e /api/verify sem auth",
+    "AUDIT-A-HIGH-006 (PARTIALLY_FIXED): cadastro frontend Player (6 chars) divergente do PAM (12 chars)",
+    "AUDIT-A-HIGH-004/007/008/009 e MED-001/004/005/006/008 pendentes pos-integracao"
+  ]
+}
