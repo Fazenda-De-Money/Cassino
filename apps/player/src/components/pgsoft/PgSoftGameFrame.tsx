@@ -1,64 +1,23 @@
-"use client";
-
-import { useEffect, useState } from "react";
-
 interface PgSoftGameFrameProps {
   gameCode: string;
   name: string;
 }
 
 /**
- * Embeda o build H5 original num iframe: a página do jogo vive no
- * `pgsoft-h5` (:3005), com CSP própria, então o frame não herda o CSP
- * restrito do player.
+ * Componente mantido apenas como aviso de indisponibilidade enquanto o serviço
+ * `services/pgsoft-h5` permanece em quarentena de segurança.
  */
 export function PgSoftGameFrame({ gameCode, name }: PgSoftGameFrameProps) {
-  const [launchUrl, setLaunchUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    fetch("/api/pg/launch", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ gameCode }),
-    })
-      .then((response) => response.json())
-      .then((data: { launchUrl?: string; error?: string }) => {
-        if (!alive) return;
-        if (data.launchUrl) setLaunchUrl(data.launchUrl);
-        else setError(data.error ?? "LANCHAMENTO_FALHOU");
-      })
-      .catch(() => {
-        if (alive) setError("SERVICO_PGSOFT_INDISPONIVEL");
-      });
-    return () => {
-      alive = false;
-    };
-  }, [gameCode]);
-
-  if (error) {
-    return (
-      <p className="rounded-md border border-red-900 bg-red-950 p-4 text-sm text-red-200">
-        Não foi possível abrir {name}: {error}. O serviço <code>pgsoft-h5</code> está de pé em :3005?
-      </p>
-    );
-  }
-
-  if (!launchUrl) {
-    return (
-      <p className="p-4 text-sm text-zinc-400">
-        Abrindo {name} no motor PG Soft…
-      </p>
-    );
-  }
-
   return (
-    <iframe
-      src={launchUrl}
-      title={name}
-      allow="autoplay; fullscreen"
-      className="h-[70vh] w-full rounded-md border border-zinc-800 bg-black"
-    />
+    <div
+      role="status"
+      data-quarantined-game={gameCode}
+      className="rounded-md border border-amber-800/70 bg-amber-950/40 p-4 text-sm text-amber-100"
+    >
+      <p className="font-semibold">{name} — Indisponível na homologação</p>
+      <p className="mt-1 text-amber-200/80">
+        Este título foi colocado em quarentena de segurança e está temporariamente desativado.
+      </p>
+    </div>
   );
 }

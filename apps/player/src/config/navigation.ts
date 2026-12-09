@@ -81,16 +81,6 @@ export const DESKTOP_PRIMARY_NAV_ITEMS: readonly ShellNavItem[] = [
     group: "account",
     primaryDesktop: true,
   },
-  {
-    id: "pgsoft",
-    href: "/jogos/pg",
-    label: "PG Soft",
-    desktopLabel: "PG Soft",
-    shortLabel: "PG Soft",
-    icon: "flask",
-    group: "explore",
-    primaryDesktop: false,
-  },
 ];
 
 export const SHELL_NAV_GROUPS: readonly ShellNavGroup[] = [
@@ -104,7 +94,6 @@ export const SHELL_NAV_GROUPS: readonly ShellNavGroup[] = [
       DESKTOP_PRIMARY_NAV_ITEMS[3]!,
       DESKTOP_PRIMARY_NAV_ITEMS[4]!,
       DESKTOP_PRIMARY_NAV_ITEMS[5]!,
-      DESKTOP_PRIMARY_NAV_ITEMS[8]!,
     ],
   },
   {

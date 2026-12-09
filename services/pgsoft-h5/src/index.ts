@@ -1,3 +1,6 @@
+/* QUARANTINE_GUARD: desativação fail-closed pela MISSION SECURITY-01 */
+throw new Error("QUARANTINED: services/pgsoft-h5 is disabled due to critical security findings (AUDIT-A-CRIT-001/002/003/004/009).");
+
 import express, { Request, Response } from "express"
 import helmet from "helmet"
 import cors from "cors"

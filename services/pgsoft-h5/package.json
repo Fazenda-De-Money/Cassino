@@ -4,9 +4,9 @@
    "main": "index.js",
    "license": "MIT",
    "scripts": {
-      "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
-      "build": "tsc",
-      "start": "node dist/indexprod.js"
+      "dev": "echo 'QUARANTINED: services/pgsoft-h5 disabled by security containment (MISSION SECURITY-01)' >&2 && exit 1",
+      "build": "echo 'QUARANTINED: services/pgsoft-h5 disabled by security containment (MISSION SECURITY-01)' >&2 && exit 1",
+      "start": "echo 'QUARANTINED: services/pgsoft-h5 disabled by security containment (MISSION SECURITY-01)' >&2 && exit 1"
    },
    "dependencies": {
       "@julioakira/cpf-cnpj-utils": "^1.4.2",
