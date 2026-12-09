@@ -1,6 +1,5 @@
 import "server-only";
 
-import { timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { LIMBO_TARGET_X100 } from "@core-zero/consumer-lab";
@@ -353,15 +352,6 @@ export function estimateMaxMultiplierX100ForRisk(modelId: AdminManagedGameId, mo
   return 80000;
 }
 
-export function verifyAdminPin(pin: string | null): boolean {
-  if (!pin) return false;
-  const expected = process.env.CORE_ZERO_ADMIN_PIN?.trim() || "COREZERO-ADMIN";
-  const a = Buffer.from(pin, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
-}
-
 export function getAdminRiskSnapshot(): AdminRiskSnapshot {
   const state = loadState();
   let totalRounds = 0;
@@ -422,7 +412,7 @@ export function evaluateRiskBeforeRound(input: {
     return {
       allowed: false,
       status: 409,
-      reason: "Limite de perda máxima da casa atingido para este jogo. Ajuste ou zere em /admin.",
+      reason: "Limite de perda máxima da casa atingido para este jogo.",
     };
   }
 
