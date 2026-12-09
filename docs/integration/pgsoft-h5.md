@@ -73,10 +73,10 @@ AMBIENTE=DEV
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USERNAME=pgsoft
-DB_PASSWORD=minhasenhapg
+DB_PASSWORD=<definir-via-cofre — valor histórico tratado como comprometido>
 DB_NAME=pgsoft
 PORT=80
-API_SECRET=169a01c91744946f7cb356577200b789
+API_SECRET=<definir-via-cofre — valor histórico tratado como comprometido>
 REDIS_HOST=127.0.0.1
 REDIS_PORT=6379
 ```
