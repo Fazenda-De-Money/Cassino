@@ -90,7 +90,7 @@ func TestAuditRegressions_Ledger(t *testing.T) {
 			Amount:         50,
 			ReferenceID:    "audit-003-house-drain",
 			IdempotencyKey: "audit-003-k2",
-			Actor:          ledger.Actor{Type: "client", ID: "attacker"},
+			Actor:          ledger.Actor{Type: "service", ID: "attacker"},
 		}); !errors.Is(err, domain.ErrSystemAccountForbidden) {
 			t.Fatalf("expected ErrSystemAccountForbidden on non-admin house debit, got %v", err)
 		}

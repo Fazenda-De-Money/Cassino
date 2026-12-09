@@ -79,7 +79,8 @@ func (s *Service) executeTransferBatch(ctx context.Context, reqs []TransferReque
 	}
 
 	txOutcomes := make([]BatchTransferOutcome, len(reqs))
-	err := s.withRawTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, isIdempotencyRace, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
+	batchCtx := WithDBActor(ctx, Actor{Type: "service", ID: "hot-batcher"})
+	err := s.withRawTx(batchCtx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, isIdempotencyRace, func(ctx context.Context, tx pgx.Tx, q *db.Queries) error {
 		for i := range txOutcomes {
 			txOutcomes[i] = BatchTransferOutcome{}
 		}
