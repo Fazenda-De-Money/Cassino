@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import { ArrowLeft, Info, Moon, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { WinCelebrationOverlay } from "@/components/vfx/WinCelebrationOverlay";
@@ -36,7 +37,7 @@ export interface PortfolioGameShellProps {
 export function PortfolioGameShell({
   title,
   kindLabel,
-  backHref = "/catalog",
+  backHref,
   backLabel = "Catálogo",
   rules,
   technicalStudioHref,
@@ -54,6 +55,7 @@ export function PortfolioGameShell({
   fallbackSlot,
   controlsSlot,
 }: PortfolioGameShellProps) {
+  const returnHref = useGameReturnHref();
   const theme = useUiStore((s) => s.theme);
   const toggleTheme = useUiStore((s) => s.toggleTheme);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -91,7 +93,7 @@ export function PortfolioGameShell({
           <div className="mx-auto flex h-[54px] max-w-[680px] items-center justify-between gap-2 px-3">
             <div className="flex min-w-0 items-center gap-2">
               <Link
-                href={backHref}
+                href={backHref ?? returnHref}
                 data-testid="portfolio-back-link"
                 aria-label={`Voltar para ${backLabel}`}
                 className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--popover)] px-2.5 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)]"

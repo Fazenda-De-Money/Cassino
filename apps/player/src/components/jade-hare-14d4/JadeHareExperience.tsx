@@ -23,6 +23,7 @@ import { getFixturesForModel } from "@/lib/presentation/fixtures";
 import { detectWebGlSupport } from "@/lib/renderer/pixi-lifecycle";
 import { JadeHareInfoModal } from "./JadeHareInfoModal";
 import { JadeHareSvgStage } from "./JadeHareSvgStage";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 
 const LazyPixiCanvas = dynamic(
   () => import("./JadeHarePixiCanvas").then((m) => m.JadeHarePixiCanvas),
@@ -41,6 +42,7 @@ interface RoundState {
 }
 
 export function JadeHareExperience({ spec }: { spec: OriginalFortuneDemoSpec }) {
+  const returnHref = useGameReturnHref();
   const prefs = useDemoPreferences();
   const fixtures = useMemo(() => getFixturesForModel("slots_3x1"), []);
   const [showSplash, setShowSplash] = useState(true);
@@ -267,8 +269,8 @@ export function JadeHareExperience({ spec }: { spec: OriginalFortuneDemoSpec }) 
               </picture>
               <div className="relative z-10 flex items-center justify-between">
                 <Link
-                  href="/mobile-shell-preview/game-lab-13d2"
-                  aria-label="Voltar ao Laboratório"
+                  href={returnHref}
+                  aria-label="Voltar"
                   className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#f4cb58]/75 bg-[#16194a]/85 text-[#fefce8]"
                 >
                   <ArrowLeft aria-hidden="true" className="h-5 w-5" />
@@ -320,8 +322,8 @@ export function JadeHareExperience({ spec }: { spec: OriginalFortuneDemoSpec }) 
               )}
 
               <Link
-                href="/mobile-shell-preview/game-lab-13d2"
-                aria-label="Voltar ao Laboratório"
+                href={returnHref}
+                aria-label="Voltar"
                 className="absolute top-2.5 left-2.5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#f4cb58]/75 bg-[#16194a]/85 text-[#fefce8] shadow-lg"
               >
                 <ArrowLeft aria-hidden="true" className="h-5 w-5" />

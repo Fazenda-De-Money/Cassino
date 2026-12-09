@@ -35,6 +35,7 @@ import { detectWebGlSupport } from "@/lib/renderer/pixi-lifecycle";
 import { GuardianLynxInfoModal } from "./GuardianLynxInfoModal";
 import { GuardianLynxLabDrawer } from "./GuardianLynxLabDrawer";
 import { GuardianLynxSvgStage } from "./GuardianLynxSvgStage";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 
 const LazyPixiCanvas = dynamic(
   () => import("./GuardianLynxPixiCanvas").then((m) => m.GuardianLynxPixiCanvas),
@@ -51,6 +52,7 @@ interface RoundState {
 }
 
 export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec }) {
+  const returnHref = useGameReturnHref();
   const prefs = useDemoPreferences();
   const fixtures = useMemo(() => getFixturesForModel("slots_3x1"), []);
   const [scenarioIdx, setScenarioIdx] = useState(0);
@@ -272,7 +274,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
 
           {/* Barra superior limpa: Voltar + Pausar + Laboratório V2 + Resumo */}
           <Link
-            href="/catalog"
+            href={returnHref}
             aria-label="Voltar ao Catálogo"
             className="absolute top-2.5 left-2.5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#d9b56a]/70 bg-[#0b1411]/85 text-[#f5f7f4] shadow-lg backdrop-blur-sm hover:border-[#10c27a]"
           >
