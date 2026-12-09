@@ -74,7 +74,9 @@ export function LabProvider({ proposal, children }: { proposal: LabProposal; chi
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFavorites(readList("lab:favorites"));
     setRecents(readList("lab:recents"));
-    setCollapsedState(window.localStorage.getItem(`lab:${proposal}:collapsed`) === "1");
+    if (new URLSearchParams(window.location.search).get("estado") !== "menu-recolhido") {
+      setCollapsedState(window.localStorage.getItem(`lab:${proposal}:collapsed`) === "1");
+    }
   }, [proposal]);
 
   // Ajustes derivados de navegação feitos durante o render (padrão React para "estado anterior").

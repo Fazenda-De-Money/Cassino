@@ -297,13 +297,31 @@ function AuthInput(props: { name: string; label: string; type?: string; autoComp
   );
 }
 
+/** Ferramenta de homologação (não faz parte do design): troca o estado da tela de acesso. */
 export function AuthStepSwitcher() {
   const step = useAuthStep();
   const { base } = useLab();
   return (
-    <nav className="lab-auth-steps" aria-label="Estados de acesso (demonstração)">
-      {AUTH_STEPS.map((s) => (
-        <Link key={s.key} href={`${base}/acesso?etapa=${s.key}`} replace scroll={false} aria-current={s.key === step ? "page" : undefined}>{s.label}</Link>
+    <details className="lab-auth-tools">
+      <summary>Estados da tela (homologação)</summary>
+      <nav className="lab-auth-steps" aria-label="Estados de acesso (demonstração)">
+        {AUTH_STEPS.map((s) => (
+          <Link key={s.key} href={`${base}/acesso?etapa=${s.key}`} replace scroll={false} aria-current={s.key === step ? "page" : undefined}>{s.label}</Link>
+        ))}
+      </nav>
+    </details>
+  );
+}
+
+/** Abas Entrar / Criar conta (usada só pela proposta A). */
+export function AuthTabs() {
+  const step = useAuthStep();
+  const { base } = useLab();
+  const tabs = [["entrar", "Entrar"], ["cadastro", "Criar conta"]] as const;
+  return (
+    <nav className="lab-auth-tabs" aria-label="Acesso">
+      {tabs.map(([k, l]) => (
+        <Link key={k} href={`${base}/acesso?etapa=${k}`} replace scroll={false} aria-current={step === k || (k === "entrar" && step !== "cadastro") ? "page" : undefined}>{l}</Link>
       ))}
     </nav>
   );

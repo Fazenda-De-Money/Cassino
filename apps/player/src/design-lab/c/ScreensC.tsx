@@ -20,11 +20,11 @@ function Spotlight() {
     <section className="pc-spot" aria-labelledby="pc-spot-t">
       <div className="pc-spot-stage">
         <div className="pc-spot-cover" key={g.id}>
-          <Cover game={g} sizes="(max-width: 767px) 44vw, 300px" priority />
+          <Cover game={g} sizes="(max-width: 359px) 104px, (max-width: 767px) 132px, (max-width: 1279px) 220px, 280px" priority />
         </div>
         <div className="pc-spot-copy">
           <p className="pc-spot-kicker">Em destaque</p>
-          <h1 id="pc-spot-t" key={`t-${g.id}`}>{g.title}</h1>
+          <h1 id="pc-spot-t" key={`t-${g.id}`} className={g.embeddedTitle ? "pc-spot-title-meta" : undefined}>{g.title}</h1>
           <p className="pc-spot-meta">{g.categoryLabel} · créditos demonstrativos FCRED</p>
           <div className="pc-spot-actions">
             <button type="button" className="lab-btn lab-btn-primary" onClick={() => openGame(g)}><Play aria-hidden size={18} strokeWidth={2} /> Ver ficha</button>
@@ -45,12 +45,12 @@ function Spotlight() {
 }
 
 function HomeC() {
-  const { base, favorites } = useLab();
+  const { base } = useLab();
   const tiles = [
     { key: "slots", label: "Slots", n: filterGames("slots").length },
     { key: "classicos", label: "Mesa e clássicos", n: filterGames("classicos").length },
     { key: "outros", label: "Outros formatos", n: filterGames("outros").length },
-  ];
+  ].map((t) => ({ ...t, art: filterGames(t.key as "slots").filter((g) => !g.embeddedTitle).slice(0, 2) }));
   return (
     <div className="pc-page">
       <Spotlight />
@@ -58,9 +58,8 @@ function HomeC() {
         <h2 id="pc-cat-t" className="pc-h2">Categorias</h2>
         <ul className="pc-tiles">
           {tiles.map((t) => (
-            <li key={t.key}><Link href={`${base}/catalogo?cat=${t.key}`}><span>{t.label}</span><small>{t.n} títulos</small></Link></li>
+            <li key={t.key}><Link href={`${base}/catalogo?cat=${t.key}`}><span className="pc-tile-text"><span>{t.label}</span><small>{t.n} títulos</small></span><span className="pc-tile-art" aria-hidden>{t.art.map((g) => <Cover key={g.id} game={g} sizes="64px" />)}</span></Link></li>
           ))}
-          <li><Link href={`${base}/favoritos`}><span>Favoritos</span><small>{favorites.length} salvos</small></Link></li>
         </ul>
       </section>
       <section aria-labelledby="pc-all-t" className="pc-block">
@@ -126,7 +125,8 @@ function AccountC() {
           <button key={s.key} type="button" role="tab" aria-selected={current.key === s.key} aria-controls="pc-acc-panel" onClick={() => router.replace(`${base}/conta?secao=${s.key}`, { scroll: false })}>{s.label}</button>
         ))}
       </div>
-      <section id="pc-acc-panel" role="tabpanel" aria-label={current.label} className="pc-acc-panel" key={current.key}>
+      <section id="pc-acc-panel" role="tabpanel" aria-labelledby="pc-acc-h" className="pc-acc-panel" key={current.key}>
+        <h2 id="pc-acc-h" className="pc-h2">{current.label}</h2>
         <p className="pc-acc-desc">{current.description}</p>
         <AccountSectionBody section={current.key} />
       </section>
@@ -138,6 +138,7 @@ function AuthC() {
   const covers = FEATURED_GAMES.slice(0, 3);
   return (
     <div className="pc-auth">
+      <div className="pc-auth-strip" aria-hidden>{covers.map((g) => <Cover key={g.id} game={g} sizes="120px" />)}</div>
       <div className="pc-auth-col">
         <div className="pc-auth-brand"><img src="/brand/logo_simbolo.svg" alt="" width={40} height={40} /><span>Esmeralda Bet</span></div>
         <AuthFlow />

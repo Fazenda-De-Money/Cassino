@@ -3,9 +3,9 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ACCOUNT_SECTIONS, FEATURED_GAMES, LAB_CATEGORIES, filterGames, gameById, parseLabCategory, type LabGame } from "../data";
-import { AccountSectionBody, AuthFlow, AuthStepSwitcher, NotificationsList, SignOutButton, SupportTopics } from "../shared/screens";
+import { AccountSectionBody, AuthFlow, AuthStepSwitcher, AuthTabs, NotificationsList, SignOutButton, SupportTopics } from "../shared/screens";
 import { EmptyState, GameCard } from "../shared/ui";
 import { useLab } from "../state";
 
@@ -13,6 +13,18 @@ const GRID_SIZES = "(max-width: 767px) 31vw, (max-width: 1279px) 20vw, 180px";
 
 function Shelf({ title, games, moreHref, priority }: { title: string; games: LabGame[]; moreHref?: string; priority?: boolean }) {
   const track = useRef<HTMLUListElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: true });
+  const sync = useCallback(() => {
+    const t = track.current;
+    if (t) setEdge({ start: t.scrollLeft <= 2, end: t.scrollLeft + t.clientWidth >= t.scrollWidth - 2 });
+  }, []);
+  useEffect(() => {
+    const t = track.current;
+    if (!t) return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(t);
+    return () => ro.disconnect();
+  }, [sync]);
   const scroll = (dir: 1 | -1) => track.current?.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: "smooth" });
   if (!games.length) return null;
   return (
@@ -21,11 +33,11 @@ function Shelf({ title, games, moreHref, priority }: { title: string; games: Lab
         <h2>{title}</h2>
         <div className="pa-shelf-tools">
           {moreHref ? <Link href={moreHref} className="pa-more">Ver todos</Link> : null}
-          <button type="button" className="lab-icon-btn pa-desktop-only" aria-label={`${title}: anteriores`} onClick={() => scroll(-1)}><ChevronLeft aria-hidden size={20} strokeWidth={1.75} /></button>
-          <button type="button" className="lab-icon-btn pa-desktop-only" aria-label={`${title}: próximos`} onClick={() => scroll(1)}><ChevronRight aria-hidden size={20} strokeWidth={1.75} /></button>
+          <button type="button" className="lab-icon-btn pa-desktop-only" aria-label={`${title}: anteriores`} disabled={edge.start} hidden={edge.start && edge.end} onClick={() => scroll(-1)}><ChevronLeft aria-hidden size={20} strokeWidth={1.75} /></button>
+          <button type="button" className="lab-icon-btn pa-desktop-only" aria-label={`${title}: próximos`} disabled={edge.end} hidden={edge.start && edge.end} onClick={() => scroll(1)}><ChevronRight aria-hidden size={20} strokeWidth={1.75} /></button>
         </div>
       </div>
-      <ul className="pa-shelf-track" ref={track}>
+      <ul className="pa-shelf-track" ref={track} onScroll={sync}>
         {games.map((g, i) => <li key={g.id}><GameCard game={g} sizes="(max-width: 767px) 34vw, 176px" priority={priority && i < 4} /></li>)}
       </ul>
     </section>
@@ -63,7 +75,7 @@ function HomeA() {
       </section>
       <Chips active="" />
       {recent.length ? <Shelf title="Continue de onde parou" games={recent} /> : null}
-      <Shelf title="Destaques" games={FEATURED_GAMES} moreHref={`${base}/catalogo?cat=destaques`} priority />
+      <Shelf title="Destaques" games={FEATURED_GAMES} moreHref={`${base}/catalogo?cat=destaques`} />
       <Shelf title="Slots" games={filterGames("slots")} moreHref={`${base}/catalogo?cat=slots`} />
       <Shelf title="Mesa e clássicos" games={filterGames("classicos")} moreHref={`${base}/catalogo?cat=classicos`} />
       <Shelf title="Outros formatos" games={filterGames("outros")} moreHref={`${base}/catalogo?cat=outros`} />
@@ -154,6 +166,7 @@ function AuthA() {
       <div className="pa-auth-art" aria-hidden />
       <div className="pa-auth-panel">
         <img src="/brand/logo_principal.svg" alt="Esmeralda Bet" width={176} height={38} />
+        <AuthTabs />
         <AuthFlow />
         <AuthStepSwitcher />
       </div>
