@@ -2,6 +2,7 @@
 
 import { ChevronDown, Eye, EyeOff, History, Plus, RotateCw, Wallet, X } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { useBalanceHidden, useWalletState, type WalletState } from "./wallet";
 import "./wallet-header.css";
@@ -34,6 +35,8 @@ export function WalletHeader({ preview }: { preview?: WalletState }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const pathname = usePathname();
+  const depositHref = pathname === "/wallet/deposit" ? pathname : `/wallet/deposit?from=${encodeURIComponent(pathname)}`;
 
   const close = (refocus = true) => {
     setOpen(false);
@@ -72,7 +75,7 @@ export function WalletHeader({ preview }: { preview?: WalletState }) {
           <Amount state={state} hidden={hidden} />
           <ChevronDown aria-hidden size={16} strokeWidth={1.75} className="wh-chev" />
         </button>
-        <Link href="/wallet/deposit" className="wh-deposit" aria-label="Depositar">
+        <Link href={depositHref} className="wh-deposit" aria-label="Depositar">
           <Plus aria-hidden size={18} strokeWidth={2} />
           <span className="wh-deposit-t">Depositar</span>
         </Link>
@@ -105,7 +108,7 @@ export function WalletHeader({ preview }: { preview?: WalletState }) {
               <Link href="/account/history" className="wh-row" onClick={() => setOpen(false)}>
                 <History aria-hidden size={18} strokeWidth={1.75} /> Histórico demonstrativo
               </Link>
-              <Link href="/wallet/deposit" className="wh-row wh-row-primary" onClick={() => setOpen(false)}>
+              <Link href={depositHref} className="wh-row wh-row-primary" onClick={() => setOpen(false)}>
                 <Plus aria-hidden size={18} strokeWidth={2} /> Depositar
               </Link>
             </div>

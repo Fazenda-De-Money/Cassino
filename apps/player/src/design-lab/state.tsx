@@ -12,6 +12,7 @@ import {
 } from "react";
 import { LAB_PROPOSALS, gameById, type LabGame, type LabProposal } from "./data";
 import { screenFromPath } from "./shared/nav";
+import { useUiStore } from "@/stores/ui-store";
 
 type Overlay = null | "drawer" | "search" | "notifications" | "profile";
 
@@ -65,8 +66,16 @@ export function LabProvider({ proposal, canonical = false, children }: { proposa
   const params = useSearchParams();
   const screen = canonical ? screenFromPath(pathname) : (pathname.slice(base.length).replace(/^\//, "").split("/")[0] ?? "");
 
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [recents, setRecents] = useState<string[]>([]);
+  const [labFavorites, setFavorites] = useState<string[]>([]);
+  const [labRecents, setRecents] = useState<string[]>([]);
+  // No Player oficial, favoritos e recentes vêm do store persistido já existente (fonte única).
+  const storeFavorites = useUiStore((st) => st.favoriteIds);
+  const storeRecents = useUiStore((st) => st.recentGameIds);
+  const storeToggleFavorite = useUiStore((st) => st.toggleFavorite);
+  const storeRecordRecent = useUiStore((st) => st.recordRecentGame);
+  const favorites = useMemo(() => (canonical ? storeFavorites.filter((id) => !!gameById(id)) : labFavorites), [canonical, storeFavorites, labFavorites]);
+  const recents = useMemo(() => (canonical ? storeRecents.filter((id) => !!gameById(id)) : labRecents), [canonical, storeRecents, labRecents]);
+
   const [collapsed, setCollapsedState] = useState(false);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [selected, setSelected] = useState<LabGame | null>(null);
@@ -107,6 +116,11 @@ export function LabProvider({ proposal, canonical = false, children }: { proposa
   }, [overlay, selected]);
 
   const toggleFavorite = useCallback((id: string) => {
+    if (canonical) {
+      const added = !useUiStore.getState().favoriteIds.includes(id);
+      storeToggleFavorite(id);
+      return added;
+    }
     let added = false;
     setFavorites((prev) => {
       added = !prev.includes(id);
@@ -115,7 +129,7 @@ export function LabProvider({ proposal, canonical = false, children }: { proposa
       return next;
     });
     return added;
-  }, []);
+  }, [canonical, storeToggleFavorite]);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -124,12 +138,16 @@ export function LabProvider({ proposal, canonical = false, children }: { proposa
 
   const openGame = useCallback((g: LabGame) => {
     setSelected(g);
+    if (canonical) {
+      storeRecordRecent(g.id);
+      return;
+    }
     setRecents((prev) => {
       const next = [g.id, ...prev.filter((r) => r !== g.id)].slice(0, 8);
       window.localStorage.setItem("lab:recents", JSON.stringify(next));
       return next;
     });
-  }, []);
+  }, [canonical, storeRecordRecent]);
 
   const value = useMemo<LabState>(
     () => ({

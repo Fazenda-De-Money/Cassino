@@ -15,6 +15,7 @@ import {
 } from "../data";
 import { useLab } from "../state";
 import { href } from "./nav";
+import { useSignOut } from "@/components/layout/canonical/session";
 import { EmptyState, Field, GameCard, Toggle } from "./ui";
 
 export function AccountSectionBody({ section }: { section: string }) {
@@ -137,9 +138,10 @@ export function AccountSectionBody({ section }: { section: string }) {
 }
 
 export function SignOutButton({ className }: { className?: string }) {
-  const { notify } = useLab();
+  const { notify, canonical } = useLab();
+  const signOut = useSignOut();
   return (
-    <button type="button" className={className ?? "lab-btn lab-btn-quiet"} onClick={() => notify("Sessão de demonstração — nada a encerrar")}>
+    <button type="button" className={className ?? "lab-btn lab-btn-quiet"} onClick={() => (canonical ? void signOut() : notify("Sessão de demonstração — nada a encerrar"))}>
       <LogOut aria-hidden size={18} strokeWidth={1.75} /> Sair
     </button>
   );

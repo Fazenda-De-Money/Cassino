@@ -431,3 +431,15 @@
   .pa-auth-card .lab-field input { min-height: 44px; }
   .pa-auth-card .lab-auth-title { font-size: 20px; }
 }
+
+/* Player canônico (rotas oficiais): logo compacta no mobile, CTAs de acesso e carteira no header. */
+.pa-logo-m-sym { display: none; }
+.pa-auth-cta { min-height: 40px; padding: 0 16px; }
+.pa-msheet-guest { display: flex; flex-direction: row; gap: 8px; }
+.pa-canon .pa-actions { gap: 8px; }
+@media (max-width: 767px) {
+  .pa-canon .pa-header .pa-logo .pa-logo-m-full { display: none; }
+  .pa-canon .pa-header .pa-logo .pa-logo-m-sym { display: block; height: 36px; width: 36px; }
+  .pa-canon .pa-actions { gap: 4px; }
+}
+@media (max-width: 399px) { .pa-hide-xs { display: none; } }
