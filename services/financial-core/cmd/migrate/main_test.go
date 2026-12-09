@@ -15,4 +15,7 @@ func TestRunCLIValidatesActionsAndEnvFailClosed(t *testing.T) {
 	if code := runCLI(context.Background(), "rotate-passwords", false); code != 2 {
 		t.Fatalf("expected exit code 2 without DB URL, got %d", code)
 	}
+	if code := runCLIWithOptions(context.Background(), "rotate-passwords", false, false); code != 2 {
+		t.Fatalf("expected exit code 2 without DB URL under strict options, got %d", code)
+	}
 }

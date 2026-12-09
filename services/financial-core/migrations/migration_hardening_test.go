@@ -169,7 +169,16 @@ func TestMigrationLifecycleUpgradeRollbackAndPasswordRotation(t *testing.T) {
 		t.Fatalf("re-Apply 000010: %v", err)
 	}
 
-	// 3. Rejeição de senha estática/curta e rotação efetiva para todas as roles gerenciadas.
+	// 3. Rejeição de senha estática/curta, modo estrito fail-closed sem todas as 7 roles LOGIN (ex. CZ_FC_MONITOR_PASSWORD)
+	// e confirmação de que cz_fc_owner é NOLOGIN.
+	var ownerCanLogin bool
+	if err := cleanPool.QueryRow(ctx, `SELECT rolcanlogin FROM pg_roles WHERE rolname = 'cz_fc_owner'`).Scan(&ownerCanLogin); err != nil {
+		t.Fatalf("check cz_fc_owner rolcanlogin: %v", err)
+	}
+	if ownerCanLogin {
+		t.Fatal("cz_fc_owner unexpectedly has LOGIN capability")
+	}
+
 	if _, err := RotateRolePasswordsFromEnv(ctx, cleanPool, func(k string) string {
 		if k == "CZ_FC_RUNTIME_PASSWORD" {
 			return "cz-fc-15a1-local-scram"
@@ -188,13 +197,31 @@ func TestMigrationLifecycleUpgradeRollbackAndPasswordRotation(t *testing.T) {
 		"CZ_FC_RECONCILER_PASSWORD": randomTestSecret(t),
 		"CZ_FC_MONITOR_PASSWORD":    randomTestSecret(t),
 	}
-	rotated, err := RotateRolePasswordsFromEnv(ctx, cleanPool, func(k string) string { return secrets[k] })
-	if err != nil || len(rotated) != 7 {
-		t.Fatalf("RotateRolePasswordsFromEnv: rotated=%v err=%v", rotated, err)
+	if _, err := RotateRolePasswordsWithOptions(ctx, cleanPool, func(k string) string {
+		if k == "CZ_FC_MONITOR_PASSWORD" {
+			return ""
+		}
+		return secrets[k]
+	}, RotateOptions{RequireAllLoginRoles: true}); err == nil || !strings.Contains(err.Error(), "CZ_FC_MONITOR_PASSWORD") {
+		t.Fatalf("expected fail-closed missing CZ_FC_MONITOR_PASSWORD error, got %v", err)
 	}
 
-	// Senha antiga estática deve falhar autenticação SCRAM no PostgreSQL após rotação.
-	for _, role := range []string{"cz_fc_runtime", "cz_fc_monitor"} {
+	rotated, err := RotateRolePasswordsWithOptions(ctx, cleanPool, func(k string) string { return secrets[k] }, RotateOptions{RequireAllLoginRoles: true})
+	if err != nil || len(rotated) != 7 {
+		t.Fatalf("RotateRolePasswordsWithOptions: rotated=%v err=%v", rotated, err)
+	}
+
+	// Senha antiga estática deve falhar autenticação SCRAM no PostgreSQL após rotação em TODAS as 7 roles LOGIN.
+	allLoginRoles := []string{
+		"cz_fc_runtime",
+		"cz_fc_migrator",
+		"cz_fc_backup",
+		"cz_fc_readonly",
+		"cz_fc_auditor",
+		"cz_fc_reconciler",
+		"cz_fc_monitor",
+	}
+	for _, role := range allLoginRoles {
 		for _, oldPass := range []string{"cz-fc-06a-local-scram", "cz-fc-15a1-local-scram"} {
 			stalePool, pErr := pgxpool.New(ctx, fmt.Sprintf("postgres://%s:%s@127.0.0.1:%d/clean_db?sslmode=disable", role, oldPass, port))
 			if pErr == nil {

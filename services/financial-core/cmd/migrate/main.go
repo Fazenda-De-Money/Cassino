@@ -19,15 +19,20 @@ import (
 func main() {
 	action := flag.String("action", "status", "acao de migration: apply | check | dry-run | status | rotate-passwords")
 	allowAdmin := flag.Bool("allow-admin-role", false, "permite role administrativa (CORE_ZERO_FORBID_POSTGRES_ROLE=false)")
+	allowPartialRotation := flag.Bool("allow-partial", false, "permite rotacionar apenas um subconjunto de roles LOGIN (default exige todas)")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	os.Exit(runCLI(ctx, strings.TrimSpace(*action), *allowAdmin))
+	os.Exit(runCLIWithOptions(ctx, strings.TrimSpace(*action), *allowAdmin, *allowPartialRotation))
 }
 
 func runCLI(ctx context.Context, action string, allowAdmin bool) int {
+	return runCLIWithOptions(ctx, action, allowAdmin, false)
+}
+
+func runCLIWithOptions(ctx context.Context, action string, allowAdmin bool, allowPartialRotation bool) int {
 	switch action {
 	case "apply", "check", "dry-run", "status", "rotate-passwords":
 	default:
@@ -63,14 +68,14 @@ func runCLI(ctx context.Context, action string, allowAdmin bool) int {
 	}
 	defer pool.Close()
 
-	if err := executeAction(ctx, pool, action); err != nil {
+	if err := executeAction(ctx, pool, action, allowPartialRotation); err != nil {
 		fmt.Fprintf(os.Stderr, "erro na acao %s: %v\n", action, db.RedactError(err, dsn))
 		return 1
 	}
 	return 0
 }
 
-func executeAction(ctx context.Context, pool *pgxpool.Pool, action string) error {
+func executeAction(ctx context.Context, pool *pgxpool.Pool, action string, allowPartialRotation bool) error {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 
@@ -95,7 +100,9 @@ func executeAction(ctx context.Context, pool *pgxpool.Pool, action string) error
 		}
 		return enc.Encode(map[string]any{"action": "dry-run", "pending": pending, "count": len(pending)})
 	case "rotate-passwords":
-		rotated, err := migrations.RotateRolePasswordsFromEnv(ctx, pool, os.Getenv)
+		rotated, err := migrations.RotateRolePasswordsWithOptions(ctx, pool, os.Getenv, migrations.RotateOptions{
+			RequireAllLoginRoles: !allowPartialRotation,
+		})
 		if err != nil {
 			return err
 		}

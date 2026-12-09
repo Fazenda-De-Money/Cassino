@@ -43,9 +43,20 @@ func validateManagedPassword(envName, password string) error {
 	return nil
 }
 
+// RotateOptions controla a estrita obrigatoriedade de rotação para todas as roles com LOGIN.
+type RotateOptions struct {
+	RequireAllLoginRoles bool
+}
+
 // RotateRolePasswordsFromEnv rotaciona via ALTER ROLE as senhas das roles gerenciadas fornecidas por ambiente.
 // Nunca retorna nem registra os valores das senhas nos logs ou erros.
 func RotateRolePasswordsFromEnv(ctx context.Context, pool *pgxpool.Pool, getenv func(string) string) ([]string, error) {
+	return RotateRolePasswordsWithOptions(ctx, pool, getenv, RotateOptions{})
+}
+
+// RotateRolePasswordsWithOptions rotaciona via ALTER ROLE as senhas das roles gerenciadas; quando RequireAllLoginRoles=true,
+// falha fechado se qualquer role gerenciada existente com LOGIN não possuir senha válida em ambiente.
+func RotateRolePasswordsWithOptions(ctx context.Context, pool *pgxpool.Pool, getenv func(string) string, opts RotateOptions) ([]string, error) {
 	if pool == nil {
 		return nil, fmt.Errorf("pool PostgreSQL nulo para rotação")
 	}
@@ -60,6 +71,7 @@ func RotateRolePasswordsFromEnv(ctx context.Context, pool *pgxpool.Pool, getenv 
 		roleName string
 		password string
 	}
+	providedByRole := make(map[string]roleUpdate, len(envKeys))
 	var updates []roleUpdate
 	for _, envKey := range envKeys {
 		raw := strings.TrimSpace(getenv(envKey))
@@ -69,13 +81,35 @@ func RotateRolePasswordsFromEnv(ctx context.Context, pool *pgxpool.Pool, getenv 
 		if err := validateManagedPassword(envKey, raw); err != nil {
 			return nil, err
 		}
-		updates = append(updates, roleUpdate{
+		upd := roleUpdate{
 			roleName: managedRoleEnvMap[envKey],
 			password: raw,
-		})
+		}
+		providedByRole[upd.roleName] = upd
+		updates = append(updates, upd)
 	}
 	if len(updates) == 0 {
 		return nil, fmt.Errorf("nenhuma variável CZ_FC_*_PASSWORD definida para rotação")
+	}
+
+	if opts.RequireAllLoginRoles {
+		var missing []string
+		for _, envKey := range envKeys {
+			roleName := managedRoleEnvMap[envKey]
+			if _, ok := providedByRole[roleName]; ok {
+				continue
+			}
+			var existsAndCanLogin bool
+			if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $1 AND rolcanlogin)`, roleName).Scan(&existsAndCanLogin); err != nil {
+				return nil, fmt.Errorf("verificar capacidade de login de %s: %w", roleName, err)
+			}
+			if existsAndCanLogin {
+				missing = append(missing, envKey)
+			}
+		}
+		if len(missing) > 0 {
+			return nil, fmt.Errorf("variáveis obrigatórias ausentes para roles com LOGIN existentes: %s", strings.Join(missing, ", "))
+		}
 	}
 
 	tx, err := pool.Begin(ctx)
