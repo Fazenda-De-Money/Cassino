@@ -206,7 +206,7 @@ export function ShellA({ children }: { children: ReactNode }) {
           {overlay === "drawer" ? (
             <div className="pa-drawer-root">
               <button type="button" className="lab-scrim" aria-label="Fechar menu" tabIndex={-1} onClick={() => setOverlay(null)} />
-              <div className="pa-drawer" role="dialog" aria-modal="true" aria-label="Menu">
+              <div className="pa-drawer" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => { if ((e.target as Element).closest("a")) setOverlay(null); }}>
                 <div className="pa-drawer-head">
                   <img src="/brand/logo_principal.svg" alt="Esmeralda Bet" width={150} height={32} />
                   <button type="button" className="lab-icon-btn" aria-label="Fechar menu" data-autofocus onClick={() => setOverlay(null)} autoFocus><X aria-hidden size={22} strokeWidth={1.75} /></button>

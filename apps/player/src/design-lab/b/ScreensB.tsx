@@ -20,7 +20,7 @@ const COLLECTIONS = [
   },
   {
     id: "mesa",
-    title: "Mesa clássica",
+    title: "Salão de nogueira",
     text: "Nogueira, latão e vidro esmeralda: roleta, dados, moeda, cilindros e roda.",
     games: pick(["roulette_eu", "dice", "coinflip", "slots_3x1", "wheel"]),
   },
@@ -51,7 +51,7 @@ function HomeB() {
     <>
       <section className="pb-hero" aria-labelledby="pb-hero-t">
         <picture>
-          <source media="(max-width: 767px)" srcSet="/art/editorial/home/hero-mobile-768.webp 768w, /art/editorial/home/hero-mobile-1080.webp 1080w" sizes="100vw" />
+          <source media="(max-width: 1023px)" srcSet="/art/editorial/home/hero-mobile-768.webp 768w, /art/editorial/home/hero-mobile-1080.webp 1080w" sizes="100vw" />
           <img src="/art/editorial/home/hero-desktop-2560.webp" srcSet="/art/editorial/home/hero-desktop-1280.webp 1280w, /art/editorial/home/hero-desktop-2560.webp 2560w" sizes="100vw" alt="Touro, Lince e Lebre, guardiões da Esmeralda Bet, sob os arcos de um templo de jade" width={2560} height={744} fetchPriority="high" data-enter />
         </picture>
         <div className="pb-hero-copy">
@@ -65,7 +65,7 @@ function HomeB() {
       </section>
       <div className="pb-wrap">
         <Tabs active="" />
-        {COLLECTIONS.map((c, ci) => (
+        {COLLECTIONS.map((c) => (
           <section key={c.id} id={c.id} className="pb-chapter" aria-labelledby={`${c.id}-t`}>
             <header className="pb-chapter-head">
               <h2 id={`${c.id}-t`}>{c.title}</h2>
@@ -73,7 +73,7 @@ function HomeB() {
               <span className="pb-chapter-count">{c.games.length} títulos</span>
             </header>
             <ul className="pb-grid">
-              {c.games.map((g, i) => <li key={g.id}><GameCard game={g} sizes={SIZES} priority={ci === 0 && i < 4} /></li>)}
+              {c.games.map((g) => <li key={g.id}><GameCard game={g} sizes={SIZES} /></li>)}
             </ul>
           </section>
         ))}
@@ -163,7 +163,7 @@ function AuthB() {
   return (
     <div className="pb-auth">
       <div className="pb-auth-art">
-        <img src="/art/auth-18c/backdrops/portal-emerald-gold.webp" alt="" width={1600} height={900} />
+        <img src="/art/auth-18c/backdrops/sanctuary-guardians-emerald.webp" alt="" width={1600} height={900} />
         <p className="pb-auth-quote">Um templo de jade, três guardiões e créditos que nunca são dinheiro real.</p>
       </div>
       <div className="pb-auth-panel">

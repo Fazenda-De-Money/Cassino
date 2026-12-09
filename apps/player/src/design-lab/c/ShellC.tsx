@@ -159,7 +159,7 @@ export function ShellC({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <Palette />
+          {overlay === "search" ? <Palette /> : null}
           <SidePanel open={overlay === "notifications"} title="Notificações" onClose={() => setOverlay(null)}>
             <NotificationsList />
             <Link className="pc-panel-link" href={`${base}/notificacoes`} onClick={() => setOverlay(null)}>Abrir página de notificações</Link>

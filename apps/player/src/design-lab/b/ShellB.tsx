@@ -3,7 +3,7 @@
 // PROPOSTA B — EDITORIAL PREMIUM: header horizontal com navegação textual central,
 // busca que se expande em faixa abaixo do header; mobile com barra inferior de 4 itens
 // e "Perfil" abrindo uma folha (sheet) com conta, configurações e suporte.
-import { Bell, Heart, House, LayoutGrid, Search, User, X } from "lucide-react";
+import { Bell, Heart, House, LayoutGrid, LogIn, Search, User, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SYNTHETIC_NOTIFICATIONS, SYNTHETIC_PROFILE, filterGames } from "../data";
@@ -69,7 +69,7 @@ function ProfileMenu({ onNavigate }: { onNavigate?: () => void }) {
           <li key={i.id}><Link href={href(base, i.path)} onClick={onNavigate}><i.icon aria-hidden size={20} strokeWidth={1.5} /> {i.label}</Link></li>
         ))}
         <li><Link href={`${base}/notificacoes`} onClick={onNavigate}><Bell aria-hidden size={20} strokeWidth={1.5} /> Notificações</Link></li>
-        <li><Link href={`${base}/acesso`} onClick={onNavigate}><User aria-hidden size={20} strokeWidth={1.5} /> Tela de login</Link></li>
+        <li><Link href={`${base}/acesso`} onClick={onNavigate}><LogIn aria-hidden size={20} strokeWidth={1.5} /> Tela de login</Link></li>
       </ul>
       <SignOutButton className="pb-signout" />
     </>
