@@ -21,7 +21,10 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
     expect(validatePasswordStrength("ABCDEF")).not.toBeNull();
     expect(validatePasswordStrength("Password123!")).not.toBeNull();
     expect(validatePasswordStrength("Abcdef")).not.toBeNull();
-    expect(validatePasswordStrength("Abcdefghijk1")).not.toBeNull();
+    expect(validatePasswordStrength("aaaaaaaaaaaa")).not.toBeNull();
+    expect(validatePasswordStrength("123456789012")).not.toBeNull();
+    expect(validatePasswordStrength("esmeralda2026")).not.toBeNull();
+    expect(validatePasswordStrength("coruja verde navega tranquilo")).toBeNull();
     expect(validatePasswordStrength("Abcdefghijk#1")).toBeNull();
     expect(validatePasswordStrength("LabZero#2026!")).toBeNull();
 

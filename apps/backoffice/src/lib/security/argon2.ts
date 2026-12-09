@@ -7,16 +7,29 @@ const COMMON_WEAK_PASSWORDS = new Set([
   "admin123456!",
   "qwerty1234!",
   "qwerty123456",
+  "qwertyuiopas",
   "1234567890!",
   "123456789012",
+  "abcdefghijkl",
   "igaming123!",
   "letmein123!",
   "letmein12345",
   "welcome123!",
   "welcome12345",
   "corezero123!",
+  "corezero2026",
+  "esmeralda123",
+  "esmeralda2026",
+  "esmeraldabet",
   "labzero#2026",
 ]);
+
+const TRIVIAL_SEQUENCES = [
+  "0123456789",
+  "9876543210",
+  "abcdefghijklmnopqrstuvwxyz",
+  "qwertyuiopasdfghjklzxcvbnm",
+];
 
 function getArgonParams() {
   return {
@@ -27,24 +40,24 @@ function getArgonParams() {
   };
 }
 
+// Política alinhada à NIST SP 800-63B / OWASP ASVS: prioriza comprimento (12..128),
+// suporte a frases-passe (inclusive espaços/Unicode), diversidade mínima e bloqueio de senhas comprometidas/triviais.
 export function validatePasswordStrength(password: string): string | null {
   if (password.length < 12 || password.length > 128) {
     return "A senha deve ter entre 12 e 128 caracteres.";
   }
-  if (!/[a-z]/.test(password)) {
-    return "A senha deve conter ao menos uma letra minúscula.";
+  const normalized = password.trim().toLowerCase().replace(/\s+/g, "");
+  if (normalized.length < 12 && new Set([...password]).size < 4) {
+    return "A senha não pode ser composta apenas por espaços repetidos.";
   }
-  if (!/[A-Z]/.test(password)) {
-    return "A senha deve conter ao menos uma letra maiúscula.";
+  if (new Set([...password]).size < 4) {
+    return "A senha deve conter ao menos 4 caracteres distintos.";
   }
-  if (!/[0-9]/.test(password)) {
-    return "A senha deve conter ao menos um número.";
-  }
-  if (!/[^A-Za-z0-9]/.test(password)) {
-    return "A senha deve conter ao menos um símbolo especial.";
-  }
-  if (COMMON_WEAK_PASSWORDS.has(password.toLowerCase())) {
+  if (COMMON_WEAK_PASSWORDS.has(password.toLowerCase()) || COMMON_WEAK_PASSWORDS.has(normalized)) {
     return "Senha encontrada em lista de credenciais fracas conhecidas.";
+  }
+  if (TRIVIAL_SEQUENCES.some((seq) => seq.includes(normalized))) {
+    return "A senha não pode ser apenas uma sequência previsível de teclado ou caracteres.";
   }
   return null;
 }

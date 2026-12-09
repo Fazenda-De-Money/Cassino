@@ -1,32 +1,13 @@
 import "server-only";
 
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { AviadorEngineError } from "./aviador-engine";
 import { requireAuthenticatedPlayer } from "./auth-session";
-import { jsonPlayerError, verifyBrowserSameOrigin } from "./pam-proxy";
+import { hasValidDoubleSubmitCsrf, jsonPlayerError, verifyBrowserSameOrigin } from "./pam-proxy";
+
+export { hasValidDoubleSubmitCsrf };
 
 const NO_STORE = { "cache-control": "no-store" } as const;
-
-function safeEqual(a: string, b: string): boolean {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
-
-/** Double-submit: o cookie `cz_player_csrf` (emitido pelo PAM no login) precisa voltar no cabeçalho `x-csrf-token`. */
-export function hasValidDoubleSubmitCsrf(req: NextRequest): boolean {
-  const header = req.headers.get("x-csrf-token") ?? "";
-  const cookie = req.cookies.get("cz_player_csrf")?.value ?? "";
-  if (!header || !cookie) return false;
-  let decoded = cookie;
-  try {
-    decoded = decodeURIComponent(cookie);
-  } catch {
-    // mantém o valor bruto
-  }
-  return safeEqual(header, cookie) || safeEqual(header, decoded);
-}
 
 /**
  * Toda rota do Aviador exige jogador autenticado no PAM; as que movem saldo (aposta, cash-out e revelação

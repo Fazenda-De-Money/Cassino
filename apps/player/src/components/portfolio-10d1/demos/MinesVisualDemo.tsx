@@ -8,6 +8,7 @@ import {
   type ArcadeHistoryChip,
 } from "@/components/portfolio-10d1/ArcadeBettingHud";
 import { PortfolioGameShell } from "@/components/portfolio-10d1/PortfolioGameShell";
+import { readCsrfToken } from "@/lib/client/api";
 import { useSessionBankroll } from "@/lib/client/session-bankroll";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
 import { formatFcredMinor } from "@/lib/presentation/validate-event-book";
@@ -63,7 +64,7 @@ export function MinesVisualDemo() {
     try {
       const res = await fetch("/api/play/arcade", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-csrf-token": readCsrfToken() },
         body: JSON.stringify({ action: "mines_start", stakeMinor, mineCount }),
       });
       const data = (await res.json()) as {
@@ -100,7 +101,7 @@ export function MinesVisualDemo() {
     try {
       const res = await fetch("/api/play/arcade", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-csrf-token": readCsrfToken() },
         body: JSON.stringify({ action: "mines_pick", gameId, tileIndex: idx }),
       });
       const data = (await res.json()) as {
@@ -170,7 +171,7 @@ export function MinesVisualDemo() {
     try {
       const res = await fetch("/api/play/arcade", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-csrf-token": readCsrfToken() },
         body: JSON.stringify({ action: "mines_cashout", gameId }),
       });
       const data = (await res.json()) as {

@@ -1,7 +1,12 @@
 import "server-only";
 import type { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { forwardToPam, jsonPlayerError, verifyBrowserSameOrigin } from "./pam-proxy";
+import {
+  forwardToPam,
+  hasValidDoubleSubmitCsrf,
+  jsonPlayerError,
+  verifyBrowserSameOrigin,
+} from "./pam-proxy";
 
 export const PamActorSchema = z.object({
   id: z.string().min(1),
@@ -81,11 +86,19 @@ export async function requirePlayerGameAccess(
   req: NextRequest,
   opts: { mutating: boolean },
 ): Promise<{ ok: true; actor: PamActor } | { ok: false; response: NextResponse }> {
-  if (opts.mutating && !verifyBrowserSameOrigin(req)) {
-    return {
-      ok: false,
-      response: jsonPlayerError(403, "CSRF_ORIGIN_MISMATCH", "Origem de requisição não autorizada."),
-    };
+  if (opts.mutating) {
+    if (!verifyBrowserSameOrigin(req)) {
+      return {
+        ok: false,
+        response: jsonPlayerError(403, "CSRF_ORIGIN_MISMATCH", "Origem de requisição não autorizada."),
+      };
+    }
+    if (!hasValidDoubleSubmitCsrf(req)) {
+      return {
+        ok: false,
+        response: jsonPlayerError(403, "CSRF_TOKEN_INVALIDO", "Token CSRF ausente ou inválido."),
+      };
+    }
   }
   return requireAuthenticatedPlayer(req);
 }

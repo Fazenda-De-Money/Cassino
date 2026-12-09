@@ -145,6 +145,10 @@ export function verifySameOriginHeaders(req: NextRequest): boolean {
   if (isVerifiedInternalPlayerBff(req)) {
     return true;
   }
+  const fetchSite = (req.headers.get("sec-fetch-site") || "").trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return false;
+  }
   const host = req.headers.get("host");
   if (!host || !getAllowedBackofficeHostnames().has(extractHostname(host).toLowerCase())) {
     return false;

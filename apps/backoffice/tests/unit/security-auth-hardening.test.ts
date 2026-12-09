@@ -17,10 +17,13 @@ describe("Hardening PAM Backoffice (AUDIT-A-HIGH-005/006 + MED-002)", () => {
     vi.stubEnv("NODE_ENV", origEnv ?? "test");
   });
 
-  it("rejeita senhas menores que 12 caracteres ou sem número/símbolo", () => {
+  it("aplica política NIST SP 800-63B (12+ chars, frases-passe, blocklist, sem sequências triviais)", () => {
     expect(validatePasswordStrength("TesteA")).not.toBeNull();
     expect(validatePasswordStrength("Abcdefghijk")).not.toBeNull();
-    expect(validatePasswordStrength("ApenasLetrasLongas")).not.toBeNull();
+    expect(validatePasswordStrength("abcdefghijkl")).not.toBeNull();
+    expect(validatePasswordStrength("abababababab")).not.toBeNull();
+    expect(validatePasswordStrength("corezero2026")).not.toBeNull();
+    expect(validatePasswordStrength("passaro azul pousou no telhado")).toBeNull();
     expect(validatePasswordStrength("SenhaForte#2026")).toBeNull();
   });
 
