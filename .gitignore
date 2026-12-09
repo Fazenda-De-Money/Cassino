@@ -55,6 +55,7 @@ sbom/bom.cdx.json
 reports/*.json
 .local-recovery/
 .local-control-plane/
+apps/player/public/arcade/
 
 # Biblioteca documental proprietária local (Missão 14D.1) - nunca no bundle/histórico
 research/game-documentation/**/*.pdf

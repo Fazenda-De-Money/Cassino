@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { EmeraldModelCard } from "@/components/catalog/EmeraldModelCard";
 import { MobileFilterSheet } from "@/components/layout/mobile";
+import { ARCADE_GAME_IDS } from "@/config/arcade-games";
 import { ENGINE_GAME_IDS } from "@/config/engine-games";
 import {
   FEATURED_CATALOG_ITEMS,
@@ -38,7 +39,7 @@ const PORTRAIT_GRID_CLASS =
   "grid grid-cols-2 min-[390px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3.5 md:gap-4";
 
 function getCardAttrKind(id: string): "model" | "demo" | "game" {
-  if (ENGINE_GAME_IDS.has(id)) return "game";
+  if (ENGINE_GAME_IDS.has(id) || ARCADE_GAME_IDS.has(id)) return "game";
   if (id.includes("_") || id === "dice" || id === "coinflip" || id === "plinko" || id === "limbo") {
     return "model";
   }
