@@ -63,7 +63,7 @@ export function Cover({
         alt=""
         loading={priority ? "eager" : "lazy"}
         decoding="async"
-        fetchPriority={priority ? "high" : "auto"}
+        fetchPriority={priority ? "high" : "low"}
       />
     </span>
   );
@@ -180,7 +180,8 @@ export function Toast() {
 export function LabStrip() {
   return (
     <div className="lab-strip">
-      <span>Homologação · protótipo de design · dados sintéticos · sem dinheiro real</span>
+      <span className="lab-strip-long">Homologação · protótipo de design · dados sintéticos · sem dinheiro real</span>
+      <span className="lab-strip-short">Homologação · dados sintéticos</span>
       <Link href="/design-lab">Voltar ao Design Lab</Link>
     </div>
   );

@@ -7,19 +7,26 @@ import "@/design-lab/c/c.css";
 import "@/design-lab/hub.css";
 
 // Fontes locais licenciadas (ver docs/design-lab/README.md): Ubuntu Sans (variável wdth/wght)
-// e Noto Sans Display (OFL 1.1). Noto Serif Display já é servida pelo layout raiz.
+// e Noto Sans Display / Noto Serif Display (OFL 1.1), em subsets WOFF2 latinos.
 const ubuntu = localFont({
-  src: [{ path: "./fonts/UbuntuSans-Variable.ttf", weight: "100 800", style: "normal" }],
+  src: [{ path: "./fonts/UbuntuSans-Variable.woff2", weight: "100 800", style: "normal" }],
   variable: "--font-lab-ubuntu",
   display: "swap",
   preload: false,
 });
 const notoDisplay = localFont({
   src: [
-    { path: "./fonts/NotoSansDisplay-Regular.ttf", weight: "400", style: "normal" },
-    { path: "./fonts/NotoSansDisplay-Bold.ttf", weight: "700", style: "normal" },
+    { path: "./fonts/NotoSansDisplay-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/NotoSansDisplay-Bold.woff2", weight: "700", style: "normal" },
   ],
   variable: "--font-lab-noto-display",
+  display: "swap",
+  preload: false,
+});
+
+const serif = localFont({
+  src: [{ path: "./fonts/NotoSerifDisplay-Bold.woff2", weight: "700", style: "normal" }],
+  variable: "--font-lab-serif",
   display: "swap",
   preload: false,
 });
@@ -30,5 +37,5 @@ export const metadata: Metadata = {
 };
 
 export default function DesignLabLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`${ubuntu.variable} ${notoDisplay.variable}`}>{children}</div>;
+  return <div className={`${ubuntu.variable} ${notoDisplay.variable} ${serif.variable}`}>{children}</div>;
 }
