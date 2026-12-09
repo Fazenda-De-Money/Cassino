@@ -19,8 +19,8 @@ import { JACKPOT_GROUPS } from "@/lib/portfolio-10d1/demo-scenarios";
 import { evaluateRiskBeforeRound, recordArcadeRound } from "@/lib/server/admin-risk-store";
 
 export class ArcadeValidationError extends Error {
-  status: 400 | 409;
-  constructor(message: string, status: 400 | 409 = 400) {
+  status: 400 | 409 | 410;
+  constructor(message: string, status: 400 | 409 | 410 = 400) {
     super(message);
     this.name = "ArcadeValidationError";
     this.status = status;
@@ -76,18 +76,7 @@ interface ActiveMinesSession {
   createdAt: number;
 }
 
-interface ActiveCrashSession {
-  gameId: string;
-  stakeMinor: number;
-  crashPointX100: number;
-  roll: number;
-  settled: boolean;
-  integrityCommit: string;
-  createdAt: number;
-}
-
 const minesSessions = new Map<string, ActiveMinesSession>();
-const crashSessions = new Map<string, ActiveCrashSession>();
 
 function pruneOldSessions<T extends { createdAt: number; settled: boolean }>(store: Map<string, T>) {
   if (store.size <= 150) return;
@@ -262,74 +251,18 @@ export function cashoutMinesRound(input: { gameId: string }) {
   };
 }
 
-export function startCrashRound(input: { stakeMinor: number }) {
-  const risk = evaluateRiskBeforeRound({
-    modelId: "crash",
-    mode: "CLASSIC",
-    stakeMinor: input.stakeMinor,
-  });
-  if (!risk.allowed) {
-    throw new ArcadeValidationError(risk.reason, risk.status);
-  }
-
-  const roll = randomInt(0, 10000);
-  const crashPointX100 = roll < 9600 ? Math.min(10000, Math.max(101, Math.floor(960000 / (roll + 1)))) : 100;
-  const gameId = `crash-${randomUUID().slice(0, 10)}`;
-  const integrityCommit = makeHash(`${gameId}:${roll}:${crashPointX100}:${input.stakeMinor}`);
-
-  pruneOldSessions(crashSessions);
-  crashSessions.set(gameId, {
-    gameId,
-    stakeMinor: input.stakeMinor,
-    crashPointX100,
-    roll,
-    settled: false,
-    integrityCommit,
-    createdAt: Date.now(),
-  });
-
-  return {
-    gameId,
-    stakeMinor: input.stakeMinor,
-    crashPointX100,
-    integrityCommit,
-  };
+export function startCrashRound(_input: { stakeMinor: number }): never {
+  throw new ArcadeValidationError(
+    "Demonstração Crash isolada por revisão de segurança (AUDIT-A-CRIT-008); utilize o modo Aviador autoritativo do Game Engine.",
+    410,
+  );
 }
 
-export function settleCrashRound(input: { gameId: string; cashedOutAtX100: number | null }) {
-  const session = crashSessions.get(input.gameId);
-  if (!session || session.settled) {
-    throw new ArcadeValidationError("Rodada de Crash inválida ou já liquidada.", 409);
-  }
-
-  session.settled = true;
-  const claimed = input.cashedOutAtX100;
-  const won =
-    claimed !== null &&
-    Number.isInteger(claimed) &&
-    claimed >= 101 &&
-    claimed <= session.crashPointX100;
-  const settledMultX100 = won ? claimed : 0;
-  const payoutMinor = won ? Math.round((session.stakeMinor * settledMultX100) / 100) : 0;
-
-  recordArcadeRound({
-    roundId: session.gameId,
-    modelId: "crash",
-    mode: won ? `SACOU_${(settledMultX100 / 100).toFixed(2)}X` : `CRASH_${(session.crashPointX100 / 100).toFixed(2)}X`,
-    stakeMinor: session.stakeMinor,
-    payoutMinor,
-    won,
-    multiplierLabel: `${(settledMultX100 / 100).toFixed(2).replace(".", ",")}×`,
-    integrityHash: session.integrityCommit,
-  });
-
-  return {
-    gameId: session.gameId,
-    won,
-    payoutMinor,
-    settledMultiplierX100: settledMultX100,
-    crashPointX100: session.crashPointX100,
-  };
+export function settleCrashRound(_input: { gameId: string; cashedOutAtX100: number | null }): never {
+  throw new ArcadeValidationError(
+    "Demonstração Crash isolada por revisão de segurança (AUDIT-A-CRIT-008); utilize o modo Aviador autoritativo do Game Engine.",
+    410,
+  );
 }
 
 export function spinWheelRound(input: { stakeMinor: number; risk: WheelRiskProfile }) {

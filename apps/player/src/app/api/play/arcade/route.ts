@@ -4,13 +4,11 @@ import {
   ArcadeValidationError,
   cashoutMinesRound,
   pickMinesTile,
-  settleCrashRound,
   spinJackpotRound,
   spinLunarRabbitRound,
   spinImperialTigerRound,
   spinObsidianBullRound,
   spinWheelRound,
-  startCrashRound,
   startMinesRound,
 } from "@/lib/server/arcade-round-engine";
 
@@ -88,9 +86,14 @@ export async function POST(request: Request) {
       case "mines_cashout":
         return NextResponse.json(cashoutMinesRound(req));
       case "crash_start":
-        return NextResponse.json(startCrashRound(req));
       case "crash_settle":
-        return NextResponse.json(settleCrashRound(req));
+        return NextResponse.json(
+          {
+            error: "ARCADE_CRASH_ISOLATED",
+            message: "Demonstração Crash isolada por revisão de segurança.",
+          },
+          { status: 410, headers: { "Cache-Control": "no-store" } },
+        );
       case "wheel_spin":
         return NextResponse.json(spinWheelRound(req));
       case "jackpot_spin":

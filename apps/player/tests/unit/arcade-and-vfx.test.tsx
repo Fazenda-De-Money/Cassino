@@ -72,14 +72,9 @@ describe("Arcade Round Engine + WinCelebrationOverlay (10 jogos)", () => {
     }
     expect(settled).toBe(true);
 
-    // Crash: start e settle (crash sem saque e saque quando crashPointX100 > 101)
-    const crashRun = startCrashRound({ stakeMinor: 500 });
-    expect(crashRun.crashPointX100).toBeGreaterThanOrEqual(100);
-    const crashSettled = settleCrashRound({
-      gameId: crashRun.gameId,
-      cashedOutAtX100: crashRun.crashPointX100 >= 105 ? 105 : null,
-    });
-    expect(crashSettled.won).toBe(crashRun.crashPointX100 >= 105);
+    // Crash isolado fail-closed (AUDIT-A-CRIT-008): nunca vaza crashPointX100 nem aceita settle
+    expect(() => startCrashRound({ stakeMinor: 500 })).toThrow(/isolada/i);
+    expect(() => settleCrashRound({ gameId: "crash-any", cashedOutAtX100: 150 })).toThrow(/isolada/i);
 
     // Wheel e Jackpot
     const wheelRes = spinWheelRound({ stakeMinor: 500, risk: "GOLD" });
