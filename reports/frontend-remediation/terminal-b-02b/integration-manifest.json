@@ -1,0 +1,39 @@
+{
+  "frontend_release_candidate": "FRONTEND-RC-01",
+  "terminal_b_status": "STANDBY_READY_FOR_INTEGRATION",
+  "frontend": {
+    "branch": "fix/mission-frontend-02-consolidation",
+    "base_commit": "c6b7db0b",
+    "code_head": "c7be81c6",
+    "pre_02b_head": "f138538f",
+    "worktree": "/home/curto-circuito/Documentos/DEV/Cassino-frontend-02"
+  },
+  "security_partner": {
+    "release_candidate": "SECURITY-RC-01",
+    "branch": "security/mission-01-critical-remediation",
+    "head": "b66d913a0ceb0678e7ae94f10c86a3d499374b82",
+    "code_head": "00865dcc",
+    "worktree": "/home/curto-circuito/Documentos/DEV/Cassino-security-01",
+    "checksum_verified": "13/13 SUCESSO"
+  },
+  "remote_main_head": "82436a1b (PR #64 merged after common base c6b7db0b)",
+  "recommended_integration_base": "c6b7db0b",
+  "required_patches_in_integration_01": [
+    { "group": "GRUPO_01", "path": "apps/player/src/components/fortune-tiger/ImperialTigerOfficialGame.tsx", "lines": "191-195", "change": "Adicionar x-csrf-token: readCsrfToken() no POST /api/play/arcade e tratar 401/403" },
+    { "group": "GRUPO_02", "path": "apps/player/src/components/obsidian-bull/ObsidianBullOfficialGame.tsx", "lines": "169-173", "change": "Adicionar x-csrf-token: readCsrfToken() no POST /api/play/arcade e tratar 401/403" },
+    { "group": "GRUPO_03", "path": "apps/player/src/components/presentation-05d/EmeraldStageWorkspace.tsx", "lines": "368-378", "change": "Adicionar x-csrf-token: readCsrfToken() no POST /api/play/round e tratar 401/403" },
+    { "group": "GRUPO_04", "path": "apps/player/src/components/auth-18c/PlayerRegisterForm.tsx + apps/player/src/lib/validation/register-validation.ts", "lines": "27-31 / 41-53,86-102", "change": "Alinhar chips e validatePassword (tambem usado em SecuritySection.tsx:79 e PlayerAuthEngine.tsx:160) para 12-128 chars NIST SP 800-63B de argon2.ts" }
+  ],
+  "reconciled_divergences_from_ta_matrix": [
+    "Entrada #16 do TA afirmava zero alteracoes em apps/backoffice/**; na realidade TB alterou 12 arquivos UI nao sobrepostos (not-found, layout WOFF2, users, catalog, content, reports, AdminAuthEngine, AppShell, fixtures preview) que devem ser preservados com a camada security do TA.",
+    "Entrada #14 do TA questionava /jogos/pg em game-return.ts; confirmado que /jogos ja esta em BLOCKED_PREFIXES (:23) com fallback /catalog.",
+    "shell-contracts.ts mantem | '/jogos/pg' provisoriamente ate integrar config/navigation.ts de TA.",
+    "Invalidacao de queryKey ['wallet'] deve ser adicionada junto a AUTH_QUERY_KEYS no login/logout."
+  ],
+  "next_config_resolution": "Combinar baseCsp (sem http://localhost em frame-src) + HSTS (production) de TA com redirects() + rewrites() + arcadeHeaders de TB; proibido --ours/--theirs.",
+  "local_preview_urls": {
+    "player": "http://127.0.0.1:3522/",
+    "backoffice": "http://127.0.0.1:3523/login",
+    "owner_review_hub_ephemeral": "http://127.0.0.1:3524/review/frontend-02"
+  }
+}

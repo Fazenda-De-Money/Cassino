@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-09T22:28:00.000Z",
+  "codeHead": "c7be81c6",
+  "unitAndBuild": {
+    "playerTypecheck": "PASS",
+    "playerLint": "PASS (0 errors)",
+    "playerBuild": "PASS",
+    "playerVitest": "48/48 files, 193 passed",
+    "backofficeTypecheck": "PASS",
+    "backofficeLint": "PASS (0 errors)",
+    "backofficeBuild": "PASS (74 pages)",
+    "backofficeVitest": "12/12 files, 55 passed | 3 skipped (58)"
+  },
+  "skippedTests": [
+    { "file": "apps/backoffice/tests/integration/financial-core-live.test.ts", "line": 160, "dependency": "Financial Core Go (:8080) + Postgres 17 + Redis" },
+    { "file": "apps/backoffice/tests/integration/financial-core-live.test.ts", "line": 184, "dependency": "Financial Core Go (:8080)" },
+    { "file": "apps/backoffice/tests/integration/financial-core-live.test.ts", "line": 224, "dependency": "Backoffice PAM + Financial Core Go (:8080)" }
+  ],
+  "playwright02B": {
+    "all15GamesNavigationPassed": true,
+    "backoffice15ModulesVisited": 15,
+    "backofficePageErrors": 0,
+    "playerPageErrors": 0,
+    "mobileOverflowPx": 0,
+    "legacySvgCount": 0,
+    "walletStatesRendered": ["WALLET_LOADING", "WALLET_AVAILABLE", "WALLET_UNAVAILABLE", "WALLET_ERROR"],
+    "adminIsolationOnBranchB": { "apiAdminRiskStatus": 200, "adminPageStatus": 200, "status": "PENDING_SECURITY_INTEGRATION" }
+  },
+  "performanceRealistic5x5x5": {
+    "baselineSingleRunDesktop": { "lcpMs": 172, "cls": 0.0008, "ttfLoaded": false, "woff2Loaded": true, "pixiInHomeChunks": false },
+    "desktopCold": { "lcpMedianMs": 152, "clsMedian": 0.0014, "tbtMedianMs": 0, "inpMedianMs": 32, "bytesMedian": 1312113, "requestsMedian": 83, "heapMedianMb": 7.49 },
+    "desktopWarm": { "lcpMedianMs": 160, "clsMedian": 0.0008, "tbtMedianMs": 0, "inpMedianMs": 32, "bytesMedian": 83304, "requestsMedian": 82, "heapMedianMb": 7.8 },
+    "mobile4xCpuFast3G": { "lcpMedianMs": 3216, "clsMedian": 0.001, "tbtMedianMs": 106, "inpMedianMs": 32, "bytesMedian": 1110813, "requestsMedian": 66, "heapMedianMb": 7.32 }
+  },
+  "securityScans": {
+    "gitleaksVersion": "8.30.1",
+    "gitleaksCommitsRangeC6b7db0bToHead": "19 commits scanned (164.87 KB), 0 leaks",
+    "gitleaksBackofficeSrc": "0 leaks",
+    "gitleaksPlayerSrc": "2 pre-existing FP (slots fixtures animation_key)",
+    "gitleaksWorktreeTotal": "77 pre-existing (36 pgsoft-h5, 19 .next, 22 pre-existing test/fixture); 0 new TB leaks",
+    "semgrepVersion": "1.188.0 (uvx offline)",
+    "semgrepLocalRules": "2 pre-existing Blocking (use-aviador-game.ts:312), 0 in TB files",
+    "semgrepTaRulesOnBranchB": "30 Blocking (100% in TA-exclusive files pending integration)",
+    "owaspZap": "BLOCKED_TOOL_UNAVAILABLE (docker e zaproxy ausentes no host)"
+  }
+}
