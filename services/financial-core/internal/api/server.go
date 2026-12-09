@@ -183,10 +183,15 @@ func (s *Server) requireAccess(requiredScope string, allowedRoles []string, next
 }
 
 func (s *Server) authenticateRequest(r *http.Request) (auth.Principal, bool) {
-	if apiKey := strings.TrimSpace(r.Header.Get("X-API-Key")); apiKey != "" {
+	apiKey := strings.TrimSpace(r.Header.Get("X-API-Key"))
+	bearer := extractBearerToken(r)
+	// Fail-closed: impede que X-API-Key sobreponha silenciosamente um Bearer JWT de player.
+	if apiKey != "" && bearer != "" {
+		return auth.Principal{}, false
+	}
+	if apiKey != "" {
 		return s.matchAPIKey(apiKey)
 	}
-	bearer := extractBearerToken(r)
 	if bearer == "" {
 		return auth.Principal{}, false
 	}

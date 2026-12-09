@@ -151,6 +151,14 @@ func TestHardenedTokenValidationScopesAndRevocation(t *testing.T) {
 		assertStatusAndCode(t, resp, http.StatusUnauthorized, "unauthorized")
 	}
 
+	// Envio simultâneo de X-API-Key + Authorization: Bearer deve falhar fechado (AUDIT-A-HIGH-002)
+	assertStatusAndCode(
+		t,
+		doReqBearer(t, http.MethodGet, ts.URL+"/v1/wallets/"+wB.ID.String(), "", tokA, map[string]string{"X-API-Key": clientKey}, nil),
+		http.StatusUnauthorized,
+		"unauthorized",
+	)
+
 	// Matriz de scopes: token player só com wallet:read lê carteira (200) mas falha POST /v1/transfers (403)
 	tokReadOnly := sign(auth.Claims{Subject: "auth-pA", Role: auth.RolePlayer, TokenID: "jti-pA-ro", Scopes: []string{auth.ScopeWalletRead}})
 	assertStatusAndCode(t, doReqBearer(t, http.MethodGet, ts.URL+"/v1/wallets/"+wA.ID.String(), "", tokReadOnly, nil, nil), http.StatusOK, "")
