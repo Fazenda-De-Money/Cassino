@@ -35,6 +35,8 @@ const arcadeHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // shortcut: indicador de dev oculto só no laboratório para screenshots limpos.
+  ...(process.env.DESIGN_LAB === "1" ? { devIndicators: false as const } : {}),
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
@@ -57,6 +59,31 @@ const nextConfig: NextConfig = {
         source: "/arcade/:path*",
         headers: arcadeHeaders,
       },
+      {
+        source: "/design-lab/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value: securityHeaders[4].value.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
+          },
+        ],
+      },
+      // shortcut: SOMENTE em dev com DESIGN_LAB=1 — libera iframe same-origin em `/` para o comparador /design-lab/current.
+      ...(process.env.DESIGN_LAB === "1"
+        ? [
+            {
+              source: "/(.*)",
+              headers: [
+                { key: "X-Frame-Options", value: "SAMEORIGIN" },
+                {
+                  key: "Content-Security-Policy",
+                  value: securityHeaders[4].value.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
+                },
+              ],
+            },
+          ]
+        : []),
     ];
   },
 };

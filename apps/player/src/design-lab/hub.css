@@ -1,0 +1,26 @@
+/* Hub de comparação do Design Lab (ferramenta interna, fora das propostas). */
+.hub { min-height: 100dvh; padding: 32px 40px 64px; background: #070d0b; color: #f5f7f4; font-family: var(--font-lab-ubuntu), system-ui, sans-serif; display: grid; gap: 28px; align-content: start; }
+.hub h1 { font-family: var(--font-lab-ubuntu), system-ui, sans-serif; font-size: 32px; margin: 4px 0; }
+.hub-env { font-size: 13px; color: #d9b56a; }
+.hub-lead { color: #a9bdb4; }
+.hub-lead a, .hub-shortcuts a, .hub-viewer-bar a { color: #10c27a; }
+.hub-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.hub-card { display: grid; gap: 4px; padding: 16px; border-radius: 12px; background: #101e19; color: inherit; text-decoration: none; min-height: 88px; }
+.hub-card:hover { background: #16261f; }
+.hub-card[aria-current="true"] { box-shadow: inset 0 0 0 2px #10c27a; }
+.hub-card span { color: #a9bdb4; font-size: 14px; }
+.hub-shortcuts { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 4px 0; font-size: 13px; }
+.hub-shortcuts a { min-height: 32px; display: inline-flex; align-items: center; }
+.hub-viewer { display: grid; gap: 12px; }
+.hub-viewer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hub-viewer-bar button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; background: #101e19; color: #f5f7f4; border: 0; font: inherit; cursor: pointer; }
+.hub-viewer-bar button small { color: #a9bdb4; }
+.hub-viewer-bar button[aria-pressed="true"] { background: #0a5b3f; }
+.hub-viewer-bar a { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; }
+.hub-width { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.hub-width select { min-height: 40px; background: #101e19; color: #f5f7f4; border: 0; border-radius: 8px; padding: 0 8px; }
+.hub-stage { overflow: hidden; display: flex; justify-content: center; }
+.hub-stage iframe { border: 0; border-radius: 12px; transform-origin: top center; background: #0b1411; box-shadow: 0 0 0 1px rgba(245,247,244,.1); flex: none; }
+.hub-pick { color: #a9bdb4; }
+:where(.hub) :focus-visible { outline: 2px solid #10c27a; outline-offset: 2px; }
+@media (max-width: 767px) { .hub { padding: 20px 16px 48px; } .hub-viewer-bar a { margin-left: 0; } }
