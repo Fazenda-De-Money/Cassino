@@ -177,7 +177,7 @@ function HeaderActions() {
       {overlay === "notifications" ? (
         <Popover id="pa-notif" label="Notificações">
           <NotificationsList compact />
-          <Link className="pa-pop-foot" href={`${base}/notificacoes`}>Ver todas as notificações</Link>
+          <Link className="pa-pop-foot" href={href(base, "notificacoes")}>Ver todas as notificações</Link>
         </Popover>
       ) : null}
       {overlay === "profile" ? (
@@ -188,7 +188,7 @@ function HeaderActions() {
           </div>
           <ul className="pa-pop-menu">
             {NAV_ACCOUNT.map((i) => <li key={i.id}><Link href={href(base, i.path)}><i.icon aria-hidden size={18} strokeWidth={1.75} /> {i.label}</Link></li>)}
-            <li><Link href={`${base}/acesso`}><User aria-hidden size={18} strokeWidth={1.75} /> Tela de login</Link></li>
+            <li><Link href={href(base, "acesso")}><User aria-hidden size={18} strokeWidth={1.75} /> Tela de login</Link></li>
           </ul>
           <SignOutButton className="pa-pop-signout" />
         </Popover>

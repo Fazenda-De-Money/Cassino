@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Poin
 import { gameById, type LabGame } from "../data";
 import { Cover } from "../shared/ui";
 import { useLab } from "../state";
+import { href } from "../shared/nav";
 
 const INTERVAL_MS = 6000;
 
@@ -91,7 +92,7 @@ export function HeroCarousel() {
     return g ? (
       <button type="button" className="lab-btn lab-btn-primary pa-shine" onClick={() => openGame(g)}>{s.primary.label}</button>
     ) : (
-      <Link href={`${base}/${s.primary.href}`} className="lab-btn lab-btn-primary pa-shine">{s.primary.label}</Link>
+      <Link href={href(base, s.primary.href ?? "")} className="lab-btn lab-btn-primary pa-shine">{s.primary.label}</Link>
     );
   };
 
@@ -142,7 +143,7 @@ export function HeroCarousel() {
                 <p>{s.text}</p>
                 <div className="pa-slide-actions">
                   {primary(s)}
-                  <Link href={`${base}/${s.secondary.href}`} className="lab-btn lab-btn-ghost">{s.secondary.label}</Link>
+                  <Link href={href(base, s.secondary.href)} className="lab-btn lab-btn-ghost">{s.secondary.label}</Link>
                 </div>
               </div>
               {covers.length ? (

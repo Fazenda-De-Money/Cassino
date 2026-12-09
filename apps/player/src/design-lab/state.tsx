@@ -11,11 +11,14 @@ import {
   type ReactNode,
 } from "react";
 import { LAB_PROPOSALS, gameById, type LabGame, type LabProposal } from "./data";
+import { screenFromPath } from "./shared/nav";
 
 type Overlay = null | "drawer" | "search" | "notifications" | "profile";
 
 interface LabState {
   proposal: LabProposal;
+  /** true = Player oficial (rotas reais, sessão real); false = laboratório com fixtures. */
+  canonical: boolean;
   base: string;
   screen: string;
   favorites: string[];
@@ -55,12 +58,12 @@ const STATE_PARAM: Record<string, Overlay | "collapsed"> = {
   perfil: "profile",
 };
 
-export function LabProvider({ proposal, children }: { proposal: LabProposal; children: ReactNode }) {
+export function LabProvider({ proposal, canonical = false, children }: { proposal: LabProposal; canonical?: boolean; children: ReactNode }) {
   const slug = LAB_PROPOSALS.find((p) => p.key === proposal)!.slug;
-  const base = `/design-lab/${slug}`;
+  const base = canonical ? "" : `/design-lab/${slug}`;
   const pathname = usePathname();
   const params = useSearchParams();
-  const screen = pathname.slice(base.length).replace(/^\//, "").split("/")[0] ?? "";
+  const screen = canonical ? screenFromPath(pathname) : (pathname.slice(base.length).replace(/^\//, "").split("/")[0] ?? "");
 
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recents, setRecents] = useState<string[]>([]);
@@ -131,6 +134,7 @@ export function LabProvider({ proposal, children }: { proposal: LabProposal; chi
   const value = useMemo<LabState>(
     () => ({
       proposal,
+      canonical,
       base,
       screen,
       favorites,
@@ -151,7 +155,7 @@ export function LabProvider({ proposal, children }: { proposal: LabProposal; chi
       toast,
       notify,
     }),
-    [proposal, base, screen, favorites, recents, toggleFavorite, collapsed, overlay, selected, openGame, toast, notify],
+    [proposal, canonical, base, screen, favorites, recents, toggleFavorite, collapsed, overlay, selected, openGame, toast, notify],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

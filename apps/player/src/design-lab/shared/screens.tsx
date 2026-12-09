@@ -14,6 +14,7 @@ import {
   gameById,
 } from "../data";
 import { useLab } from "../state";
+import { href } from "./nav";
 import { EmptyState, Field, GameCard, Toggle } from "./ui";
 
 export function AccountSectionBody({ section }: { section: string }) {
@@ -114,7 +115,7 @@ export function AccountSectionBody({ section }: { section: string }) {
           {games.map((g) => <GameCard key={g.id} game={g} sizes="160px" meta={false} />)}
         </div>
       ) : (
-        <EmptyState title="Nenhuma demonstração aberta ainda" text="As fichas que você abrir aparecem aqui." action={<Link className="lab-btn lab-btn-quiet" href={`${base}/catalogo`}>Ir ao catálogo</Link>} />
+        <EmptyState title="Nenhuma demonstração aberta ainda" text="As fichas que você abrir aparecem aqui." action={<Link className="lab-btn lab-btn-quiet" href={href(base, "catalogo")}>Ir ao catálogo</Link>} />
       );
     }
     case "uso-responsavel":
@@ -230,7 +231,7 @@ export function AuthFlow({ rich = false }: { rich?: boolean }) {
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const go = (s: AuthStep) => router.replace(`${base}/acesso?etapa=${s}`, { scroll: false });
+  const go = (s: AuthStep) => router.replace(href(base, `acesso?etapa=${s}`), { scroll: false });
   const [title, lead] = TITLES[step];
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -395,7 +396,7 @@ export function AuthStepSwitcher() {
       <summary>Estados da tela (homologação)</summary>
       <nav className="lab-auth-steps" aria-label="Estados de acesso (demonstração)">
         {AUTH_STEPS.map((s) => (
-          <Link key={s.key} href={`${base}/acesso?etapa=${s.key}`} replace scroll={false} aria-current={s.key === step ? "page" : undefined}>{s.label}</Link>
+          <Link key={s.key} href={href(base, `acesso?etapa=${s.key}`)} replace scroll={false} aria-current={s.key === step ? "page" : undefined}>{s.label}</Link>
         ))}
       </nav>
     </details>
