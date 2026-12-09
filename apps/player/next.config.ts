@@ -77,10 +77,18 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    return [
-      { source: "/arcade/:slug", destination: "/arcade/:slug/index.html" },
-      { source: "/arcade/:slug/", destination: "/arcade/:slug/index.html" },
-    ];
+    // /design-lab (prévias com fixtures) só existe em dev ou com DESIGN_LAB=1; no build de produção vira 404 real.
+    const hideDesignLab = process.env.NODE_ENV === "production" && process.env.DESIGN_LAB !== "1";
+    return {
+      beforeFiles: hideDesignLab
+        ? [{ source: "/design-lab/:path*", destination: "/__design-lab-indisponivel" }, { source: "/design-lab", destination: "/__design-lab-indisponivel" }]
+        : [],
+      afterFiles: [
+        { source: "/arcade/:slug", destination: "/arcade/:slug/index.html" },
+        { source: "/arcade/:slug/", destination: "/arcade/:slug/index.html" },
+      ],
+      fallback: [],
+    };
   },
   async headers() {
     return [

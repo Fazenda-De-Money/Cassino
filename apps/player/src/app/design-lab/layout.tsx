@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { notFound } from "next/navigation";
 import "@/design-lab/shared/lab-base.css";
 import "@/design-lab/a/a.css";
 import "@/design-lab/b/b.css";
@@ -37,5 +38,7 @@ export const metadata: Metadata = {
 };
 
 export default function DesignLabLayout({ children }: { children: React.ReactNode }) {
+  // Prévias com fixtures (saldos e perfis fictícios) não fazem parte do produto: fora de dev só com DESIGN_LAB=1.
+  if (process.env.NODE_ENV === "production" && process.env.DESIGN_LAB !== "1") notFound();
   return <div className={`${ubuntu.variable} ${notoDisplay.variable} ${serif.variable}`}>{children}</div>;
 }
