@@ -36,12 +36,13 @@ export function CoreZeroEmblem({ signal, staticFallback, subtitle }: CoreZeroEmb
             : { duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }
         }
       />
-      <p className="mt-2 text-lg font-bold tracking-[0.14em] text-[#f5f7f4]">ESMERALDA</p>
-      <div className="mt-0.5 flex items-center gap-2">
-        <span aria-hidden="true" className="eb-gold-bar-left" />
-        <span className="text-xs font-bold tracking-[0.26em] text-[#d9b56a]">BET</span>
-        <span aria-hidden="true" className="eb-gold-bar-right" />
-      </div>
+      <img
+        src="/brand/esmeralda-wordmark.webp"
+        alt=""
+        width={132}
+        height={36}
+        className="mt-2 h-9 w-auto object-contain"
+      />
       {subtitle ? <p className="mt-1.5 text-xs font-medium text-[#d9b56a]">{subtitle}</p> : null}
     </div>
   );

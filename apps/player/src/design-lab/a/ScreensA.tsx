@@ -176,7 +176,7 @@ function AuthA() {
       <div className="pa-auth-panel">
         <Link href={base} className="pa-auth-back"><ArrowLeft aria-hidden size={16} /> Voltar para o início</Link>
         <div className="pa-auth-card">
-          <img className="pa-auth-logo" src="/brand/logo_principal.svg" alt="Esmeralda Bet" width={176} height={38} />
+          <img className="pa-auth-logo" src="/brand/esmeralda-logo.webp" alt="Esmeralda Bet" width={163} height={54} />
           <AuthFlow rich />
           <AuthStepSwitcher />
         </div>

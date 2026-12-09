@@ -79,18 +79,6 @@
   transform: scale(0.985);
 }
 
-.eb-gold-bar-left {
-  height: 1.5px;
-  width: 28px;
-  background: linear-gradient(90deg, transparent, #d9b56a);
-}
-
-.eb-gold-bar-right {
-  height: 1.5px;
-  width: 28px;
-  background: linear-gradient(90deg, #d9b56a, transparent);
-}
-
 @keyframes eb-emblem-pulse {
   0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(16, 194, 122, 0.42)); }
   50% { transform: scale(1.04); filter: drop-shadow(0 0 20px rgba(16, 194, 122, 0.68)); }

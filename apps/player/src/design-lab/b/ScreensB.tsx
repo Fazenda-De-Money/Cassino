@@ -167,7 +167,7 @@ function AuthB() {
         <p className="pb-auth-quote">Um templo de jade, três guardiões e créditos que nunca são dinheiro real.</p>
       </div>
       <div className="pb-auth-panel">
-        <img src="/brand/logo_principal.svg" alt="Esmeralda Bet" width={190} height={40} />
+        <img src="/brand/esmeralda-logo.webp" alt="Esmeralda Bet" width={157} height={52} />
         <AuthFlow />
         <AuthStepSwitcher />
       </div>
