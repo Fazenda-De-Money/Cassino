@@ -63,8 +63,8 @@ describe("Live Integration & HS256 AuthZ vs Financial Core (127.0.0.1:8080)", ()
   const tag = `${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
   const playerAId = `usr_t03_live_${tag}_a`;
   const playerBId = `usr_t03_live_${tag}_b`;
-  const emailA = `t03.live.${tag}.a@lab.igaming.test`;
-  const emailB = `t03.live.${tag}.b@lab.igaming.test`;
+  const emailA = `player.t03.live.${tag}.a@lab.igaming.test`; // prefixo "player." → loginScoped usa o contexto PLAYER (06C)
+  const emailB = `player.t03.live.${tag}.b@lab.igaming.test`;
   let walletAId = "";
   let grantTxId = "";
   let reservationId = "";
@@ -105,7 +105,8 @@ describe("Live Integration & HS256 AuthZ vs Financial Core (127.0.0.1:8080)", ()
       audience: FC_AUD,
       subject: "t03-live-test-runner",
       role: "admin",
-      scopes: ["ledger:admin", "audit:read"],
+      // Escopos reais do Financial Core (internal/auth/scopes.go); "ledger:admin" não existe e é recusado com CORE_ZERO_ENFORCE_SCOPES=true.
+      scopes: ["wallet:create", "wallet:read", "admin:grant", "reservation:create", "reservation:read", "reservation:release", "audit:read"],
     });
 
     const wA = await fcJson("POST", "/v1/wallets", adminToken, { owner_id: playerAId, currency: "FCRED" }, `t03-wa-${tag}`);
