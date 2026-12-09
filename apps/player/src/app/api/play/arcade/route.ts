@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { requirePlayerGameAccess } from "@/lib/server/auth-session";
 import {
   ArcadeValidationError,
   cashoutMinesRound,
@@ -60,7 +61,10 @@ const ArcadeActionSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const access = await requirePlayerGameAccess(request, { mutating: true });
+  if (!access.ok) return access.response;
+
   let body: unknown;
   try {
     body = await request.json();

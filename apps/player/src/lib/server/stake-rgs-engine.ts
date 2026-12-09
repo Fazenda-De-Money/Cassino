@@ -130,6 +130,7 @@ export function handleStakeRgsRequest(
   game: string,
   subPath: string,
   rawBody: Record<string, unknown>,
+  ownerScope = "anonymous",
 ): StakeRgsHttpResult {
   if (!isAllowedStakeGame(game)) {
     return { status: 404, body: { error: `Jogo desconhecido: ${game}` } };
@@ -144,7 +145,7 @@ export function handleStakeRgsRequest(
       ? rawBody.currency.trim().toUpperCase().slice(0, 8)
       : "USD";
 
-  const sess = getOrCreateSession(`${game}:${rawSessionId}`, rawCurrency);
+  const sess = getOrCreateSession(`${ownerScope}:${game}:${rawSessionId}`, rawCurrency);
   const endpoint = subPath.startsWith("/") ? subPath : `/${subPath}`;
 
   if (endpoint === "/wallet/authenticate") {

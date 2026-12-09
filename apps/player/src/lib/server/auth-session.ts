@@ -1,7 +1,7 @@
 import "server-only";
 import type { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { forwardToPam, jsonPlayerError } from "./pam-proxy";
+import { forwardToPam, jsonPlayerError, verifyBrowserSameOrigin } from "./pam-proxy";
 
 export const PamActorSchema = z.object({
   id: z.string().min(1),
@@ -75,4 +75,17 @@ export async function forwardAuthenticatedPam(
   const auth = await requireAuthenticatedPlayer(req, { requestedOwnerId });
   if (!auth.ok) return auth.response;
   return (await forwardToPam(req, pamPath, { method })).response;
+}
+
+export async function requirePlayerGameAccess(
+  req: NextRequest,
+  opts: { mutating: boolean },
+): Promise<{ ok: true; actor: PamActor } | { ok: false; response: NextResponse }> {
+  if (opts.mutating && !verifyBrowserSameOrigin(req)) {
+    return {
+      ok: false,
+      response: jsonPlayerError(403, "CSRF_ORIGIN_MISMATCH", "Origem de requisição não autorizada."),
+    };
+  }
+  return requireAuthenticatedPlayer(req);
 }

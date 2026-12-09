@@ -2,6 +2,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/server/auth-session", () => ({
+  requirePlayerGameAccess: vi.fn(async () => ({
+    ok: true,
+    actor: {
+      id: "usr_synth_stake_test",
+      email: "player@lab.igaming.test",
+      syntheticHandle: "syn_test",
+      displayName: "Player Test",
+      role: "PLAYER",
+      status: "ACTIVE",
+      sessionId: "sess_test",
+    },
+  })),
+}));
 
 import { GET, POST } from "@/app/api/stake-rgs/[game]/[...endpoint]/route";
 import {
@@ -16,7 +30,11 @@ afterEach(() => {
 function buildPostRequest(path: string, payload: Record<string, unknown>): NextRequest {
   return new NextRequest(`http://127.0.0.1:3002${path}`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      host: "127.0.0.1:3002",
+      origin: "http://127.0.0.1:3002",
+    },
     body: JSON.stringify(payload),
   });
 }
