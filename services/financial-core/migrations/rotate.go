@@ -19,6 +19,8 @@ var managedRoleEnvMap = map[string]string{
 	"CZ_FC_READONLY_PASSWORD":   "cz_fc_readonly",
 	"CZ_FC_AUDITOR_PASSWORD":    "cz_fc_auditor",
 	"CZ_FC_RECONCILER_PASSWORD": "cz_fc_reconciler",
+	// cz_fc_monitor (LOGIN + pg_monitor) também nasce com a senha estática da migration 000008.
+	"CZ_FC_MONITOR_PASSWORD": "cz_fc_monitor",
 }
 
 // IsStaticDefaultPassword identifica senhas estáticas legadas das migrations 000004/000008.

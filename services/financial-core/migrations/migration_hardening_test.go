@@ -186,20 +186,23 @@ func TestMigrationLifecycleUpgradeRollbackAndPasswordRotation(t *testing.T) {
 		"CZ_FC_READONLY_PASSWORD":   randomTestSecret(t),
 		"CZ_FC_AUDITOR_PASSWORD":    randomTestSecret(t),
 		"CZ_FC_RECONCILER_PASSWORD": randomTestSecret(t),
+		"CZ_FC_MONITOR_PASSWORD":    randomTestSecret(t),
 	}
 	rotated, err := RotateRolePasswordsFromEnv(ctx, cleanPool, func(k string) string { return secrets[k] })
-	if err != nil || len(rotated) != 6 {
+	if err != nil || len(rotated) != 7 {
 		t.Fatalf("RotateRolePasswordsFromEnv: rotated=%v err=%v", rotated, err)
 	}
 
 	// Senha antiga estática deve falhar autenticação SCRAM no PostgreSQL após rotação.
-	for _, oldPass := range []string{"cz-fc-06a-local-scram", "cz-fc-15a1-local-scram"} {
-		stalePool, pErr := pgxpool.New(ctx, fmt.Sprintf("postgres://cz_fc_runtime:%s@127.0.0.1:%d/clean_db?sslmode=disable", oldPass, port))
-		if pErr == nil {
-			pingErr := stalePool.Ping(ctx)
-			stalePool.Close()
-			if pingErr == nil {
-				t.Fatalf("old static password %q still authenticated after rotation!", oldPass)
+	for _, role := range []string{"cz_fc_runtime", "cz_fc_monitor"} {
+		for _, oldPass := range []string{"cz-fc-06a-local-scram", "cz-fc-15a1-local-scram"} {
+			stalePool, pErr := pgxpool.New(ctx, fmt.Sprintf("postgres://%s:%s@127.0.0.1:%d/clean_db?sslmode=disable", role, oldPass, port))
+			if pErr == nil {
+				pingErr := stalePool.Ping(ctx)
+				stalePool.Close()
+				if pingErr == nil {
+					t.Fatalf("old static password %q still authenticated %s after rotation!", oldPass, role)
+				}
 			}
 		}
 	}
