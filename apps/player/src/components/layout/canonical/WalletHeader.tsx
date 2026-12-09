@@ -71,10 +71,11 @@ export function WalletHeader({ preview, previewHidden }: { preview?: WalletState
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
-          aria-label={`Carteira demonstrativa${state.kind === "WALLET_AVAILABLE" && !hidden ? `, saldo ${state.label}` : ""}`}
           onClick={() => setOpen((v) => !v)}
         >
           <Wallet aria-hidden size={18} strokeWidth={1.75} className="wh-ic" />
+          {/* Nome acessível = prefixo + texto visível do saldo (WCAG 2.5.3 Label in Name). */}
+          <span className="sr-only">Carteira demonstrativa, saldo </span>
           <Amount state={state} hidden={hidden} />
           <ChevronDown aria-hidden size={16} strokeWidth={1.75} className="wh-chev" />
         </button>

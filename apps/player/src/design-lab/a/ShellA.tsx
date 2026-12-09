@@ -205,8 +205,9 @@ function HeaderActions() {
         <span className="pa-badge" aria-hidden>{UNREAD}</span>
       </button>
       )}
-      <button type="button" className="pa-avatar-btn" aria-label="Menu do perfil" aria-expanded={overlay === "profile"} aria-controls="pa-profile" onClick={() => toggleOverlay("profile")}>
-        <span className="lab-avatar" aria-hidden>{who.initials}</span>
+      <button type="button" className="pa-avatar-btn" aria-expanded={overlay === "profile"} aria-controls="pa-profile" onClick={() => toggleOverlay("profile")}>
+        <span className="lab-avatar">{who.initials}</span>
+        <span className="sr-only"> — menu do perfil</span>
         <ChevronDown aria-hidden size={16} strokeWidth={1.75} className="pa-hide-sm" />
       </button>
       {overlay === "notifications" ? (
