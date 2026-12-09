@@ -17,6 +17,13 @@ export function readCsrfToken(): string {
   return match ? decodeURIComponent(match[1]) : "";
 }
 
+/** Mensagem para respostas de sessão/CSRF (401/403) de rotas protegidas; null nos demais casos. */
+export function sessionErrorMessage(status: number): string | null {
+  if (status === 401) return "Entre na sua conta para jogar.";
+  if (status === 403) return "Sua sessão foi atualizada. Recarregue a página e tente de novo.";
+  return null;
+}
+
 export async function playerFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const method = (init?.method ?? "GET").toUpperCase();
   const headers = new Headers(init?.headers ?? {});
