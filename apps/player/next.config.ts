@@ -49,6 +49,36 @@ const nextConfig: NextConfig = {
       { source: "/arcade/:slug/", destination: "/arcade/:slug/index.html" },
     ];
   },
+  // Rotas legadas do Player antigo → rotas canônicas do design aprovado (temporário até
+  // confirmar que nenhum link externo depende delas; depois trocar para permanent: true).
+  async redirects() {
+    const pages: Array<[string, string]> = [
+      ["/profile", "/account/profile"],
+      ["/settings", "/account/preferences"],
+      ["/security", "/account/security"],
+      ["/history", "/account/history"],
+      ["/help", "/account/support"],
+    ];
+    const categories: Array<[string, string]> = [
+      ["featured", "/catalog?cat=destaques"],
+      ["slots", "/catalog?cat=slots"],
+      ["classics", "/catalog?cat=classicos"],
+      ["other", "/catalog?cat=outros"],
+      ["favorites", "/favorites"],
+      ["recent", "/recent"],
+    ];
+    return [
+      ...pages.map(([source, destination]) => ({ source, destination, permanent: false })),
+      ...categories.map(([value, destination]) => ({
+        source: "/catalog",
+        has: [{ type: "query" as const, key: "category", value }],
+        // a query de origem é repassada ao destino; sem este filtro, /catalog?cat=x&category=x entraria em loop
+        missing: [{ type: "query" as const, key: "cat" }],
+        destination,
+        permanent: false,
+      })),
+    ];
+  },
   async headers() {
     return [
       {

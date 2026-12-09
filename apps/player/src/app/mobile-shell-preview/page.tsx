@@ -190,10 +190,10 @@ export default function MobileShellPreviewPage() {
               <Link href="/verification" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:underline">
                 Regras Probabilísticas
               </Link>
-              <Link href="/history" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:underline">
+              <Link href="/account/history" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:underline">
                 Auditoria de Rodadas
               </Link>
-              <Link href="/settings" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:underline">
+              <Link href="/account/preferences" className="flex min-h-11 items-center text-sm text-[var(--foreground)] hover:underline">
                 Limites Educacionais
               </Link>
             </div>
