@@ -27,23 +27,27 @@ describe("Validação imediata de cadastro", () => {
     expect(validateEmail("sem-arroba")).toBeDefined();
   });
 
-  it("exige senha segura com mínimo 6 caracteres, 1 letra maiúscula e 1 minúscula", () => {
-    expect(validatePassword("Abcde")).toContain("mínimo 6 caracteres");
-    expect(validatePassword("123456")).toContain("letra maiúscula");
-    expect(validatePassword("abcdef")).toContain("letra maiúscula");
-    expect(validatePassword("ABCDEF")).toContain("letra minúscula");
-    expect(validatePassword("Password123!")).toBeDefined();
+  it("espelha a política de senha do PAM (12..128, 4 distintos, blocklist, sequências; sem exigir composição)", () => {
+    // limites de comprimento
+    expect(validatePassword("Abcdefghij1")).toBe("A senha deve ter entre 12 e 128 caracteres."); // 11
+    expect(validatePassword("x".repeat(64) + "yzw" + "q".repeat(62))).toBe("A senha deve ter entre 12 e 128 caracteres."); // 129
+    expect(validatePassword("ab12".repeat(32))).toBeUndefined(); // 128
+    // diversidade, blocklist e sequência — mesmas mensagens do servidor
+    expect(validatePassword("aaaaaaaaaaab")).toBe("A senha deve conter ao menos 4 caracteres distintos.");
+    expect(validatePassword("Esmeralda123")).toBe("Senha encontrada em lista de credenciais fracas conhecidas.");
+    expect(validatePassword("corezero2026")).toBe("Senha encontrada em lista de credenciais fracas conhecidas.");
+    expect(validatePassword("123456789012")).toBe("Senha encontrada em lista de credenciais fracas conhecidas.");
+    expect(validatePassword("bcdefghijklm")).toBe("A senha não pode ser apenas uma sequência previsível de teclado ou caracteres.");
+    // frases-passe, espaços e Unicode aceitos sem maiúscula/dígito/símbolo
+    expect(validatePassword("passaro azul pousou no telhado")).toBeUndefined();
+    expect(validatePassword("pássaro açaí éçãõ")).toBeUndefined();
 
-    const weakRules = evaluatePasswordRules("abcdef");
-    expect(weakRules.allSatisfied).toBe(false);
-    expect(weakRules.rules.find((r) => r.id === "uppercase")?.ok).toBe(false);
-    expect(weakRules.rules.find((r) => r.id === "lowercase")?.ok).toBe(true);
-    expect(weakRules.rules.find((r) => r.id === "minLength")?.ok).toBe(true);
-
-    const strongRules = evaluatePasswordRules("Abcdef");
-    expect(strongRules.allSatisfied).toBe(true);
-    expect(validatePassword("Abcdef")).toBeUndefined();
-    expect(validatePassword("Salombras")).toBeUndefined();
+    const weak = evaluatePasswordRules("abc");
+    expect(weak.allSatisfied).toBe(false);
+    expect(weak.rules.find((r) => r.id === "minLength")?.ok).toBe(false);
+    const strong = evaluatePasswordRules("passaro azul pousou no telhado");
+    expect(strong.allSatisfied).toBe(true);
+    expect(evaluatePasswordRules("esmeralda2026").allSatisfied).toBe(false);
   });
 
   it("valida confirmação de senha, idade >= 18 e termos", () => {
@@ -62,8 +66,8 @@ describe("Validação imediata de cadastro", () => {
       firstName: "Lucas",
       lastName: "Almeida",
       email: "teste4@teste.com",
-      password: "Salombras",
-      confirmPassword: "Salombras",
+      password: "Salombras do vale",
+      confirmPassword: "Salombras do vale",
       termsAccepted: true,
     });
     expect(errors).toEqual({});

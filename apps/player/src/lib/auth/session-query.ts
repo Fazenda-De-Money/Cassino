@@ -111,5 +111,16 @@ export async function invalidateAuthSession(queryClient: QueryClient): Promise<v
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEYS.session }),
     queryClient.invalidateQueries({ queryKey: ["auth", "me"] }),
+    queryClient.invalidateQueries({ queryKey: ["wallet"] }),
   ]);
+}
+
+/**
+ * Troca de identidade (login, cadastro, MFA, logout): descarta dados da conta anterior antes de
+ * revalidar a sessão, para que saldo e dados PAM de uma conta nunca apareçam em outra.
+ */
+export async function resetIdentitySession(queryClient: QueryClient): Promise<void> {
+  queryClient.removeQueries({ queryKey: ["wallet"] });
+  queryClient.removeQueries({ queryKey: ["pam"] });
+  await invalidateAuthSession(queryClient);
 }

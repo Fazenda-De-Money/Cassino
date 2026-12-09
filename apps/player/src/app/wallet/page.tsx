@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { PlayerShell } from "@/components/layout/PlayerShell";
+import { useSessionActor } from "@/components/layout/canonical/session";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -32,8 +33,9 @@ interface WalletPayload {
 }
 
 export default function WalletPage() {
+  const actor = useSessionActor();
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["wallet"],
+    queryKey: ["wallet", actor?.id ?? null],
     queryFn: () => playerFetch<WalletPayload>("/api/wallet"),
     retry: false,
   });

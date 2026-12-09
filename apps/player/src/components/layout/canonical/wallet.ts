@@ -18,13 +18,14 @@ export type WalletState =
   | { kind: "WALLET_UNAVAILABLE" }
   | { kind: "WALLET_ERROR" };
 
-export function useWalletState(enabled: boolean): { state: WalletState; retry: () => void } {
+/** `ownerId` entra na chave de cache: o saldo de uma identidade nunca é servido para outra. */
+export function useWalletState(enabled: boolean, ownerId: string | null): { state: WalletState; retry: () => void } {
   const { data, error, isPending, refetch } = useQuery({
-    queryKey: ["wallet"],
+    queryKey: ["wallet", ownerId],
     queryFn: () => playerFetch<WalletPayload>("/api/wallet"),
     retry: false,
     staleTime: 15_000,
-    enabled,
+    enabled: enabled && ownerId !== null,
   });
   const retry = () => void refetch();
   if (isPending) return { state: { kind: "WALLET_LOADING" }, retry };

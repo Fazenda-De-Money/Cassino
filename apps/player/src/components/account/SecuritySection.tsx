@@ -14,7 +14,7 @@ import { Input, PasswordInput } from "@/components/ui/FormFields";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { humanizeAccountAction } from "@/lib/account/notifications";
-import { AUTH_QUERY_KEYS, invalidateAuthSession, useAuthSession } from "@/lib/auth/session-query";
+import { AUTH_QUERY_KEYS, invalidateAuthSession, resetIdentitySession, useAuthSession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch, readCsrfToken } from "@/lib/client/api";
 import { formatDateTimePtBr } from "@/lib/format/fcred";
 import { validatePassword } from "@/lib/validation/register-validation";
@@ -189,7 +189,7 @@ export function SecuritySection({ nextPath = "/account/security" }: { nextPath?:
         headers: { "x-csrf-token": readCsrfToken() },
       });
     } finally {
-      await invalidateAuthSession(queryClient);
+      await resetIdentitySession(queryClient);
       pushToast({ kind: "info", title: "Sessão atual encerrada" });
       router.push("/login");
     }
@@ -225,7 +225,7 @@ export function SecuritySection({ nextPath = "/account/security" }: { nextPath?:
           <CardHeader title="Alteração de senha" subtitle="Por segurança, demais sessões serão encerradas ao atualizar." />
           <form onSubmit={handleChangePassword} className="space-y-4">
             <PasswordInput label="Senha atual" autoComplete="current-password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
-            <PasswordInput label="Nova senha (mínimo 6 caracteres)" autoComplete="new-password" minLength={6} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+            <PasswordInput label="Nova senha (mínimo 12 caracteres)" autoComplete="new-password" minLength={12} maxLength={128} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             <PasswordInput label="Confirmar nova senha" autoComplete="new-password" minLength={6} required value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} />
             <Button type="submit" loading={busy}>Atualizar senha</Button>
           </form>

@@ -18,7 +18,7 @@ export interface RegisterFormValues {
 }
 
 export interface PasswordRuleCheck {
-  id: "minLength" | "uppercase" | "lowercase";
+  id: "minLength" | "distinct" | "notCommon";
   label: string;
   ok: boolean;
 }
@@ -28,15 +28,69 @@ const DANGEROUS_HTML_RE = /<\s*\/?\s*(script|iframe|object|embed|svg|img|style|l
 const REAL_CPF_RE = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/;
 const REAL_SSN_RE = /\b\d{3}-\d{2}-\d{4}\b/;
 
+// Espelho exato de validatePasswordStrength (apps/backoffice/src/lib/security/argon2.ts), que é a
+// autoridade: 12..128 caracteres, >= 4 distintos, blocklist e sequências triviais. Frases-passe,
+// espaços e Unicode são aceitos; composição (maiúscula/dígito/símbolo) não é exigida.
+export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MAX_LENGTH = 128;
+
 export const COMMON_WEAK_PASSWORDS = new Set([
   "password123!",
+  "password1234",
   "admin12345!",
+  "admin123456!",
   "qwerty1234!",
+  "qwerty123456",
+  "qwertyuiopas",
   "1234567890!",
+  "123456789012",
+  "abcdefghijkl",
   "igaming123!",
   "letmein123!",
+  "letmein12345",
   "welcome123!",
+  "welcome12345",
+  "corezero123!",
+  "corezero2026",
+  "esmeralda123",
+  "esmeralda2026",
+  "esmeraldabet",
+  "labzero#2026",
 ]);
+
+const TRIVIAL_SEQUENCES = [
+  "0123456789",
+  "9876543210",
+  "abcdefghijklmnopqrstuvwxyz",
+  "qwertyuiopasdfghjklzxcvbnm",
+];
+
+function isCommonOrTrivial(password: string): boolean {
+  const normalized = password.trim().toLowerCase().replace(/\s+/g, "");
+  return (
+    COMMON_WEAK_PASSWORDS.has(password.toLowerCase()) ||
+    COMMON_WEAK_PASSWORDS.has(normalized) ||
+    TRIVIAL_SEQUENCES.some((seq) => seq.includes(normalized))
+  );
+}
+
+/** Mesma decisão e mesmas mensagens do PAM; null = senha aceita. */
+export function passwordPolicyError(password: string): string | null {
+  if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+    return "A senha deve ter entre 12 e 128 caracteres.";
+  }
+  const normalized = password.trim().toLowerCase().replace(/\s+/g, "");
+  const distinct = new Set([...password]).size;
+  if (normalized.length < 12 && distinct < 4) return "A senha não pode ser composta apenas por espaços repetidos.";
+  if (distinct < 4) return "A senha deve conter ao menos 4 caracteres distintos.";
+  if (COMMON_WEAK_PASSWORDS.has(password.toLowerCase()) || COMMON_WEAK_PASSWORDS.has(normalized)) {
+    return "Senha encontrada em lista de credenciais fracas conhecidas.";
+  }
+  if (TRIVIAL_SEQUENCES.some((seq) => seq.includes(normalized))) {
+    return "A senha não pode ser apenas uma sequência previsível de teclado ou caracteres.";
+  }
+  return null;
+}
 
 export function evaluatePasswordRules(password: string): {
   rules: PasswordRuleCheck[];
@@ -44,12 +98,16 @@ export function evaluatePasswordRules(password: string): {
   allSatisfied: boolean;
 } {
   const rules: PasswordRuleCheck[] = [
-    { id: "minLength", label: "Mínimo de 6 caracteres", ok: password.length >= 6 && password.length <= 128 },
-    { id: "uppercase", label: "Pelo menos 1 letra maiúscula (A-Z)", ok: /[A-Z]/.test(password) },
-    { id: "lowercase", label: "Pelo menos 1 letra minúscula (a-z)", ok: /[a-z]/.test(password) },
+    {
+      id: "minLength",
+      label: "Entre 12 e 128 caracteres",
+      ok: password.length >= PASSWORD_MIN_LENGTH && password.length <= PASSWORD_MAX_LENGTH,
+    },
+    { id: "distinct", label: "Pelo menos 4 caracteres diferentes", ok: new Set([...password]).size >= 4 },
+    { id: "notCommon", label: "Não é senha comum nem sequência", ok: password.length > 0 && !isCommonOrTrivial(password) },
   ];
   const satisfiedCount = rules.filter((r) => r.ok).length;
-  return { rules, satisfiedCount, allSatisfied: satisfiedCount === rules.length };
+  return { rules, satisfiedCount, allSatisfied: satisfiedCount === rules.length && passwordPolicyError(password) === null };
 }
 
 function validatePersonPart(value: string, label: "nome" | "sobrenome"): string | undefined {
@@ -85,20 +143,7 @@ export function validateEmail(value: string): string | undefined {
 
 export function validatePassword(value: string): string | undefined {
   if (value.length === 0) return "Informe uma senha segura.";
-  if (value.length > 128) return "A senha deve ter no máximo 128 caracteres.";
-
-  const missing: string[] = [];
-  if (value.length < 6) missing.push("mínimo 6 caracteres");
-  if (!/[A-Z]/.test(value)) missing.push("1 letra maiúscula");
-  if (!/[a-z]/.test(value)) missing.push("1 letra minúscula");
-
-  if (missing.length > 0) {
-    return `Falta na senha: ${missing.join(", ")}.`;
-  }
-  if (COMMON_WEAK_PASSWORDS.has(value.toLowerCase())) {
-    return "Senha encontrada em lista de credenciais fracas conhecidas.";
-  }
-  return undefined;
+  return passwordPolicyError(value) ?? undefined;
 }
 
 export function validateConfirmPassword(password: string, confirmPassword: string): string | undefined {

@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { extractInitials } from "@/components/ui/Avatar";
-import { invalidateAuthSession, useCanonicalSessionActor } from "@/lib/auth/session-query";
+import { resetIdentitySession, useCanonicalSessionActor } from "@/lib/auth/session-query";
 import { readCsrfToken } from "@/lib/client/api";
 
 /** Sessão real do Player conectada ao contrato canônico `@/lib/auth/session-query`. */
@@ -20,7 +20,7 @@ export function useSignOut() {
     try {
       await fetch("/api/auth/logout", { method: "POST", headers: { "x-csrf-token": readCsrfToken() } });
     } finally {
-      await invalidateAuthSession(queryClient);
+      await resetIdentitySession(queryClient);
       router.push("/login");
     }
   }, [queryClient, router]);

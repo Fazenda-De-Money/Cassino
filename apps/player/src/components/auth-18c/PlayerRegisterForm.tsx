@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, CheckCircle2, Lock, Mail, User } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { invalidateAuthSession } from "@/lib/auth/session-query";
+import { resetIdentitySession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import {
   evaluatePasswordRules,
@@ -24,10 +24,10 @@ interface PlayerRegisterFormProps {
   onRegistered: (email: string) => void;
 }
 
-const RULE_CHIP_LABELS: Record<"minLength" | "uppercase" | "lowercase", string> = {
-  minLength: "6+ caracteres",
-  uppercase: "1 maiúscula",
-  lowercase: "1 minúscula",
+const RULE_CHIP_LABELS: Record<"minLength" | "distinct" | "notCommon", string> = {
+  minLength: "12+ caracteres",
+  distinct: "4+ distintos",
+  notCommon: "Sem sequência/comum",
 };
 
 export function PlayerRegisterForm({
@@ -104,7 +104,7 @@ export function PlayerRegisterForm({
           password: regPassword,
         }),
       });
-      await invalidateAuthSession(queryClient);
+      await resetIdentitySession(queryClient);
       emitSignal("confirmed");
       onRegistered(regEmail.trim());
     } catch (err) {
@@ -177,7 +177,7 @@ export function PlayerRegisterForm({
 
       <div className="space-y-1.5">
         <EsmeraldaPillInput
-          label="Senha (mínimo 6 caracteres)"
+          label="Senha (mínimo 12 caracteres)"
           icon={<Lock className="h-4 w-4" />}
           isPassword
           autoComplete="new-password"
@@ -195,7 +195,7 @@ export function PlayerRegisterForm({
             syncRegField("password", next);
             if (touched.confirmPassword || regConfirm.length > 0) syncRegField("confirmPassword", next, true);
           }}
-          placeholder="Senha (mín. 6 caracteres)"
+          placeholder="Senha (mín. 12 caracteres)"
         />
         <ul aria-label="Requisitos de senha" className="flex flex-wrap gap-1.5 px-1">
           {passwordCheck.rules.map((r) => (
