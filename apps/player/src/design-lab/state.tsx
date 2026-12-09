@@ -11,11 +11,15 @@ import {
   type ReactNode,
 } from "react";
 import { LAB_PROPOSALS, gameById, type LabGame, type LabProposal } from "./data";
+import { screenFromPath } from "./shared/nav";
+import { useUiStore } from "@/stores/ui-store";
 
 type Overlay = null | "drawer" | "search" | "notifications" | "profile";
 
 interface LabState {
   proposal: LabProposal;
+  /** true = Player oficial (rotas reais, sessão real); false = laboratório com fixtures. */
+  canonical: boolean;
   base: string;
   screen: string;
   favorites: string[];
@@ -55,15 +59,23 @@ const STATE_PARAM: Record<string, Overlay | "collapsed"> = {
   perfil: "profile",
 };
 
-export function LabProvider({ proposal, children }: { proposal: LabProposal; children: ReactNode }) {
+export function LabProvider({ proposal, canonical = false, children }: { proposal: LabProposal; canonical?: boolean; children: ReactNode }) {
   const slug = LAB_PROPOSALS.find((p) => p.key === proposal)!.slug;
-  const base = `/design-lab/${slug}`;
+  const base = canonical ? "" : `/design-lab/${slug}`;
   const pathname = usePathname();
   const params = useSearchParams();
-  const screen = pathname.slice(base.length).replace(/^\//, "").split("/")[0] ?? "";
+  const screen = canonical ? screenFromPath(pathname) : (pathname.slice(base.length).replace(/^\//, "").split("/")[0] ?? "");
 
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [recents, setRecents] = useState<string[]>([]);
+  const [labFavorites, setFavorites] = useState<string[]>([]);
+  const [labRecents, setRecents] = useState<string[]>([]);
+  // No Player oficial, favoritos e recentes vêm do store persistido já existente (fonte única).
+  const storeFavorites = useUiStore((st) => st.favoriteIds);
+  const storeRecents = useUiStore((st) => st.recentGameIds);
+  const storeToggleFavorite = useUiStore((st) => st.toggleFavorite);
+  const storeRecordRecent = useUiStore((st) => st.recordRecentGame);
+  const favorites = useMemo(() => (canonical ? storeFavorites.filter((id) => !!gameById(id)) : labFavorites), [canonical, storeFavorites, labFavorites]);
+  const recents = useMemo(() => (canonical ? storeRecents.filter((id) => !!gameById(id)) : labRecents), [canonical, storeRecents, labRecents]);
+
   const [collapsed, setCollapsedState] = useState(false);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [selected, setSelected] = useState<LabGame | null>(null);
@@ -104,6 +116,11 @@ export function LabProvider({ proposal, children }: { proposal: LabProposal; chi
   }, [overlay, selected]);
 
   const toggleFavorite = useCallback((id: string) => {
+    if (canonical) {
+      const added = !useUiStore.getState().favoriteIds.includes(id);
+      storeToggleFavorite(id);
+      return added;
+    }
     let added = false;
     setFavorites((prev) => {
       added = !prev.includes(id);
@@ -112,7 +129,7 @@ export function LabProvider({ proposal, children }: { proposal: LabProposal; chi
       return next;
     });
     return added;
-  }, []);
+  }, [canonical, storeToggleFavorite]);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -121,16 +138,21 @@ export function LabProvider({ proposal, children }: { proposal: LabProposal; chi
 
   const openGame = useCallback((g: LabGame) => {
     setSelected(g);
+    if (canonical) {
+      storeRecordRecent(g.id);
+      return;
+    }
     setRecents((prev) => {
       const next = [g.id, ...prev.filter((r) => r !== g.id)].slice(0, 8);
       window.localStorage.setItem("lab:recents", JSON.stringify(next));
       return next;
     });
-  }, []);
+  }, [canonical, storeRecordRecent]);
 
   const value = useMemo<LabState>(
     () => ({
       proposal,
+      canonical,
       base,
       screen,
       favorites,
@@ -151,7 +173,7 @@ export function LabProvider({ proposal, children }: { proposal: LabProposal; chi
       toast,
       notify,
     }),
-    [proposal, base, screen, favorites, recents, toggleFavorite, collapsed, overlay, selected, openGame, toast, notify],
+    [proposal, canonical, base, screen, favorites, recents, toggleFavorite, collapsed, overlay, selected, openGame, toast, notify],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

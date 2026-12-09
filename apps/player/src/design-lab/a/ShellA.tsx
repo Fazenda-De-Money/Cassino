@@ -11,6 +11,8 @@ import { NAV_ACCOUNT, NAV_CATEGORIES, NAV_EXPLORE, href, isActive, type LabNavIt
 import { NotificationsList, SignOutButton } from "../shared/screens";
 import { Cover, GameSheet, LabStrip, Toast } from "../shared/ui";
 import { useLab } from "../state";
+import { WalletHeader } from "@/components/layout/canonical/WalletHeader";
+import { initialsOf, useSessionActor } from "@/components/layout/canonical/session";
 
 const UNREAD = SYNTHETIC_NOTIFICATIONS.filter((n) => n.unread).length;
 
@@ -29,7 +31,11 @@ function NavLink({ item, compact }: { item: LabNavItem; compact?: boolean }) {
 
 /** Menu mobile: folha inferior com perfil, atalhos em grade, categorias com capas e conta. */
 function MobileMenu({ onClose }: { onClose: () => void }) {
-  const { base, screen } = useLab();
+  const { base, screen, canonical } = useLab();
+  const actor = useSessionActor(canonical);
+  const who = canonical
+    ? actor ? { initials: initialsOf(actor.displayName), name: actor.displayName, email: actor.email } : null
+    : { initials: SYNTHETIC_PROFILE.initials, name: SYNTHETIC_PROFILE.displayName, email: SYNTHETIC_PROFILE.email };
   const cat = useSearchParams().get("cat");
   const cats = NAV_CATEGORIES.map((c) => ({ ...c, games: filterGames(c.id as "slots").filter((g) => !g.embeddedTitle).slice(0, 2), n: filterGames(c.id as "slots").length }));
   const account = [...NAV_ACCOUNT.slice(0, 2), { id: "notificacoes", label: "Notificações", path: "notificacoes", icon: Bell }, NAV_ACCOUNT[2]];
@@ -39,8 +45,17 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
       <div className="pa-msheet" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => { if ((e.target as Element).closest("a")) onClose(); }}>
         <span className="pa-msheet-handle" aria-hidden />
         <div className="pa-msheet-head">
-          <span className="lab-avatar pa-msheet-avatar" aria-hidden>{SYNTHETIC_PROFILE.initials}</span>
-          <span className="pa-msheet-who"><strong>{SYNTHETIC_PROFILE.displayName}</strong><small>{SYNTHETIC_PROFILE.email}</small></span>
+          {who ? (
+            <>
+              <span className="lab-avatar pa-msheet-avatar" aria-hidden>{who.initials}</span>
+              <span className="pa-msheet-who"><strong>{who.name}</strong><small>{who.email}</small></span>
+            </>
+          ) : (
+            <span className="pa-msheet-who pa-msheet-guest">
+              <Link href="/login" className="lab-btn lab-btn-primary">Entrar</Link>
+              <Link href="/register" className="lab-btn lab-btn-quiet">Criar conta</Link>
+            </span>
+          )}
           <button type="button" className="lab-icon-btn" aria-label="Fechar menu" onClick={onClose} autoFocus><X aria-hidden size={22} strokeWidth={1.75} /></button>
         </div>
         <nav aria-label="Explorar" className="pa-msheet-tiles">
@@ -76,7 +91,7 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
                 <li key={item.id}>
                   <Link href={href(base, item.path)}>
                     <Icon aria-hidden size={20} strokeWidth={1.75} /><span>{item.label}</span>
-                    {item.id === "notificacoes" && UNREAD ? <span className="pa-msheet-badge">{UNREAD}</span> : null}
+                    {item.id === "notificacoes" && UNREAD && !canonical ? <span className="pa-msheet-badge">{UNREAD}</span> : null}
                     <ChevronRight aria-hidden size={18} className="pa-msheet-chev" />
                   </Link>
                 </li>
@@ -84,7 +99,7 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
             })}
           </ul>
         </section>
-        <SignOutButton className="lab-btn lab-btn-quiet pa-msheet-signout" />
+        {who ? <SignOutButton className="lab-btn lab-btn-quiet pa-msheet-signout" /> : null}
       </div>
     </div>
   );
@@ -155,7 +170,8 @@ function Popover({ id, label, children }: { id: string; label: string; children:
 }
 
 function HeaderActions() {
-  const { overlay, toggleOverlay, base } = useLab();
+  const { overlay, toggleOverlay, base, canonical } = useLab();
+  const actor = useSessionActor(canonical);
   const ref = useRef<HTMLDivElement>(null);
   const { setOverlay } = useLab();
   useEffect(() => {
@@ -164,31 +180,50 @@ function HeaderActions() {
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, [overlay, setOverlay]);
+  if (canonical && actor === null) {
+    return (
+      <div className="pa-actions">
+        <Link href="/login" className="lab-btn lab-btn-quiet pa-auth-cta">Entrar</Link>
+        <Link href="/register" className="lab-btn lab-btn-primary pa-auth-cta pa-hide-xs">Criar conta</Link>
+      </div>
+    );
+  }
+  if (canonical && actor === undefined) return <div className="pa-actions" aria-busy="true" />;
+  const who = canonical && actor
+    ? { initials: initialsOf(actor.displayName), name: actor.displayName, note: actor.email }
+    : { initials: SYNTHETIC_PROFILE.initials, name: SYNTHETIC_PROFILE.displayName, note: "Sessão de demonstração" };
   return (
     <div className="pa-actions" ref={ref}>
+      {canonical ? <WalletHeader /> : null}
+      {canonical ? (
+        <Link href={href(base, "notificacoes")} className="lab-icon-btn pa-hide-sm" aria-label="Notificações">
+          <Bell aria-hidden size={20} strokeWidth={1.75} />
+        </Link>
+      ) : (
       <button type="button" className="lab-icon-btn pa-badge-host" aria-label={`Notificações, ${UNREAD} não lidas`} aria-expanded={overlay === "notifications"} aria-controls="pa-notif" onClick={() => toggleOverlay("notifications")}>
         <Bell aria-hidden size={20} strokeWidth={1.75} />
         <span className="pa-badge" aria-hidden>{UNREAD}</span>
       </button>
+      )}
       <button type="button" className="pa-avatar-btn" aria-label="Menu do perfil" aria-expanded={overlay === "profile"} aria-controls="pa-profile" onClick={() => toggleOverlay("profile")}>
-        <span className="lab-avatar" aria-hidden>{SYNTHETIC_PROFILE.initials}</span>
+        <span className="lab-avatar" aria-hidden>{who.initials}</span>
         <ChevronDown aria-hidden size={16} strokeWidth={1.75} className="pa-hide-sm" />
       </button>
       {overlay === "notifications" ? (
         <Popover id="pa-notif" label="Notificações">
           <NotificationsList compact />
-          <Link className="pa-pop-foot" href={`${base}/notificacoes`}>Ver todas as notificações</Link>
+          <Link className="pa-pop-foot" href={href(base, "notificacoes")}>Ver todas as notificações</Link>
         </Popover>
       ) : null}
       {overlay === "profile" ? (
         <Popover id="pa-profile" label="Perfil">
           <div className="pa-pop-profile">
-            <span className="lab-avatar" aria-hidden>{SYNTHETIC_PROFILE.initials}</span>
-            <div><strong>{SYNTHETIC_PROFILE.displayName}</strong><small>Sessão de demonstração</small></div>
+            <span className="lab-avatar" aria-hidden>{who.initials}</span>
+            <div><strong>{who.name}</strong><small>{who.note}</small></div>
           </div>
           <ul className="pa-pop-menu">
             {NAV_ACCOUNT.map((i) => <li key={i.id}><Link href={href(base, i.path)}><i.icon aria-hidden size={18} strokeWidth={1.75} /> {i.label}</Link></li>)}
-            <li><Link href={`${base}/acesso`}><User aria-hidden size={18} strokeWidth={1.75} /> Tela de login</Link></li>
+            {canonical ? null : <li><Link href={href(base, "acesso")}><User aria-hidden size={18} strokeWidth={1.75} /> Tela de login</Link></li>}
           </ul>
           <SignOutButton className="pa-pop-signout" />
         </Popover>
@@ -231,19 +266,19 @@ function BottomNav() {
 }
 
 export function ShellA({ children }: { children: ReactNode }) {
-  const { collapsed, setCollapsed, overlay, setOverlay, base, screen, toggleOverlay } = useLab();
+  const { collapsed, setCollapsed, overlay, setOverlay, base, screen, toggleOverlay, canonical } = useLab();
   const bare = screen === "acesso";
   return (
-    <div className="lab-root pa" data-collapsed={collapsed ? "true" : "false"}>
+    <div className={canonical ? "lab-root pa pa-canon" : "lab-root pa"} data-collapsed={collapsed ? "true" : "false"}>
       <a className="pa-skip" href="#conteudo">Pular para o conteúdo</a>
       <LabStrip />
       {bare ? children : (
         <div className="pa-frame">
           <aside className="pa-side" aria-label="Menu lateral">
             <div className="pa-side-top">
-              <Link href={base} className="pa-logo" aria-label="Esmeralda Bet — início">
-                <img src="/brand/logo_simbolo.svg" alt="" width={32} height={32} />
-                <img src="/brand/logo_principal.svg" alt="" width={150} height={32} className="pa-logo-word" />
+              <Link href={href(base, "")} className="pa-logo" aria-label="Esmeralda Bet — início">
+                <img src="/brand/esmeralda-simbolo.webp" alt="" width={36} height={36} />
+                <img src="/brand/esmeralda-logo.webp" alt="" width={124} height={41} className="pa-logo-word" />
               </Link>
             </div>
             <NavTree compact={collapsed} />
@@ -257,8 +292,9 @@ export function ShellA({ children }: { children: ReactNode }) {
               <button type="button" className="lab-icon-btn pa-mobile-only" aria-label="Abrir menu" aria-expanded={overlay === "drawer"} onClick={() => toggleOverlay("drawer")}>
                 <Menu aria-hidden size={22} strokeWidth={1.75} />
               </button>
-              <Link href={base} className="pa-logo pa-mobile-only" aria-label="Esmeralda Bet — início">
-                <img src="/brand/logo_principal.svg" alt="" width={140} height={30} />
+              <Link href={href(base, "")} className="pa-logo pa-mobile-only" aria-label="Esmeralda Bet — início">
+                <img src="/brand/esmeralda-logo.webp" alt="" width={109} height={36} className="pa-logo-m-full" />
+                <img src="/brand/esmeralda-simbolo.webp" alt="" width={36} height={36} className="pa-logo-m-sym" />
               </Link>
               <div className="pa-desktop-only pa-search-wrap"><HeaderSearch /></div>
               <HeaderActions />
