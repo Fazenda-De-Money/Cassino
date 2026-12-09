@@ -3,6 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  --font-admin-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-sans: var(--font-admin-sans), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-admin-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 

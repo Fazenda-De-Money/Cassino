@@ -88,13 +88,15 @@ export function GameCard({
   const { openGame } = useLab();
   return (
     <div className={cn("lab-card", className)}>
-      <button type="button" className="lab-card-hit" onClick={() => openGame(game)} aria-label={`${game.title} — abrir ficha`}>
+      <button type="button" className="lab-card-hit" onClick={() => openGame(game)}>
         <Cover game={game} sizes={sizes} priority={priority} />
-        <span className="lab-card-caption" aria-hidden>
-          {/* Se o nome já está na arte, a legenda mostra o formato para não duplicar o título. */}
+        {game.embeddedTitle ? <span className="sr-only">{game.title} — </span> : null}
+        <span className="lab-card-caption">
+          {/* Se o nome já está na arte, a legenda mostra o formato para não duplicar o título visivelmente. */}
           {game.embeddedTitle ? null : <span className="lab-card-title">{game.title}</span>}
           {meta || game.embeddedTitle ? <span className="lab-card-meta">{game.categoryLabel}</span> : null}
         </span>
+        <span className="sr-only"> — abrir ficha</span>
       </button>
       <FavButton game={game} />
     </div>

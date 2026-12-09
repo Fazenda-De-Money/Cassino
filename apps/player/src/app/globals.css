@@ -58,7 +58,8 @@
   --nav-height-desktop: 48px;
   --font-display: var(--font-emerald-display), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-emerald-sans), "Manrope", "Inter", system-ui, sans-serif;
-  --font-mono: var(--font-emerald-mono), "Liberation Mono", ui-monospace, monospace;
+  --font-emerald-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: var(--font-emerald-mono), ui-monospace, monospace;
 }
 
 :root[data-theme="light"] {
