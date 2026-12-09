@@ -46,6 +46,9 @@ Não há service worker, middleware ou iframe envolvido. `public/` não tem `sw.
 | `/demos/jade-hare` | `/mobile-shell-preview/game-lab-13d2` | `JadeHareExperience` | tela cheia | `from` ou `/catalog` | **CORRIGIDO** | destino legado removido |
 | `/demos/mines`, `wheel`, `crash`, `jackpot` | — | `PortfolioGameShell` | tela cheia | `from` ou `/catalog` | OK | `useGameReturnHref` |
 | `/simulation/{roulette_eu,slots_3x1,dice,coinflip,plinko,limbo}` | shell antigo | `EmeraldStageWorkspace` | CanonicalFrame | `from` ou `/catalog` | OK | `useGameReturnHref` |
+| `/jogos/aviador-esmeralda` | voltava para `/` | `AviadorEsmeraldaGame` | tela cheia | `from` ou `/catalog` | OK | `useGameReturnHref` |
+| `/jogos/arcade/{plinko,lines,ways,cluster,scatter,parol-nights}` | voltava para `/` | `ArcadeGameFrame` | tela cheia | `from` ou `/catalog` | OK | `useGameReturnHref` |
+| `/jogos/pg` | página sem shell | lobby PG Soft | CanonicalFrame | — | OK | moldura + item no menu |
 | `/login`, `/register`, `/recover` | — | `EmeraldEntranceScene` (auth real) | próprio | — | MANTIDO | autenticação intocada |
 
 ## 4. Legado classificado
@@ -79,15 +82,15 @@ O histórico Git preserva tudo o que foi removido.
 
 As evidências ficam fora do repositório, em `/home/curto-circuito/Documentos/DEV/design-lab-evidencias/`.
 
-- `navegacao/resultados.json`: testes A–J nos 15 jogos.
-  - **127 execuções, 0 falhas.** Cada execução registra a rota de retorno real.
+- `navegacao/resultados.json`: testes A–J nos 22 jogos do catálogo (15 originais + Aviador + 6 arcade da main).
+  - **184 execuções, 0 falhas.** Cada execução registra a rota de retorno real.
   - O teste G (voltar interno) está coberto por A, B, C e H. A checagem confirma `.pa-canon` presente e nenhum marcador do shell antigo.
 - `navegacao/*.webm`: vídeos desktop e mobile do fluxo home/catálogo → jogo → voltar → URL legada.
 - `canonico/qa-canonico.json`: 9 viewports × 8 páginas.
   - **72 checagens:** 0 overflow horizontal e 0 alvos de toque abaixo de 44 px no header, carteira, navegação inferior e depósito.
   - **axe WCAG 2 A/AA** em 390 e 1366 px: 0 violações críticas ou sérias.
 - `canonico/01…12-*.png`: header desktop e mobile, carteira aberta, saldo oculto, depósito desktop e mobile, jogo aberto e retorno à home.
-- Unitários: 43 arquivos e 165 testes passando, incluindo `game-return.test.ts` (open redirect) e `wallet-header.test.tsx` (estados, foco e ausência de `R$ 0,00`).
+- Unitários: 47 arquivos e 188 testes passando (após rebase na `main`), incluindo `game-return.test.ts` (open redirect) e `wallet-header.test.tsx` (estados, foco e ausência de `R$ 0,00`).
 
 ## 7. Limitações (sem PASS declarado)
 
