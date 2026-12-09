@@ -1,0 +1,20 @@
+DROP POLICY IF EXISTS fc_outbox_select_readonly ON public.outbox_events;
+DROP POLICY IF EXISTS fc_recon_select_readonly ON public.reconciliation_runs;
+DROP POLICY IF EXISTS fc_resv_select_readonly ON public.wallet_reservations;
+DROP POLICY IF EXISTS fc_entries_select_readonly ON public.ledger_entries;
+DROP POLICY IF EXISTS fc_tx_select_readonly ON public.ledger_transactions;
+DROP POLICY IF EXISTS fc_wallets_select_readonly ON public.wallets;
+DROP POLICY IF EXISTS fc_accounts_select_readonly ON public.accounts;
+
+DROP POLICY IF EXISTS fc_pres_asset_select_backup ON presentation.asset_references;
+DROP POLICY IF EXISTS fc_pres_demo_select_backup ON presentation.demo_catalog_entries;
+DROP POLICY IF EXISTS fc_revoked_select_backup ON public.revoked_tokens;
+DROP POLICY IF EXISTS fc_audit_select_backup ON public.audit_events;
+DROP POLICY IF EXISTS fc_recon_select_backup ON public.reconciliation_runs;
+DROP POLICY IF EXISTS fc_outbox_select_backup ON public.outbox_events;
+DROP POLICY IF EXISTS fc_idem_select_backup ON public.idempotency_keys;
+DROP POLICY IF EXISTS fc_resv_select_backup ON public.wallet_reservations;
+DROP POLICY IF EXISTS fc_entries_select_backup ON public.ledger_entries;
+DROP POLICY IF EXISTS fc_tx_select_backup ON public.ledger_transactions;
+DROP POLICY IF EXISTS fc_wallets_select_backup ON public.wallets;
+DROP POLICY IF EXISTS fc_accounts_select_backup ON public.accounts;

@@ -164,7 +164,7 @@ ensure_secrets() {
 
     local key val
     for key in "${required_keys[@]}"; do
-      if [[ -z "${!key:-}" ]]; then
+      if [[ -z "${!key:-}" || "${!key:-}" == cz-fc-*-local-scram ]]; then
         val="$(openssl rand -hex 24)"
         printf '%s=%s\n' "${key}" "${val}" >> "${SECRETS_FILE}"
       fi
