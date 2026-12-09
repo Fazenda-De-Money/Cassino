@@ -1,13 +1,14 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Coins, HeartHandshake, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ACCOUNT_SECTIONS, FEATURED_GAMES, LAB_CATEGORIES, filterGames, gameById, parseLabCategory, type LabGame } from "../data";
 import { AccountSectionBody, AuthFlow, AuthStepSwitcher, AuthTabs, NotificationsList, SignOutButton, SupportTopics } from "../shared/screens";
-import { EmptyState, GameCard } from "../shared/ui";
+import { Cover, EmptyState, GameCard } from "../shared/ui";
 import { useLab } from "../state";
+import { HeroCarousel } from "./HeroCarousel";
 
 const GRID_SIZES = "(max-width: 767px) 31vw, (max-width: 1279px) 20vw, 180px";
 
@@ -32,7 +33,7 @@ function Shelf({ title, games, moreHref, priority }: { title: string; games: Lab
       <div className="pa-shelf-head">
         <h2>{title}</h2>
         <div className="pa-shelf-tools">
-          {moreHref ? <Link href={moreHref} className="pa-more">Ver todos</Link> : null}
+          {moreHref ? <Link href={moreHref} className="pa-more">Ver todos <ChevronRight aria-hidden size={14} /></Link> : null}
           <button type="button" className="lab-icon-btn pa-desktop-only" aria-label={`${title}: anteriores`} disabled={edge.start} hidden={edge.start && edge.end} onClick={() => scroll(-1)}><ChevronLeft aria-hidden size={20} strokeWidth={1.75} /></button>
           <button type="button" className="lab-icon-btn pa-desktop-only" aria-label={`${title}: próximos`} disabled={edge.end} hidden={edge.start && edge.end} onClick={() => scroll(1)}><ChevronRight aria-hidden size={20} strokeWidth={1.75} /></button>
         </div>
@@ -62,17 +63,7 @@ function HomeA() {
   const recent = recents.map(gameById).filter((g): g is LabGame => !!g);
   return (
     <div className="pa-page">
-      <section className="pa-banner" aria-labelledby="pa-banner-t">
-        <picture>
-          <source media="(max-width: 767px)" srcSet="/art/editorial/home/hero-mobile-768.webp 768w, /art/editorial/home/hero-mobile-1080.webp 1080w" sizes="100vw" />
-          <img src="/art/editorial/home/hero-desktop-1280.webp" srcSet="/art/editorial/home/hero-desktop-1280.webp 1280w, /art/editorial/home/hero-desktop-2560.webp 2560w" sizes="(max-width: 1023px) 100vw, 80vw" alt="Touro, Lince e Lebre, guardiões da Esmeralda Bet, em um templo de jade" width={1280} height={372} fetchPriority="high" />
-        </picture>
-        <div className="pa-banner-copy">
-          <h1 id="pa-banner-t">Os guardiões chegaram ao catálogo</h1>
-          <p>Touro Obsidiana, Lebre de Jade e Guardião Lynx em demonstração.</p>
-          <Link href={`${base}/catalogo?cat=slots`} className="lab-btn lab-btn-primary">Ver slots</Link>
-        </div>
-      </section>
+      <HeroCarousel />
       <Chips active="" />
       {recent.length ? <Shelf title="Continue de onde parou" games={recent} /> : null}
       <Shelf title="Destaques" games={FEATURED_GAMES} moreHref={`${base}/catalogo?cat=destaques`} />
@@ -160,15 +151,38 @@ function AccountA() {
   );
 }
 
+const AUTH_PERKS = [
+  { icon: Coins, t: "Créditos de demonstração", d: "Nenhum valor real entra ou sai da conta." },
+  { icon: ShieldCheck, t: "Acesso protegido", d: "Verificação em duas etapas e sessões visíveis." },
+  { icon: HeartHandshake, t: "Uso responsável", d: "Lembretes de pausa e limites desde o primeiro dia." },
+];
+
 function AuthA() {
+  const covers = ["obsidian-bull", "jade-hare", "guardian-lynx"].map(gameById).filter((g): g is LabGame => !!g);
   return (
     <div className="pa-auth">
-      <div className="pa-auth-art" aria-hidden />
+      <div className="pa-auth-art">
+        <div className="pa-auth-art-bg" aria-hidden />
+        <div className="pa-auth-art-copy">
+          <span className="pa-slide-kicker">Esmeralda Bet · homologação</span>
+          <p className="pa-auth-headline">Um catálogo inteiro para explorar, sem dinheiro real.</p>
+          <ul className="pa-auth-perks">
+            {AUTH_PERKS.map(({ icon: Icon, t, d }) => (
+              <li key={t}><span className="pa-auth-perk-ic"><Icon aria-hidden size={18} /></span><span><strong>{t}</strong><small>{d}</small></span></li>
+            ))}
+          </ul>
+        </div>
+        <div className="pa-auth-fan" aria-hidden>
+          {covers.map((g, i) => <Cover key={g.id} game={g} sizes="160px" className={`pa-auth-fan-c c${i}`} />)}
+        </div>
+      </div>
       <div className="pa-auth-panel">
-        <img src="/brand/logo_principal.svg" alt="Esmeralda Bet" width={176} height={38} />
-        <AuthTabs />
-        <AuthFlow />
-        <AuthStepSwitcher />
+        <div className="pa-auth-card">
+          <img src="/brand/logo_principal.svg" alt="Esmeralda Bet" width={176} height={38} />
+          <AuthTabs />
+          <AuthFlow rich />
+          <AuthStepSwitcher />
+        </div>
       </div>
     </div>
   );
