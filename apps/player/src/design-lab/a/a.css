@@ -214,8 +214,9 @@
   .pa-account-panel { padding: 16px 20px 24px; }
   .pa-auth { grid-template-columns: minmax(0, 1fr); }
   .pa-auth-art { display: none; }
-  .pa-auth-panel { padding: 24px 16px; background: var(--l-bg); }
-  .pa-auth-card { padding: 24px 20px; justify-items: stretch; }
+  .pa-auth-panel { position: relative; z-index: 1; display: grid; gap: 16px; padding: 0 16px 24px; margin-top: -48px; background: none; place-items: stretch; }
+  .pa-auth-card { padding: 24px 20px; justify-items: stretch; background: rgba(15, 26, 22, 0.94); backdrop-filter: blur(12px); box-shadow: 0 -10px 40px -12px rgba(16, 194, 122, 0.25), 0 30px 60px -30px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(245, 247, 244, 0.1); }
+
   .pa-auth-card > img { justify-self: start; }
 }
 
@@ -398,3 +399,36 @@
 .pa-msheet-badge + .pa-msheet-chev { margin-left: 0; }
 .pa-msheet-signout { width: 100%; min-height: 48px; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .pa-msheet, .pa-msheet > *, .pa-msheet-root .lab-scrim { animation: none !important; } }
+
+/* ===== Acesso no mobile/tablet: faixa de arte viva ===== */
+.pa-auth-mband, .pa-auth-mperks { display: none; }
+.pa-auth-mband { position: relative; height: 260px; overflow: hidden; isolation: isolate; background: url("/art/auth-18c/backdrops/sanctuary-guardians-emerald.webp") center 35% / cover no-repeat; }
+.pa-auth-mband::before { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, rgba(8, 15, 12, 0.35) 0%, rgba(8, 15, 12, 0.55) 55%, var(--l-bg) 100%); }
+.pa-auth-mband-glow { position: absolute; z-index: 0; left: 50%; top: 46%; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%; background: radial-gradient(circle, rgba(16, 194, 122, 0.45) 0%, rgba(16, 194, 122, 0) 65%); animation: pa-glow 4.5s ease-in-out infinite; transition: background 600ms var(--l-ease); }
+.pa-auth-mband[data-step="cadastro"] .pa-auth-mband-glow { background: radial-gradient(circle, rgba(217, 181, 106, 0.38) 0%, rgba(217, 181, 106, 0) 65%); }
+@keyframes pa-glow { 0%, 100% { transform: scale(0.9); opacity: 0.7; } 50% { transform: scale(1.12); opacity: 1; } }
+.pa-auth-mfan { position: absolute; z-index: 1; left: 50%; top: 34px; display: flex; transform: translateX(-50%); }
+.pa-auth-mfan-c { width: 96px; border-radius: 10px; box-shadow: 0 18px 30px -12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(245, 247, 244, 0.12); transition: transform 600ms var(--l-ease), translate 600ms var(--l-ease); animation: pa-float 5s ease-in-out infinite; }
+.pa-auth-mfan-c + .pa-auth-mfan-c { margin-left: -34px; }
+.pa-auth-mfan-c.c0 { rotate: -10deg; translate: 0 10px; animation-delay: -1s; }
+.pa-auth-mfan-c.c1 { z-index: 1; translate: 0 -6px; animation-delay: -2.5s; }
+.pa-auth-mfan-c.c2 { rotate: 10deg; translate: 0 10px; animation-delay: -4s; }
+/* Troca Entrar ↔ Criar conta: o leque se abre; no código, fecha. */
+.pa-auth-mband[data-step="cadastro"] .pa-auth-mfan-c.c0 { rotate: -18deg; translate: -22px 18px; }
+.pa-auth-mband[data-step="cadastro"] .pa-auth-mfan-c.c1 { translate: 0 -12px; scale: 1.06; }
+.pa-auth-mband[data-step="cadastro"] .pa-auth-mfan-c.c2 { rotate: 18deg; translate: 22px 18px; }
+.pa-auth-mband[data-step="mfa"] .pa-auth-mfan-c.c0 { rotate: -4deg; translate: 24px 6px; }
+.pa-auth-mband[data-step="mfa"] .pa-auth-mfan-c.c2 { rotate: 4deg; translate: -24px 6px; }
+.pa-auth-mfan-c { transition: rotate 600ms var(--l-ease), translate 600ms var(--l-ease), scale 600ms var(--l-ease); }
+.pa-auth-mband-tag { position: absolute; z-index: 1; left: 50%; bottom: 60px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-stretch: 87%; white-space: nowrap; color: var(--l-primary); background: rgba(8, 15, 12, 0.7); box-shadow: inset 0 0 0 1px rgba(16, 194, 122, 0.4); backdrop-filter: blur(6px); }
+.pa-auth-mband[data-step="cadastro"] .pa-auth-mband-tag { color: var(--l-gold); box-shadow: inset 0 0 0 1px rgba(217, 181, 106, 0.45); }
+/* Faíscas de jade subindo devagar. */
+.pa-spark { position: absolute; z-index: 1; bottom: 40px; width: 4px; height: 4px; border-radius: 50%; background: #7cf0bd; box-shadow: 0 0 8px 2px rgba(16, 194, 122, 0.7); opacity: 0; animation: pa-spark 5.5s linear infinite; }
+.pa-spark.s0 { left: 14%; animation-delay: 0s; } .pa-spark.s1 { left: 28%; animation-delay: 1.8s; } .pa-spark.s2 { left: 44%; animation-delay: 3.1s; }
+.pa-spark.s3 { left: 60%; animation-delay: 0.9s; } .pa-spark.s4 { left: 75%; animation-delay: 2.6s; } .pa-spark.s5 { left: 88%; animation-delay: 4.2s; }
+@keyframes pa-spark { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translateY(-190px) scale(1); opacity: 0; } }
+.pa-auth-mperks { list-style: none; margin: 0; padding: 0; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.pa-auth-mperks li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: var(--l-surface); color: var(--l-muted); font-size: 12.5px; }
+.pa-auth-mperks svg { color: var(--l-primary); }
+@media (max-width: 1023px) { .pa-auth-mband { display: block; } .pa-auth-mperks { display: flex; } }
+@media (prefers-reduced-motion: reduce) { .pa-auth-mband-glow, .pa-spark, .pa-auth-mfan-c { animation: none !important; transition: none !important; } .pa-spark { display: none; } }
