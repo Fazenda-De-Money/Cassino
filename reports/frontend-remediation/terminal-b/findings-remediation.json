@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-12-09T18:16:00.000Z",
+  "worktree": "/home/curto-circuito/Documentos/DEV/Cassino-frontend-02",
+  "branch": "fix/mission-frontend-02-consolidation",
+  "headCommit": "c7be81c6",
+  "summary": {
+    "RESOLVED": 13,
+    "PARTIAL": 3,
+    "DELEGATED_TERMINAL_A": 4,
+    "BLOCKED_LEGAL_REVIEW": 1,
+    "NOT_EXECUTED": 3
+  },
+  "findings": [
+    { "id": "TB-CRIT-001", "severity": "CRITICAL", "status": "DELEGATED_TERMINAL_A", "note": "Arquivo /api/admin/risk e /admin exclusivos Terminal A; zero links no CanonicalFrame." },
+    { "id": "TB-CRIT-002", "severity": "CRITICAL", "status": "RESOLVED", "commits": ["2714521e", "d42af235"], "verification": "Vitest 4/4 + Playwright 0 crashes em /account, /account/security, /account/notifications" },
+    { "id": "TB-CRIT-003", "severity": "CRITICAL", "status": "RESOLVED", "commits": ["4715d69b", "110b53cc", "fd983924", "0e5d640c", "92f9ae44", "d087f624", "cc2e1404", "0cfa553d", "a7f05cc0", "6f61b60b", "b0f504f5", "ecfcbd5f"], "verification": "CanonicalFrame único ativo, PRs #56-#63 preservados" },
+    { "id": "TB-CRIT-004", "severity": "CRITICAL", "status": "DELEGATED_TERMINAL_A", "note": "Chaves históricas e services/pgsoft-h5 exclusivos Terminal A; gitleaks em origin/main..HEAD = 0 leaks." },
+    { "id": "TB-CRIT-005", "severity": "CRITICAL", "status": "DELEGATED_TERMINAL_A", "commits": ["c7be81c6"], "note": "Frontend não referencia /jogos/pg; Backoffice catalog classifica explicitamente como SECURITY_BLOCKED + LICENSE_BLOCKED." },
+    { "id": "TB-HIGH-001", "severity": "HIGH", "status": "RESOLVED", "commits": ["110b53cc", "34ca2a18"], "verification": "Vitest 20/20 + Playwright clique real + open-redirect + goBack PASS" },
+    { "id": "TB-HIGH-002", "severity": "HIGH", "status": "RESOLVED", "commits": ["d42af235"], "verification": "error.tsx sanitizado, /api/auth/me sem :3000, wallet-service sanitizado" },
+    { "id": "TB-HIGH-003", "severity": "HIGH", "status": "PARTIAL", "commits": ["fd983924", "0e5d640c"], "note": "WalletHeader UI + DepositPanel consolidados sem falso R$ 0,00; unificação backend RGS/Financial Core pendente de T1/T2." },
+    { "id": "TB-HIGH-004", "severity": "HIGH", "status": "RESOLVED", "commits": ["7a9eedd4", "0718dd07", "c7be81c6"], "note": "Catálogo Backoffice classificado + preview CMS local 8 módulos sem links quebrados (:3302, /fairness, /controls)." },
+    { "id": "TB-HIGH-005", "severity": "HIGH", "status": "RESOLVED", "commits": ["44112648"], "note": "Seção separada PREVIEW SINTÉTICO com 10 KPIs + filtros de período preservando probes reais PAM." },
+    { "id": "TB-HIGH-006", "severity": "HIGH", "status": "RESOLVED", "commits": ["7a9eedd4"], "verification": "Playwright status HTTP 404 real em /rota-inexistente-f02" },
+    { "id": "TB-HIGH-007", "severity": "HIGH", "status": "DELEGATED_TERMINAL_A", "note": "seed*.ts e jwt.ts pertencem ao Terminal A; server preview :3523 validado com envs explícitas." },
+    { "id": "TB-HIGH-008", "severity": "HIGH", "status": "PARTIAL", "commits": ["d087f624"], "note": "Headers baseline preservados com rewrites/arcadeHeaders; nonces dinâmicos e HSTS dependem de proxy T2/Terminal A." },
+    { "id": "TB-MED-001", "severity": "MEDIUM", "status": "RESOLVED", "commits": ["9120c755"], "verification": "locale sincronizado com PATCH /api/pam/profile + reload validado em Playwright" },
+    { "id": "TB-MED-002", "severity": "MEDIUM", "status": "BLOCKED_LEGAL_REVIEW", "commits": ["7a9eedd4", "c7be81c6"], "note": "Documentado como BLOCKED_LEGAL_REVIEW em /backoffice/catalog sem código promocional." },
+    { "id": "TB-MED-003", "severity": "MEDIUM", "status": "RESOLVED", "commits": ["5546e795", "34ca2a18"], "verification": "Axe-core 0 violações critical/serious em 10 viewports; overflow 0px; controles visíveis >= 44px" },
+    { "id": "TB-MED-004", "severity": "MEDIUM", "status": "RESOLVED", "commits": ["5546e795"], "verification": "CDP Home LCP 172ms, CLS 0.0008, ttfLoaded=false, woff2Loaded=true, pixiInHomeChunks=false" },
+    { "id": "TB-MED-005", "severity": "MEDIUM", "status": "RESOLVED", "commits": ["9120c755", "0cfa553d"], "verification": "hasTechnicalNoise=false em todas as 11 rotas Player auditadas" },
+    { "id": "TB-MED-006", "severity": "MEDIUM", "status": "PARTIAL", "note": "gitleaks origin/main..HEAD = 0 leaks; services/pgsoft-h5/sw.js no escopo Terminal A." },
+    { "id": "TB-LOW-001", "severity": "LOW", "status": "RESOLVED", "commits": ["2714521e"], "note": "session-query trata /api/auth/me sem crashes; integração SMTP em /recover permanece no escopo T2." },
+    { "id": "TB-LOW-002", "severity": "LOW", "status": "RESOLVED", "commits": ["110b53cc", "d087f624", "0cfa553d"], "note": "Redirects ativos em next.config.ts, páginas duplicadas removidas, ChipPreloader consolidado." },
+    { "id": "TB-NT-001", "severity": "NOT_TESTED", "status": "NOT_EXECUTED", "note": "CLI semgrep não instalado no host local." },
+    { "id": "TB-NT-002", "severity": "NOT_TESTED", "status": "NOT_EXECUTED", "note": "CLI zaproxy não instalado no host local." },
+    { "id": "TB-NT-003", "severity": "NOT_TESTED", "status": "NOT_EXECUTED", "note": "Financial Core (:3599) intencionalmente desligado para validar resiliência WALLET_UNAVAILABLE." }
+  ]
+}

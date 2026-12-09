@@ -24,6 +24,16 @@ interface AdminUserRow {
   points_balance: number;
 }
 
+function maskEmail(email: string): string {
+  const atIdx = email.indexOf("@");
+  if (atIdx <= 0) return "***";
+  const local = email.slice(0, atIdx);
+  const domain = email.slice(atIdx + 1);
+  if (!domain) return "***";
+  const prefix = local.slice(0, Math.min(2, local.length));
+  return `${prefix}***@${domain}`;
+}
+
 function UsersContent({ actor }: { actor: AuthenticatedActor }) {
   const { pushToast } = useToast();
   const [rows, setRows] = useState<AdminUserRow[]>([]);
@@ -178,7 +188,7 @@ function UsersContent({ actor }: { actor: AuthenticatedActor }) {
               render: (r) => (
                 <div>
                   <p className="font-medium">{r.display_name}</p>
-                  <p className="font-mono text-xs text-[var(--muted-foreground)]">{r.email}</p>
+                  <p className="font-mono text-xs text-[var(--muted-foreground)]">{maskEmail(r.email)}</p>
                 </div>
               ),
             },
@@ -257,7 +267,7 @@ function UsersContent({ actor }: { actor: AuthenticatedActor }) {
 
       {selectedVerifUser ? (
         <SectionPanel
-          title={`Revisão Simulada — ${selectedVerifUser.email}`}
+          title={`Revisão Simulada — ${maskEmail(selectedVerifUser.email)}`}
           action={<Button variant="ghost" onClick={() => setSelectedVerifUser(null)}>Fechar</Button>}
         >
           <form onSubmit={submitVerificationReview} className="grid gap-3 sm:grid-cols-4">
@@ -292,7 +302,7 @@ function UsersContent({ actor }: { actor: AuthenticatedActor }) {
         open={pendingAction !== null}
         danger={pendingAction?.status === "SUSPENDED_ADMIN"}
         title="Solicitar Operação via Maker-Checker"
-        description={`Ação ${pendingAction?.actionType} para ${pendingAction?.email}. Um segundo operador distinto deverá aprovar antes da efetivação.`}
+        description={`Ação ${pendingAction?.actionType} para ${pendingAction?.email ? maskEmail(pendingAction.email) : "***"}. Um segundo operador distinto deverá aprovar antes da efetivação.`}
         onCancel={() => setPendingAction(null)}
         onConfirm={submitMakerRequest}
       />

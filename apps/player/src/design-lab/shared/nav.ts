@@ -42,8 +42,43 @@ export const NAV_ACCOUNT: readonly LabNavItem[] = [
 
 export const CATEGORY_ICON = Gamepad2;
 
+/**
+ * Rotas oficiais do Player para cada tela do design canônico (base "" = Player em produção).
+ * No laboratório (base "/design-lab/proposta-x") os caminhos continuam relativos à proposta.
+ */
+const CANONICAL_ROUTES: Record<string, string> = {
+  "": "/",
+  catalogo: "/catalog",
+  favoritos: "/favorites",
+  recentes: "/recent",
+  conta: "/account",
+  notificacoes: "/account/notifications",
+  suporte: "/account/support",
+  acesso: "/login",
+};
+const CANONICAL_ACCOUNT: Record<string, string> = {
+  perfil: "/account/profile",
+  seguranca: "/account/security",
+  preferencias: "/account/preferences",
+  privacidade: "/account/privacy",
+  "uso-responsavel": "/account/responsible-use",
+  historico: "/account/history",
+};
+
 export function href(base: string, path: string) {
-  return path ? `${base}/${path}` : base;
+  if (base) return path ? `${base}/${path}` : base;
+  const [p, qs] = path.split("?");
+  if (p === "conta" && qs?.startsWith("secao=")) return CANONICAL_ACCOUNT[qs.slice(6)] ?? "/account";
+  if (p === "acesso") return qs === "etapa=cadastro" ? "/register" : "/login";
+  const target = CANONICAL_ROUTES[p] ?? "/";
+  return qs ? `${target}?${qs}` : target;
+}
+
+/** Tela canônica (chave do laboratório) a partir da rota oficial do Player. */
+export function screenFromPath(pathname: string): string {
+  if (pathname.startsWith("/account")) return "conta";
+  const hit = Object.entries(CANONICAL_ROUTES).find(([, route]) => route === pathname);
+  return hit ? hit[0] : pathname.replace(/^\//, "");
 }
 
 /** Item ativo: compara só o primeiro segmento da tela (categorias usam ?cat). */

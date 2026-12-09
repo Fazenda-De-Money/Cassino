@@ -4,6 +4,7 @@ import { ArrowLeft, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import type { ArcadeGameSpec } from "@/config/arcade-games";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 
 function createSessionId(slug: string): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -17,6 +18,7 @@ const getClientHost = () => (typeof window !== "undefined" ? window.location.hos
 const getServerHost = () => "";
 
 export function ArcadeGameFrame({ game }: { game: ArcadeGameSpec }) {
+  const returnHref = useGameReturnHref();
   const [reloadState, setReloadState] = useState(() => ({
     count: 0,
     sessionId: createSessionId(game.slug),
@@ -44,11 +46,13 @@ export function ArcadeGameFrame({ game }: { game: ArcadeGameSpec }) {
       <header className="flex h-11 shrink-0 items-center justify-between border-b border-[#363c52] bg-[#1f222e] px-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
-            href="/"
-            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#363c52] bg-[#222532] px-2.5 text-xs font-semibold text-[#f7f8fa] transition-colors hover:border-[#16b364] hover:text-[#16b364]"
+            href={returnHref}
+            data-testid="arcade-back-link"
+            aria-label="Voltar ao catálogo"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#363c52] bg-[#222532] px-3 text-xs font-semibold text-[#f7f8fa] transition-colors hover:border-[#16b364] hover:text-[#16b364]"
           >
             <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-            <span>Jogos</span>
+            <span>Voltar</span>
           </Link>
           <h1 className="truncate text-sm font-bold tracking-tight text-[#f7f8fa]">{game.title}</h1>
           <span className="hidden rounded-full border border-[#16b364]/40 bg-[#16b364]/15 px-2 py-0.5 text-[11px] font-semibold text-[#16b364] sm:inline-block">
@@ -64,7 +68,7 @@ export function ArcadeGameFrame({ game }: { game: ArcadeGameSpec }) {
               sessionId: createSessionId(game.slug),
             }))
           }
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#363c52] bg-[#222532] px-2.5 text-xs font-semibold text-[#b4bcd0] transition-colors hover:border-[#16b364] hover:text-[#f7f8fa]"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#363c52] bg-[#222532] px-3 text-xs font-semibold text-[#b4bcd0] transition-colors hover:border-[#16b364] hover:text-[#f7f8fa]"
           aria-label={`Reiniciar ${game.title}`}
         >
           <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />

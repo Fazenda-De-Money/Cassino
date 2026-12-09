@@ -13,6 +13,7 @@ import {
   type ActivityEventLike,
   type NotificationCategory,
 } from "@/lib/account/notifications";
+import { useAuthSession } from "@/lib/auth/session-query";
 import { playerFetch } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
 import { formatDateTimePtBr } from "@/lib/format/fcred";
@@ -34,14 +35,9 @@ export function NotificationsSection() {
   const markAllRead = useUiStore((s) => s.markAllNotificationsRead);
   const clearRead = useUiStore((s) => s.clearReadNotifications);
 
-  const meQuery = useQuery({
-    queryKey: ["auth", "me"],
-    queryFn: () =>
-      playerFetch<{ authenticated: boolean; actor: { mfaEnabled?: boolean } | null }>("/api/auth/me"),
-    retry: false,
-  });
+  const meQuery = useAuthSession();
 
-  const authenticated = Boolean(meQuery.data?.actor);
+  const authenticated = Boolean(meQuery.data?.authenticated && meQuery.data?.actor);
 
   const activityQuery = useQuery({
     queryKey: ["pam", "activity"],

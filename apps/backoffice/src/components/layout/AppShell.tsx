@@ -30,6 +30,7 @@ import { useTheme } from "@/components/providers/ThemeProvider";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Badge, Button, Skeleton } from "@/components/ui/primitives";
 import { apiFetch } from "@/lib/client/api";
+import { BRAND } from "@/config/brand";
 import type { AuthenticatedActor, Permission } from "@/lib/types";
 
 interface NavItem {
@@ -146,10 +147,10 @@ export function AppShell({
         >
           <div className="mb-4 flex items-center justify-between border-b pb-3">
             <div className="flex items-center gap-2.5">
-              <img src="/brand/logo_simbolo.svg" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
+              <img src={BRAND.assets.symbol} alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
               <div>
-                <p className="text-sm font-bold tracking-tight text-[var(--foreground)]">Esmeralda Bet</p>
-                <p className="text-xs text-[var(--muted-foreground)]">Console Administrativo</p>
+                <p className="text-sm font-bold tracking-tight text-[var(--foreground)]">{BRAND.name}</p>
+                <p className="text-xs text-[var(--muted-foreground)]">{BRAND.consoleSubtitle}</p>
               </div>
             </div>
             <button

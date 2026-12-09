@@ -8,6 +8,8 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { LabGame } from "../data";
 import { useLab } from "../state";
+import { usePathname, useSearchParams } from "next/navigation";
+import { gameHref, rememberScroll } from "@/lib/navigation/game-return";
 
 const REDUCED = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -86,13 +88,15 @@ export function GameCard({
   const { openGame } = useLab();
   return (
     <div className={cn("lab-card", className)}>
-      <button type="button" className="lab-card-hit" onClick={() => openGame(game)} aria-label={`${game.title} — abrir ficha`}>
+      <button type="button" className="lab-card-hit" onClick={() => openGame(game)}>
         <Cover game={game} sizes={sizes} priority={priority} />
-        <span className="lab-card-caption" aria-hidden>
-          {/* Se o nome já está na arte, a legenda mostra o formato para não duplicar o título. */}
+        {game.embeddedTitle ? <span className="sr-only">{game.title} — </span> : null}
+        <span className="lab-card-caption">
+          {/* Se o nome já está na arte, a legenda mostra o formato para não duplicar o título visivelmente. */}
           {game.embeddedTitle ? null : <span className="lab-card-title">{game.title}</span>}
           {meta || game.embeddedTitle ? <span className="lab-card-meta">{game.categoryLabel}</span> : null}
         </span>
+        <span className="sr-only"> — abrir ficha</span>
       </button>
       <FavButton game={game} />
     </div>
@@ -137,6 +141,9 @@ export function Dialog({
 
 export function GameSheet() {
   const { selected, closeGame } = useLab();
+  const pathname = usePathname();
+  const qs = useSearchParams().toString();
+  const from = qs ? `${pathname}?${qs}` : pathname;
   return (
     <Dialog open={!!selected} onClose={closeGame} label={selected ? `Ficha de ${selected.title}` : "Ficha"} className="lab-sheet">
       {selected ? (
@@ -149,7 +156,7 @@ export function GameSheet() {
               Demonstração com créditos FCRED em ambiente de homologação. Sem dinheiro real.
             </p>
             <div className="lab-sheet-actions">
-              <a className="lab-btn lab-btn-primary" href={selected.href}>
+              <a className="lab-btn lab-btn-primary" href={gameHref(selected.href, from)} onClick={() => rememberScroll(from)}>
                 <Play aria-hidden size={18} strokeWidth={1.75} /> Abrir demonstração
               </a>
               <FavButton game={selected} className="lab-fav-inline" />
@@ -178,6 +185,15 @@ export function Toast() {
 }
 
 export function LabStrip() {
+  const { canonical } = useLab();
+  if (canonical) {
+    return (
+      <div className="lab-strip" role="note">
+        <span className="lab-strip-long">Homologação Esmeralda Bet · créditos FCRED · sem dinheiro real</span>
+        <span className="lab-strip-short">Homologação · FCRED · sem dinheiro real</span>
+      </div>
+    );
+  }
   return (
     <div className="lab-strip">
       <span className="lab-strip-long">Homologação · protótipo de design · dados sintéticos · sem dinheiro real</span>

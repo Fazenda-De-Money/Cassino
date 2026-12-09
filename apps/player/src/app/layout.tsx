@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import { BRAND } from "@/config/brand";
 import "./globals.css";
 import "@/styles/mobile-safe-area.css";
 import "@/styles/motion-tokens.css";
@@ -8,10 +9,7 @@ import "@/styles/presentation-stage-05d.css";
 import "@/styles/auth-18c.css";
 
 const emeraldSans = localFont({
-  src: [
-    { path: "./fonts/LiberationSans-Regular.ttf", weight: "400", style: "normal" },
-    { path: "./fonts/LiberationSans-Bold.ttf", weight: "700", style: "normal" },
-  ],
+  src: [{ path: "./design-lab/fonts/UbuntuSans-Variable.woff2", weight: "100 800", style: "normal" }],
   variable: "--font-emerald-sans",
   display: "swap",
   preload: false,
@@ -19,20 +17,8 @@ const emeraldSans = localFont({
   adjustFontFallback: "Arial",
 });
 
-const emeraldMono = localFont({
-  src: [{ path: "./fonts/LiberationMono-Regular.ttf", weight: "400", style: "normal" }],
-  variable: "--font-emerald-mono",
-  display: "swap",
-  preload: false,
-  fallback: ["ui-monospace", "monospace"],
-  adjustFontFallback: false,
-});
-
 const emeraldDisplay = localFont({
-  src: [
-    { path: "./fonts/NotoSerifDisplay-Regular.ttf", weight: "400", style: "normal" },
-    { path: "./fonts/NotoSerifDisplay-Bold.ttf", weight: "700", style: "normal" },
-  ],
+  src: [{ path: "./design-lab/fonts/NotoSerifDisplay-Bold.woff2", weight: "700", style: "normal" }],
   variable: "--font-emerald-display",
   display: "swap",
   preload: false,
@@ -41,9 +27,8 @@ const emeraldDisplay = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Esmeralda Bet — Experiência Interativa",
-  description:
-    "Plataforma Esmeralda Bet em ambiente de homologação com créditos demonstrativos FCRED, catálogo de jogos e central de conta.",
+  title: BRAND.copy.homeTitle,
+  description: BRAND.copy.homeDescription,
 };
 
 export const viewport: Viewport = {
@@ -58,7 +43,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" data-theme="dark" className={`${emeraldSans.variable} ${emeraldMono.variable} ${emeraldDisplay.variable}`}>
+    <html lang="pt-BR" data-theme="dark" className={`${emeraldSans.variable} ${emeraldDisplay.variable}`}>
       <body>
         <QueryProvider>{children}</QueryProvider>
       </body>

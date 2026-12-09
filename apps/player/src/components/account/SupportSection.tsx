@@ -21,7 +21,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Acesso à conta",
     question: "Como crio ou acesso minha conta na Esmeralda Bet?",
     answer:
-      "Utilize a página de cadastro ou login com um e-mail sintético de homologação. Após entrar, o gerenciamento completo fica em Minha Conta.",
+      "Utilize a página de cadastro ou login com um e-mail válido de testes. Após entrar, o gerenciamento completo fica em Minha Conta.",
     href: "/login",
     hrefLabel: "Ir para login",
   },
@@ -183,6 +183,9 @@ export function SupportSection() {
             Privacidade e dados
           </Link>
         </div>
+        <p className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs text-[var(--muted-foreground)]">
+          Abertura de chamados e chat de atendimento humano permanecem indisponíveis nesta etapa de homologação.
+        </p>
       </Card>
     </div>
   );

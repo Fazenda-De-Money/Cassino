@@ -97,7 +97,7 @@ export default function VerificationPage() {
                 : "border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--muted)]"
             }`}
           >
-            Elegibilidade & Risco PAM (Sintético)
+            Elegibilidade e Verificação da Conta
           </button>
         </div>
 
@@ -159,8 +159,8 @@ export default function VerificationPage() {
             </Card>
 
             <Card>
-              <CardHeader title="Submeter Nova Avaliação Sintética" />
-              {formError ? <AlertBanner kind="error" title="Validação sintética recusada" detail={formError} className="mb-4" /> : null}
+              <CardHeader title="Submeter Nova Verificação de Conta" />
+              {formError ? <AlertBanner kind="error" title="Verificação recusada" detail={formError} className="mb-4" /> : null}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <Input
                   label="Referência sintética KYC"

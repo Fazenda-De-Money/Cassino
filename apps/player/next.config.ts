@@ -48,6 +48,34 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: currentDir,
   },
+  async redirects() {
+    const pages: Array<[string, string]> = [
+      ["/profile", "/account/profile"],
+      ["/settings", "/account/preferences"],
+      ["/security", "/account/security"],
+      ["/history", "/account/history"],
+      ["/help", "/account/support"],
+    ];
+    const categories: Array<[string, string]> = [
+      ["featured", "/catalog?cat=destaques"],
+      ["slots", "/catalog?cat=slots"],
+      ["classics", "/catalog?cat=classicos"],
+      ["other", "/catalog?cat=outros"],
+      ["favorites", "/favorites"],
+      ["recent", "/recent"],
+    ];
+    return [
+      ...pages.map(([source, destination]) => ({ source, destination, permanent: false })),
+      ...categories.map(([value, destination]) => ({
+        source: "/catalog",
+        has: [{ type: "query" as const, key: "category", value }],
+        // Evita loop quando /catalog?cat=x&category=x já possui parâmetro canônico.
+        missing: [{ type: "query" as const, key: "cat" }],
+        destination,
+        permanent: false,
+      })),
+    ];
+  },
   async rewrites() {
     return [
       { source: "/arcade/:slug", destination: "/arcade/:slug/index.html" },

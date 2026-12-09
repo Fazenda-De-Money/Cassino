@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, CheckCircle2, Lock, Mail, User } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { invalidateAuthSession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import {
   evaluatePasswordRules,
@@ -103,7 +104,7 @@ export function PlayerRegisterForm({
           password: regPassword,
         }),
       });
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      await invalidateAuthSession(queryClient);
       emitSignal("confirmed");
       onRegistered(regEmail.trim());
     } catch (err) {
