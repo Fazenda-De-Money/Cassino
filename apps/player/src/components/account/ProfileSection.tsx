@@ -142,10 +142,20 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
       <Card id="dados-pessoais">
         <CardHeader
           title="Meu perfil e dados pessoais"
-          subtitle={`Usuário @${profile.synthetic_handle}`}
-          action={hasUnsavedChanges ? <Badge tone="warning">Alterações pendentes</Badge> : undefined}
+          subtitle={`Identificador @${profile.synthetic_handle}`}
+          action={
+            hasUnsavedChanges ? (
+              <Badge tone="warning">Alterações pendentes</Badge>
+            ) : (
+              <Badge tone="success">Conta PAM</Badge>
+            )
+          }
         />
 
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-[var(--muted-foreground)]">Estilo de avatar</span>
+          <Badge tone="neutral">Local (navegador)</Badge>
+        </div>
         <div className="mb-5 flex flex-wrap gap-2.5" role="group" aria-label="Estilo de avatar">
           {AVATAR_OPTIONS.map((opt) => {
             const selected = avatarStyle === opt.id;
