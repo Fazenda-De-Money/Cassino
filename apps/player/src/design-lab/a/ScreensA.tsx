@@ -1,0 +1,177 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
+import { ACCOUNT_SECTIONS, FEATURED_GAMES, LAB_CATEGORIES, filterGames, gameById, parseLabCategory, type LabGame } from "../data";
+import { AccountSectionBody, AuthFlow, AuthStepSwitcher, NotificationsList, SignOutButton, SupportTopics } from "../shared/screens";
+import { EmptyState, GameCard } from "../shared/ui";
+import { useLab } from "../state";
+
+const GRID_SIZES = "(max-width: 767px) 31vw, (max-width: 1279px) 20vw, 180px";
+
+function Shelf({ title, games, moreHref, priority }: { title: string; games: LabGame[]; moreHref?: string; priority?: boolean }) {
+  const track = useRef<HTMLUListElement>(null);
+  const scroll = (dir: 1 | -1) => track.current?.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: "smooth" });
+  if (!games.length) return null;
+  return (
+    <section className="pa-shelf" aria-label={title}>
+      <div className="pa-shelf-head">
+        <h2>{title}</h2>
+        <div className="pa-shelf-tools">
+          {moreHref ? <Link href={moreHref} className="pa-more">Ver todos</Link> : null}
+          <button type="button" className="lab-icon-btn pa-desktop-only" aria-label={`${title}: anteriores`} onClick={() => scroll(-1)}><ChevronLeft aria-hidden size={20} strokeWidth={1.75} /></button>
+          <button type="button" className="lab-icon-btn pa-desktop-only" aria-label={`${title}: próximos`} onClick={() => scroll(1)}><ChevronRight aria-hidden size={20} strokeWidth={1.75} /></button>
+        </div>
+      </div>
+      <ul className="pa-shelf-track" ref={track}>
+        {games.map((g, i) => <li key={g.id}><GameCard game={g} sizes="(max-width: 767px) 34vw, 176px" priority={priority && i < 4} /></li>)}
+      </ul>
+    </section>
+  );
+}
+
+function Chips({ active }: { active: string }) {
+  const { base } = useLab();
+  return (
+    <nav className="pa-chips" aria-label="Categorias">
+      {LAB_CATEGORIES.map((c) => (
+        <Link key={c.key} href={c.key === "todos" ? `${base}/catalogo` : `${base}/catalogo?cat=${c.key}`} aria-current={active === c.key ? "page" : undefined} scroll={false}>
+          {c.short}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function HomeA() {
+  const { base, recents } = useLab();
+  const recent = recents.map(gameById).filter((g): g is LabGame => !!g);
+  return (
+    <div className="pa-page">
+      <section className="pa-banner" aria-labelledby="pa-banner-t">
+        <picture>
+          <source media="(max-width: 767px)" srcSet="/art/editorial/home/hero-mobile-768.webp 768w, /art/editorial/home/hero-mobile-1080.webp 1080w" sizes="100vw" />
+          <img src="/art/editorial/home/hero-desktop-1280.webp" srcSet="/art/editorial/home/hero-desktop-1280.webp 1280w, /art/editorial/home/hero-desktop-2560.webp 2560w" sizes="(max-width: 1023px) 100vw, 80vw" alt="Touro, Lince e Lebre, guardiões da Esmeralda Bet, em um templo de jade" width={1280} height={372} fetchPriority="high" />
+        </picture>
+        <div className="pa-banner-copy">
+          <h1 id="pa-banner-t">Os guardiões chegaram ao catálogo</h1>
+          <p>Touro Obsidiana, Lebre de Jade e Guardião Lynx em demonstração.</p>
+          <Link href={`${base}/catalogo?cat=slots`} className="lab-btn lab-btn-primary">Ver slots</Link>
+        </div>
+      </section>
+      <Chips active="" />
+      {recent.length ? <Shelf title="Continue de onde parou" games={recent} /> : null}
+      <Shelf title="Destaques" games={FEATURED_GAMES} moreHref={`${base}/catalogo?cat=destaques`} priority />
+      <Shelf title="Slots" games={filterGames("slots")} moreHref={`${base}/catalogo?cat=slots`} />
+      <Shelf title="Mesa e clássicos" games={filterGames("classicos")} moreHref={`${base}/catalogo?cat=classicos`} />
+      <Shelf title="Outros formatos" games={filterGames("outros")} moreHref={`${base}/catalogo?cat=outros`} />
+    </div>
+  );
+}
+
+function CatalogA() {
+  const params = useSearchParams();
+  const cat = parseLabCategory(params.get("cat"));
+  const [q, setQ] = useState("");
+  const games = filterGames(cat, q);
+  const label = LAB_CATEGORIES.find((c) => c.key === cat)!.label;
+  return (
+    <div className="pa-page">
+      <div className="pa-page-head">
+        <h1>{cat === "todos" ? "Catálogo" : label}</h1>
+        <p className="pa-count" aria-live="polite">{games.length} {games.length === 1 ? "título" : "títulos"}</p>
+      </div>
+      <div className="pa-toolbar">
+        <Chips active={cat} />
+        <input className="pa-filter" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar nesta lista" aria-label="Filtrar jogos nesta lista" />
+      </div>
+      {games.length ? (
+        <ul className="pa-grid">{games.map((g, i) => <li key={g.id}><GameCard game={g} sizes={GRID_SIZES} priority={i < 6} /></li>)}</ul>
+      ) : (
+        <EmptyState title="Nenhum jogo encontrado" text="Tente outro termo ou limpe o filtro." action={<button type="button" className="lab-btn lab-btn-quiet" onClick={() => setQ("")}>Limpar filtro</button>} />
+      )}
+    </div>
+  );
+}
+
+function ListPage({ title, ids, empty }: { title: string; ids: string[]; empty: [string, string] }) {
+  const { base } = useLab();
+  const games = ids.map(gameById).filter((g): g is LabGame => !!g);
+  return (
+    <div className="pa-page">
+      <div className="pa-page-head"><h1>{title}</h1><p className="pa-count">{games.length} {games.length === 1 ? "título" : "títulos"}</p></div>
+      {games.length ? (
+        <ul className="pa-grid">{games.map((g) => <li key={g.id}><GameCard game={g} sizes={GRID_SIZES} /></li>)}</ul>
+      ) : (
+        <EmptyState title={empty[0]} text={empty[1]} action={<Link className="lab-btn lab-btn-primary" href={`${base}/catalogo`}>Explorar o catálogo</Link>} />
+      )}
+    </div>
+  );
+}
+
+function AccountA() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const { base } = useLab();
+  const current = params.get("secao");
+  const section = ACCOUNT_SECTIONS.find((s) => s.key === current);
+  return (
+    <div className="pa-page">
+      <div className="pa-page-head"><h1>Minha conta</h1></div>
+      <div className="pa-account" data-detail={section ? "true" : "false"}>
+        <nav className="pa-account-nav" aria-label="Seções da conta">
+          <ul>
+            {ACCOUNT_SECTIONS.map((s) => (
+              <li key={s.key}>
+                <Link href={`${base}/conta?secao=${s.key}`} scroll={false} aria-current={section?.key === s.key ? "page" : undefined}>
+                  <span>{s.label}</span><small>{s.description}</small>
+                  <ChevronRight aria-hidden size={16} strokeWidth={1.75} />
+                </Link>
+              </li>
+            ))}
+            <li><Link href={`${base}/suporte`}><span>Suporte</span><small>Perguntas frequentes e contato.</small><ChevronRight aria-hidden size={16} strokeWidth={1.75} /></Link></li>
+          </ul>
+          <SignOutButton className="lab-btn lab-btn-quiet pa-account-signout" />
+        </nav>
+        <section className="pa-account-panel" aria-label={section?.label ?? "Perfil"}>
+          {section ? (
+            <button type="button" className="pa-back pa-mobile-only" onClick={() => router.push(`${base}/conta`, { scroll: false })}><ChevronLeft aria-hidden size={18} /> Minha conta</button>
+          ) : null}
+          <h2>{section?.label ?? "Perfil"}</h2>
+          <p className="pa-panel-lead">{section?.description ?? ACCOUNT_SECTIONS[0].description}</p>
+          <AccountSectionBody section={section?.key ?? "perfil"} />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function AuthA() {
+  return (
+    <div className="pa-auth">
+      <div className="pa-auth-art" aria-hidden />
+      <div className="pa-auth-panel">
+        <img src="/brand/logo_principal.svg" alt="Esmeralda Bet" width={176} height={38} />
+        <AuthFlow />
+        <AuthStepSwitcher />
+      </div>
+    </div>
+  );
+}
+
+export function ScreenA({ screen }: { screen: string }) {
+  const { favorites, recents } = useLab();
+  switch (screen) {
+    case "": return <HomeA />;
+    case "catalogo": return <CatalogA />;
+    case "favoritos": return <ListPage title="Favoritos" ids={favorites} empty={["Você ainda não tem favoritos", "Toque no coração de uma capa para guardá-la aqui."]} />;
+    case "recentes": return <ListPage title="Recentes" ids={recents} empty={["Nada por aqui ainda", "As fichas que você abrir aparecem nesta lista."]} />;
+    case "conta": return <AccountA />;
+    case "notificacoes": return <div className="pa-page pa-narrow"><div className="pa-page-head"><h1>Notificações</h1></div><NotificationsList /></div>;
+    case "suporte": return <div className="pa-page pa-narrow"><div className="pa-page-head"><h1>Suporte</h1></div><SupportTopics /></div>;
+    case "acesso": return <AuthA />;
+    default: return null;
+  }
+}
