@@ -2,10 +2,10 @@
 
 // Conteúdo compartilhado (conta, notificações, suporte, acesso). O ENQUADRAMENTO
 // (navegação, colunas, cabeçalhos) é de cada proposta — aqui só os blocos internos.
-import { Bell, KeyRound, LogOut, Monitor, ShieldCheck, Smartphone } from "lucide-react";
+import { Bell, Eye, EyeOff, KeyRound, LoaderCircle, LogOut, Monitor, ShieldCheck, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import {
   SUPPORT_TOPICS,
   SYNTHETIC_NOTIFICATIONS,
@@ -223,11 +223,13 @@ export function useAuthStep(): AuthStep {
 }
 
 /** Fluxo de acesso SIMULADO: nenhuma credencial é enviada; não altera a autenticação real. */
-export function AuthFlow() {
+/** `rich`: versão detalhada (proposta A) — senha visível, força da senha, código em 6 casas, envio animado. */
+export function AuthFlow({ rich = false }: { rich?: boolean }) {
   const step = useAuthStep();
   const { base, notify } = useLab();
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
   const go = (s: AuthStep) => router.replace(`${base}/acesso?etapa=${s}`, { scroll: false });
   const [title, lead] = TITLES[step];
 
@@ -236,16 +238,23 @@ export function AuthFlow() {
     const data = new FormData(e.currentTarget);
     const next: Record<string, string> = {};
     for (const [k, v] of data.entries()) if (!String(v).trim()) next[k] = "Campo obrigatório.";
+    if (rich && step === "mfa" && String(data.get("codigo") ?? "").length < 6) next.codigo = "Digite os 6 dígitos.";
     setErrors(next);
     if (Object.keys(next).length) return;
-    if (step === "entrar" || step === "erro" || step === "expirada") go("mfa");
-    else if (step === "mfa") notify("Protótipo: nenhuma autenticação real foi realizada");
-    else notify(step === "cadastro" ? "Convite verificado (protótipo)" : "Link enviado (protótipo)");
+    const finish = () => {
+      setBusy(false);
+      if (step === "entrar" || step === "erro" || step === "expirada") go("mfa");
+      else if (step === "mfa") notify("Protótipo: nenhuma autenticação real foi realizada");
+      else notify(step === "cadastro" ? "Convite verificado (protótipo)" : "Link enviado (protótipo)");
+    };
+    if (!rich) return finish();
+    setBusy(true);
+    window.setTimeout(finish, 700); // só para demonstrar o estado de envio
   };
 
   const err = (k: string) => errors[k];
   return (
-    <div className="lab-auth">
+    <div className="lab-auth" data-rich={rich || undefined} key={rich ? step : undefined}>
       <h1 className="lab-auth-title">{title}</h1>
       <p className="lab-auth-lead">{lead}</p>
       {step === "erro" ? (
@@ -256,6 +265,7 @@ export function AuthFlow() {
       ) : null}
       <form className="lab-form" onSubmit={submit} noValidate key={step}>
         {step === "mfa" ? (
+          rich ? <OtpInput error={err("codigo")} /> :
           <AuthInput name="codigo" label="Código de verificação" autoComplete="one-time-code" inputMode="numeric" error={err("codigo")} />
         ) : (
           <>
@@ -263,12 +273,17 @@ export function AuthFlow() {
             {step === "cadastro" ? <AuthInput name="nome" label="Nome de exibição" autoComplete="nickname" error={err("nome")} /> : null}
             <AuthInput name="email" label="E-mail" type="email" autoComplete="email" inputMode="email" error={err("email")} defaultValue={step === "expirada" ? SYNTHETIC_PROFILE.email : undefined} />
             {step !== "recuperar" ? (
+              rich ? <PasswordInput strength={step === "cadastro"} error={err("senha")} /> :
               <AuthInput name="senha" label="Senha" type="password" autoComplete={step === "cadastro" ? "new-password" : "current-password"} error={err("senha")} />
+            ) : null}
+            {rich && (step === "entrar" || step === "erro" || step === "expirada") ? (
+              <label className="lab-check"><input type="checkbox" name="manter" value="1" defaultChecked /> <span>Manter conectado neste dispositivo</span></label>
             ) : null}
           </>
         )}
-        <button className="lab-btn lab-btn-primary lab-btn-block" type="submit">
-          {step === "mfa" ? "Verificar código" : step === "cadastro" ? "Criar conta" : step === "recuperar" ? "Enviar link" : "Entrar"}
+        <button className={`lab-btn lab-btn-primary lab-btn-block${rich ? " pa-shine" : ""}`} type="submit" aria-busy={busy || undefined} disabled={busy}>
+          {busy ? <LoaderCircle aria-hidden size={18} className="lab-spin" /> : null}
+          {busy ? "Verificando…" : step === "mfa" ? "Verificar código" : step === "cadastro" ? "Criar conta" : step === "recuperar" ? "Enviar link" : "Entrar"}
         </button>
       </form>
       <div className="lab-auth-links">
@@ -282,6 +297,66 @@ export function AuthFlow() {
         )}
       </div>
     </div>
+  );
+}
+
+function PasswordInput({ strength, error }: { strength: boolean; error?: string }) {
+  const [show, setShow] = useState(false);
+  const [value, setValue] = useState("");
+  const score = [/.{8,}/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter((re) => re.test(value)).length;
+  const labels = ["Muito fraca", "Fraca", "Razoável", "Boa", "Forte"];
+  return (
+    <div className="lab-field">
+      <label htmlFor="auth-senha">Senha</label>
+      <div className="lab-pass">
+        <input id="auth-senha" name="senha" type={show ? "text" : "password"} autoComplete={strength ? "new-password" : "current-password"} value={value} onChange={(e) => setValue(e.target.value)}
+          aria-invalid={error ? true : undefined} aria-describedby={[error ? "auth-senha-e" : "", strength ? "auth-senha-f" : ""].join(" ").trim() || undefined} />
+        <button type="button" className="lab-pass-toggle" aria-label={show ? "Ocultar senha" : "Mostrar senha"} aria-pressed={show} onClick={() => setShow((v) => !v)}>
+          {show ? <EyeOff aria-hidden size={18} /> : <Eye aria-hidden size={18} />}
+        </button>
+      </div>
+      {strength ? (
+        <div className="lab-strength" data-score={value ? score : undefined}>
+          <span className="lab-strength-bar" aria-hidden><i /><i /><i /><i /></span>
+          <small id="auth-senha-f">{value ? `Força: ${labels[score]}` : "Use 8+ caracteres, com maiúscula, número e símbolo."}</small>
+        </div>
+      ) : null}
+      {error ? <p id="auth-senha-e" className="lab-field-error">{error}</p> : null}
+    </div>
+  );
+}
+
+function OtpInput({ error }: { error?: string }) {
+  const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
+  const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const set = (i: number, v: string) => setDigits((d) => d.map((x, j) => (j === i ? v : x)));
+  const onKey = (i: number, e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && !digits[i] && i > 0) refs.current[i - 1]?.focus();
+    if (e.key === "ArrowLeft" && i > 0) refs.current[i - 1]?.focus();
+    if (e.key === "ArrowRight" && i < 5) refs.current[i + 1]?.focus();
+  };
+  const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
+    const v = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!v) return;
+    e.preventDefault();
+    setDigits(Array.from({ length: 6 }, (_, j) => v[j] ?? ""));
+    refs.current[Math.min(v.length, 5)]?.focus();
+  };
+  return (
+    <fieldset className="lab-field lab-otp-field">
+      <legend>Código de verificação</legend>
+      <input type="hidden" name="codigo" value={digits.join("")} />
+      <div className="lab-otp" onPaste={onPaste}>
+        {digits.map((d, i) => (
+          <input key={i} ref={(el) => { refs.current[i] = el; }} value={d} inputMode="numeric" autoComplete={i === 0 ? "one-time-code" : "off"} maxLength={1} autoFocus={i === 0}
+            aria-label={`Dígito ${i + 1} de 6`} aria-invalid={error ? true : undefined} data-filled={d ? "" : undefined}
+            onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(-1); set(i, v); if (v && i < 5) refs.current[i + 1]?.focus(); }}
+            onKeyDown={(e) => onKey(i, e)} />
+        ))}
+      </div>
+      <small className="lab-otp-hint">Use o app autenticador. Em homologação, qualquer código de 6 dígitos serve.</small>
+      {error ? <p className="lab-field-error" role="alert">{error}</p> : null}
+    </fieldset>
   );
 }
 
