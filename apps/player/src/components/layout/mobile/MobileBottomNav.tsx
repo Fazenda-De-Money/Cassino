@@ -6,6 +6,7 @@ import type { ShellNavHref } from "@/components/layout/shell-contracts";
 
 const HIDE_BOTTOM_NAV_PREFIXES = [
   "/demos/",
+  "/jogos/arcade/",
   "/simulation/",
   "/mobile-shell-preview/",
   "/login",
