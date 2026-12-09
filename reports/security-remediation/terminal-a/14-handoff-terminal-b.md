@@ -1,20 +1,28 @@
-# 14 — Handoff para Terminal B (Integração Frontend / Assets / UX)
+# Handoff Terminal A -> Terminal B (Atualizado SECURITY-01B)
 
-- **Escopo respeitado:** nenhum arquivo das worktrees `Cassino-design-lab`, `core-zero-t05-game-lab`, `Cassino/` ou PostgreSQL `:5438` foi alterado. Identidade visual, tokens editoriais, fontes e home foram integralmente preservados.
+- **Branch Segurança (Terminal A):** `security/mission-01-critical-remediation` (`HEAD 00865dcc`, base `origin/main @ c6b7db0b`)
+- **Branch Frontend (Terminal B verificada em leitura):** `fix/mission-frontend-02-consolidation` (`HEAD f138538f` em `/home/curto-circuito/Documentos/DEV/Cassino-frontend-02`)
+- **Worktree Terminal B tocada:** **NÃO** (apenas leitura/diff)
 
-## 1. Alterações Funcionais que Impactam Fluxos do Frontend (`apps/player` e `apps/backoffice`)
+## 1. Resumo dos Bloqueios e Mudanças de Segurança
 
-| Rota / Componente | Comportamento Atual Após Remediação | O que o Terminal B deve manter / saber |
-|---|---|---|
-| `/admin` e `/api/admin/risk` no `apps/player` | **Removidos (`HTTP 404`)** | Gestão administrativa pertence exclusivamente ao aplicativo separado `apps/backoffice`. Não recriar links `/admin` nem hints de PIN no Player. |
-| `/jogos/pg` e `/api/pg/launch` | **Desativados (`410 Gone` na API + card de indisponibilidade na UI)** e removidos do menu (`navigation.ts`) | Manter jogos PG Soft indisponíveis até decisão formal do proprietário. |
-| `/api/play/arcade` (`crash_start` / `crash_cashout`) e `CrashVisualDemo` | **Isolados (`HTTP 410 ARCADE_CRASH_ISOLATED`)** | UI do Crash exibe banner de isolamento direcionando para `Aviador`; não restaurar `crashPointX100` nem liquidação calculada no cliente. |
-| `/api/play/arcade`, `/api/play/round`, `/api/stake-rgs/*`, `/api/simulations/*`, `/api/poc-13d1/*`, `/api/game-lab-13d2/*` | **Exigem sessão autenticada de Player + cabeçalho/verificação `Origin` same-origin (`401`/`403` sem auth/Origin)** | Qualquer nova chamada `fetch` client-side para essas rotas deve ser feita via sessão autenticada e no mesmo origin do Player. |
-| `apps/player/next.config.ts` CSP | `frame-src 'self'` (removido `http://localhost`) + HSTS em `production` | Sem impacto na Galeria Editorial; testes locais em iframe devem usar same-origin (`DESIGN_LAB=1` apenas em dev). |
-| `apps/backoffice` (`zod@^4.6.7`, senha `12+`, `GET /api/health`) | Cadastro/reset/PAM exigem `>= 12` caracteres com minúscula, maiúscula, número e símbolo | Garantir mensagens de formulário alinhadas ao novo requisito de complexidade nas telas `/login` e `/recover`. |
+1. **`services/pgsoft-h5` removido (`320b5df4`, `043c5376`, `b031728b`):** 2.276 arquivos removidos do working tree. `/api/pg/launch` retorna HTTP `410 PGSOFT_SERVICE_QUARANTINED`. Não reintroduzir assets, rotas ou dependências PGSoft H5 durante o merge.
+2. **Crash em `/api/play/arcade` (`d2fcfa37`, `00865dcc`):** `crash_start` e `crash_settle` retornam HTTP `410 ARCADE_CRASH_ISOLATED`. Campo `cashedOutAtX100` removido do contrato/assinatura (Semgrep `core-zero-forbid-crash-point-leak = 0`). Não reativar Crash demo no frontend.
+3. **Rotas `/admin` removidas do Player (`a9fe6581`, `daedc088`):** `GET /admin` = `404`, `GET /api/admin/risk` = `404`. Backoffice permanece isolado na porta `3000`.
+4. **CSRF double-submit + `Sec-Fetch-Site` (`c7207430`, `00865dcc`):** todas as rotas mutáveis (`/api/play/arcade`, `/api/play/round`, `/api/poc-13d1/demo-round`, `/api/game-lab-13d2/demo-round`, `/api/stake-rgs/...`) exigem sessão autenticada, `Origin` válido, `Sec-Fetch-Site` em `{same-origin, none}` e header `x-csrf-token` igual ao cookie `cz_player_csrf` (`403 CSRF_TOKEN_INVALIDO`).
+5. **Isolamento de dono em Mines (`00865dcc`):** `arcade-round-engine.ts` vincula `gameId` de Mines a `access.actor.id` (`ownerId`); acesso cruzado retorna `403`.
+6. **Política de senha PAM (`c7207430`):** PAM (`apps/backoffice/src/lib/security/argon2.ts`) exige `12..128` caracteres (NIST SP 800-63B, suportando passphrases sem exigir símbolo/maiúscula), blocklist ampliada e anti-sequência.
+7. **Topologia Docker / Allowlist SSRF (`89bc5f94`):** `compose.staging.yml` agora define `PAM_ALLOWED_INTERNAL_HOSTS` e `PLAYER_ALLOWED_INTERNAL_HOSTS`.
+8. **Contrato Canônico de Saldo e Catálogo (`24133605`):**
+   - Leitura de saldo sintético deve obedecer `apps/player/src/lib/contracts/balance-read-contract.ts` (`CanonicalBalanceReadSchema`, `states: OK|LOADING|UNAVAILABLE|ERROR`, proibindo promover `DEMO_CLIENT_UNTRUSTED` a fonte autoritativa).
+   - Catálogo imutável somente-leitura disponível em `GET /api/catalog/integrity` (autenticado, `200`, 6 modelos, `manifest_sha256`).
 
-## 2. Checklist Pré-Merge Recomendado para Integração
+## 2. Ações Obrigatórias no Terminal B Antes do Merge
 
-1. Reauditar `security/mission-01-critical-remediation` via revisão independente antes de mergear em `main`.
-2. Manter regras `.semgrep/core-zero-rules.yml` ativas em CI para impedir regressão de `isinfluencer`, `/api/admin/risk` e `crashPointX100`.
-3. Se for aprovada remoção definitiva de `services/pgsoft-h5`, executar em commit próprio após revisão legal/técnica.
+| Arquivo em `Cassino-frontend-02` | Motivo | Ação exigida |
+| --- | --- | --- |
+| `apps/player/next.config.ts` | Única sobreposição de arquivo em `git diff --name-only` | Preservar `frame-src 'self'`, remoção de `localhost` e header `Strict-Transport-Security` |
+| `apps/player/src/components/fortune-tiger/ImperialTigerOfficialGame.tsx` (`:189-193`) | `fetch("/api/play/arcade", { method: "POST" })` sem header `x-csrf-token` -> `403` | Importar `readCsrfToken` de `@/lib/client/api` e enviar `"x-csrf-token": readCsrfToken()` |
+| `apps/player/src/components/obsidian-bull/ObsidianBullOfficialGame.tsx` (`:167-171`) | `fetch("/api/play/arcade", { method: "POST" })` sem header `x-csrf-token` -> `403` | Enviar `"x-csrf-token": readCsrfToken()` |
+| `apps/player/src/components/presentation-05d/EmeraldStageWorkspace.tsx` (`:366-376`) | `fetch("/api/play/round", { method: "POST" })` sem header `x-csrf-token` -> `403` | Enviar `"x-csrf-token": readCsrfToken()` |
+| `apps/player/src/components/auth-18c/PlayerRegisterForm.tsx` (`:27`) + `register-validation.ts` (`:47,91`) | UI exibe `6+ caracteres` enquanto PAM rejeita `< 12` chars (`400 WEAK_PASSWORD`) | Atualizar validação/chips de UI para `12+ caracteres` (NIST SP 800-63B) |
