@@ -65,7 +65,7 @@ services:
   db-migrate:
     profiles: ["migrate"]
     build:
-      context: ${T1_CONTEXT:-../../../core-zero-t01-nextgen}
+      context: ${T1_CONTEXT:-../../services/financial-core}
       dockerfile: Dockerfile
     entrypoint: ["/usr/local/bin/migrate"]
     command: ["-action=apply", "-allow-admin-role=false"]
@@ -86,7 +86,7 @@ services:
 
   financial-core:
     build:
-      context: ${T1_CONTEXT:-../../../core-zero-t01-nextgen}
+      context: ${T1_CONTEXT:-../../services/financial-core}
       dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
@@ -240,6 +240,9 @@ services:
   backoffice-pam:
     profiles: ["full-stack"]
     image: ${T3_BACKOFFICE_IMAGE:-core-zero-backoffice:staging}
+    build:
+      context: ../../apps/backoffice
+      dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
       financial-core:
@@ -280,10 +283,19 @@ services:
       SYNTHETIC_DATA_ONLY: "true"
     networks:
       - cz_edge_admin
+      - cz_app_internal
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 6
 
   player:
     profiles: ["full-stack"]
     image: ${T3_PLAYER_IMAGE:-core-zero-player:staging}
+    build:
+      context: ../../apps/player
+      dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
       financial-core:
@@ -315,6 +327,12 @@ services:
       SYNTHETIC_DATA_ONLY: "true"
     networks:
       - cz_edge_player
+      - cz_app_internal
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 6
 
 volumes:
   cz_pgdata:

@@ -89,6 +89,11 @@ func BuildPoolConfig(dsn string, opts PoolOptions) (*pgxpool.Config, error) {
 			return nil, fmt.Errorf("managed admin role %q is forbidden for runtime application connections", base)
 		}
 	}
+	if opts.ForbidPostgresRole || opts.RequireTLS {
+		if strings.HasPrefix(cfg.ConnConfig.Password, "cz-fc-") && strings.HasSuffix(cfg.ConnConfig.Password, "-local-scram") {
+			return nil, fmt.Errorf("static migration default password must be rotated before hardened runtime connections")
+		}
+	}
 
 	if opts.MaxConns > 0 {
 		cfg.MaxConns = opts.MaxConns

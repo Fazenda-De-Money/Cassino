@@ -4,6 +4,9 @@ import type { NextConfig } from "next";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
+const baseCsp =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -14,9 +17,11 @@ const securityHeaders = [
   },
   {
     key: "Content-Security-Policy",
-    value:
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self' http://localhost; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+    value: baseCsp,
   },
+  ...(process.env.NODE_ENV === "production"
+    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
+    : []),
 ];
 
 const arcadeHeaders = [
@@ -65,7 +70,7 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           {
             key: "Content-Security-Policy",
-            value: securityHeaders[4].value.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
+            value: baseCsp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
           },
         ],
       },
@@ -78,7 +83,7 @@ const nextConfig: NextConfig = {
                 { key: "X-Frame-Options", value: "SAMEORIGIN" },
                 {
                   key: "Content-Security-Policy",
-                  value: securityHeaders[4].value.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
+                  value: baseCsp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
                 },
               ],
             },
