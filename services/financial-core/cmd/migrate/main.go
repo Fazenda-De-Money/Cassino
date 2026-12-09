@@ -17,7 +17,7 @@ import (
 )
 
 func main() {
-	action := flag.String("action", "status", "acao de migration: apply | check | dry-run | status")
+	action := flag.String("action", "status", "acao de migration: apply | check | dry-run | status | rotate-passwords")
 	allowAdmin := flag.Bool("allow-admin-role", false, "permite role administrativa (CORE_ZERO_FORBID_POSTGRES_ROLE=false)")
 	flag.Parse()
 
@@ -29,9 +29,9 @@ func main() {
 
 func runCLI(ctx context.Context, action string, allowAdmin bool) int {
 	switch action {
-	case "apply", "check", "dry-run", "status":
+	case "apply", "check", "dry-run", "status", "rotate-passwords":
 	default:
-		fmt.Fprintf(os.Stderr, "acao invalida %q: use apply | check | dry-run | status\n", action)
+		fmt.Fprintf(os.Stderr, "acao invalida %q: use apply | check | dry-run | status | rotate-passwords\n", action)
 		return 2
 	}
 
@@ -94,6 +94,12 @@ func executeAction(ctx context.Context, pool *pgxpool.Pool, action string) error
 			return err
 		}
 		return enc.Encode(map[string]any{"action": "dry-run", "pending": pending, "count": len(pending)})
+	case "rotate-passwords":
+		rotated, err := migrations.RotateRolePasswordsFromEnv(ctx, pool, os.Getenv)
+		if err != nil {
+			return err
+		}
+		return enc.Encode(map[string]any{"action": "rotate-passwords", "rotated_roles": rotated})
 	default: // status
 		pending, err := migrations.PlanPending(ctx, pool)
 		if err != nil {
