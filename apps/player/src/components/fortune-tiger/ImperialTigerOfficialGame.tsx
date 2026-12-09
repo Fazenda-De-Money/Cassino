@@ -34,6 +34,7 @@ import { startBackgroundSafeLoop } from "@/lib/motion/background-safe-loop";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
 import { formatFcredMinor } from "@/lib/presentation/validate-event-book";
 import { ImperialTigerSvgFallback } from "./ImperialTigerSvgFallback";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 
 const LazyTigerPixiCanvas = dynamic(
   () => import("./ImperialTigerPixiCanvas").then((m) => m.ImperialTigerPixiCanvas),
@@ -53,6 +54,7 @@ const TIGER_DRAWER_OVERRIDE: DrawerGameOverride = {
 };
 
 export function ImperialTigerOfficialGame() {
+  const returnHref = useGameReturnHref();
   const prefs = useDemoPreferences();
   const bankroll = useSessionBankroll();
 
@@ -527,7 +529,7 @@ export function ImperialTigerOfficialGame() {
             )}
 
             <Link
-              href="/catalog"
+              href={returnHref}
               data-testid="portfolio-back-link"
               aria-label="Voltar para Catálogo"
               onClick={(e) => e.stopPropagation()}

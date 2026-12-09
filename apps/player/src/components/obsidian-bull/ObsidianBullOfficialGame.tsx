@@ -31,6 +31,7 @@ import {
 } from "./ObsidianBullDrawers";
 import type { BullGameVisualPhase } from "./ObsidianBullOfficialPixiCanvas";
 import { ObsidianBullOfficialSvgFallback } from "./ObsidianBullOfficialSvgFallback";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 
 const LazyPixiCanvas = dynamic(
   () => import("./ObsidianBullOfficialPixiCanvas").then((m) => m.ObsidianBullOfficialPixiCanvas),
@@ -42,6 +43,7 @@ export interface ObsidianBullOfficialGameProps {
 }
 
 export function ObsidianBullOfficialGame({ themeId = "obsidian-bull" }: ObsidianBullOfficialGameProps = {}) {
+  const returnHref = useGameReturnHref();
   const theme = FORTUNE_343_THEMES[themeId];
   const prefs = useDemoPreferences();
   const bankroll = useSessionBankroll();
@@ -438,7 +440,7 @@ export function ObsidianBullOfficialGame({ themeId = "obsidian-bull" }: Obsidian
 
             {/* Botões flutuantes de navegação e som sobrepostos dentro do palco */}
             <Link
-              href="/catalog"
+              href={returnHref}
               data-testid="portfolio-back-link"
               aria-label="Voltar para Catálogo"
               onClick={(e) => e.stopPropagation()}
