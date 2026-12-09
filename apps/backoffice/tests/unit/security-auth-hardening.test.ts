@@ -3,17 +3,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { validatePasswordStrength } from "@/lib/security/argon2";
 import { verifyAccessToken } from "@/lib/security/jwt";
 import { deriveLabAdminTotpSecret } from "@/lib/security/lab-totp-seed";
+import { validateLoopbackBaseUrl } from "@/lib/financial-core/config";
 
 describe("Hardening PAM Backoffice (AUDIT-A-HIGH-005/006 + MED-002)", () => {
   const origSecret = process.env.IGC_JWT_SECRET;
   const origEnv = process.env.NODE_ENV;
   const origTotpSeed = process.env.IGC_LAB_TOTP_SEED;
   const origAllowSeed = process.env.IGC_ALLOW_SYNTHETIC_SEED;
+  const origPamHosts = process.env.PAM_ALLOWED_INTERNAL_HOSTS;
 
   afterEach(() => {
     process.env.IGC_JWT_SECRET = origSecret;
     process.env.IGC_LAB_TOTP_SEED = origTotpSeed;
     process.env.IGC_ALLOW_SYNTHETIC_SEED = origAllowSeed;
+    if (origPamHosts === undefined) {
+      delete process.env.PAM_ALLOWED_INTERNAL_HOSTS;
+    } else {
+      process.env.PAM_ALLOWED_INTERNAL_HOSTS = origPamHosts;
+    }
     vi.stubEnv("NODE_ENV", origEnv ?? "test");
   });
 
@@ -60,5 +67,22 @@ describe("Hardening PAM Backoffice (AUDIT-A-HIGH-005/006 + MED-002)", () => {
 
     vi.stubEnv("NODE_ENV", "development");
     expect(() => deriveLabAdminTotpSecret("usr_super_01")).toThrow(/IGC_LAB_TOTP_SEED_REQUIRED/);
+  });
+
+  it("bloqueia hosts Docker internos por padrão e aceita somente via PAM_ALLOWED_INTERNAL_HOSTS (AUDIT-A-HIGH-007)", () => {
+    delete process.env.PAM_ALLOWED_INTERNAL_HOSTS;
+    expect(validateLoopbackBaseUrl("http://127.0.0.1:8080").ok).toBe(true);
+    expect(validateLoopbackBaseUrl("http://financial-core:8080").ok).toBe(false);
+    expect(validateLoopbackBaseUrl("http://169.254.169.254/latest/meta-data").ok).toBe(false);
+
+    process.env.PAM_ALLOWED_INTERNAL_HOSTS = "financial-core, game-engine, invalid.domain";
+    expect(validateLoopbackBaseUrl("http://financial-core:8080")).toEqual({
+      ok: true,
+      url: "http://financial-core:8080",
+    });
+    expect(validateLoopbackBaseUrl("http://game-engine:8081").ok).toBe(true);
+    expect(validateLoopbackBaseUrl("http://invalid.domain:8080").ok).toBe(false);
+    expect(validateLoopbackBaseUrl("http://user:pass@financial-core:8080").ok).toBe(false);
+    expect(validateLoopbackBaseUrl("http://evil.com:8080").ok).toBe(false);
   });
 });

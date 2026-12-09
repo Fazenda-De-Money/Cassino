@@ -24,11 +24,25 @@ export interface FinancialCoreConfig {
 }
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+const INTERNAL_SERVICE_HOST_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const DEFAULT_BASE_URL = "http://127.0.0.1:8080";
 const DEFAULT_ISSUER = "core-zero-pam";
 const DEFAULT_AUDIENCE = "core-zero-financial-core";
 const DEFAULT_TIMEOUT_MS = 2500;
 const DEFAULT_MAX_RETRIES = 1;
+
+export function getAllowedInternalHostnames(): Set<string> {
+  const allowed = new Set<string>();
+  const raw = (process.env.PAM_ALLOWED_INTERNAL_HOSTS ?? "").trim();
+  if (!raw) return allowed;
+  for (const item of raw.split(",")) {
+    const host = item.trim().toLowerCase();
+    if (INTERNAL_SERVICE_HOST_RE.test(host)) {
+      allowed.add(host);
+    }
+  }
+  return allowed;
+}
 
 function clampInt(raw: string | undefined, fallback: number, min: number, max: number): number {
   if (!raw) return fallback;
@@ -51,7 +65,8 @@ export function validateLoopbackBaseUrl(rawUrl: string): { ok: true; url: string
   if (parsed.username || parsed.password) {
     return { ok: false, error: "URL de serviço local não pode embutir credenciais." };
   }
-  if (!LOOPBACK_HOSTS.has(parsed.hostname)) {
+  const hostname = parsed.hostname.toLowerCase();
+  if (!LOOPBACK_HOSTS.has(hostname) && !getAllowedInternalHostnames().has(hostname)) {
     return {
       ok: false,
       error: `Host '${parsed.hostname}' bloqueado por proteção anti-SSRF (apenas loopback local permitido).`,
