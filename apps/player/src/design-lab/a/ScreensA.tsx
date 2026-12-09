@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ACCOUNT_SECTIONS, FEATURED_GAMES, LAB_CATEGORIES, filterGames, gameById, parseLabCategory, type LabGame } from "../data";
 import { AccountSectionBody, AuthFlow, AuthStepSwitcher, NotificationsList, SignOutButton, SupportTopics } from "../shared/screens";
-import { Cover, EmptyState, GameCard } from "../shared/ui";
+import { EmptyState, GameCard } from "../shared/ui";
 import { useLab } from "../state";
 import { HeroCarousel } from "./HeroCarousel";
 
@@ -159,7 +159,6 @@ const AUTH_PERKS = [
 
 function AuthA() {
   const { base } = useLab();
-  const covers = ["obsidian-bull", "jade-hare", "guardian-lynx"].map(gameById).filter((g): g is LabGame => !!g);
   return (
     <div className="pa-auth">
       <div className="pa-auth-art">
@@ -172,9 +171,6 @@ function AuthA() {
               <li key={t}><span className="pa-auth-perk-ic"><Icon aria-hidden size={18} /></span><span><strong>{t}</strong><small>{d}</small></span></li>
             ))}
           </ul>
-        </div>
-        <div className="pa-auth-fan" aria-hidden>
-          {covers.map((g, i) => <Cover key={g.id} game={g} sizes="160px" className={`pa-auth-fan-c c${i}`} />)}
         </div>
       </div>
       <div className="pa-auth-panel">
