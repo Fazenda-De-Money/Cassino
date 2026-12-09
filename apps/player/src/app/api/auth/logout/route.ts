@@ -3,6 +3,7 @@ import { clearPlayerSessionCookies, forwardToPam } from "@/lib/server/pam-proxy"
 
 export async function POST(req: NextRequest) {
   const result = await forwardToPam(req, "/api/v1/auth/logout", { method: "POST" });
-  clearPlayerSessionCookies(result.response, req);
+  // 403 = CSRF/Origin recusados: a sessão segue viva no PAM, então não apagamos cookies (evita logout forçado cross-site).
+  if (result.response.status !== 403) clearPlayerSessionCookies(result.response, req);
   return result.response;
 }
