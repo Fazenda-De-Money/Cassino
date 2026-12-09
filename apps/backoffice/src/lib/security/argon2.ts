@@ -37,8 +37,11 @@ export function validatePasswordStrength(password: string): string | null {
   if (!/[A-Z]/.test(password)) {
     return "A senha deve conter ao menos uma letra maiúscula.";
   }
-  if (!/[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password)) {
-    return "A senha deve conter ao menos um número ou símbolo especial.";
+  if (!/[0-9]/.test(password)) {
+    return "A senha deve conter ao menos um número.";
+  }
+  if (!/[^A-Za-z0-9]/.test(password)) {
+    return "A senha deve conter ao menos um símbolo especial.";
   }
   if (COMMON_WEAK_PASSWORDS.has(password.toLowerCase())) {
     return "Senha encontrada em lista de credenciais fracas conhecidas.";

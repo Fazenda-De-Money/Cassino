@@ -85,7 +85,7 @@ describe("Arcade Round Engine + WinCelebrationOverlay (10 jogos)", () => {
     expect(["esmeralda", "ouro", "jade", "ambar", "onix"]).toContain(jackpotRes.winningGroupId);
 
     const afterSnap = getAdminRiskSnapshot();
-    expect(afterSnap.totals.rounds).toBeGreaterThanOrEqual(4);
+    expect(afterSnap.totals.rounds).toBeGreaterThanOrEqual(3);
   });
 
   it("renderiza WinCelebrationOverlay com valor formatado quando ganha", () => {

@@ -59,3 +59,39 @@ rules:
     message: "Evite interpolação de strings em SQL; use placeholders '?'."
     severity: ERROR
     languages: [typescript, javascript]
+
+  - id: core-zero-forbid-pgsoft-rigging
+    patterns:
+      - pattern-either:
+          - pattern: isinfluencer
+          - pattern: $OBJ.isinfluencer
+    paths:
+      exclude:
+        - "services/pgsoft-h5/**"
+        - "**/tests/**"
+        - "**/*.test.*"
+    message: "Mecanismos de manipulação de RTP/influencer são estritamente proibidos."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: core-zero-forbid-player-admin-risk-route
+    pattern-regex: '(/api/admin/risk|COREZERO-ADMIN)'
+    paths:
+      exclude:
+        - "**/tests/**"
+        - "**/*.test.*"
+        - ".semgrep/**"
+    message: "Rotas administrativas e PIN hints são proibidos no código ativo do Player."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: core-zero-forbid-crash-point-leak
+    pattern-regex: '(crashPointX100|cashedOutAtX100)'
+    paths:
+      include:
+        - "apps/player/src/**"
+      exclude:
+        - "**/tests/**"
+    message: "Exposição/confiança de crashPointX100 ou cashedOutAtX100 no cliente é proibida sem motor servidor isolado."
+    severity: ERROR
+    languages: [typescript, javascript]

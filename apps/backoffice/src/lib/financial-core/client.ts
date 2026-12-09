@@ -198,7 +198,7 @@ function buildAuthHeaders(auth: FinancialCoreAuthContext, cfg: FinancialCoreConf
 
 async function requestFinancialCore<T>(options: {
   path: string;
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>;
+  schema: z.ZodType<T>;
   auth: FinancialCoreAuthContext;
   allowRetry?: boolean;
 }): Promise<{ data: T; latencyMs: number }> {
