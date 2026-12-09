@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useToast } from "@/components/providers/ToastProvider";
 import { resolveSafeAdminRedirect } from "@/lib/auth/safe-admin-redirect";
+import { BRAND } from "@/config/brand";
 import { ApiClientError, apiFetch } from "@/lib/client/api";
 import type { Role } from "@/lib/types";
 
@@ -164,19 +165,20 @@ export function AdminAuthEngine({
     >
       <div className="mb-5 flex flex-col items-center text-center">
         <img
-          src="/art/auth-18c/brand/esmeralda-bet-emblem.webp"
-          alt="Esmeralda Bet"
+          src={BRAND.assets.authEmblem}
+          alt={BRAND.name}
           width={64}
           height={64}
           className="h-15 w-15 object-contain"
         />
-        <p className="mt-2 text-lg font-bold tracking-[0.14em] text-[#f5f7f4]">ESMERALDA</p>
-        <div className="mt-0.5 flex items-center gap-2">
-          <span aria-hidden="true" className="adm18-gold-bar-left" />
-          <span className="text-xs font-bold tracking-[0.24em] text-[#d9b56a]">BET</span>
-          <span aria-hidden="true" className="adm18-gold-bar-right" />
-        </div>
-        <p className="mt-2 font-mono text-[11px] font-semibold text-[#d9b56a]">Console Administrativo · MFA</p>
+        <img
+          src={BRAND.assets.wordmark}
+          alt=""
+          width={132}
+          height={36}
+          className="mt-2 h-9 w-auto object-contain"
+        />
+        <p className="mt-2 font-mono text-[11px] font-semibold text-[#d9b56a]">{BRAND.consoleSubtitle} · MFA</p>
         <h1 className="adm18-heading-modern mt-2 text-xl font-bold text-[#f5f7f4] sm:text-2xl">
           {mfaChallengeToken ? "Verificação MFA (TOTP)" : mode === "recover" ? "Recuperar Acesso" : title}
         </h1>

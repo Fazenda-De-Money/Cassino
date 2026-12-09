@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
+import { BRAND } from "@/config/brand";
 import "./globals.css";
 import "@/components/auth-18c/auth-18c.css";
 
@@ -39,9 +40,8 @@ const editorialDisplay = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Esmeralda Bet · Console Administrativo",
-  description:
-    "Console administrativo institucional isolado com MFA obrigatório, RBAC e dados exclusivamente sintéticos de homologação.",
+  title: BRAND.copy.title,
+  description: BRAND.copy.description,
 };
 
 export const viewport: Viewport = {

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import { BRAND } from "@/config/brand";
 import "./globals.css";
 import "@/styles/mobile-safe-area.css";
 import "@/styles/motion-tokens.css";
@@ -41,9 +42,8 @@ const emeraldDisplay = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Esmeralda Bet — Experiência Interativa",
-  description:
-    "Plataforma Esmeralda Bet em ambiente de homologação com créditos demonstrativos FCRED, catálogo de jogos e central de conta.",
+  title: BRAND.copy.homeTitle,
+  description: BRAND.copy.homeDescription,
 };
 
 export const viewport: Viewport = {
