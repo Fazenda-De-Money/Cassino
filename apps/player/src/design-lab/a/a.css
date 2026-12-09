@@ -439,6 +439,7 @@
 .pa-canon .pa-actions { gap: 8px; }
 @media (max-width: 767px) {
   .pa-canon .pa-header .pa-logo .pa-logo-m-full { display: none; }
+  .pa-canon .pa-header .pa-logo { min-width: 44px; justify-content: center; }
   .pa-canon .pa-header .pa-logo .pa-logo-m-sym { display: block; height: 36px; width: 36px; }
   .pa-canon .pa-actions { gap: 4px; }
 }
