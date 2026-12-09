@@ -26,9 +26,27 @@ export function resolveDbPath(): string {
   if (raw === ":memory:") return raw;
   const dir = path.dirname(raw);
   if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  }
+  try {
+    fs.chmodSync(dir, 0o700);
+  } catch {
+    // ignore chmod restrictions on virtual filesystems
   }
   return raw;
+}
+
+function tightenSqlitePermissions(targetPath: string): void {
+  if (targetPath === ":memory:") return;
+  for (const candidate of [targetPath, `${targetPath}-wal`, `${targetPath}-shm`]) {
+    if (fs.existsSync(candidate)) {
+      try {
+        fs.chmodSync(candidate, 0o600);
+      } catch {
+        // ignore chmod errors on read-only mounts
+      }
+    }
+  }
 }
 
 export function getDb(): DatabaseSync {
@@ -61,6 +79,7 @@ export function getDb(): DatabaseSync {
 
   cachedDb = db;
   cachedPath = targetPath;
+  tightenSqlitePermissions(targetPath);
 
   if (seedFn) {
     const countRow = db.prepare("SELECT COUNT(*) as total FROM users").get() as { total: number } | undefined;
@@ -68,6 +87,7 @@ export function getDb(): DatabaseSync {
       seedFn(db);
     }
   }
+  tightenSqlitePermissions(targetPath);
 
   return db;
 }

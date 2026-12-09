@@ -306,8 +306,9 @@ function loadState(): PersistedRiskState {
 function saveState(state: PersistedRiskState): void {
   const filePath = resolveStorePath();
   try {
-    mkdirSync(path.dirname(filePath), { recursive: true });
-    writeFileSync(filePath, JSON.stringify(state), "utf8");
+    const dir = path.dirname(filePath);
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    writeFileSync(filePath, JSON.stringify(state), { encoding: "utf8", mode: 0o600 });
   } catch {
     // Ignora falha de I/O em ambientes somente leitura
   }
@@ -492,10 +493,17 @@ export function recordArcadeRound(input: {
   });
 }
 
+function assertRiskMutationAllowedInTestOnly(): void {
+  if (process.env.NODE_ENV !== "test") {
+    throw new Error("RISK_CONFIG_IMMUTABLE_OUTSIDE_TEST");
+  }
+}
+
 export function updateGameRiskConfig(
   modelId: AdminManagedGameId,
   patch: Partial<Omit<GameRiskConfig, "modelId">>,
 ): AdminRiskSnapshot {
+  assertRiskMutationAllowedInTestOnly();
   const state = loadState();
   const meta = MANAGED_GAME_META[modelId];
   const prev = state.configs[modelId];
@@ -521,6 +529,7 @@ export function updateGameRiskConfig(
 }
 
 export function resetAdminRiskStats(modelId?: AdminManagedGameId): AdminRiskSnapshot {
+  assertRiskMutationAllowedInTestOnly();
   const state = loadState();
   if (modelId) {
     state.stats[modelId] = createEmptyStats();
