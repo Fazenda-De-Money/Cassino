@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Hand, LogIn, Minus, Plane, Plus, RefreshCw, Settings, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AviadorRoundView } from "@/lib/aviador/contracts";
 import {
@@ -137,6 +138,7 @@ function Splash({ title, children }: { title: string; children?: React.ReactNode
 }
 
 export function AviadorEsmeraldaGame() {
+  const returnHref = useGameReturnHref();
   const prefs = useDemoPreferences();
   const { getAudio } = prefs;
   const audioHooks = useMemo(
@@ -251,7 +253,7 @@ export function AviadorEsmeraldaGame() {
       <DecorCrystal side="right" />
       <div className={styles.shell}>
         <header className={styles.header}>
-          <Link href="/" className={styles.circleBtn} aria-label="Voltar ao lobby" data-testid="aviador-back">
+          <Link href={returnHref} className={styles.circleBtn} aria-label="Voltar ao lobby" data-testid="aviador-back">
             <ArrowLeft aria-hidden="true" className="h-5 w-5" />
           </Link>
           <div className={styles.logo}>

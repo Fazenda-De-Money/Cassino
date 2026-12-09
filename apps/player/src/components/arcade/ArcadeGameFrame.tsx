@@ -2,6 +2,7 @@
 
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import Link from "next/link";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import type { ArcadeGameSpec } from "@/config/arcade-games";
 
@@ -17,6 +18,7 @@ const getClientHost = () => (typeof window !== "undefined" ? window.location.hos
 const getServerHost = () => "";
 
 export function ArcadeGameFrame({ game }: { game: ArcadeGameSpec }) {
+  const returnHref = useGameReturnHref();
   const [reloadState, setReloadState] = useState(() => ({
     count: 0,
     sessionId: createSessionId(game.slug),
@@ -44,7 +46,7 @@ export function ArcadeGameFrame({ game }: { game: ArcadeGameSpec }) {
       <header className="flex h-11 shrink-0 items-center justify-between border-b border-[#363c52] bg-[#1f222e] px-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
-            href="/"
+            href={returnHref}
             className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#363c52] bg-[#222532] px-2.5 text-xs font-semibold text-[#f7f8fa] transition-colors hover:border-[#16b364] hover:text-[#16b364]"
           >
             <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />

@@ -19,6 +19,8 @@ describe("resolveGameReturn", () => {
     ["/api/wallet"],
     ["/demos/mines"],
     ["/simulation/dice"],
+    ["/jogos/aviador-esmeralda"],
+    ["/jogos/arcade/x"],
     ["/mobile-shell-preview/game-lab-13d2"],
     ["/auth-preview"],
     ["/favorites\u0000x"],

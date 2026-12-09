@@ -13,6 +13,7 @@ const BLOCKED_PREFIXES = [
   "/recover",
   "/demos",
   "/simulation",
+  "/jogos",
   "/wallet/deposit",
   "/auth-preview",
   "/mobile-shell-preview",

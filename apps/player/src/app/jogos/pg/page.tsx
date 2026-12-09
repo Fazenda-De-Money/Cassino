@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PlayerShell } from "@/components/layout/PlayerShell";
 import { PG_SOFT_GAMES } from "@/config/pgsoft-games";
 
 export const metadata: Metadata = {
@@ -10,9 +11,8 @@ export const metadata: Metadata = {
 
 export default function PgSoftGamesPage() {
   return (
-    <main className="mx-auto max-w-5xl p-6">
-      <h1 className="text-xl font-semibold">PG Soft — títulos originais</h1>
-      <p className="mt-1 text-sm text-zinc-400">
+    <PlayerShell title="PG Soft — títulos originais">
+      <p className="text-sm text-zinc-400">
         Builds H5 da fornecedora, servidos pelo serviço <code>pgsoft-h5</code> (:3005) e embutidos
         aqui em iframe.
       </p>
@@ -34,6 +34,6 @@ export default function PgSoftGamesPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </PlayerShell>
   );
 }
