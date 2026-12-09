@@ -11,6 +11,7 @@ import {
   type PocDemoRoundResponse,
   type PocSyntheticSessionResponse,
 } from "@/lib/poc-13d1/fixture-service";
+import { readCsrfToken } from "@/lib/client/api";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
 import { createStageAdapterPair } from "@/lib/presentation/adapters";
 import type { EventBookV1, RevealResultOp, SlotSymbol } from "@/lib/presentation/event-book-types";
@@ -142,7 +143,10 @@ export function EmeraldSlotsPocWorkspace() {
     try {
       const res = await fetch("/api/poc-13d1/demo-round", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-csrf-token": readCsrfToken(),
+        },
         body: JSON.stringify({
           scenario_index: scenarioIdx,
           current_credits_minor: displayedCreditsMinor,

@@ -183,10 +183,28 @@ func (s *Server) requireAccess(requiredScope string, allowedRoles []string, next
 	}
 }
 
+func nonEmptyHeaderValues(headers []string) []string {
+	var out []string
+	for _, raw := range headers {
+		if trimmed := strings.TrimSpace(raw); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
+}
+
 func (s *Server) authenticateRequest(r *http.Request) (auth.Principal, bool) {
-	apiKey := strings.TrimSpace(r.Header.Get("X-API-Key"))
-	bearer := extractBearerToken(r)
-	// Fail-closed: impede que X-API-Key sobreponha silenciosamente um Bearer JWT de player.
+	apiKeys := nonEmptyHeaderValues(r.Header.Values("X-API-Key"))
+	authzValues := nonEmptyHeaderValues(r.Header.Values("Authorization"))
+	if len(apiKeys) > 1 || len(authzValues) > 1 {
+		return auth.Principal{}, false
+	}
+	var apiKey string
+	if len(apiKeys) == 1 {
+		apiKey = apiKeys[0]
+	}
+	bearer := extractBearerTokenValues(authzValues)
+	// Fail-closed: impede que X-API-Key ou cabeçalhos duplicados sobreponham Bearer JWT.
 	if apiKey != "" && bearer != "" {
 		return auth.Principal{}, false
 	}
@@ -221,8 +239,11 @@ func (s *Server) matchAPIKey(candidate string) (auth.Principal, bool) {
 	return auth.Principal{}, false
 }
 
-func extractBearerToken(r *http.Request) string {
-	authz := strings.TrimSpace(r.Header.Get("Authorization"))
+func extractBearerTokenValues(authzValues []string) string {
+	if len(authzValues) != 1 {
+		return ""
+	}
+	authz := authzValues[0]
 	if len(authz) > 7 && strings.EqualFold(authz[:7], "Bearer ") {
 		return strings.TrimSpace(authz[7:])
 	}

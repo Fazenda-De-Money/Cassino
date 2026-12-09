@@ -34,9 +34,7 @@ const ArcadeActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("crash_settle"),
-    gameId: z.string().min(1),
-    cashedOutAtX100: z.number().int().nullable(),
-  }),
+  }).passthrough(),
   z.object({
     action: z.literal("wheel_spin"),
     stakeMinor: z.number().int().positive(),
@@ -84,11 +82,11 @@ export async function POST(request: NextRequest) {
     const req = parsed.data;
     switch (req.action) {
       case "mines_start":
-        return NextResponse.json(startMinesRound(req));
+        return NextResponse.json(startMinesRound({ ...req, ownerId: access.actor.id }));
       case "mines_pick":
-        return NextResponse.json(pickMinesTile(req));
+        return NextResponse.json(pickMinesTile({ ...req, ownerId: access.actor.id }));
       case "mines_cashout":
-        return NextResponse.json(cashoutMinesRound(req));
+        return NextResponse.json(cashoutMinesRound({ ...req, ownerId: access.actor.id }));
       case "crash_start":
       case "crash_settle":
         return NextResponse.json(

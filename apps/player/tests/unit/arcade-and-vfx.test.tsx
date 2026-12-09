@@ -51,16 +51,16 @@ describe("Arcade Round Engine + WinCelebrationOverlay (10 jogos)", () => {
     ]);
 
     // Mines: start não expõe mineIndices e calcula multiplicador crescente
-    const minesStart = startMinesRound({ stakeMinor: 1000, mineCount: 3 });
+    const minesStart = startMinesRound({ ownerId: "unit-test-player", stakeMinor: 1000, mineCount: 3 });
     expect("mineIndices" in minesStart).toBe(false);
     expect(computeMinesMultiplierX100(3, 1)).toBeGreaterThan(100);
 
     // Tenta abrir casas até sacar ou explodir
     let settled = false;
     for (let idx = 0; idx < 25 && !settled; idx += 1) {
-      const pick = pickMinesTile({ gameId: minesStart.gameId, tileIndex: idx });
+      const pick = pickMinesTile({ ownerId: "unit-test-player", gameId: minesStart.gameId, tileIndex: idx });
       if (pick.status === "safe") {
-        const out = cashoutMinesRound({ gameId: minesStart.gameId });
+        const out = cashoutMinesRound({ ownerId: "unit-test-player", gameId: minesStart.gameId });
         expect(out.status).toBe("cashed_out");
         expect(out.payoutMinor).toBeGreaterThan(1000);
         expect(out.mineIndices).toHaveLength(3);

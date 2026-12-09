@@ -11,6 +11,12 @@ import { GET as getPocSession } from "@/app/api/poc-13d1/session/route";
 import { POST as postPocRound } from "@/app/api/poc-13d1/demo-round/route";
 import { GET as getLabCatalog } from "@/app/api/game-lab-13d2/catalog/route";
 import { POST as postLabRound } from "@/app/api/game-lab-13d2/demo-round/route";
+import {
+  ArcadeValidationError,
+  cashoutMinesRound,
+  pickMinesTile,
+  startMinesRound,
+} from "@/lib/server/arcade-round-engine";
 
 function postReq(
   path: string,
@@ -106,5 +112,32 @@ describe("Bloqueio Auth/CSRF nas rotas de jogos e labs do Player (AUDIT-A-HIGH-0
 
     const resLab = await getLabCatalog(new NextRequest("http://127.0.0.1:3002/api/game-lab-13d2/catalog"));
     expect(resLab.status).toBeGreaterThanOrEqual(401);
+  });
+
+  it("isola sessões de Mines por ownerId (bloqueia IDOR cross-actor com 403 e exige ator autenticado)", () => {
+    expect(() => startMinesRound({ ownerId: "   ", stakeMinor: 100, mineCount: 3 })).toThrowError(ArcadeValidationError);
+
+    const started = startMinesRound({ ownerId: "player-a", stakeMinor: 500, mineCount: 1 });
+
+    let blockedPickErr: unknown = null;
+    try {
+      pickMinesTile({ ownerId: "player-b", gameId: started.gameId, tileIndex: 0 });
+    } catch (err) {
+      blockedPickErr = err;
+    }
+    expect(blockedPickErr).toBeInstanceOf(ArcadeValidationError);
+    expect((blockedPickErr as ArcadeValidationError).status).toBe(403);
+
+    let blockedCashoutErr: unknown = null;
+    try {
+      cashoutMinesRound({ ownerId: "player-b", gameId: started.gameId });
+    } catch (err) {
+      blockedCashoutErr = err;
+    }
+    expect(blockedCashoutErr).toBeInstanceOf(ArcadeValidationError);
+    expect((blockedCashoutErr as ArcadeValidationError).status).toBe(403);
+
+    const ownPick = pickMinesTile({ ownerId: "player-a", gameId: started.gameId, tileIndex: 0 });
+    expect(["safe", "exploded", "cleared"]).toContain(ownPick.status);
   });
 });

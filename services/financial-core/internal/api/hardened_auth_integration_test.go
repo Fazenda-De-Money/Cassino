@@ -151,13 +151,36 @@ func TestHardenedTokenValidationScopesAndRevocation(t *testing.T) {
 		assertStatusAndCode(t, resp, http.StatusUnauthorized, "unauthorized")
 	}
 
-	// Envio simultâneo de X-API-Key + Authorization: Bearer deve falhar fechado (AUDIT-A-HIGH-002)
+	// Envio simultâneo de X-API-Key + Authorization: Bearer ou cabeçalhos duplicados deve falhar fechado (AUDIT-A-HIGH-002)
 	assertStatusAndCode(
 		t,
 		doReqBearer(t, http.MethodGet, ts.URL+"/v1/wallets/"+wB.ID.String(), "", tokA, map[string]string{"X-API-Key": clientKey}, nil),
 		http.StatusUnauthorized,
 		"unauthorized",
 	)
+	dupAuthReq, dupErr := http.NewRequest(http.MethodGet, ts.URL+"/v1/wallets/"+wA.ID.String(), nil)
+	if dupErr != nil {
+		t.Fatal(dupErr)
+	}
+	dupAuthReq.Header.Add("Authorization", "Bearer "+tokA)
+	dupAuthReq.Header.Add("Authorization", "Bearer "+tokAdmin)
+	dupAuthResp, dupDoErr := http.DefaultClient.Do(dupAuthReq)
+	if dupDoErr != nil {
+		t.Fatal(dupDoErr)
+	}
+	assertStatusAndCode(t, dupAuthResp, http.StatusUnauthorized, "unauthorized")
+
+	dupKeyReq, dupKeyErr := http.NewRequest(http.MethodGet, ts.URL+"/v1/wallets/"+wA.ID.String(), nil)
+	if dupKeyErr != nil {
+		t.Fatal(dupKeyErr)
+	}
+	dupKeyReq.Header.Add("X-API-Key", clientKey)
+	dupKeyReq.Header.Add("X-API-Key", adminKey)
+	dupKeyResp, dupKeyDoErr := http.DefaultClient.Do(dupKeyReq)
+	if dupKeyDoErr != nil {
+		t.Fatal(dupKeyDoErr)
+	}
+	assertStatusAndCode(t, dupKeyResp, http.StatusUnauthorized, "unauthorized")
 
 	// Matriz de scopes: token player só com wallet:read lê carteira (200) mas falha POST /v1/transfers (403)
 	tokReadOnly := sign(auth.Claims{Subject: "auth-pA", Role: auth.RolePlayer, TokenID: "jti-pA-ro", Scopes: []string{auth.ScopeWalletRead}})
