@@ -1,4 +1,5 @@
 import "server-only";
+import crypto from "node:crypto";
 
 export interface OptionalLoopbackServiceConfig {
   url: string | null;
@@ -30,12 +31,18 @@ const DEFAULT_PAM_URL = "http://127.0.0.1:3310";
 const DEFAULT_FC_URL = "http://127.0.0.1:8080";
 const DEFAULT_TIMEOUT_MS = 2500;
 const DEFAULT_MAX_RETRIES = 1;
-const DEV_INTERNAL_BFF_SECRET = "corezero-dev-internal-bff-channel-key-06c";
+const TEST_EPHEMERAL_KEY_SLOT = "__czPlayerTestBffSecret";
 
 export function resolvePlayerInternalBffSecret(): string | null {
   const configured = (process.env.PAM_INTERNAL_BFF_SECRET ?? "").trim();
   if (configured.length >= 16) return configured;
-  if (process.env.NODE_ENV !== "production") return DEV_INTERNAL_BFF_SECRET;
+  if (process.env.NODE_ENV === "test") {
+    const g = globalThis as Record<string, unknown>;
+    if (typeof g[TEST_EPHEMERAL_KEY_SLOT] !== "string") {
+      g[TEST_EPHEMERAL_KEY_SLOT] = crypto.randomBytes(32).toString("hex");
+    }
+    return g[TEST_EPHEMERAL_KEY_SLOT] as string;
+  }
   return null;
 }
 
