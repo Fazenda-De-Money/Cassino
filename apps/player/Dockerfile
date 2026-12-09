@@ -1,10 +1,29 @@
-# Multi-stage hermético para @core-zero/player (CAIS Auto Deploy)
+# Multi-stage hermético para @core-zero/player + 6 jogos open-source (CAIS Auto Deploy)
+FROM docker.io/library/node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS games-builder
+WORKDIR /games-build
+
+ENV NODE_ENV=development \
+    CI=true \
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
+    NEXT_TELEMETRY_DISABLED=1
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && npm install -g pnpm@10.5.0 --no-audit --no-fund
+
+COPY scripts/build-arcade-games.mjs scripts/build-arcade-games.mjs
+COPY scripts/arcade-themes scripts/arcade-themes
+
+RUN node scripts/build-arcade-games.mjs --out /games-out \
+  && rm -rf /tmp/arcade-build-work /root/.local/share/pnpm /root/.npm
+
 FROM docker.io/library/node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
 COPY vendor ./vendor
-RUN npm ci --include=dev --no-audit --no-fund
+RUN NODE_ENV=development npm ci --include=dev --no-audit --no-fund
 
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -23,6 +42,8 @@ COPY --from=build --chown=node:node /app/vendor ./vendor
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next ./.next
 COPY --from=build --chown=node:node /app/public ./public
+COPY --from=build --chown=node:node /app/src/lib/server/stake-rgs-pools ./src/lib/server/stake-rgs-pools
+COPY --from=games-builder --chown=node:node /games-out ./public/arcade
 
 USER node
 EXPOSE 3000
