@@ -24,3 +24,22 @@
 .hub-pick { color: #a9bdb4; }
 :where(.hub) :focus-visible { outline: 2px solid #10c27a; outline-offset: 2px; }
 @media (max-width: 767px) { .hub { padding: 20px 16px 48px; } .hub-viewer-bar a { margin-left: 0; } }
+
+/* Controles da rota experimental (somente laboratório). */
+.chip-lab-tools {
+  position: fixed; left: 50%; bottom: 24px; z-index: 1001; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px);
+}
+.chip-lab-tools button {
+  min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #2c4a3c;
+  background: #12241c; color: #e6efe9; font: 600 14px/1 system-ui, sans-serif; cursor: pointer;
+}
+.chip-lab-tools button:hover:not(:disabled) { border-color: #d9b56a; }
+.chip-lab-tools button:disabled { opacity: 0.45; cursor: default; }
+.chip-lab-tools button:focus-visible { outline: 2px solid #d9b56a; outline-offset: 2px; }
+
+/* Prévia dos estados da carteira (/design-lab/carteira). */
+.wpv-main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 16px; }
+.wpv-main h1 { font-size: 22px; }
+.wpv-tag { font: 600 12px/1 ui-monospace, monospace; color: var(--l-gold); margin-bottom: 6px; }
+.wpv-header { position: relative; top: 0; border: 1px solid var(--l-line); border-radius: 12px; }

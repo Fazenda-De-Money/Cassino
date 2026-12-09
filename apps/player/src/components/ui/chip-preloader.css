@@ -1,0 +1,100 @@
+/* Preloader da ficha Esmeralda Bet — CSS 3D puro (rotação no eixo Y, sem bibliotecas). */
+.chip-pre {
+  --chip: 112px;
+  --thick: 10px;
+  --turn: 3.5s;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 28px;
+  background: radial-gradient(60% 50% at 50% 45%, #10211a 0%, #0a1310 70%);
+  color: #9fb3aa;
+  transition: opacity 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.chip-pre[data-state="saindo"] { opacity: 0; pointer-events: none; }
+
+.chip-stage { position: relative; perspective: 900px; display: grid; justify-items: center; }
+.chip {
+  position: relative;
+  width: var(--chip);
+  height: var(--chip);
+  transform-style: preserve-3d;
+  animation: chip-spin var(--turn) linear infinite;
+  will-change: transform;
+}
+
+/* Lateral: discos dourados empilhados entre as duas faces. */
+.chip-edge {
+  position: absolute;
+  inset: 1.5%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #5f4614 0%, #c69c43 28%, #f3d98f 50%, #c69c43 72%, #5f4614 100%);
+  transform: translateZ(calc((var(--i) / 13 - 0.5) * (var(--thick) - 1px)));
+}
+
+.chip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  background: #0d1d16;
+}
+.chip-face img { display: block; width: 100%; height: 100%; }
+.chip-front { transform: translateZ(calc(var(--thick) / 2)); animation: chip-light-front var(--turn) linear infinite; }
+.chip-back { transform: rotateY(180deg) translateZ(calc(var(--thick) / 2)); animation: chip-light-back var(--turn) linear infinite; }
+
+/* Reflexo metálico discreto que atravessa a face durante o giro. */
+.chip-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 38%, rgba(255, 232, 170, 0.32) 50%, transparent 62%);
+  background-size: 260% 100%;
+  animation: chip-sheen var(--turn) linear infinite;
+  mix-blend-mode: screen;
+}
+
+.chip-shadow {
+  width: calc(var(--chip) * 0.8);
+  height: 12px;
+  margin-top: 18px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+  animation: chip-shadow calc(var(--turn) / 2) ease-in-out infinite;
+}
+
+.chip-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+@keyframes chip-spin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+@keyframes chip-light-front {
+  0%, 100% { filter: brightness(1); }
+  25%, 75% { filter: brightness(0.6); }
+}
+@keyframes chip-light-back {
+  0%, 100% { filter: brightness(0.6); }
+  50% { filter: brightness(1); }
+}
+@keyframes chip-sheen { from { background-position: 100% 0; } to { background-position: -160% 0; } }
+@keyframes chip-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  50% { transform: scaleX(0.35); opacity: 0.7; }
+}
+
+@media (max-width: 767px) {
+  .chip-pre { --chip: 96px; --thick: 9px; gap: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip-pre { transition-duration: 120ms; }
+  .chip, .chip-front, .chip-back, .chip-face::after, .chip-shadow { animation: none; }
+}

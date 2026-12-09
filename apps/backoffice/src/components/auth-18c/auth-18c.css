@@ -54,18 +54,6 @@
   filter: brightness(1.06);
 }
 
-.adm18-gold-bar-left {
-  height: 1.5px;
-  width: 26px;
-  background: linear-gradient(90deg, transparent, #d9b56a);
-}
-
-.adm18-gold-bar-right {
-  height: 1.5px;
-  width: 26px;
-  background: linear-gradient(90deg, #d9b56a, transparent);
-}
-
 @keyframes adm18-backdrop-drift {
   0%, 100% { transform: scale(1.02) translate3d(0, 0, 0); }
   50% { transform: scale(1.045) translate3d(0, -6px, 0); }

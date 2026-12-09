@@ -146,7 +146,7 @@ export function AppShell({
         >
           <div className="mb-4 flex items-center justify-between border-b pb-3">
             <div className="flex items-center gap-2.5">
-              <img src="/brand/logo_simbolo.svg" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
+              <img src="/brand/esmeralda-simbolo.webp" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
               <div>
                 <p className="text-sm font-bold tracking-tight text-[var(--foreground)]">Esmeralda Bet</p>
                 <p className="text-xs text-[var(--muted-foreground)]">Console Administrativo</p>

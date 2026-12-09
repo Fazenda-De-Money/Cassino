@@ -8,6 +8,7 @@ import { ACCOUNT_SECTIONS, FEATURED_GAMES, LAB_CATEGORIES, filterGames, gameById
 import { AccountSectionBody, AuthFlow, AuthStepSwitcher, NotificationsList, SignOutButton, SupportTopics } from "../shared/screens";
 import { EmptyState, GameCard } from "../shared/ui";
 import { useLab } from "../state";
+import { href } from "../shared/nav";
 import { HeroCarousel } from "./HeroCarousel";
 
 const GRID_SIZES = "(max-width: 767px) 31vw, (max-width: 1279px) 20vw, 180px";
@@ -50,7 +51,7 @@ function Chips({ active }: { active: string }) {
   return (
     <nav className="pa-chips" aria-label="Categorias">
       {LAB_CATEGORIES.map((c) => (
-        <Link key={c.key} href={c.key === "todos" ? `${base}/catalogo` : `${base}/catalogo?cat=${c.key}`} aria-current={active === c.key ? "page" : undefined} scroll={false}>
+        <Link key={c.key} href={c.key === "todos" ? href(base, "catalogo") : href(base, `catalogo?cat=${c.key}`)} aria-current={active === c.key ? "page" : undefined} scroll={false}>
           {c.short}
         </Link>
       ))}
@@ -66,10 +67,10 @@ function HomeA() {
       <HeroCarousel />
       <Chips active="" />
       {recent.length ? <Shelf title="Continue de onde parou" games={recent} /> : null}
-      <Shelf title="Destaques" games={FEATURED_GAMES} moreHref={`${base}/catalogo?cat=destaques`} />
-      <Shelf title="Slots" games={filterGames("slots")} moreHref={`${base}/catalogo?cat=slots`} />
-      <Shelf title="Mesa e clássicos" games={filterGames("classicos")} moreHref={`${base}/catalogo?cat=classicos`} />
-      <Shelf title="Outros formatos" games={filterGames("outros")} moreHref={`${base}/catalogo?cat=outros`} />
+      <Shelf title="Destaques" games={FEATURED_GAMES} moreHref={href(base, "catalogo?cat=destaques")} />
+      <Shelf title="Slots" games={filterGames("slots")} moreHref={href(base, "catalogo?cat=slots")} />
+      <Shelf title="Mesa e clássicos" games={filterGames("classicos")} moreHref={href(base, "catalogo?cat=classicos")} />
+      <Shelf title="Outros formatos" games={filterGames("outros")} moreHref={href(base, "catalogo?cat=outros")} />
     </div>
   );
 }
@@ -108,7 +109,7 @@ function ListPage({ title, ids, empty }: { title: string; ids: string[]; empty: 
       {games.length ? (
         <ul className="pa-grid">{games.map((g) => <li key={g.id}><GameCard game={g} sizes={GRID_SIZES} /></li>)}</ul>
       ) : (
-        <EmptyState title={empty[0]} text={empty[1]} action={<Link className="lab-btn lab-btn-primary" href={`${base}/catalogo`}>Explorar o catálogo</Link>} />
+        <EmptyState title={empty[0]} text={empty[1]} action={<Link className="lab-btn lab-btn-primary" href={href(base, "catalogo")}>Explorar o catálogo</Link>} />
       )}
     </div>
   );
@@ -128,19 +129,19 @@ function AccountA() {
           <ul>
             {ACCOUNT_SECTIONS.map((s) => (
               <li key={s.key}>
-                <Link href={`${base}/conta?secao=${s.key}`} scroll={false} aria-current={section?.key === s.key ? "page" : undefined}>
+                <Link href={href(base, `conta?secao=${s.key}`)} scroll={false} aria-current={section?.key === s.key ? "page" : undefined}>
                   <span>{s.label}</span><small>{s.description}</small>
                   <ChevronRight aria-hidden size={16} strokeWidth={1.75} />
                 </Link>
               </li>
             ))}
-            <li><Link href={`${base}/suporte`}><span>Suporte</span><small>Perguntas frequentes e contato.</small><ChevronRight aria-hidden size={16} strokeWidth={1.75} /></Link></li>
+            <li><Link href={href(base, "suporte")}><span>Suporte</span><small>Perguntas frequentes e contato.</small><ChevronRight aria-hidden size={16} strokeWidth={1.75} /></Link></li>
           </ul>
           <SignOutButton className="lab-btn lab-btn-quiet pa-account-signout" />
         </nav>
         <section className="pa-account-panel" aria-label={section?.label ?? "Perfil"}>
           {section ? (
-            <button type="button" className="pa-back pa-mobile-only" onClick={() => router.push(`${base}/conta`, { scroll: false })}><ChevronLeft aria-hidden size={18} /> Minha conta</button>
+            <button type="button" className="pa-back pa-mobile-only" onClick={() => router.push(href(base, "conta"), { scroll: false })}><ChevronLeft aria-hidden size={18} /> Minha conta</button>
           ) : null}
           <h2>{section?.label ?? "Perfil"}</h2>
           <p className="pa-panel-lead">{section?.description ?? ACCOUNT_SECTIONS[0].description}</p>
@@ -176,7 +177,7 @@ function AuthA() {
       <div className="pa-auth-panel">
         <Link href={base} className="pa-auth-back"><ArrowLeft aria-hidden size={16} /> Voltar para o início</Link>
         <div className="pa-auth-card">
-          <img className="pa-auth-logo" src="/brand/logo_principal.svg" alt="Esmeralda Bet" width={176} height={38} />
+          <img className="pa-auth-logo" src="/brand/esmeralda-logo.webp" alt="Esmeralda Bet" width={163} height={54} />
           <AuthFlow rich />
           <AuthStepSwitcher />
         </div>

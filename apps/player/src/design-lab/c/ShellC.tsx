@@ -135,8 +135,7 @@ export function ShellC({ children }: { children: ReactNode }) {
         <>
           <header className="pc-top">
             <Link href={base} className="pc-logo" aria-label="Esmeralda Bet — início">
-              <img src="/brand/logo_simbolo.svg" alt="" width={32} height={32} />
-              <span>Esmeralda Bet</span>
+              <img src="/brand/esmeralda-logo.webp" alt="" width={109} height={36} />
             </Link>
             <Segmented />
             <div className="pc-top-actions">

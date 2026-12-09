@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import Link from "next/link";
 import { Moon, PlusCircle, Sun, Volume2, VolumeX, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -176,6 +177,7 @@ function EmeraldStageSession({
   playerMode,
   onSelectModel,
 }: EmeraldStageSessionProps) {
+  const returnHref = useGameReturnHref();
   const theme = useUiStore((s) => s.theme);
   const toggleTheme = useUiStore((s) => s.toggleTheme);
   const drawerOpen = useUiStore((s) => s.mobileNavOpen);
@@ -612,7 +614,7 @@ function EmeraldStageSession({
       reducedMotion={reducedMotion}
       fallbackActive={useFallback}
       fallbackReason={controller.state.fallbackReason}
-      catalogHref={embedded ? "/catalog" : "/mobile-shell-preview"}
+      catalogHref={embedded ? returnHref : "/mobile-shell-preview"}
       headingLevel={embedded && !playerMode ? "h2" : "h1"}
       playerMode={playerMode}
       onToggleSound={() => setSoundEnabled((prev) => !prev)}

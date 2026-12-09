@@ -126,7 +126,7 @@ export function ShellB({ children }: { children: ReactNode }) {
         <>
           <header className="pb-header">
             <Link href={base} className="pb-logo" aria-label="Esmeralda Bet — início">
-              <img src="/brand/logo_principal.svg" alt="" width={170} height={36} />
+              <img src="/brand/esmeralda-logo.webp" alt="" width={133} height={44} />
             </Link>
             <TopNav />
             <Actions />
@@ -134,7 +134,7 @@ export function ShellB({ children }: { children: ReactNode }) {
           {overlay === "search" ? <SearchBand /> : null}
           <main id="conteudo" className="pb-main">{children}</main>
           <footer className="pb-footer">
-            <img src="/brand/logo_simbolo.svg" alt="" width={28} height={28} />
+            <img src="/brand/esmeralda-simbolo.webp" alt="" width={32} height={32} />
             <p>Esmeralda Bet · ambiente de homologação com créditos demonstrativos FCRED. Sem dinheiro real.</p>
             <Link href={`${base}/suporte`}>Suporte</Link>
             <Link href={`${base}/conta?secao=uso-responsavel`}>Uso responsável</Link>
