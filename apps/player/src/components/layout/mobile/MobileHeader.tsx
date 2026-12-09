@@ -42,7 +42,7 @@ export function MobileHeader({
           className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-1 text-[var(--foreground)] hover:opacity-95"
         >
           <img
-            src="/brand/logo_simbolo.svg"
+            src="/brand/esmeralda-simbolo.webp"
             alt=""
             width={28}
             height={28}
