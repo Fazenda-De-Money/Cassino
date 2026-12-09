@@ -1,0 +1,88 @@
+{
+  "code_head": "00865dcc",
+  "base_commit": "c6b7db0b",
+  "tool_versions": {
+    "go": "go1.26.11",
+    "node": "v24.23.0",
+    "pnpm": "10.34.5",
+    "gitleaks": "8.30.1",
+    "trivy": "0.77.0",
+    "grype": "0.122.1",
+    "gosec": "dev",
+    "govulncheck": "v1.10.0",
+    "semgrep": "1.188.0"
+  },
+  "suites": [
+    {
+      "name": "financial_core_go_race",
+      "command": "cd services/financial-core && TMPDIR=/tmp go test -race -count=1 ./...",
+      "head": "00865dcc",
+      "status": "PASS",
+      "details": "Todos os pacotes Go com testes passaram sem data races (internal/ledger 42.100s, internal/api 16.530s, migrations 5.842s, security-lab/tests 4.121s)."
+    },
+    {
+      "name": "core_zero_root_go_race",
+      "command": "TMPDIR=/tmp go test -race -count=1 ./api/... ./cmd/... ./internal/...",
+      "head": "00865dcc",
+      "status": "PASS",
+      "details": "Todos os 15 pacotes com testes passaram (internal/integration 5.929s, internal/projector 2.339s, internal/engine 1.803s)."
+    },
+    {
+      "name": "go_vet_all",
+      "command": "go vet ./...",
+      "head": "00865dcc",
+      "status": "PASS"
+    },
+    {
+      "name": "backoffice_typecheck_lint_build_vitest",
+      "command": "cd apps/backoffice && pnpm typecheck && pnpm lint && pnpm build && pnpm test",
+      "head": "00865dcc",
+      "status": "PASS_WITH_SKIPS",
+      "details": "typecheck OK; eslint 0 errors (8 img warnings); next build 74/74 pages (386ms); vitest 14/14 files (60 passed, 3 skipped em financial-core-live.test.ts)."
+    },
+    {
+      "name": "player_typecheck_lint_build_vitest",
+      "command": "cd apps/player && pnpm typecheck && pnpm lint && pnpm build && pnpm test",
+      "head": "00865dcc",
+      "status": "PASS",
+      "details": "typecheck OK; eslint 0 errors (44 img warnings); next build PASS (646ms); vitest 52/52 files (185 passed)."
+    },
+    {
+      "name": "dependency_and_container_scanners",
+      "command": "govulncheck, trivy config, trivy fs, grype, pnpm audit, npm audit, gosec, semgrep offline",
+      "head": "00865dcc",
+      "status": "MIXED_VERIFIED",
+      "details": "govulncheck=0; trivy config=0 misconfigs; trivy fs=0 vulns/secrets; grype=0; pnpm/npm audit=0; gosec=7 issues (2 G101 FP + 5 G204 testutil); semgrep offline=9 achados (0 crash-point-leak)."
+    },
+    {
+      "name": "gitleaks_five_scopes",
+      "command": "gitleaks 8.30.1 --redact across WORKING_TREE, TRACKED_FILES, BUILD_ARTIFACTS, CURRENT_BRANCH_HISTORY, ALL_AUTHORIZED_LOCAL_REFS",
+      "head": "24133605",
+      "status": "CONTAINED_HISTORICAL_SECRETS",
+      "details": "WORKING_TREE=42 (0 private-key); TRACKED_FILES=24 (testes/fixtures, 0 private-key); BUILD_BO=8; BUILD_PL=19; CURRENT_BRANCH_HISTORY=1 (security-bff-secret.test.ts); ALL_REFS=125 (4 private-key nos commits historicos 48ba2a76 e 2aeca27f)."
+    },
+    {
+      "name": "fullstack_loopback_smoke_and_chrome_csp",
+      "command": "PG17 :15439 + Redis :16379 + FC :18080 + GE :18081 + BO :13100 + PL :13102 + Chrome Headless",
+      "head": "24133605",
+      "status": "PASS_AND_STOPPED",
+      "ports": [
+        15439,
+        16379,
+        18080,
+        18081,
+        13100,
+        13102
+      ],
+      "details": "Todos os fluxos HTTP auth/CSRF/BOLA/admin-isolation/quarantine/revocation/escrow PASS e encerrados ao final; Chrome Headless zero violacoes CSP em :13102/ e :13100/login + HSTS."
+    }
+  ],
+  "not_tested_tools": [
+    "osv-scanner",
+    "zaproxy",
+    "codeql",
+    "pg_prove",
+    "squawk",
+    "syft"
+  ]
+}

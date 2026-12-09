@@ -1,0 +1,48 @@
+{
+  "terminal_a_branch": "security/mission-01-critical-remediation",
+  "terminal_a_code_head": "00865dcc",
+  "terminal_b_worktree": "/home/curto-circuito/Documentos/DEV/Cassino-frontend-02",
+  "terminal_b_branch": "fix/mission-frontend-02-consolidation",
+  "terminal_b_head": "f138538f",
+  "terminal_b_modified_by_us": false,
+  "file_overlap": [
+    {
+      "path": "apps/player/next.config.ts",
+      "conflict_risk": "HIGH",
+      "resolution": "Preservar frame-src 'self', remocao de localhost e header Strict-Transport-Security; manter DESIGN_LAB=1 restrito a dev."
+    }
+  ],
+  "required_terminal_b_patches_before_merge": [
+    {
+      "path": "apps/player/src/components/fortune-tiger/ImperialTigerOfficialGame.tsx",
+      "line_range": "189-193",
+      "issue": "POST /api/play/arcade sem header x-csrf-token falha com 403 CSRF_TOKEN_INVALIDO",
+      "patch": "Importar readCsrfToken de @/lib/client/api e incluir 'x-csrf-token': readCsrfToken()"
+    },
+    {
+      "path": "apps/player/src/components/obsidian-bull/ObsidianBullOfficialGame.tsx",
+      "line_range": "167-171",
+      "issue": "POST /api/play/arcade sem header x-csrf-token falha com 403 CSRF_TOKEN_INVALIDO",
+      "patch": "Importar readCsrfToken de @/lib/client/api e incluir 'x-csrf-token': readCsrfToken()"
+    },
+    {
+      "path": "apps/player/src/components/presentation-05d/EmeraldStageWorkspace.tsx",
+      "line_range": "366-376",
+      "issue": "POST /api/play/round sem header x-csrf-token falha com 403 CSRF_TOKEN_INVALIDO",
+      "patch": "Importar readCsrfToken de @/lib/client/api e incluir 'x-csrf-token': readCsrfToken()"
+    },
+    {
+      "path": "apps/player/src/components/auth-18c/PlayerRegisterForm.tsx",
+      "line_range": "27-31",
+      "issue": "Chip exibe 6+ caracteres enquanto PAM argon2.ts exige 12-128 chars (NIST SP 800-63B)",
+      "patch": "Atualizar RULE_CHIP_LABELS e apps/player/src/lib/validation/register-validation.ts:47,91 para minimo 12 chars"
+    }
+  ],
+  "non_negotiable_security_invariants": [
+    "services/pgsoft-h5 nao pode ser reintroduzido (/api/pg/launch -> 410)",
+    "crash_start / crash_settle em /api/play/arcade retornam 410 ARCADE_CRASH_ISOLATED",
+    "GET /admin e GET /api/admin/risk no Player retornam 404",
+    "Leitura de saldo frontend deve aderir a CanonicalBalanceReadSchema (proibido promover DEMO_CLIENT_UNTRUSTED)",
+    "Catalogo imutavel em GET /api/catalog/integrity"
+  ]
+}
