@@ -2,6 +2,7 @@
 
 import localFont from "next/font/local";
 import { Suspense, useEffect, type ReactNode } from "react";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { FirstLoginBirthYearModal } from "@/components/account/FirstLoginBirthYearModal";
 import { ShellA } from "@/design-lab/a/ShellA";
 import { LabProvider } from "@/design-lab/state";
@@ -48,7 +49,9 @@ export function CanonicalFrame({ children }: { children: ReactNode }) {
     <div className={ubuntu.variable}>
       <Suspense fallback={<div className="lab-root pa pa-canon" />}>
         <LabProvider proposal="a" canonical>
-          <ShellA>{children}</ShellA>
+          <ShellA>
+            <ErrorBoundary>{children}</ErrorBoundary>
+          </ShellA>
         </LabProvider>
       </Suspense>
       <ScrollRestore />
