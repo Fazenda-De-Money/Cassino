@@ -2,7 +2,7 @@
 
 // Conteúdo compartilhado (conta, notificações, suporte, acesso). O ENQUADRAMENTO
 // (navegação, colunas, cabeçalhos) é de cada proposta — aqui só os blocos internos.
-import { Bell, Eye, EyeOff, KeyRound, LoaderCircle, LogOut, Monitor, ShieldCheck, Smartphone } from "lucide-react";
+import { Bell, Eye, EyeOff, KeyRound, LoaderCircle, Lock, LogOut, Mail, Monitor, ShieldCheck, Smartphone, Ticket, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
@@ -210,7 +210,7 @@ export const AUTH_STEPS: ReadonlyArray<{ key: AuthStep; label: string }> = [
 
 const TITLES: Record<AuthStep, [string, string]> = {
   entrar: ["Entrar", "Acesse sua conta de homologação."],
-  cadastro: ["Criar conta", "O cadastro é restrito: você precisa de um código de convite."],
+  cadastro: ["Criar conta", "Cadastro restrito: use o código de convite que você recebeu."],
   recuperar: ["Recuperar senha", "Enviaremos um link para o e-mail cadastrado."],
   mfa: ["Verificação em duas etapas", "Digite o código de 6 dígitos do seu aplicativo autenticador."],
   expirada: ["Sua sessão expirou", "Por segurança, entre novamente para continuar de onde parou."],
@@ -269,15 +269,15 @@ export function AuthFlow({ rich = false }: { rich?: boolean }) {
           <AuthInput name="codigo" label="Código de verificação" autoComplete="one-time-code" inputMode="numeric" error={err("codigo")} />
         ) : (
           <>
-            {step === "cadastro" ? <AuthInput name="convite" label="Código de convite" error={err("convite")} /> : null}
-            {step === "cadastro" ? <AuthInput name="nome" label="Nome de exibição" autoComplete="nickname" error={err("nome")} /> : null}
-            <AuthInput name="email" label="E-mail" type="email" autoComplete="email" inputMode="email" error={err("email")} defaultValue={step === "expirada" ? SYNTHETIC_PROFILE.email : undefined} />
+            {step === "cadastro" ? <AuthInput name="convite" label="Código de convite" error={err("convite")} icon={rich ? Ticket : undefined} placeholder={rich ? "Ex.: JADE-2026" : undefined} /> : null}
+            {step === "cadastro" ? <AuthInput name="nome" label="Nome de exibição" autoComplete="nickname" error={err("nome")} icon={rich ? UserRound : undefined} placeholder={rich ? "Como quer ser chamado" : undefined} /> : null}
+            <AuthInput name="email" label="E-mail" type="email" autoComplete="email" inputMode="email" error={err("email")} defaultValue={step === "expirada" ? SYNTHETIC_PROFILE.email : undefined} icon={rich ? Mail : undefined} placeholder={rich ? "voce@exemplo.com" : undefined} />
             {step !== "recuperar" ? (
-              rich ? <PasswordInput strength={step === "cadastro"} error={err("senha")} /> :
+              rich ? <PasswordInput strength={step === "cadastro"} error={err("senha")} onForgot={step === "cadastro" ? undefined : () => go("recuperar")} /> :
               <AuthInput name="senha" label="Senha" type="password" autoComplete={step === "cadastro" ? "new-password" : "current-password"} error={err("senha")} />
             ) : null}
             {rich && (step === "entrar" || step === "erro" || step === "expirada") ? (
-              <label className="lab-check"><input type="checkbox" name="manter" value="1" defaultChecked /> <span>Manter conectado neste dispositivo</span></label>
+              <label className="lab-check"><input type="checkbox" name="manter" value="1" defaultChecked /> <span>Lembrar de mim</span></label>
             ) : null}
           </>
         )}
@@ -286,7 +286,13 @@ export function AuthFlow({ rich = false }: { rich?: boolean }) {
           {busy ? "Verificando…" : step === "mfa" ? "Verificar código" : step === "cadastro" ? "Criar conta" : step === "recuperar" ? "Enviar link" : "Entrar"}
         </button>
       </form>
-      <div className="lab-auth-links">
+      {rich ? (
+        <p className="lab-auth-foot">
+          {step === "cadastro" ? <>Já tem conta? <button type="button" className="lab-link-btn" onClick={() => go("entrar")}>Entrar</button></>
+            : step === "entrar" || step === "erro" || step === "expirada" ? <>Recebeu um convite? <button type="button" className="lab-link-btn" onClick={() => go("cadastro")}>Criar conta</button></>
+            : <button type="button" className="lab-link-btn" onClick={() => go("entrar")}>Voltar para o login</button>}
+        </p>
+      ) : <div className="lab-auth-links">
         {step === "entrar" || step === "erro" ? (
           <>
             <button type="button" className="lab-link-btn" onClick={() => go("recuperar")}>Esqueci minha senha</button>
@@ -295,21 +301,25 @@ export function AuthFlow({ rich = false }: { rich?: boolean }) {
         ) : (
           <button type="button" className="lab-link-btn" onClick={() => go("entrar")}>Voltar para o login</button>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
 
-function PasswordInput({ strength, error }: { strength: boolean; error?: string }) {
+function PasswordInput({ strength, error, onForgot }: { strength: boolean; error?: string; onForgot?: () => void }) {
   const [show, setShow] = useState(false);
   const [value, setValue] = useState("");
   const score = [/.{8,}/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter((re) => re.test(value)).length;
   const labels = ["Muito fraca", "Fraca", "Razoável", "Boa", "Forte"];
   return (
     <div className="lab-field">
-      <label htmlFor="auth-senha">Senha</label>
-      <div className="lab-pass">
-        <input id="auth-senha" name="senha" type={show ? "text" : "password"} autoComplete={strength ? "new-password" : "current-password"} value={value} onChange={(e) => setValue(e.target.value)}
+      <div className="lab-field-row">
+        <label htmlFor="auth-senha">Senha</label>
+        {onForgot ? <button type="button" className="lab-link-btn lab-forgot" onClick={onForgot}>Esqueci minha senha</button> : null}
+      </div>
+      <div className="lab-pass lab-iconfield">
+        <Lock aria-hidden size={18} className="lab-iconfield-ic" />
+        <input id="auth-senha" placeholder={strength ? "Crie uma senha" : "Sua senha"} name="senha" type={show ? "text" : "password"} autoComplete={strength ? "new-password" : "current-password"} value={value} onChange={(e) => setValue(e.target.value)}
           aria-invalid={error ? true : undefined} aria-describedby={[error ? "auth-senha-e" : "", strength ? "auth-senha-f" : ""].join(" ").trim() || undefined} />
         <button type="button" className="lab-pass-toggle" aria-label={show ? "Ocultar senha" : "Mostrar senha"} aria-pressed={show} onClick={() => setShow((v) => !v)}>
           {show ? <EyeOff aria-hidden size={18} /> : <Eye aria-hidden size={18} />}
@@ -360,13 +370,17 @@ function OtpInput({ error }: { error?: string }) {
   );
 }
 
-function AuthInput(props: { name: string; label: string; type?: string; autoComplete?: string; inputMode?: "numeric" | "email"; error?: string; defaultValue?: string }) {
+function AuthInput(props: { name: string; label: string; type?: string; autoComplete?: string; inputMode?: "numeric" | "email"; error?: string; defaultValue?: string; icon?: LucideIcon; placeholder?: string }) {
   const id = `auth-${props.name}`;
+  const Icon = props.icon;
+  const input = (
+    <input id={id} name={props.name} type={props.type ?? "text"} autoComplete={props.autoComplete} inputMode={props.inputMode} defaultValue={props.defaultValue} placeholder={props.placeholder}
+      aria-invalid={props.error ? true : undefined} aria-describedby={props.error ? `${id}-e` : undefined} />
+  );
   return (
     <div className="lab-field">
       <label htmlFor={id}>{props.label}</label>
-      <input id={id} name={props.name} type={props.type ?? "text"} autoComplete={props.autoComplete} inputMode={props.inputMode} defaultValue={props.defaultValue}
-        aria-invalid={props.error ? true : undefined} aria-describedby={props.error ? `${id}-e` : undefined} />
+      {Icon ? <div className="lab-iconfield"><Icon aria-hidden size={18} className="lab-iconfield-ic" />{input}</div> : input}
       {props.error ? <p id={`${id}-e`} className="lab-field-error">{props.error}</p> : null}
     </div>
   );
@@ -385,19 +399,5 @@ export function AuthStepSwitcher() {
         ))}
       </nav>
     </details>
-  );
-}
-
-/** Abas Entrar / Criar conta (usada só pela proposta A). */
-export function AuthTabs() {
-  const step = useAuthStep();
-  const { base } = useLab();
-  const tabs = [["entrar", "Entrar"], ["cadastro", "Criar conta"]] as const;
-  return (
-    <nav className="lab-auth-tabs" aria-label="Acesso">
-      {tabs.map(([k, l]) => (
-        <Link key={k} href={`${base}/acesso?etapa=${k}`} replace scroll={false} aria-current={step === k || (k === "entrar" && step !== "cadastro") ? "page" : undefined}>{l}</Link>
-      ))}
-    </nav>
   );
 }

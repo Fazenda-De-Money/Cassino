@@ -162,14 +162,7 @@
 .pa-auth-panel { display: grid; place-items: center; padding: 40px; background: radial-gradient(120% 80% at 100% 0%, rgba(16, 194, 122, 0.1), transparent 60%), var(--l-surface); }
 .pa-auth-card { display: grid; justify-items: start; gap: 24px; width: 100%; max-width: 440px; padding: 36px 32px; border-radius: var(--l-r-lg); background: rgba(11, 20, 17, 0.72); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(245, 247, 244, 0.07); animation: pa-card-in 560ms var(--l-ease) both; }
 @keyframes pa-card-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
-.pa-auth-card .lab-auth, .pa-auth-card .lab-auth-tabs { max-width: none; }
-/* Abas com indicador deslizante. */
-.pa .lab-auth-tabs { position: relative; isolation: isolate; }
-.pa .lab-auth-tabs a[aria-current="page"] { background: none; }
-.pa .lab-auth-tabs::before { content: ""; position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 6px; background: var(--l-raised); box-shadow: inset 0 0 0 1px rgba(16, 194, 122, 0.35); transition: transform 300ms var(--l-ease); }
-.pa .lab-auth-tabs:has(a:last-child[aria-current="page"])::before { transform: translateX(100%); }
-.pa .lab-auth-tabs a { transition: color 200ms; }
-.pa .lab-auth-tabs a:hover { color: var(--l-text); }
+.pa-auth-card .lab-auth { max-width: none; }
 .pa .lab-field input:hover { border-color: rgba(245, 247, 244, 0.28); }
 .pa .lab-field input { transition: border-color 160ms, box-shadow 160ms; }
 .pa .lab-field input:focus-visible { box-shadow: 0 0 0 3px rgba(16, 194, 122, 0.22); }
@@ -214,8 +207,15 @@
   .pa-account-panel { padding: 16px 20px 24px; }
   .pa-auth { grid-template-columns: minmax(0, 1fr); }
   .pa-auth-art { display: none; }
-  .pa-auth-panel { position: relative; z-index: 1; display: grid; gap: 16px; padding: 0 16px 24px; margin-top: -48px; background: none; place-items: stretch; }
-  .pa-auth-card { padding: 24px 20px; justify-items: stretch; background: rgba(15, 26, 22, 0.94); backdrop-filter: blur(12px); box-shadow: 0 -10px 40px -12px rgba(16, 194, 122, 0.25), 0 30px 60px -30px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(245, 247, 244, 0.1); }
+  .pa-auth { min-height: calc(100dvh - var(--lab-strip)); }
+  .pa-auth-panel { padding: 12px 16px 16px; align-content: center; background: radial-gradient(90% 50% at 50% 0%, rgba(16, 194, 122, 0.08), transparent 70%), var(--l-bg); }
+  .pa-auth-card { padding: 20px 18px; gap: 14px; justify-items: stretch; }
+  .pa-auth-card .lab-auth { gap: 10px; }
+  .pa-auth-card .lab-form { gap: 11px; }
+  .pa-auth-card .lab-auth-title { font-size: 22px; }
+  .pa-auth-card .lab-auth-lead { margin-bottom: 0 !important; font-size: 14px; }
+  .pa-auth-card .lab-field input { min-height: 46px; }
+  .pa-auth-card .lab-strength small { font-size: 12px; }
 
   .pa-auth-card > img { justify-self: start; }
 }
@@ -400,35 +400,39 @@
 .pa-msheet-signout { width: 100%; min-height: 48px; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .pa-msheet, .pa-msheet > *, .pa-msheet-root .lab-scrim { animation: none !important; } }
 
-/* ===== Acesso no mobile/tablet: faixa de arte viva ===== */
-.pa-auth-mband, .pa-auth-mperks { display: none; }
-.pa-auth-mband { position: relative; height: 260px; overflow: hidden; isolation: isolate; background: url("/art/auth-18c/backdrops/sanctuary-guardians-emerald.webp") center 35% / cover no-repeat; }
-.pa-auth-mband::before { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, rgba(8, 15, 12, 0.35) 0%, rgba(8, 15, 12, 0.55) 55%, var(--l-bg) 100%); }
-.pa-auth-mband-glow { position: absolute; z-index: 0; left: 50%; top: 46%; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%; background: radial-gradient(circle, rgba(16, 194, 122, 0.45) 0%, rgba(16, 194, 122, 0) 65%); animation: pa-glow 4.5s ease-in-out infinite; transition: background 600ms var(--l-ease); }
-.pa-auth-mband[data-step="cadastro"] .pa-auth-mband-glow { background: radial-gradient(circle, rgba(217, 181, 106, 0.38) 0%, rgba(217, 181, 106, 0) 65%); }
-@keyframes pa-glow { 0%, 100% { transform: scale(0.9); opacity: 0.7; } 50% { transform: scale(1.12); opacity: 1; } }
-.pa-auth-mfan { position: absolute; z-index: 1; left: 50%; top: 34px; display: flex; transform: translateX(-50%); }
-.pa-auth-mfan-c { width: 96px; border-radius: 10px; box-shadow: 0 18px 30px -12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(245, 247, 244, 0.12); transition: transform 600ms var(--l-ease), translate 600ms var(--l-ease); animation: pa-float 5s ease-in-out infinite; }
-.pa-auth-mfan-c + .pa-auth-mfan-c { margin-left: -34px; }
-.pa-auth-mfan-c.c0 { rotate: -10deg; translate: 0 10px; animation-delay: -1s; }
-.pa-auth-mfan-c.c1 { z-index: 1; translate: 0 -6px; animation-delay: -2.5s; }
-.pa-auth-mfan-c.c2 { rotate: 10deg; translate: 0 10px; animation-delay: -4s; }
-/* Troca Entrar ↔ Criar conta: o leque se abre; no código, fecha. */
-.pa-auth-mband[data-step="cadastro"] .pa-auth-mfan-c.c0 { rotate: -18deg; translate: -22px 18px; }
-.pa-auth-mband[data-step="cadastro"] .pa-auth-mfan-c.c1 { translate: 0 -12px; scale: 1.06; }
-.pa-auth-mband[data-step="cadastro"] .pa-auth-mfan-c.c2 { rotate: 18deg; translate: 22px 18px; }
-.pa-auth-mband[data-step="mfa"] .pa-auth-mfan-c.c0 { rotate: -4deg; translate: 24px 6px; }
-.pa-auth-mband[data-step="mfa"] .pa-auth-mfan-c.c2 { rotate: 4deg; translate: -24px 6px; }
-.pa-auth-mfan-c { transition: rotate 600ms var(--l-ease), translate 600ms var(--l-ease), scale 600ms var(--l-ease); }
-.pa-auth-mband-tag { position: absolute; z-index: 1; left: 50%; bottom: 60px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-stretch: 87%; white-space: nowrap; color: var(--l-primary); background: rgba(8, 15, 12, 0.7); box-shadow: inset 0 0 0 1px rgba(16, 194, 122, 0.4); backdrop-filter: blur(6px); }
-.pa-auth-mband[data-step="cadastro"] .pa-auth-mband-tag { color: var(--l-gold); box-shadow: inset 0 0 0 1px rgba(217, 181, 106, 0.45); }
-/* Faíscas de jade subindo devagar. */
-.pa-spark { position: absolute; z-index: 1; bottom: 40px; width: 4px; height: 4px; border-radius: 50%; background: #7cf0bd; box-shadow: 0 0 8px 2px rgba(16, 194, 122, 0.7); opacity: 0; animation: pa-spark 5.5s linear infinite; }
-.pa-spark.s0 { left: 14%; animation-delay: 0s; } .pa-spark.s1 { left: 28%; animation-delay: 1.8s; } .pa-spark.s2 { left: 44%; animation-delay: 3.1s; }
-.pa-spark.s3 { left: 60%; animation-delay: 0.9s; } .pa-spark.s4 { left: 75%; animation-delay: 2.6s; } .pa-spark.s5 { left: 88%; animation-delay: 4.2s; }
-@keyframes pa-spark { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translateY(-190px) scale(1); opacity: 0; } }
-.pa-auth-mperks { list-style: none; margin: 0; padding: 0; justify-content: center; flex-wrap: wrap; gap: 8px; }
-.pa-auth-mperks li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: var(--l-surface); color: var(--l-muted); font-size: 12.5px; }
-.pa-auth-mperks svg { color: var(--l-primary); }
-@media (max-width: 1023px) { .pa-auth-mband { display: block; } .pa-auth-mperks { display: flex; } }
-@media (prefers-reduced-motion: reduce) { .pa-auth-mband-glow, .pa-spark, .pa-auth-mfan-c { animation: none !important; transition: none !important; } .pa-spark { display: none; } }
+
+/* ===== Cartão de acesso (A): voltar, logo central, borda com luz que percorre o contorno ===== */
+.pa-auth-panel { gap: 12px; }
+.pa-auth-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; width: 100%; max-width: 440px; color: var(--l-muted); font-size: 14px; font-weight: 600; transition: color var(--l-fast); }
+.pa-auth-back:hover { color: var(--l-text); }
+.pa-auth-back svg { transition: transform var(--l-fast); }
+.pa-auth-back:hover svg { transform: translateX(-3px); }
+.pa-auth-logo { justify-self: center !important; animation: pa-logo-in 700ms var(--l-ease) both; }
+@keyframes pa-logo-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } }
+.pa-auth-card .lab-auth-title, .pa-auth-card .lab-auth-lead { text-align: center; }
+@property --pa-ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.pa-auth-card { position: relative; isolation: isolate; }
+.pa-auth-card::before { content: ""; position: absolute; inset: 0; z-index: -1; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--pa-ang), transparent 0deg, transparent 250deg, rgba(16, 194, 122, 0.9) 310deg, rgba(217, 181, 106, 0.9) 340deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: pa-border-spin 6s linear infinite; }
+@keyframes pa-border-spin { to { --pa-ang: 360deg; } }
+/* Campos com ícone à esquerda */
+.lab-field-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lab-forgot { font-size: 13px; min-height: 0; }
+.lab-iconfield { position: relative; }
+.lab-iconfield input { width: 100%; padding-left: 42px; }
+.lab-iconfield-ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--l-muted); pointer-events: none; transition: color 160ms; }
+.lab-iconfield:focus-within .lab-iconfield-ic { color: var(--l-primary); }
+.lab-auth-foot { margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--l-line); text-align: center; color: var(--l-muted); font-size: 14px; }
+.lab-auth-foot .lab-link-btn { font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .pa-auth-card::before { animation: none; } .pa-auth-logo { animation: none; } }
+@media (max-width: 1023px) { .pa-auth-card .lab-auth-tools { display: none; } } /* estados seguem acessíveis por ?etapa= */
+@media (max-width: 1023px) and (max-height: 760px) {
+  .pa-auth-panel { padding-top: 4px; }
+  .pa-auth-back { min-height: 36px; }
+  .pa-auth-card { padding: 16px; gap: 10px; }
+  .pa-auth-card .lab-form { gap: 8px; }
+  .pa-auth-card .lab-field input { min-height: 44px; }
+  .pa-auth-card .lab-auth-title { font-size: 20px; }
+}

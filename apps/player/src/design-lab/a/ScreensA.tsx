@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Coins, HeartHandshake, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Coins, HeartHandshake, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ACCOUNT_SECTIONS, FEATURED_GAMES, LAB_CATEGORIES, filterGames, gameById, parseLabCategory, type LabGame } from "../data";
-import { AccountSectionBody, AuthFlow, AuthStepSwitcher, AuthTabs, useAuthStep, NotificationsList, SignOutButton, SupportTopics } from "../shared/screens";
+import { AccountSectionBody, AuthFlow, AuthStepSwitcher, NotificationsList, SignOutButton, SupportTopics } from "../shared/screens";
 import { Cover, EmptyState, GameCard } from "../shared/ui";
 import { useLab } from "../state";
 import { HeroCarousel } from "./HeroCarousel";
@@ -158,7 +158,7 @@ const AUTH_PERKS = [
 ];
 
 function AuthA() {
-  const step = useAuthStep();
+  const { base } = useLab();
   const covers = ["obsidian-bull", "jade-hare", "guardian-lynx"].map(gameById).filter((g): g is LabGame => !!g);
   return (
     <div className="pa-auth">
@@ -177,25 +177,13 @@ function AuthA() {
           {covers.map((g, i) => <Cover key={g.id} game={g} sizes="160px" className={`pa-auth-fan-c c${i}`} />)}
         </div>
       </div>
-      {/* Só no mobile/tablet: faixa de arte viva acima do cartão. */}
-      <div className="pa-auth-mband" data-step={step === "cadastro" ? "cadastro" : step === "mfa" ? "mfa" : "entrar"} aria-hidden>
-        <span className="pa-auth-mband-glow" />
-        {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className={`pa-spark s${i}`} />)}
-        <div className="pa-auth-mfan">
-          {covers.map((g, i) => <Cover key={g.id} game={g} sizes="110px" className={`pa-auth-mfan-c c${i}`} />)}
-        </div>
-        <span className="pa-auth-mband-tag">{step === "cadastro" ? "Cadastro por convite" : step === "mfa" ? "Quase lá" : "Bem-vindo de volta"}</span>
-      </div>
       <div className="pa-auth-panel">
+        <Link href={base} className="pa-auth-back"><ArrowLeft aria-hidden size={16} /> Voltar para o início</Link>
         <div className="pa-auth-card">
-          <img src="/brand/logo_principal.svg" alt="Esmeralda Bet" width={176} height={38} />
-          <AuthTabs />
+          <img className="pa-auth-logo" src="/brand/logo_principal.svg" alt="Esmeralda Bet" width={176} height={38} />
           <AuthFlow rich />
           <AuthStepSwitcher />
         </div>
-        <ul className="pa-auth-mperks" aria-label="Nesta conta">
-          {AUTH_PERKS.map(({ icon: Icon, t }) => <li key={t}><Icon aria-hidden size={16} /><span>{t}</span></li>)}
-        </ul>
       </div>
     </div>
   );

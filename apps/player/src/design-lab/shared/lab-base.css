@@ -189,9 +189,6 @@
 .lab-auth-tools { font-size: 12px; color: var(--l-muted); }
 .lab-auth-tools summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .lab-auth-tools[open] summary { margin-bottom: 8px; }
-.lab-auth-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: var(--l-r-sm); background: var(--l-bg); width: 100%; max-width: 400px; }
-.lab-auth-tabs a { display: grid; place-items: center; min-height: 40px; border-radius: 6px; font-weight: 600; color: var(--l-muted); }
-.lab-auth-tabs a[aria-current="page"] { background: var(--l-raised); color: var(--l-text); }
 .lab-auth-steps { display: flex; flex-wrap: wrap; gap: 6px; }
 .lab-auth-steps a { font-size: 12px; padding: 6px 10px; border-radius: 999px; background: rgba(245, 247, 244, 0.06); color: var(--l-muted); min-height: 32px; display: inline-flex; align-items: center; }
 .lab-auth-steps a[aria-current="page"] { background: var(--l-secondary); color: var(--l-text); }
