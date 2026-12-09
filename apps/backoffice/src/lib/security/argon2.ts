@@ -2,12 +2,20 @@ import crypto from "node:crypto";
 
 const COMMON_WEAK_PASSWORDS = new Set([
   "password123!",
+  "password1234",
   "admin12345!",
+  "admin123456!",
   "qwerty1234!",
+  "qwerty123456",
   "1234567890!",
+  "123456789012",
   "igaming123!",
   "letmein123!",
+  "letmein12345",
   "welcome123!",
+  "welcome12345",
+  "corezero123!",
+  "labzero#2026",
 ]);
 
 function getArgonParams() {
@@ -20,14 +28,17 @@ function getArgonParams() {
 }
 
 export function validatePasswordStrength(password: string): string | null {
-  if (password.length < 6 || password.length > 128) {
-    return "A senha deve ter entre 6 e 128 caracteres.";
+  if (password.length < 12 || password.length > 128) {
+    return "A senha deve ter entre 12 e 128 caracteres.";
   }
   if (!/[a-z]/.test(password)) {
     return "A senha deve conter ao menos uma letra minúscula.";
   }
   if (!/[A-Z]/.test(password)) {
     return "A senha deve conter ao menos uma letra maiúscula.";
+  }
+  if (!/[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password)) {
+    return "A senha deve conter ao menos um número ou símbolo especial.";
   }
   if (COMMON_WEAK_PASSWORDS.has(password.toLowerCase())) {
     return "Senha encontrada em lista de credenciais fracas conhecidas.";

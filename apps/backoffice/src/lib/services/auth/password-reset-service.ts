@@ -8,6 +8,17 @@ import { isAdminRole } from "@/lib/security/rbac";
 import { ServiceError } from "@/lib/services/auth/session-tokens";
 import type { Role, UserStatus } from "@/lib/types";
 
+const testResetTokensByEmail = new Map<string, string>();
+
+/** Disponível apenas em NODE_ENV=test para recuperar token gerado sem armazená-lo em claro no banco. */
+export function consumeLastResetTokenForTest(email: string): string | null {
+  if (process.env.NODE_ENV !== "test") return null;
+  const key = email.trim().toLowerCase();
+  const tok = testResetTokensByEmail.get(key) ?? null;
+  testResetTokensByEmail.delete(key);
+  return tok;
+}
+
 export function requestPasswordReset(
   emailInput: string,
   ipHash: string,
@@ -62,7 +73,11 @@ export function requestPasswordReset(
       db.prepare(
         `INSERT INTO simulated_email_outbox (id, user_id, recipient_email, purpose, token_preview_ref, created_at)
          VALUES (?, ?, ?, 'PASSWORD_RESET', ?, ?)`,
-      ).run(`eml_${crypto.randomUUID()}`, user.id, user.email, rawToken, now.toISOString());
+      ).run(`eml_${crypto.randomUUID()}`, user.id, user.email, `redacted:${tokenHash.slice(0, 12)}`, now.toISOString());
+
+      if (process.env.NODE_ENV === "test") {
+        testResetTokensByEmail.set(user.email, rawToken);
+      }
 
       logAuditEvent(db, {
         actorId: user.id,

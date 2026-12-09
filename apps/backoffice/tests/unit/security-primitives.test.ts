@@ -20,7 +20,9 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
     expect(validatePasswordStrength("abcdef")).not.toBeNull();
     expect(validatePasswordStrength("ABCDEF")).not.toBeNull();
     expect(validatePasswordStrength("Password123!")).not.toBeNull();
-    expect(validatePasswordStrength("Abcdef")).toBeNull();
+    expect(validatePasswordStrength("Abcdef")).not.toBeNull();
+    expect(validatePasswordStrength("Abcdefghijk1")).not.toBeNull();
+    expect(validatePasswordStrength("Abcdefghijk#1")).toBeNull();
     expect(validatePasswordStrength("LabZero#2026!")).toBeNull();
 
     const hash = hashPassword("LabZero#2026!");
@@ -104,7 +106,7 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
       {
         email: "joao.silva1@exemplo.test",
         displayName: "João Silva",
-        password: "TesteA",
+        password: "TesteForte#2026",
         declaredBirthYear: 1998,
         regionCode: "BR-LAB",
       },
@@ -114,7 +116,7 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
       {
         email: "joao.silva2@exemplo.test",
         displayName: "João Silva",
-        password: "TesteA",
+        password: "TesteForte#2026",
         declaredBirthYear: 1999,
         regionCode: "BR-LAB",
       },
@@ -139,7 +141,7 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
       {
         email: "primeiro.acesso@exemplo.test",
         displayName: "Maria Costa",
-        password: "TesteA",
+        password: "TesteForte#2026",
       },
       meta,
     );

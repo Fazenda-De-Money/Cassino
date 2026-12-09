@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getDb, resetDbForTests } from "@/db";
 import { LAB_DEFAULT_PASSWORD } from "@/db/seed";
+import { consumeLastResetTokenForTest } from "@/lib/services/auth/password-reset-service";
 import * as approveRoute from "@/app/api/v1/admin/approvals/[id]/approve/route";
 import * as auditVerifyRoute from "@/app/api/v1/admin/audit/verify/route";
 import * as adminDashboardRoute from "@/app/api/v1/admin/dashboard/route";
@@ -328,16 +329,21 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
     );
     expect(badConfirm.status).toBe(400);
 
-    // Token real do outbox simulado redefine e revoga sessão ativa
+    // Token real recuperado apenas do canal em memória de teste; outbox no SQLite permanece redigida
     const db = getDb();
     const outbox = db
       .prepare("SELECT token_preview_ref FROM simulated_email_outbox WHERE recipient_email = 'player.alpha@lab.igaming.test' ORDER BY created_at DESC LIMIT 1")
       .get() as { token_preview_ref: string };
+    expect(outbox.token_preview_ref.startsWith("redacted:")).toBe(true);
+    const rawResetToken = consumeLastResetTokenForTest("player.alpha@lab.igaming.test");
+    expect(rawResetToken).toBeTruthy();
+    expect(outbox.token_preview_ref).not.toBe(rawResetToken);
+
     const okConfirm = await pwResetConfirmRoute.POST(
       makeReq("/api/v1/auth/password-reset/confirm", {
         method: "POST",
         scope: "PLAYER",
-        body: { token: outbox.token_preview_ref, newPassword: "NewStrong#Pass2026!" },
+        body: { token: rawResetToken!, newPassword: "NewStrong#Pass2026!" },
       }),
     );
     expect(okConfirm.status).toBe(200);
@@ -351,7 +357,7 @@ describe("Suíte de Segurança & Autorização (12 Vetores + SoD + Imutabilidade
           makeReq("/api/v1/auth/password-reset/confirm", {
             method: "POST",
             scope: "PLAYER",
-            body: { token: outbox.token_preview_ref, newPassword: "Another#Pass2026!" },
+            body: { token: rawResetToken!, newPassword: "Another#Pass2026!" },
           }),
         )
       ).status,

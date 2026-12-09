@@ -7,7 +7,8 @@ import { deriveLabAdminTotpSecret } from "@/lib/security/lab-totp-seed";
 import { DEFAULT_ROLE_PERMISSIONS } from "@/lib/security/rbac";
 import type { Role, UserStatus } from "@/lib/types";
 
-export const LAB_DEFAULT_PASSWORD = process.env.IGC_LAB_DEFAULT_PASSWORD || "LabZero#2026!";
+export const LAB_DEFAULT_PASSWORD =
+  process.env.IGC_LAB_DEFAULT_PASSWORD || (process.env.NODE_ENV === "production" ? "" : "LabZero#2026!");
 
 interface SyntheticUserSeed {
   id: string;
@@ -201,6 +202,12 @@ const SYNTHETIC_USERS: SyntheticUserSeed[] = [
 ];
 
 export function seedDatabase(db: DatabaseSync): void {
+  if (process.env.NODE_ENV === "production" && process.env.IGC_ALLOW_SYNTHETIC_SEED !== "true") {
+    throw new Error("SYNTHETIC_SEED_FORBIDDEN_IN_PRODUCTION");
+  }
+  if (!LAB_DEFAULT_PASSWORD) {
+    throw new Error("IGC_LAB_DEFAULT_PASSWORD_REQUIRED");
+  }
   const existing = db.prepare("SELECT COUNT(*) as total FROM users").get() as { total: number } | undefined;
   if (existing && existing.total > 0) return;
 
