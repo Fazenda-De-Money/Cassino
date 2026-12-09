@@ -67,10 +67,6 @@ func writeActorForLedgerMutation(actor Actor, operation string) (Actor, error) {
 	switch role {
 	case "admin", "service", "payout_service", "reconciler", "system":
 		return Actor{Type: role, ID: id}, nil
-	case "api":
-		// Chamadas internas de SDK/testes sem HTTP API mantêm auditoria explícita sob RoleService.
-		svcID, _ := sanitizeDBActorID("internal:" + id)
-		return Actor{Type: "service", ID: svcID}, nil
 	case "player":
 		switch operation {
 		case "create_wallet", "transfer", "reserve":

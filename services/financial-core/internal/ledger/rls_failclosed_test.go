@@ -29,7 +29,19 @@ func TestRLSFailClosedContextAndDirectSQLIsolation(t *testing.T) {
 		t.Fatalf("SeedSystemAccounts: %v", err)
 	}
 
-	// 1. Role inválida ou ator desconhecido deve falhar fechado sem fallback para "service".
+	// 1. Ator vazio (sem fallback implícito "api"/"system"), role inválida ou ID ausente falham fechado.
+	if _, errEmptyActor := svc.CreateWallet(ctx, ledger.CreateWalletRequest{
+		OwnerID:        "synth-rls-empty",
+		Currency:       "FCRED",
+		IdempotencyKey: "rls-empty-actor",
+	}); !errors.Is(errEmptyActor, domain.ErrUnauthorizedOwnership) {
+		t.Fatalf("expected ErrUnauthorizedOwnership for empty actor, got %v", errEmptyActor)
+	}
+
+	if _, errEmptyRead := svc.GetWalletByOwnerForActor(ctx, "player-missing", "FCRED", ledger.Actor{}); !errors.Is(errEmptyRead, domain.ErrUnauthorizedOwnership) {
+		t.Fatalf("expected ErrUnauthorizedOwnership for empty read actor, got %v", errEmptyRead)
+	}
+
 	_, errBadRole := svc.CreateWallet(ctx, ledger.CreateWalletRequest{
 		OwnerID:        "synth-rls-invalid",
 		Currency:       "FCRED",

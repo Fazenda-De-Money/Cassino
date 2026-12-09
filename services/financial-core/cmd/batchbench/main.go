@@ -168,6 +168,7 @@ func seedHotWallet(ctx context.Context, svc *ledger.Service, owner string) uuid.
 	cw, err := svc.CreateWallet(ctx, ledger.CreateWalletRequest{
 		OwnerID:        owner,
 		IdempotencyKey: "cw-" + owner + "-" + uuid.NewString(),
+		Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 	})
 	if err != nil {
 		panic(err)
@@ -177,6 +178,7 @@ func seedHotWallet(ctx context.Context, svc *ledger.Service, owner string) uuid.
 		Amount:         100_000_000,
 		ReferenceID:    "seed-" + owner,
 		IdempotencyKey: "gr-" + owner + "-" + uuid.NewString(),
+		Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 	}); err != nil {
 		panic(err)
 	}
@@ -234,6 +236,7 @@ func runMatrixPoint(
 					Amount:         1,
 					ReferenceID:    fmt.Sprintf("mx-%s-%d-%d-%d", sweep, batchSize, concurrency, idx),
 					IdempotencyKey: fmt.Sprintf("mxk-%s-%d-%d-%d-%s", sweep, batchSize, concurrency, idx, uuid.NewString()[:8]),
+					Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 				})
 				latencies[idx] = float64(time.Since(opStart).Microseconds()) / 1000.0
 				if err != nil && !errors.Is(err, domain.ErrInsufficientFunds) {

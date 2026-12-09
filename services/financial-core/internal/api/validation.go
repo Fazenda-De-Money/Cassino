@@ -12,13 +12,13 @@ import (
 )
 
 const (
-	maxIdentifierRunes  = 128
-	maxCurrencyRunes    = 16
-	maxTextRunes        = 512
-	maxMetadataDepth    = 6
-	maxMetadataEntries  = 64
-	maxMetadataBytes    = 16 * 1024
-	maxIdemKeyRunes     = 256
+	maxIdentifierRunes = 128
+	maxCurrencyRunes   = 16
+	maxTextRunes       = 512
+	maxMetadataDepth   = 6
+	maxMetadataEntries = 64
+	maxMetadataBytes   = 16 * 1024
+	maxIdemKeyRunes    = 256
 )
 
 var errBoundaryValidation = errors.New("request failed boundary validation")

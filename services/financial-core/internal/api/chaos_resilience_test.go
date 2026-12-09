@@ -49,8 +49,8 @@ func startTCPFaultProxy(t *testing.T, target string) *tcpFaultProxy {
 	return p
 }
 
-func (p *tcpFaultProxy) Addr() string { return p.ln.Addr().String() }
-func (p *tcpFaultProxy) SetReject(v bool) { p.reject.Store(v) }
+func (p *tcpFaultProxy) Addr() string               { return p.ln.Addr().String() }
+func (p *tcpFaultProxy) SetReject(v bool)           { p.reject.Store(v) }
 func (p *tcpFaultProxy) SetLatency(d time.Duration) { p.latencyNs.Store(d.Nanoseconds()) }
 
 func (p *tcpFaultProxy) DropActiveConns() {

@@ -54,6 +54,7 @@ func TestHotLaneBatcher(t *testing.T) {
 					Amount:         10,
 					ReferenceID:    "ref",
 					IdempotencyKey: uuid.NewString(),
+					Actor:          Actor{Type: "service", ID: "test-suite"},
 				})
 				if err != nil || res.Value.ReferenceID != "ref" {
 					t.Errorf("Submit %d err=%v ref=%q", idx, err, res.Value.ReferenceID)
@@ -108,7 +109,7 @@ func TestHotLaneBatcher(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, _ = b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotWallet, Amount: 1})
+			_, _ = b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotWallet, Amount: 1, Actor: Actor{Type: "service", ID: "test-suite"}})
 		}()
 		<-entered
 
@@ -117,12 +118,12 @@ func TestHotLaneBatcher(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				_, _ = b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotWallet, Amount: 1})
+				_, _ = b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotWallet, Amount: 1, Actor: Actor{Type: "service", ID: "test-suite"}})
 			}()
 		}
 		time.Sleep(25 * time.Millisecond)
 
-		_, err := b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotWallet, Amount: 1})
+		_, err := b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotWallet, Amount: 1, Actor: Actor{Type: "service", ID: "test-suite"}})
 		if !errors.Is(err, domain.ErrBackpressure) {
 			t.Fatalf("expected ErrBackpressure, got %v", err)
 		}
@@ -156,13 +157,13 @@ func TestHotLaneBatcher(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, _ = b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotWallet, Amount: 1})
+			_, _ = b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotWallet, Amount: 1, Actor: Actor{Type: "service", ID: "test-suite"}})
 		}()
 		<-entered
 
 		cctx, cancel := context.WithTimeout(context.Background(), 15*time.Millisecond)
 		defer cancel()
-		_, err := b.Submit(cctx, TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotWallet, Amount: 1, IdempotencyKey: "cancelled"})
+		_, err := b.Submit(cctx, TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotWallet, Amount: 1, IdempotencyKey: "cancelled", Actor: Actor{Type: "service", ID: "test-suite"}})
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("expected DeadlineExceeded, got %v", err)
 		}
@@ -205,13 +206,13 @@ func TestHotLaneBatcher(t *testing.T) {
 		wg.Add(2)
 		go func() {
 			defer wg.Done()
-			_, _ = b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotA, Amount: 1})
+			_, _ = b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotA, Amount: 1, Actor: Actor{Type: "service", ID: "test-suite"}})
 		}()
 		<-enteredA
 		go func() {
 			defer wg.Done()
 			// Lane B deve concluir mesmo com lane A bloqueada (isolamento/fairness).
-			_, err := b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotB, Amount: 1})
+			_, err := b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotB, Amount: 1, Actor: Actor{Type: "service", ID: "test-suite"}})
 			if err != nil {
 				t.Errorf("lane B submit failed: %v", err)
 			}
@@ -228,7 +229,7 @@ func TestHotLaneBatcher(t *testing.T) {
 		if err := b.Close(closeCtx); err != nil {
 			t.Fatalf("Close failed: %v", err)
 		}
-		if _, err := b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotB, Amount: 1}); !errors.Is(err, domain.ErrBackpressure) {
+		if _, err := b.Submit(context.Background(), TransferRequest{FromWalletID: uuid.New(), ToWalletID: hotB, Amount: 1, Actor: Actor{Type: "service", ID: "test-suite"}}); !errors.Is(err, domain.ErrBackpressure) {
 			t.Fatalf("expected ErrBackpressure after Close, got %v", err)
 		}
 	})

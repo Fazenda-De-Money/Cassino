@@ -76,8 +76,8 @@ func (s *Service) withRawTx(
 	if !ok {
 		return fmt.Errorf("%w: missing explicit DB RLS actor in context", domain.ErrUnauthorizedOwnership)
 	}
-	if role, roleOK := normalizeDBRole(dbActor.Type); !roleOK {
-		return fmt.Errorf("%w: invalid DB RLS actor role %q", domain.ErrUnauthorizedOwnership, role)
+	if _, roleOK := normalizeDBRole(dbActor.Type); !roleOK {
+		return fmt.Errorf("%w: invalid DB RLS actor role %q", domain.ErrUnauthorizedOwnership, dbActor.Type)
 	}
 	if _, idOK := sanitizeDBActorID(dbActor.ID); !idOK {
 		return fmt.Errorf("%w: missing DB RLS actor id", domain.ErrUnauthorizedOwnership)

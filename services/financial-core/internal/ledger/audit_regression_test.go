@@ -50,6 +50,7 @@ func TestAuditRegressions_Ledger(t *testing.T) {
 			Amount:         100,
 			ReferenceID:    "audit-002-orig",
 			IdempotencyKey: "audit-002-orig-k",
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -58,6 +59,7 @@ func TestAuditRegressions_Ledger(t *testing.T) {
 			TransactionID:  tr.Value.ID,
 			Reason:         "estorno legitimo",
 			IdempotencyKey: "audit-002-rev-k",
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -66,6 +68,7 @@ func TestAuditRegressions_Ledger(t *testing.T) {
 			TransactionID:  rev.Value.ID,
 			Reason:         "re-estorno proibido",
 			IdempotencyKey: "audit-002-rev2-k",
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		}); !errors.Is(err, domain.ErrCannotReverseReversal) {
 			t.Fatalf("expected ErrCannotReverseReversal, got %v", err)
 		}
@@ -105,6 +108,7 @@ func TestAuditRegressions_Ledger(t *testing.T) {
 			ReferenceID:         "audit-007-ttl-neg",
 			TTLSeconds:          -5,
 			IdempotencyKey:      "audit-007-k1",
+			Actor:               ledger.Actor{Type: "service", ID: "test-suite"},
 		}); !errors.Is(err, domain.ErrInvalidInput) {
 			t.Fatalf("expected ErrInvalidInput for negative TTL, got %v", err)
 		}
@@ -116,6 +120,7 @@ func TestAuditRegressions_Ledger(t *testing.T) {
 			ReferenceID:         "audit-007-ttl-huge",
 			TTLSeconds:          90000,
 			IdempotencyKey:      "audit-007-k2",
+			Actor:               ledger.Actor{Type: "service", ID: "test-suite"},
 		}); !errors.Is(err, domain.ErrInvalidInput) {
 			t.Fatalf("expected ErrInvalidInput for TTL > 86400, got %v", err)
 		}
@@ -126,6 +131,7 @@ func TestAuditRegressions_Ledger(t *testing.T) {
 			Amount:         10,
 			ReferenceID:    "audit-007-ctrl",
 			IdempotencyKey: "bad\nkey",
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		}); !errors.Is(err, domain.ErrInvalidInput) {
 			t.Fatalf("expected ErrInvalidInput for control char in idempotency key, got %v", err)
 		}
@@ -136,6 +142,7 @@ func TestAuditRegressions_Ledger(t *testing.T) {
 			Amount:         10,
 			ReferenceID:    "audit-007-long",
 			IdempotencyKey: strings.Repeat("x", 256),
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		}); !errors.Is(err, domain.ErrInvalidInput) {
 			t.Fatalf("expected ErrInvalidInput for >255 byte idempotency key, got %v", err)
 		}
@@ -147,6 +154,7 @@ func TestAuditRegressions_Ledger(t *testing.T) {
 			Amount:         10,
 			ReferenceID:    "audit-007-inprog",
 			IdempotencyKey: "audit-007-inprog-key",
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		}
 		canon := struct {
 			FromWalletID any            `json:"from_wallet_id"`
@@ -181,6 +189,7 @@ func TestAuditRegressions_Ledger(t *testing.T) {
 			ReferenceID:         "audit-008-cap",
 			TTLSeconds:          120,
 			IdempotencyKey:      "audit-008-r-k",
+			Actor:               ledger.Actor{Type: "service", ID: "test-suite"},
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -188,6 +197,7 @@ func TestAuditRegressions_Ledger(t *testing.T) {
 		capRes, err := svc.CaptureReservation(ctx, ledger.CaptureReservationRequest{
 			ReservationID:  rRes.Value.ID,
 			IdempotencyKey: "audit-008-c-k",
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		})
 		if err != nil {
 			t.Fatal(err)

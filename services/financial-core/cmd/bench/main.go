@@ -25,16 +25,16 @@ import (
 )
 
 type HardwareInfo struct {
-	OS            string `json:"os"`
-	Arch          string `json:"arch"`
-	GoVersion     string `json:"go_version"`
-	NumCPU        int    `json:"num_cpu"`
-	CPUModel      string `json:"cpu_model"`
-	TotalRAMMB    int64  `json:"total_ram_mb"`
-	PostgresVer   string `json:"postgres_version"`
-	SyncCommit    string `json:"synchronous_commit"`
-	MaxConns      int32  `json:"pool_max_conns"`
-	EnvMode       string `json:"env_mode"`
+	OS          string `json:"os"`
+	Arch        string `json:"arch"`
+	GoVersion   string `json:"go_version"`
+	NumCPU      int    `json:"num_cpu"`
+	CPUModel    string `json:"cpu_model"`
+	TotalRAMMB  int64  `json:"total_ram_mb"`
+	PostgresVer string `json:"postgres_version"`
+	SyncCommit  string `json:"synchronous_commit"`
+	MaxConns    int32  `json:"pool_max_conns"`
+	EnvMode     string `json:"env_mode"`
 }
 
 type ScenarioResult struct {
@@ -62,10 +62,10 @@ type ScenarioResult struct {
 }
 
 type BenchOutput struct {
-	TimestampUTC       string                `json:"timestamp_utc"`
-	Hardware           HardwareInfo          `json:"hardware"`
-	Scenarios          []ScenarioResult      `json:"scenarios"`
-	Reconciliation     ledger.ReconciliationReport `json:"reconciliation"`
+	TimestampUTC   string                      `json:"timestamp_utc"`
+	Hardware       HardwareInfo                `json:"hardware"`
+	Scenarios      []ScenarioResult            `json:"scenarios"`
+	Reconciliation ledger.ReconciliationReport `json:"reconciliation"`
 }
 
 func main() {
@@ -172,6 +172,7 @@ func runTransferBenchmark(
 		wRes, err := svc.CreateWallet(ctx, ledger.CreateWalletRequest{
 			OwnerID:        fmt.Sprintf("%s-w-%d-%s", name, i, uuid.NewString()[:8]),
 			IdempotencyKey: fmt.Sprintf("cw-%s-%d", name, i),
+			Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 		})
 		if err != nil {
 			panic(err)
@@ -181,6 +182,7 @@ func runTransferBenchmark(
 			Amount:         10_000_000,
 			ReferenceID:    fmt.Sprintf("seed-%s-%d", name, i),
 			IdempotencyKey: fmt.Sprintf("gr-%s-%d", name, i),
+			Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 		}); err != nil {
 			panic(err)
 		}
@@ -200,6 +202,7 @@ func runTransferBenchmark(
 			Amount:         1,
 			ReferenceID:    fmt.Sprintf("%s-tr-%d", name, idx),
 			IdempotencyKey: fmt.Sprintf("%s-k-%d", name, idx),
+			Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 		})
 		return err
 	})
@@ -212,6 +215,7 @@ func runMixed10kBenchmark(ctx context.Context, pool *pgxpool.Pool, svc *ledger.S
 		wRes, err := svc.CreateWallet(ctx, ledger.CreateWalletRequest{
 			OwnerID:        fmt.Sprintf("mix10k-w-%d-%s", i, uuid.NewString()[:8]),
 			IdempotencyKey: fmt.Sprintf("mix10k-cw-%d", i),
+			Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 		})
 		if err != nil {
 			panic(err)
@@ -221,6 +225,7 @@ func runMixed10kBenchmark(ctx context.Context, pool *pgxpool.Pool, svc *ledger.S
 			Amount:         50_000_000,
 			ReferenceID:    fmt.Sprintf("mix10k-seed-%d", i),
 			IdempotencyKey: fmt.Sprintf("mix10k-gr-%d", i),
+			Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 		}); err != nil {
 			panic(err)
 		}
@@ -243,6 +248,7 @@ func runMixed10kBenchmark(ctx context.Context, pool *pgxpool.Pool, svc *ledger.S
 				Amount:         5,
 				ReferenceID:    fmt.Sprintf("m10k-tr-%d", idx),
 				IdempotencyKey: fmt.Sprintf("m10k-tr-k-%d", idx),
+				Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 			})
 			return err
 		case mod < 8:
@@ -253,6 +259,7 @@ func runMixed10kBenchmark(ctx context.Context, pool *pgxpool.Pool, svc *ledger.S
 				ReferenceID:         fmt.Sprintf("m10k-rc-%d", idx),
 				TTLSeconds:          300,
 				IdempotencyKey:      fmt.Sprintf("m10k-r-k-%d", idx),
+				Actor:               ledger.Actor{Type: "service", ID: "bench-runner"},
 			})
 			if err != nil {
 				return err
@@ -262,6 +269,7 @@ func runMixed10kBenchmark(ctx context.Context, pool *pgxpool.Pool, svc *ledger.S
 				ReservationID:  rRes.Value.ID,
 				Amount:         &capAmt,
 				IdempotencyKey: fmt.Sprintf("m10k-c-k-%d", idx),
+				Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 			})
 			return err
 		case mod == 8:
@@ -272,6 +280,7 @@ func runMixed10kBenchmark(ctx context.Context, pool *pgxpool.Pool, svc *ledger.S
 				ReferenceID:         fmt.Sprintf("m10k-rr-%d", idx),
 				TTLSeconds:          300,
 				IdempotencyKey:      fmt.Sprintf("m10k-rr-k-%d", idx),
+				Actor:               ledger.Actor{Type: "service", ID: "bench-runner"},
 			})
 			if err != nil {
 				return err
@@ -279,6 +288,7 @@ func runMixed10kBenchmark(ctx context.Context, pool *pgxpool.Pool, svc *ledger.S
 			_, err = svc.ReleaseReservation(ctx, ledger.ReleaseReservationRequest{
 				ReservationID:  rRes.Value.ID,
 				IdempotencyKey: fmt.Sprintf("m10k-rel-k-%d", idx),
+				Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 			})
 			return err
 		default:
@@ -288,6 +298,7 @@ func runMixed10kBenchmark(ctx context.Context, pool *pgxpool.Pool, svc *ledger.S
 				Amount:         4,
 				ReferenceID:    fmt.Sprintf("m10k-rv-%d", idx),
 				IdempotencyKey: fmt.Sprintf("m10k-rv-k-%d", idx),
+				Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 			})
 			if err != nil {
 				return err
@@ -296,6 +307,7 @@ func runMixed10kBenchmark(ctx context.Context, pool *pgxpool.Pool, svc *ledger.S
 				TransactionID:  tRes.Value.ID,
 				Reason:         "bench reversal",
 				IdempotencyKey: fmt.Sprintf("m10k-rev-k-%d", idx),
+				Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 			})
 			return err
 		}

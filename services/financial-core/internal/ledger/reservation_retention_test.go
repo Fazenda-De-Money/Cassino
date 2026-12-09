@@ -27,6 +27,7 @@ func TestCaptureExpired_ReleasesBalanceAndTransitionsStatus(t *testing.T) {
 		ReferenceID:         "bet-late-1",
 		TTLSeconds:          60,
 		IdempotencyKey:      "res-late-1",
+		Actor:               ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if err != nil {
 		t.Fatalf("Reserve: %v", err)
@@ -40,6 +41,7 @@ func TestCaptureExpired_ReleasesBalanceAndTransitionsStatus(t *testing.T) {
 	_, capErr := svc.CaptureReservation(ctx, ledger.CaptureReservationRequest{
 		ReservationID:  res.Value.ID,
 		IdempotencyKey: "cap-late-1",
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if !errors.Is(capErr, domain.ErrReservationExpired) {
 		t.Fatalf("expected ErrReservationExpired, got %v", capErr)
@@ -92,6 +94,7 @@ func TestPruneExpiredIdempotency_RespectsLimitAndPreservesImmutableTables(t *tes
 			Amount:         10,
 			ReferenceID:    fmt.Sprintf("prune-ref-%d", i),
 			IdempotencyKey: fmt.Sprintf("prune-k-%d", i),
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		}); err != nil {
 			t.Fatal(err)
 		}

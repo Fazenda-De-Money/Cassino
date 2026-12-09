@@ -57,6 +57,7 @@ func createAndFundPlayer(t *testing.T, svc *ledger.Service, owner string, amount
 		OwnerID:        owner,
 		Currency:       domain.DefaultCurrency,
 		IdempotencyKey: "cw-" + owner + "-" + uuid.NewString(),
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if err != nil {
 		t.Fatalf("CreateWallet(%s): %v", owner, err)
@@ -67,6 +68,7 @@ func createAndFundPlayer(t *testing.T, svc *ledger.Service, owner string, amount
 			Amount:         amount,
 			ReferenceID:    "grant-" + owner,
 			IdempotencyKey: "gr-" + owner + "-" + uuid.NewString(),
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		}); err != nil {
 			t.Fatalf("GrantCredits(%s): %v", owner, err)
 		}
@@ -97,6 +99,7 @@ func TestLedgerFullLifecycleAndReconciliation(t *testing.T) {
 		ReferenceID:    "bet-p2p-1",
 		Description:    "transferencia interna",
 		IdempotencyKey: "tr-1",
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if err != nil {
 		t.Fatalf("Transfer failed: %v", err)
@@ -110,6 +113,7 @@ func TestLedgerFullLifecycleAndReconciliation(t *testing.T) {
 		ReferenceID:         "spin-100",
 		TTLSeconds:          60,
 		IdempotencyKey:      "resv-1",
+		Actor:               ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if err != nil {
 		t.Fatalf("Reserve failed: %v", err)
@@ -126,6 +130,7 @@ func TestLedgerFullLifecycleAndReconciliation(t *testing.T) {
 		Amount:         &partial,
 		Description:    "captura parcial",
 		IdempotencyKey: "cap-1",
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if err != nil {
 		t.Fatalf("CaptureReservation failed: %v", err)
@@ -142,6 +147,7 @@ func TestLedgerFullLifecycleAndReconciliation(t *testing.T) {
 		ReferenceID:         "spin-101",
 		TTLSeconds:          60,
 		IdempotencyKey:      "resv-2",
+		Actor:               ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if err != nil {
 		t.Fatalf("Reserve 2 failed: %v", err)
@@ -150,6 +156,7 @@ func TestLedgerFullLifecycleAndReconciliation(t *testing.T) {
 		ReservationID:  resv2.Value.ID,
 		Reason:         "jogo cancelado",
 		IdempotencyKey: "rel-2",
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if err != nil || relRes.Value.Status != "RELEASED" {
 		t.Fatalf("ReleaseReservation failed: %v %+v", err, relRes.Value)
@@ -160,6 +167,7 @@ func TestLedgerFullLifecycleAndReconciliation(t *testing.T) {
 		TransactionID:  trRes.Value.ID,
 		Reason:         "estorno operacional",
 		IdempotencyKey: "rev-1",
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if err != nil {
 		t.Fatalf("ReverseTransaction failed: %v", err)
@@ -173,6 +181,7 @@ func TestLedgerFullLifecycleAndReconciliation(t *testing.T) {
 		TransactionID:  trRes.Value.ID,
 		Reason:         "duplo estorno",
 		IdempotencyKey: "rev-2",
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	}); !errors.Is(err, domain.ErrAlreadyReversed) {
 		t.Fatalf("expected ErrAlreadyReversed, got %v", err)
 	}
@@ -202,7 +211,7 @@ func TestLedgerFullLifecycleAndReconciliation(t *testing.T) {
 	}
 
 	// 7. Reconciliação completa deve passar com 0 divergências
-	rep, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "test", ID: "lifecycle"})
+	rep, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "service", ID: "lifecycle"})
 	if err != nil {
 		t.Fatalf("RunReconciliation failed: %v", err)
 	}
@@ -223,6 +232,7 @@ func TestDatabasePhysicalInvariantsAndImmutability(t *testing.T) {
 		Amount:         100,
 		ReferenceID:    "ref-immut",
 		IdempotencyKey: "immut-tr-1",
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -307,6 +317,7 @@ func TestRollbackAndFailureDuringTransaction(t *testing.T) {
 		Amount:         250,
 		ReferenceID:    "rb-ref-1",
 		IdempotencyKey: "rb-key-1",
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if !errors.Is(err, simulatedErr) {
 		t.Fatalf("expected simulatedErr, got %v", err)
@@ -332,6 +343,7 @@ func TestRollbackAndFailureDuringTransaction(t *testing.T) {
 		Amount:         250,
 		ReferenceID:    "rb-ref-1",
 		IdempotencyKey: "rb-key-1",
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if err != nil || res.Replayed {
 		t.Fatalf("expected clean retry execution, got replayed=%v err=%v", res.Replayed, err)
@@ -366,6 +378,7 @@ func TestIdempotencyDuplicationAndConflict(t *testing.T) {
 				Amount:         200,
 				ReferenceID:    "idem-dup-ref",
 				IdempotencyKey: "idem-dup-key",
+				Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 			})
 			errs[idx] = err
 			if err == nil {
@@ -398,6 +411,7 @@ func TestIdempotencyDuplicationAndConflict(t *testing.T) {
 		Amount:         201,
 		ReferenceID:    "idem-dup-ref",
 		IdempotencyKey: "idem-dup-key",
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if !errors.Is(err, domain.ErrIdempotencyConflict) {
 		t.Fatalf("expected ErrIdempotencyConflict, got %v", err)
@@ -426,6 +440,7 @@ func TestConcurrencyProgressiveTiers(t *testing.T) {
 					Amount:         10,
 					ReferenceID:    fmt.Sprintf("hot-100-%d", idx),
 					IdempotencyKey: fmt.Sprintf("hot-100-k-%d", idx),
+					Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 				})
 				switch {
 				case err == nil:
@@ -471,6 +486,7 @@ func TestConcurrencyProgressiveTiers(t *testing.T) {
 					Amount:         7,
 					ReferenceID:    fmt.Sprintf("bidir-500-%d", idx),
 					IdempotencyKey: fmt.Sprintf("bidir-500-k-%d", idx),
+					Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 				}); err != nil {
 					errCount.Add(1)
 				}
@@ -504,6 +520,7 @@ func TestConcurrencyProgressiveTiers(t *testing.T) {
 			ReferenceID:         "race-resv",
 			TTLSeconds:          120,
 			IdempotencyKey:      "race-resv-init",
+			Actor:               ledger.Actor{Type: "service", ID: "test-suite"},
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -519,6 +536,7 @@ func TestConcurrencyProgressiveTiers(t *testing.T) {
 					if _, err := svc.CaptureReservation(ctx, ledger.CaptureReservationRequest{
 						ReservationID:  rRes.Value.ID,
 						IdempotencyKey: fmt.Sprintf("race-cap-%d", idx),
+						Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 					}); err == nil {
 						winners.Add(1)
 					}
@@ -526,6 +544,7 @@ func TestConcurrencyProgressiveTiers(t *testing.T) {
 					if _, err := svc.ReleaseReservation(ctx, ledger.ReleaseReservationRequest{
 						ReservationID:  rRes.Value.ID,
 						IdempotencyKey: fmt.Sprintf("race-rel-%d", idx),
+						Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 					}); err == nil {
 						winners.Add(1)
 					}
@@ -562,6 +581,7 @@ func TestConcurrencyProgressiveTiers(t *testing.T) {
 					Amount:         5,
 					ReferenceID:    fmt.Sprintf("t3-%d", idx),
 					IdempotencyKey: fmt.Sprintf("t3-k-%d", idx),
+					Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 				}); err != nil {
 					unexpectedErr.Add(1)
 				}
@@ -616,6 +636,7 @@ func TestConcurrencyProgressiveTiers(t *testing.T) {
 						Amount:         3,
 						ReferenceID:    fmt.Sprintf("t10k-%d", idx),
 						IdempotencyKey: fmt.Sprintf("t10k-k-%d", idx),
+						Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 					}); err != nil {
 						errs.Add(1)
 					}
@@ -627,7 +648,7 @@ func TestConcurrencyProgressiveTiers(t *testing.T) {
 			t.Fatalf("expected 0 errors in 10000 operations, got %d", errs.Load())
 		}
 
-		rep, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "test", ID: "10k"})
+		rep, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "service", ID: "10k"})
 		if err != nil {
 			t.Fatalf("RunReconciliation failed: %v", err)
 		}
@@ -661,6 +682,7 @@ func TestRedisUnavailabilityResilience(t *testing.T) {
 		Amount:         125,
 		ReferenceID:    "no-redis-tr",
 		IdempotencyKey: "no-redis-k1",
+		Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 	}); err != nil {
 		t.Fatalf("Transfer failed with Redis down: %v", err)
 	}
@@ -669,7 +691,7 @@ func TestRedisUnavailabilityResilience(t *testing.T) {
 	if err != nil || w1.AvailableBalance != 375 {
 		t.Fatalf("GetWallet failed with Redis down: %+v err=%v", w1, err)
 	}
-	rep, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "test", ID: "redis-down"})
+	rep, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "service", ID: "redis-down"})
 	if err != nil || rep.Status != "PASSED" || rep.DiscrepancyCount != 0 {
 		t.Fatalf("Reconciliation failed with Redis down: %+v err=%v", rep, err)
 	}
@@ -693,6 +715,7 @@ func TestOutboxRelayRetryReplayAndExpiration(t *testing.T) {
 		ReferenceID:         "exp-1",
 		TTLSeconds:          1,
 		IdempotencyKey:      "exp-k-1",
+		Actor:               ledger.Actor{Type: "service", ID: "test-suite"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -761,7 +784,7 @@ func TestReconciliationDetectsDivergence(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rep, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "test", ID: "recon-detect"})
+	rep, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "service", ID: "recon-detect"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -773,7 +796,7 @@ func TestReconciliationDetectsDivergence(t *testing.T) {
 	if _, err := env.Pool.Exec(ctx, "UPDATE wallets SET reserved_balance = reserved_balance - 50 WHERE id = $1", p1.ID); err != nil {
 		t.Fatal(err)
 	}
-	repClean, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "test", ID: "recon-clean"})
+	repClean, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "service", ID: "recon-clean"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -816,6 +839,7 @@ func TestPropertyStatefulModelVsPostgres(t *testing.T) {
 				Amount:         amt,
 				ReferenceID:    "prop-g-" + uuid.NewString(),
 				IdempotencyKey: "prop-gk-" + uuid.NewString(),
+				Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 			}); err != nil {
 				rt.Fatalf("Grant failed: %v", err)
 			}
@@ -833,6 +857,7 @@ func TestPropertyStatefulModelVsPostgres(t *testing.T) {
 				Amount:         amt,
 				ReferenceID:    "prop-t-" + uuid.NewString(),
 				IdempotencyKey: "prop-tk-" + uuid.NewString(),
+				Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 			})
 			if modelAvail[from] >= amt {
 				if err != nil {
@@ -857,6 +882,7 @@ func TestPropertyStatefulModelVsPostgres(t *testing.T) {
 				ReferenceID:         "prop-r-" + uuid.NewString(),
 				TTLSeconds:          300,
 				IdempotencyKey:      "prop-rk-" + uuid.NewString(),
+				Actor:               ledger.Actor{Type: "service", ID: "test-suite"},
 			})
 			if modelAvail[src] >= amt {
 				if err != nil {
@@ -880,6 +906,7 @@ func TestPropertyStatefulModelVsPostgres(t *testing.T) {
 				ReservationID:  r.id,
 				Amount:         &capAmt,
 				IdempotencyKey: "prop-ck-" + uuid.NewString(),
+				Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 			}); err != nil {
 				rt.Fatalf("Capture failed: %v", err)
 			}
@@ -895,6 +922,7 @@ func TestPropertyStatefulModelVsPostgres(t *testing.T) {
 			if _, err := svc.ReleaseReservation(ctx, ledger.ReleaseReservationRequest{
 				ReservationID:  r.id,
 				IdempotencyKey: "prop-relk-" + uuid.NewString(),
+				Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 			}); err != nil {
 				rt.Fatalf("Release failed: %v", err)
 			}
@@ -914,7 +942,7 @@ func TestPropertyStatefulModelVsPostgres(t *testing.T) {
 		}
 	})
 
-	rep, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "test", ID: "rapid-stateful"})
+	rep, err := svc.RunReconciliation(ctx, ledger.Actor{Type: "service", ID: "rapid-stateful"})
 	if err != nil || rep.Status != "PASSED" || rep.DiscrepancyCount != 0 {
 		t.Fatalf("final reconciliation failed: %+v err=%v", rep, err)
 	}

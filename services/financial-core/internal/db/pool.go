@@ -20,22 +20,22 @@ import (
 
 // PoolOptions configura limites, TLS, timeouts e hardening do pool PostgreSQL.
 type PoolOptions struct {
-	MaxConns              int32
-	MinConns              int32
-	MaxConnLifetime       time.Duration
-	MaxConnIdleTime       time.Duration
-	HealthCheckPeriod     time.Duration
-	ConnectTimeout        time.Duration
-	StatementTimeoutMS    int
-	LockTimeoutMS         int
-	IdleInTxTimeoutMS     int
-	QueryExecMode         string
-	RequireTLS            bool
-	SSLRootCert           string
-	ForbidPostgresRole    bool
-	StartupPingRetries    int
+	MaxConns               int32
+	MinConns               int32
+	MaxConnLifetime        time.Duration
+	MaxConnIdleTime        time.Duration
+	HealthCheckPeriod      time.Duration
+	ConnectTimeout         time.Duration
+	StatementTimeoutMS     int
+	LockTimeoutMS          int
+	IdleInTxTimeoutMS      int
+	QueryExecMode          string
+	RequireTLS             bool
+	SSLRootCert            string
+	ForbidPostgresRole     bool
+	StartupPingRetries     int
 	StartupPingBaseBackoff time.Duration
-	ApplicationName       string
+	ApplicationName        string
 }
 
 // PoolOptionsFromEnv lê parâmetros de pool do ambiente preservando os padrões locais seguros.

@@ -45,17 +45,17 @@ type tableStat struct {
 }
 
 type profileSummary struct {
-	EnvMode           string              `json:"env_mode"`
-	HotDurationMs     float64             `json:"hot_1000_duration_ms"`
-	HotThroughput     float64             `json:"hot_1000_ops_sec"`
-	MultiDurationMs   float64             `json:"multi_1000_duration_ms"`
-	MultiThroughput   float64             `json:"multi_1000_ops_sec"`
-	HotWaitTop        []pgWaitSample      `json:"hot_pg_wait_events"`
-	HotLockTop        []pgLockSample      `json:"hot_pg_locks"`
-	TableStats        []tableStat         `json:"table_stats"`
-	ExplainPlans      map[string][]string `json:"explain_analyze"`
-	DuplicateIndexes  []string            `json:"wallet_indexes"`
-	TriggerCount      int                 `json:"ledger_entry_triggers"`
+	EnvMode          string              `json:"env_mode"`
+	HotDurationMs    float64             `json:"hot_1000_duration_ms"`
+	HotThroughput    float64             `json:"hot_1000_ops_sec"`
+	MultiDurationMs  float64             `json:"multi_1000_duration_ms"`
+	MultiThroughput  float64             `json:"multi_1000_ops_sec"`
+	HotWaitTop       []pgWaitSample      `json:"hot_pg_wait_events"`
+	HotLockTop       []pgLockSample      `json:"hot_pg_locks"`
+	TableStats       []tableStat         `json:"table_stats"`
+	ExplainPlans     map[string][]string `json:"explain_analyze"`
+	DuplicateIndexes []string            `json:"wallet_indexes"`
+	TriggerCount     int                 `json:"ledger_entry_triggers"`
 }
 
 func main() {
@@ -121,17 +121,17 @@ func main() {
 	writeProfile(outRoot, "block.pprof", "block")
 
 	summary := profileSummary{
-		EnvMode:         env.Mode,
-		HotDurationMs:   hotDur,
-		HotThroughput:   hotOps,
-		MultiDurationMs: multiDur,
-		MultiThroughput: multiOps,
-		HotWaitTop:      waits,
-		HotLockTop:      locks,
-		TableStats:      collectTableStats(ctx, env.Pool),
-		ExplainPlans:    collectExplainPlans(ctx, env.Pool, svc),
+		EnvMode:          env.Mode,
+		HotDurationMs:    hotDur,
+		HotThroughput:    hotOps,
+		MultiDurationMs:  multiDur,
+		MultiThroughput:  multiOps,
+		HotWaitTop:       waits,
+		HotLockTop:       locks,
+		TableStats:       collectTableStats(ctx, env.Pool),
+		ExplainPlans:     collectExplainPlans(ctx, env.Pool, svc),
 		DuplicateIndexes: collectWalletIndexes(ctx, env.Pool),
-		TriggerCount:    countLedgerEntryTriggers(ctx, env.Pool),
+		TriggerCount:     countLedgerEntryTriggers(ctx, env.Pool),
 	}
 
 	b, err := json.MarshalIndent(summary, "", "  ")
@@ -150,6 +150,7 @@ func runConcurrentProfiled(ctx context.Context, pool *pgxpool.Pool, svc *ledger.
 		wRes, err := svc.CreateWallet(ctx, ledger.CreateWalletRequest{
 			OwnerID:        fmt.Sprintf("prof-%s-%d-%s", label, i, uuid.NewString()[:8]),
 			IdempotencyKey: fmt.Sprintf("prof-cw-%s-%d", label, i),
+			Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 		})
 		if err != nil {
 			panic(err)
@@ -159,6 +160,7 @@ func runConcurrentProfiled(ctx context.Context, pool *pgxpool.Pool, svc *ledger.
 			Amount:         10_000_000,
 			ReferenceID:    fmt.Sprintf("prof-gr-%s-%d", label, i),
 			IdempotencyKey: fmt.Sprintf("prof-grk-%s-%d", label, i),
+			Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 		}); err != nil {
 			panic(err)
 		}
@@ -233,6 +235,7 @@ func runConcurrentProfiled(ctx context.Context, pool *pgxpool.Pool, svc *ledger.
 				Amount:         1,
 				ReferenceID:    fmt.Sprintf("prof-tr-%s-%d", label, idx),
 				IdempotencyKey: fmt.Sprintf("prof-trk-%s-%d", label, idx),
+				Actor:          ledger.Actor{Type: "service", ID: "bench-runner"},
 			}); err != nil {
 				panic(err)
 			}
@@ -332,10 +335,10 @@ func countLedgerEntryTriggers(ctx context.Context, pool *pgxpool.Pool) int {
 }
 
 func collectExplainPlans(ctx context.Context, pool *pgxpool.Pool, svc *ledger.Service) map[string][]string {
-	w1, _ := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "explain-1", IdempotencyKey: "exp-1"})
-	w2, _ := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "explain-2", IdempotencyKey: "exp-2"})
-	_, _ = svc.GrantCredits(ctx, ledger.GrantCreditsRequest{WalletID: w1.Value.ID, Amount: 1000, ReferenceID: "exp-gr", IdempotencyKey: "exp-grk"})
-	_, _ = svc.Transfer(ctx, ledger.TransferRequest{FromWalletID: w1.Value.ID, ToWalletID: w2.Value.ID, Amount: 10, ReferenceID: "exp-tr", IdempotencyKey: "exp-trk"})
+	w1, _ := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "explain-1", IdempotencyKey: "exp-1", Actor: ledger.Actor{Type: "service", ID: "bench-runner"}})
+	w2, _ := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "explain-2", IdempotencyKey: "exp-2", Actor: ledger.Actor{Type: "service", ID: "bench-runner"}})
+	_, _ = svc.GrantCredits(ctx, ledger.GrantCreditsRequest{WalletID: w1.Value.ID, Amount: 1000, ReferenceID: "exp-gr", IdempotencyKey: "exp-grk", Actor: ledger.Actor{Type: "service", ID: "bench-runner"}})
+	_, _ = svc.Transfer(ctx, ledger.TransferRequest{FromWalletID: w1.Value.ID, ToWalletID: w2.Value.ID, Amount: 10, ReferenceID: "exp-tr", IdempotencyKey: "exp-trk", Actor: ledger.Actor{Type: "service", ID: "bench-runner"}})
 
 	queries := map[string]struct {
 		sql  string
