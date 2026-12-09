@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChipPreloader } from "@/design-lab/preloader/ChipPreloader";
+import { ChipPreloader } from "@/components/ui/ChipPreloader";
 
 /** Rota experimental para aprovação visual do preloader antes de integrá-lo ao site. */
 export default function PreloaderLab() {

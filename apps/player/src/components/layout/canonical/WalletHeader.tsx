@@ -26,10 +26,11 @@ function Amount({ state, hidden }: { state: WalletState; hidden: boolean }) {
  * Carteira compacta do header (saldo demonstrativo FCRED + atalho de depósito).
  * `preview` força um estado com fixture explícita (somente na rota de homologação da carteira).
  */
-export function WalletHeader({ preview }: { preview?: WalletState }) {
+export function WalletHeader({ preview, previewHidden }: { preview?: WalletState; previewHidden?: boolean }) {
   const real = useWalletState(!preview);
   const state = preview ?? real.state;
-  const [hidden, setHidden] = useBalanceHidden();
+  const [hiddenPref, setHidden] = useBalanceHidden();
+  const hidden = previewHidden ?? hiddenPref;
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);

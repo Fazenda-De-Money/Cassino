@@ -37,7 +37,9 @@
 }
 .wh-deposit:hover { background: var(--l-primary-hover, #0ea86a); }
 
-/* Menu: dropdown ancorado (desktop) / folha inferior (mobile). */
+/* Menu: dropdown ancorado (desktop) / folha inferior (mobile).
+   Com o menu aberto, o header sobe acima da navegação inferior (z 60) para a folha ficar por cima. */
+.pa-header:has(.wh-menu-root) { z-index: 80; }
 .wh-scrim { display: none; }
 .wh-menu {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: 296px;

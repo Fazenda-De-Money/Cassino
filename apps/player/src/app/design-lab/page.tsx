@@ -24,9 +24,9 @@ export default async function DesignLabHub({ searchParams }: { searchParams: Pro
       <ul className="hub-cards">
         <li>
           <Link href="/design-lab?ver=current" className="hub-card" aria-current={ver === "current" ? "true" : undefined}>
-            <strong>Interface atual</strong><span>Frontend oficial sem alterações (referência).</span>
+            <strong>Player oficial</strong><span>Rotas reais já no design canônico (proposta A).</span>
           </Link>
-          <div className="hub-shortcuts"><Link href="/design-lab/current">Abrir interface atual</Link> <Link href="/design-lab/preloader">Preloader da ficha (experimento)</Link></div>
+          <div className="hub-shortcuts"><Link href="/design-lab/current">Abrir interface atual</Link> <Link href="/design-lab/preloader">Preloader da ficha (experimento)</Link> <Link href="/design-lab/carteira">Carteira — estados</Link> <Link href="/">Player canônico</Link></div>
         </li>
         {LAB_PROPOSALS.map((p, i) => (
           <li key={p.key}>
