@@ -32,7 +32,13 @@ const (
 // DefaultScopesForRole devolve escopos mínimos para credenciais estáticas ou papéis operacionais.
 func DefaultScopesForRole(role string) []string {
 	switch role {
-	case RolePlayer, RoleService:
+	case RolePlayer:
+		return []string{
+			ScopeWalletCreate, ScopeWalletRead, ScopeWalletEntriesRead,
+			ScopeLedgerTransfer, ScopeLedgerTxRead,
+			ScopeReservationCreate, ScopeReservationRead,
+		}
+	case RoleService:
 		return []string{
 			ScopeWalletCreate, ScopeWalletRead, ScopeWalletEntriesRead,
 			ScopeLedgerTransfer, ScopeLedgerTxRead,

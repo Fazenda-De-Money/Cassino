@@ -697,6 +697,10 @@ func (s *Service) CaptureReservation(ctx context.Context, req CaptureReservation
 
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
+	if actor.Type == "player" {
+		retErr = domain.ErrUnauthorizedOwnership
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
 	if err := s.authorizeReservationSource(ctx, req.ReservationID, actor); err != nil {
 		retErr = err
 		return IdempotentResult[ReservationDTO]{}, retErr
@@ -901,6 +905,10 @@ func (s *Service) ReleaseReservation(ctx context.Context, req ReleaseReservation
 
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
+	if actor.Type == "player" {
+		retErr = domain.ErrUnauthorizedOwnership
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
 	if err := s.authorizeReservationSource(ctx, req.ReservationID, actor); err != nil {
 		retErr = err
 		return IdempotentResult[ReservationDTO]{}, retErr

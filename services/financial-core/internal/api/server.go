@@ -99,6 +99,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /openapi.yaml", s.handleOpenAPI)
 
 	clientRoles := []string{auth.RolePlayer, auth.RoleService, auth.RoleAdmin}
+	settlementRoles := []string{auth.RoleService, auth.RoleAdmin}
 	transferRoles := []string{auth.RolePlayer, auth.RoleService, auth.RolePayoutService, auth.RoleAdmin}
 	adminOnly := []string{auth.RoleAdmin}
 	reconcileReadRoles := []string{auth.RoleAdmin, auth.RoleAuditor, auth.RoleReconciler}
@@ -113,8 +114,8 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /v1/transfers", s.requireAccess(auth.ScopeLedgerTransfer, transferRoles, s.handleTransfer))
 	s.mux.HandleFunc("POST /v1/reservations", s.requireAccess(auth.ScopeReservationCreate, clientRoles, s.handleReserve))
 	s.mux.HandleFunc("GET /v1/reservations/{reservation_id}", s.requireAccess(auth.ScopeReservationRead, clientRoles, s.handleGetReservation))
-	s.mux.HandleFunc("POST /v1/reservations/{reservation_id}/capture", s.requireAccess(auth.ScopeReservationCapture, clientRoles, s.handleCaptureReservation))
-	s.mux.HandleFunc("POST /v1/reservations/{reservation_id}/release", s.requireAccess(auth.ScopeReservationRelease, clientRoles, s.handleReleaseReservation))
+	s.mux.HandleFunc("POST /v1/reservations/{reservation_id}/capture", s.requireAccess(auth.ScopeReservationCapture, settlementRoles, s.handleCaptureReservation))
+	s.mux.HandleFunc("POST /v1/reservations/{reservation_id}/release", s.requireAccess(auth.ScopeReservationRelease, settlementRoles, s.handleReleaseReservation))
 	s.mux.HandleFunc("GET /v1/transactions/{transaction_id}", s.requireAccess(auth.ScopeLedgerTxRead, clientRoles, s.handleGetTransaction))
 
 	// Rotas privilegiadas, reconciliação, auditoria e revogação de tokens

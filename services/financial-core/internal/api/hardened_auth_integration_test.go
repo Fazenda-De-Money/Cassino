@@ -223,7 +223,7 @@ func TestHardenedFinancialIntegrityAndBaselineComparison(t *testing.T) {
 	}
 	const secret = "06a-integrity-jwt-secret-32-bytes"
 	hardSrv := api.NewServer(hardSvc, env.RuntimePool, nil, tel, nil, api.AuthConfig{
-		AdminAPIKey: "admin-key-int", TokenSecret: secret, TokenIssuer: auth.DefaultIssuer,
+		ClientAPIKey: "client-key-int", AdminAPIKey: "admin-key-int", TokenSecret: secret, TokenIssuer: auth.DefaultIssuer,
 		TokenAudience: auth.AudienceFinancialCore, RequireJTI: true, EnforceScopes: true,
 		RevocationStore: auth.NewPGRevocationStore(env.RuntimePool),
 	})
@@ -277,14 +277,17 @@ func TestHardenedFinancialIntegrityAndBaselineComparison(t *testing.T) {
 		t.Fatalf("concurrent transfers ok=%d want=20", concOK.Load())
 	}
 
-	// Reservas: reserva+captura parcial, reserva+release, reserva expirada
+	// Reservas: RolePlayer NÃO pode autoliberar nem autocapturar; somente RoleService/RoleAdmin liquida (AUDIT-A-CRIT-006)
 	rRes1 := doReqBearer(t, http.MethodPost, tsHard.URL+"/v1/reservations", "int-res-1", tokA, nil, map[string]any{
 		"source_wallet_id": wA.ID, "destination_wallet_id": wB.ID, "amount": 400, "currency": "FCRED", "reference_id": "res-cap",
 	})
 	var resv1 ledger.ReservationDTO
 	_ = json.NewDecoder(rRes1.Body).Decode(&resv1)
 	_ = rRes1.Body.Close()
-	assertStatusAndCode(t, doReqBearer(t, http.MethodPost, tsHard.URL+"/v1/reservations/"+resv1.ID.String()+"/capture", "int-cap-1", tokA, nil, map[string]any{"amount": 250}), http.StatusOK, "")
+	assertStatusAndCode(t, doReqBearer(t, http.MethodPost, tsHard.URL+"/v1/reservations/"+resv1.ID.String()+"/capture", "int-cap-player-deny", tokA, nil, map[string]any{"amount": 1}), http.StatusForbidden, "forbidden")
+	tokAForgedScope, _ := auth.SignHS256(secret, auth.Claims{Issuer: auth.DefaultIssuer, Subject: "int-a", Audience: auth.AudienceFinancialCore, Role: auth.RolePlayer, TokenID: "jti-int-a-forged", IssuedAt: now.Unix(), ExpiresAt: now.Add(5 * time.Minute).Unix(), Scopes: []string{auth.ScopeReservationCapture, auth.ScopeReservationRelease}})
+	assertStatusAndCode(t, doReqBearer(t, http.MethodPost, tsHard.URL+"/v1/reservations/"+resv1.ID.String()+"/capture", "int-cap-player-forged-deny", tokAForgedScope, nil, map[string]any{"amount": 1}), http.StatusForbidden, "forbidden")
+	assertStatusAndCode(t, doReqWithKey(t, http.MethodPost, tsHard.URL+"/v1/reservations/"+resv1.ID.String()+"/capture", "int-cap-1", "client-key-int", map[string]any{"amount": 250}), http.StatusOK, "")
 
 	rRes2 := doReqBearer(t, http.MethodPost, tsHard.URL+"/v1/reservations", "int-res-2", tokA, nil, map[string]any{
 		"source_wallet_id": wA.ID, "destination_wallet_id": wB.ID, "amount": 300, "currency": "FCRED", "reference_id": "res-rel",
@@ -292,7 +295,9 @@ func TestHardenedFinancialIntegrityAndBaselineComparison(t *testing.T) {
 	var resv2 ledger.ReservationDTO
 	_ = json.NewDecoder(rRes2.Body).Decode(&resv2)
 	_ = rRes2.Body.Close()
-	assertStatusAndCode(t, doReqBearer(t, http.MethodPost, tsHard.URL+"/v1/reservations/"+resv2.ID.String()+"/release", "int-rel-1", tokA, nil, map[string]any{"reason": "cancel"}), http.StatusOK, "")
+	assertStatusAndCode(t, doReqBearer(t, http.MethodPost, tsHard.URL+"/v1/reservations/"+resv2.ID.String()+"/release", "int-rel-player-deny", tokA, nil, map[string]any{"reason": "self-abort"}), http.StatusForbidden, "forbidden")
+	assertStatusAndCode(t, doReqBearer(t, http.MethodPost, tsHard.URL+"/v1/reservations/"+resv2.ID.String()+"/release", "int-rel-player-forged-deny", tokAForgedScope, nil, map[string]any{"reason": "self-abort"}), http.StatusForbidden, "forbidden")
+	assertStatusAndCode(t, doReqWithKey(t, http.MethodPost, tsHard.URL+"/v1/reservations/"+resv2.ID.String()+"/release", "int-rel-1", "client-key-int", map[string]any{"reason": "cancel"}), http.StatusOK, "")
 
 	rRes3 := doReqBearer(t, http.MethodPost, tsHard.URL+"/v1/reservations", "int-res-3", tokA, nil, map[string]any{
 		"source_wallet_id": wA.ID, "destination_wallet_id": wB.ID, "amount": 200, "currency": "FCRED", "reference_id": "res-exp", "ttl_seconds": 1,
