@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -219,4 +220,14 @@ func TestMigrationLifecycleUpgradeRollbackAndPasswordRotation(t *testing.T) {
 	if err := rtPool.Ping(ctx); err != nil {
 		t.Fatalf("rotated cz_fc_runtime failed to authenticate: %v", err)
 	}
+}
+
+func newFreeTCPPort() (int, error) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	port := ln.Addr().(*net.TCPAddr).Port
+	_ = ln.Close()
+	return port, nil
 }
