@@ -27,6 +27,20 @@ describe("preferências privadas isoladas por identidade", () => {
     expect(store().favoriteIds).toEqual([]);
   });
 
+  it("tema é da conta: sair de A volta ao padrão e B (sem preferências no PAM) não herda o tema de A", () => {
+    store().setPreferencesOwner("usr_a");
+    store().setTheme("light");
+    store().setPreferencesOwner(null); // logout
+    expect(store().theme).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    store().setPreferencesOwner("usr_b");
+    expect(store().theme).toBe("dark");
+    store().setPreferencesOwner(null);
+    store().setTheme("light"); // visitante escolhe no dispositivo
+    store().setPreferencesOwner("usr_c"); // entrar mantém a escolha anônima (vinculada ao entrar)
+    expect(store().theme).toBe("light");
+  });
+
   it("preferências de dispositivo (idioma) permanecem compartilhadas", () => {
     store().setPreferencesOwner("usr_a");
     store().setPreferredLocale("en-US");

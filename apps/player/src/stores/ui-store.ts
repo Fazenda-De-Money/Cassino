@@ -233,9 +233,14 @@ export const useUiStore = create<UiState>((set, get) => ({
   },
   setPreferencesOwner: (ownerId) => {
     const prefsOwner = ownerId ?? ANON_PREFS_OWNER;
-    if (prefsOwner === get().prefsOwner) return;
+    const previous = get().prefsOwner;
+    if (prefsOwner === previous) return;
     // Troca de identidade: carrega só o bucket da nova conta, sem copiar listas da anterior.
     set({ prefsOwner, ...privateFor(typeof window === "undefined" ? null : readPersisted(), prefsOwner) });
+    // Saída de uma conta autenticada (logout/troca): o tema é configuração da conta e volta ao padrão, para a próxima
+    // identidade (inclusive sem preferências salvas no PAM) não herdar o da anterior. Idioma, áudio, gráficos e
+    // movimento são configurações do dispositivo (compartilhadas no navegador por desenho do PLAYER-SERVICES-01).
+    if (previous !== ANON_PREFS_OWNER) get().setTheme("dark");
   },
   applyServerPreferences: (ownerId, prefs) => {
     if (!ownerId || get().prefsOwner !== ownerId) return;
