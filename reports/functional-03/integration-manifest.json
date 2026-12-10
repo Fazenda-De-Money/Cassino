@@ -1,0 +1,17 @@
+{
+  "release_candidate": "FUNCTIONAL-RC-01",
+  "mission": "FUNCTIONAL-03",
+  "terminal": "B",
+  "branch": "fix/mission-functional-03-integrated-review",
+  "base_release": "INTEGRATION-RC-01",
+  "base_head": "f5c91e94637cdd6d29ff5966aaabcda9ed969ec4",
+  "code_head": "ef9fe9c5bb5b73c274e7dea60de6da722a355c56",
+  "worktree": "/home/curto-circuito/Documentos/DEV/Cassino-functional-03",
+  "local_previews": {
+    "player": "http://127.0.0.1:3722",
+    "backoffice": "http://127.0.0.1:3723",
+    "review_hub": "http://127.0.0.1:3724"
+  },
+  "production_approved": false,
+  "real_money_enabled": false
+}
