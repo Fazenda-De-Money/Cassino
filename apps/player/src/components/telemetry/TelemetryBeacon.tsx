@@ -17,6 +17,7 @@ let lastRoute = "/";
 let flushTimer: number | null = null;
 let epoch: string | null = null;
 let consentCheckedAt = 0;
+let inflightConsent: Promise<void> | null = null;
 
 const optedOut = () => {
   const n = navigator as Navigator & { globalPrivacyControl?: boolean };
@@ -32,16 +33,23 @@ function resetIdentity() {
 }
 
 /** Pergunta ao servidor; qualquer falha = desligado. */
-export async function refreshAnalyticsConsent(force = false) {
+export async function refreshAnalyticsConsent(force = false): Promise<void> {
   if (typeof window === "undefined" || optedOut()) return setEpoch(null);
+  if (inflightConsent && !force) return inflightConsent;
   if (!force && Date.now() - consentCheckedAt < 30_000) return;
   consentCheckedAt = Date.now();
-  try {
-    const r = (await (await fetch("/api/telemetry", { cache: "no-store", credentials: "same-origin" })).json()) as { enabled: boolean; epoch?: string };
-    setEpoch(r.enabled && r.epoch ? r.epoch : null);
-  } catch {
-    setEpoch(null);
-  }
+  const run = (async () => {
+    try {
+      const r = (await (await fetch("/api/telemetry", { cache: "no-store", credentials: "same-origin" })).json()) as { enabled: boolean; epoch?: string };
+      setEpoch(r.enabled && r.epoch ? r.epoch : null);
+    } catch {
+      setEpoch(null);
+    }
+  })().finally(() => {
+    if (inflightConsent === run) inflightConsent = null;
+  });
+  inflightConsent = run;
+  return run;
 }
 
 function setEpoch(next: string | null) {
@@ -89,7 +97,7 @@ function push(ev: Ev) {
 }
 
 export function reportNavigationError(kind: "not_found" | "client_error") {
-  push({ type: "navigation_error", kind });
+  void refreshAnalyticsConsent().then(() => push({ type: "navigation_error", kind }));
 }
 
 export function TelemetryBeacon() {
