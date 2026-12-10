@@ -74,11 +74,11 @@ export function parseAuthSessionPayload(raw: unknown): AuthSessionEnvelope {
 export async function fetchAuthSession(): Promise<AuthSessionEnvelope> {
   try {
     const res = await fetch("/api/auth/me", { cache: "no-store" });
-    if (res.status === 401 || res.status === 403) {
-      return { authenticated: false, actor: null, status: "expired" };
-    }
     if (!res.ok) {
-      return { authenticated: false, actor: null, status: "error" };
+      // Corpo não lido deixa a requisição pendente no navegador (prende conexão e impede network idle).
+      void res.body?.cancel().catch(() => undefined);
+      const expired = res.status === 401 || res.status === 403;
+      return { authenticated: false, actor: null, status: expired ? "expired" : "error" };
     }
     const json: unknown = await res.json().catch(() => null);
     if (!json) {
