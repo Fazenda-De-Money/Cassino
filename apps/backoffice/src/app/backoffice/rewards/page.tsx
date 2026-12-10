@@ -165,12 +165,12 @@ function RewardsAdminContent({ actor }: { actor: AuthenticatedActor }) {
               <Input placeholder="Código (ex.: CAMP_LAB_03)" required value={campCode} onChange={(e) => setCampCode(e.target.value)} />
               <Input placeholder="Título" required value={campTitle} onChange={(e) => setCampTitle(e.target.value)} />
               <Input placeholder="Descrição ética sem incentivo a perdas" required value={campDesc} onChange={(e) => setCampDesc(e.target.value)} />
-              <Select value={ruleId} onChange={(e) => setRuleId(e.target.value)}>
+              <Select aria-label="Regra da campanha" value={ruleId} onChange={(e) => setRuleId(e.target.value)}>
                 {(data?.rules ?? []).map((r) => (
                   <option key={r.id} value={r.id}>{r.rule_code} v{r.version} — {r.points_amount} PTS</option>
                 ))}
               </Select>
-              <Select value={catalogId} onChange={(e) => setCatalogId(e.target.value)}>
+              <Select aria-label="Item do catálogo" value={catalogId} onChange={(e) => setCatalogId(e.target.value)}>
                 {(data?.catalog ?? []).map((c) => (
                   <option key={c.id} value={c.id}>{c.title} (valor monetário: {c.monetary_value})</option>
                 ))}
@@ -184,7 +184,7 @@ function RewardsAdminContent({ actor }: { actor: AuthenticatedActor }) {
           <SectionPanel title="Solicitar Concessão de Pontos (Maker-Checker)">
             <form onSubmit={submitGrantRequest} className="space-y-3">
               <Input placeholder="ID do usuário (ex.: usr_player_alpha)" required value={grantUserId} onChange={(e) => setGrantUserId(e.target.value)} />
-              <Select value={grantCampaignId} onChange={(e) => setGrantCampaignId(e.target.value)}>
+              <Select aria-label="Campanha para concessão" value={grantCampaignId} onChange={(e) => setGrantCampaignId(e.target.value)}>
                 {(data?.campaigns ?? []).map((c) => (
                   <option key={c.id} value={c.id}>{c.code} ({c.status})</option>
                 ))}
