@@ -1,0 +1,170 @@
+{
+  "player_routes": [
+    {
+      "route": "/",
+      "classification": "FULLY_FUNCTIONAL",
+      "ssr": true
+    },
+    {
+      "route": "/catalog",
+      "classification": "FULLY_FUNCTIONAL",
+      "ssr": true
+    },
+    {
+      "route": "/login",
+      "classification": "FULLY_FUNCTIONAL",
+      "ssr": true
+    },
+    {
+      "route": "/register",
+      "classification": "FULLY_FUNCTIONAL",
+      "ssr": true
+    },
+    {
+      "route": "/recover",
+      "classification": "FULLY_FUNCTIONAL",
+      "ssr": true
+    },
+    {
+      "route": "/favorites",
+      "classification": "FULLY_FUNCTIONAL",
+      "persistence": "LOCAL_PREFERENCE"
+    },
+    {
+      "route": "/recent",
+      "classification": "FULLY_FUNCTIONAL",
+      "persistence": "LOCAL_PREFERENCE"
+    },
+    {
+      "route": "/wallet",
+      "classification": "PARTIALLY_FUNCTIONAL",
+      "note": "BFF real; estado UNAVAILABLE honesto sem FC ativo"
+    },
+    {
+      "route": "/account",
+      "classification": "FULLY_FUNCTIONAL"
+    },
+    {
+      "route": "/account/profile",
+      "classification": "FULLY_FUNCTIONAL",
+      "note": "PAM salvo no servidor; avatarStyle é LOCAL_PREFERENCE"
+    },
+    {
+      "route": "/account/security",
+      "classification": "FULLY_FUNCTIONAL",
+      "note": "Senha, MFA TOTP e sessões persistidos no PAM"
+    },
+    {
+      "route": "/account/preferences",
+      "classification": "PARTIALLY_FUNCTIONAL",
+      "note": "locale/privacy no PAM; tema/áudio/movimento em localStorage"
+    },
+    {
+      "route": "/account/notifications",
+      "classification": "FULLY_FUNCTIONAL",
+      "note": "Feed real do PAM; lidas em localStorage"
+    },
+    {
+      "route": "/account/privacy",
+      "classification": "FULLY_FUNCTIONAL",
+      "note": "Consentimentos PATCH /api/pam/privacy"
+    },
+    {
+      "route": "/account/responsible-use",
+      "classification": "FULLY_FUNCTIONAL",
+      "note": "Limites, pausa, autoexclusão e encerramento no PAM"
+    },
+    {
+      "route": "/account/history",
+      "classification": "FULLY_FUNCTIONAL"
+    },
+    {
+      "route": "/account/support",
+      "classification": "PARTIALLY_FUNCTIONAL",
+      "note": "FAQ real; backend de chamados NOT_IMPLEMENTED (especificado)"
+    }
+  ],
+  "backoffice_modules": [
+    {
+      "route": "/backoffice",
+      "module": "Dashboard",
+      "classification": "PARTIALLY_FUNCTIONAL",
+      "note": "Probes HTTP reais + KPIs locais do SQLite PAM"
+    },
+    {
+      "route": "/backoffice/users",
+      "module": "Usuários & KYC",
+      "classification": "PARTIALLY_FUNCTIONAL",
+      "note": "Máscara visual na UI; API /api/v1/admin/users retorna payload completo (INT-MED-01 TA)"
+    },
+    {
+      "route": "/backoffice/permissions",
+      "module": "Permissões & Maker-Checker",
+      "classification": "FULLY_FUNCTIONAL"
+    },
+    {
+      "route": "/backoffice/sessions",
+      "module": "Sessões Ativas",
+      "classification": "FULLY_FUNCTIONAL"
+    },
+    {
+      "route": "/backoffice/security-alerts",
+      "module": "Alertas de Segurança",
+      "classification": "FULLY_FUNCTIONAL"
+    },
+    {
+      "route": "/backoffice/audit",
+      "module": "Trilhas de Auditoria",
+      "classification": "FULLY_FUNCTIONAL"
+    },
+    {
+      "route": "/backoffice/catalog",
+      "module": "Catálogo & Governança",
+      "classification": "FULLY_FUNCTIONAL",
+      "note": "Somente leitura reconciliado com 22 títulos + PGSoft + bloqueio R$10"
+    },
+    {
+      "route": "/backoffice/content",
+      "module": "CMS (8 módulos)",
+      "classification": "FIXTURE_ONLY",
+      "note": "Preview local isolado em memória; backend especificado em 11-cms"
+    },
+    {
+      "route": "/backoffice/reports",
+      "module": "Relatórios & Analytics",
+      "classification": "PARTIALLY_FUNCTIONAL",
+      "note": "Sondas reais PAM + preview analítico sintético (especificado em 12-analytics)"
+    },
+    {
+      "route": "/backoffice/reconciliation",
+      "module": "Reconciliação",
+      "classification": "PARTIALLY_FUNCTIONAL"
+    },
+    {
+      "route": "/backoffice/rewards",
+      "module": "Rewards Experimental",
+      "classification": "PARTIALLY_FUNCTIONAL",
+      "note": "Campanhas financeiras/bônus depósito bloqueados"
+    },
+    {
+      "route": "/backoffice/rounds",
+      "module": "Histórico de Rodadas",
+      "classification": "PARTIALLY_FUNCTIONAL"
+    },
+    {
+      "route": "/backoffice/transactions",
+      "module": "Transações",
+      "classification": "PARTIALLY_FUNCTIONAL"
+    },
+    {
+      "route": "/backoffice/wallets",
+      "module": "Carteiras Virtuais",
+      "classification": "PARTIALLY_FUNCTIONAL"
+    },
+    {
+      "route": "/backoffice/settings",
+      "module": "Configurações Lab",
+      "classification": "FULLY_FUNCTIONAL"
+    }
+  ]
+}

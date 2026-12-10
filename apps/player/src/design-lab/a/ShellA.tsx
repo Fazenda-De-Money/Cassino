@@ -4,7 +4,6 @@
 // integrada; no mobile, header 52px + bottom nav de 5 itens + drawer complementar.
 import { Bell, ChevronDown, ChevronRight, Gamepad2, Heart, House, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, Search, User, X } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SYNTHETIC_NOTIFICATIONS, SYNTHETIC_PROFILE, filterGames } from "../data";
 import { NAV_ACCOUNT, NAV_CATEGORIES, NAV_EXPLORE, href, isActive, type LabNavItem } from "../shared/nav";
@@ -17,8 +16,7 @@ import { initialsOf, useSessionActor } from "@/components/layout/canonical/sessi
 const UNREAD = SYNTHETIC_NOTIFICATIONS.filter((n) => n.unread).length;
 
 function NavLink({ item, compact }: { item: LabNavItem; compact?: boolean }) {
-  const { base, screen } = useLab();
-  const cat = useSearchParams().get("cat");
+  const { base, screen, activeCat: cat } = useLab();
   const active = isActive(item, screen, cat);
   const Icon = item.icon;
   return (
@@ -31,12 +29,11 @@ function NavLink({ item, compact }: { item: LabNavItem; compact?: boolean }) {
 
 /** Menu mobile: folha inferior com perfil, atalhos em grade, categorias com capas e conta. */
 function MobileMenu({ onClose }: { onClose: () => void }) {
-  const { base, screen, canonical } = useLab();
+  const { base, screen, canonical, activeCat: cat } = useLab();
   const actor = useSessionActor(canonical);
   const who = canonical
     ? actor ? { initials: initialsOf(actor.displayName), name: actor.displayName, email: actor.email } : null
     : { initials: SYNTHETIC_PROFILE.initials, name: SYNTHETIC_PROFILE.displayName, email: SYNTHETIC_PROFILE.email };
-  const cat = useSearchParams().get("cat");
   const cats = NAV_CATEGORIES.map((c) => ({ ...c, games: filterGames(c.id as "slots").filter((g) => !g.embeddedTitle).slice(0, 2), n: filterGames(c.id as "slots").length }));
   const account = [...NAV_ACCOUNT.slice(0, 2), { id: "notificacoes", label: "Notificações", path: "notificacoes", icon: Bell }, NAV_ACCOUNT[2]];
   return (
@@ -278,8 +275,8 @@ export function ShellA({ children }: { children: ReactNode }) {
           <aside className="pa-side" aria-label="Menu lateral">
             <div className="pa-side-top">
               <Link href={href(base, "")} className="pa-logo" aria-label="Esmeralda Bet — início">
-                <img src="/brand/esmeralda-simbolo.webp" alt="" width={36} height={36} />
-                <img src="/brand/esmeralda-logo.webp" alt="" width={124} height={41} className="pa-logo-word" />
+                <img src="/brand/esmeralda-simbolo-nav.webp" alt="" width={36} height={36} />
+                <img src="/brand/esmeralda-logo-nav.webp" alt="" width={124} height={41} className="pa-logo-word" />
               </Link>
             </div>
             <NavTree compact={collapsed} />
@@ -294,8 +291,8 @@ export function ShellA({ children }: { children: ReactNode }) {
                 <Menu aria-hidden size={22} strokeWidth={1.75} />
               </button>
               <Link href={href(base, "")} className="pa-logo pa-mobile-only" aria-label="Esmeralda Bet — início">
-                <img src="/brand/esmeralda-logo.webp" alt="" width={109} height={36} className="pa-logo-m-full" />
-                <img src="/brand/esmeralda-simbolo.webp" alt="" width={36} height={36} className="pa-logo-m-sym" />
+                <img src="/brand/esmeralda-logo-nav.webp" alt="" width={109} height={36} className="pa-logo-m-full" />
+                <img src="/brand/esmeralda-simbolo-nav.webp" alt="" width={36} height={36} className="pa-logo-m-sym" />
               </Link>
               <div className="pa-desktop-only pa-search-wrap"><HeaderSearch /></div>
               <HeaderActions />

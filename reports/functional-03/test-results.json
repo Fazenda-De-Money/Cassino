@@ -1,0 +1,63 @@
+{
+  "player_static": {
+    "typecheck": "PASS",
+    "lint_errors": 0,
+    "build": "PASS",
+    "vitest_files": "57/57",
+    "vitest_tests": "213/213"
+  },
+  "backoffice_static": {
+    "typecheck": "PASS",
+    "lint_errors": 0,
+    "build": "PASS",
+    "vitest_files": "14/14",
+    "vitest_tests": "60 passed, 3 pre-existing skipped"
+  },
+  "e2e_playwright": {
+    "authorized_games": "15/15",
+    "broken_arcade_iframes": 0,
+    "open_redirect_blocked": true,
+    "account_persistence_and_isolation": true,
+    "wallet_long_value_no_overflow_320_390": true,
+    "backoffice_modules_post_mfa": "15/15",
+    "page_errors": []
+  },
+  "accessibility_axe": {
+    "total": 60,
+    "clean": 60,
+    "critical_or_serious": 0,
+    "horizontal_overflow": 0
+  },
+  "lighthouse_mobile": {
+    "/": {
+      "performanceScore": 99,
+      "accessibilityScore": 100,
+      "bestPracticesScore": 96,
+      "lcpMs": 1881,
+      "fcpMs": 1354,
+      "tbtMs": 28,
+      "cls": 0.0008,
+      "speedIndexMs": 1354
+    },
+    "/catalog": {
+      "performanceScore": 91,
+      "accessibilityScore": 100,
+      "bestPracticesScore": 96,
+      "lcpMs": 3440,
+      "fcpMs": 1354,
+      "tbtMs": 32,
+      "cls": 0,
+      "speedIndexMs": 1354
+    },
+    "/login": {
+      "performanceScore": 100,
+      "accessibilityScore": 100,
+      "bestPracticesScore": 100,
+      "lcpMs": 1655,
+      "fcpMs": 1204,
+      "tbtMs": 28,
+      "cls": 0.0005,
+      "speedIndexMs": 1204
+    }
+  }
+}

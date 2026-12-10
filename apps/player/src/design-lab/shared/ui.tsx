@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { LabGame } from "../data";
 import { useLab } from "../state";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { gameHref, rememberScroll } from "@/lib/navigation/game-return";
 
 const REDUCED = () =>
@@ -47,11 +47,13 @@ export function Cover({
   game,
   sizes,
   priority = false,
+  eager = false,
   className,
 }: {
   game: LabGame;
   sizes: string;
   priority?: boolean;
+  eager?: boolean;
   className?: string;
 }) {
   return (
@@ -63,9 +65,9 @@ export function Cover({
         width={480}
         height={600}
         alt=""
-        loading={priority ? "eager" : "lazy"}
+        loading={priority || eager ? "eager" : "lazy"}
         decoding="async"
-        fetchPriority={priority ? "high" : "low"}
+        fetchPriority={priority ? "high" : "auto"}
       />
     </span>
   );
@@ -76,12 +78,14 @@ export function GameCard({
   game,
   sizes,
   priority,
+  eager,
   className,
   meta = true,
 }: {
   game: LabGame;
   sizes: string;
   priority?: boolean;
+  eager?: boolean;
   className?: string;
   meta?: boolean;
 }) {
@@ -89,7 +93,7 @@ export function GameCard({
   return (
     <div className={cn("lab-card", className)}>
       <button type="button" className="lab-card-hit" onClick={() => openGame(game)}>
-        <Cover game={game} sizes={sizes} priority={priority} />
+        <Cover game={game} sizes={sizes} priority={priority} eager={eager} />
         {game.embeddedTitle ? <span className="sr-only">{game.title} — </span> : null}
         <span className="lab-card-caption">
           {/* Se o nome já está na arte, a legenda mostra o formato para não duplicar o título visivelmente. */}
@@ -140,9 +144,8 @@ export function Dialog({
 }
 
 export function GameSheet() {
-  const { selected, closeGame } = useLab();
+  const { selected, closeGame, queryString: qs } = useLab();
   const pathname = usePathname();
-  const qs = useSearchParams().toString();
   const from = qs ? `${pathname}?${qs}` : pathname;
   return (
     <Dialog open={!!selected} onClose={closeGame} label={selected ? `Ficha de ${selected.title}` : "Ficha"} className="lab-sheet">

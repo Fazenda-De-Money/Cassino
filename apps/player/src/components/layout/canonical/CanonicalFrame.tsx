@@ -1,7 +1,7 @@
 "use client";
 
 import localFont from "next/font/local";
-import { Suspense, useEffect, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { FirstLoginBirthYearModal } from "@/components/account/FirstLoginBirthYearModal";
 import { ShellA } from "@/design-lab/a/ShellA";
@@ -44,16 +44,20 @@ function BirthYearGate() {
  * Moldura canônica do Player: design aprovado (proposta A) servido nas rotas oficiais,
  * com sessão real. Única identidade visual do Player.
  */
-export function CanonicalFrame({ children }: { children: ReactNode }) {
+export function CanonicalFrame({
+  children,
+  initialCat = null,
+}: {
+  children: ReactNode;
+  initialCat?: string | null;
+}) {
   return (
     <div className={ubuntu.variable}>
-      <Suspense fallback={<div className="lab-root pa pa-canon" />}>
-        <LabProvider proposal="a" canonical>
-          <ShellA>
-            <ErrorBoundary>{children}</ErrorBoundary>
-          </ShellA>
-        </LabProvider>
-      </Suspense>
+      <LabProvider proposal="a" canonical initialCat={initialCat}>
+        <ShellA>
+          <ErrorBoundary>{children}</ErrorBoundary>
+        </ShellA>
+      </LabProvider>
       <ScrollRestore />
       <BirthYearGate />
     </div>

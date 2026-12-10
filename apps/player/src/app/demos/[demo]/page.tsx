@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { GuardianLynxExperience } from "@/components/guardian-lynx-14d/GuardianLynxExperience";
 import { JadeHareExperience } from "@/components/jade-hare-14d4/JadeHareExperience";
-import { CrashVisualDemo } from "@/components/portfolio-10d1/demos/CrashVisualDemo";
+import { QuarantinedDemoNotice } from "@/components/portfolio-10d1/QuarantinedDemoNotice";
 import { JackpotVisualDemo } from "@/components/portfolio-10d1/demos/JackpotVisualDemo";
 import { MinesVisualDemo } from "@/components/portfolio-10d1/demos/MinesVisualDemo";
 import { WheelVisualDemo } from "@/components/portfolio-10d1/demos/WheelVisualDemo";
@@ -39,7 +39,7 @@ export default async function IsolatedDemoPage({
     case "wheel":
       return <WheelVisualDemo />;
     case "crash":
-      return <CrashVisualDemo />;
+      return <QuarantinedDemoNotice title="Trajetória Crash" />;
     case "jackpot":
       return <JackpotVisualDemo />;
     default:

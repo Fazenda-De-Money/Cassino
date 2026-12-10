@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ChevronLeft, ChevronRight, Coins, HeartHandshake, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ACCOUNT_SECTIONS, FEATURED_GAMES, LAB_CATEGORIES, filterGames, gameById, parseLabCategory, type LabGame } from "../data";
 import { AccountSectionBody, AuthFlow, AuthStepSwitcher, NotificationsList, SignOutButton, SupportTopics } from "../shared/screens";
@@ -11,7 +11,7 @@ import { useLab } from "../state";
 import { href } from "../shared/nav";
 import { HeroCarousel } from "./HeroCarousel";
 
-const GRID_SIZES = "(max-width: 767px) 31vw, (max-width: 1279px) 20vw, 180px";
+const GRID_SIZES = "(max-width: 767px) 28vw, (max-width: 1279px) 20vw, 180px";
 
 function Shelf({ title, games, moreHref, priority }: { title: string; games: LabGame[]; moreHref?: string; priority?: boolean }) {
   const track = useRef<HTMLUListElement>(null);
@@ -75,9 +75,9 @@ function HomeA() {
   );
 }
 
-function CatalogA() {
-  const params = useSearchParams();
-  const cat = parseLabCategory(params.get("cat"));
+function CatalogA({ initialCat = null }: { initialCat?: string | null }) {
+  const { activeCat } = useLab();
+  const cat = parseLabCategory(activeCat ?? initialCat);
   const [q, setQ] = useState("");
   const games = filterGames(cat, q);
   const label = LAB_CATEGORIES.find((c) => c.key === cat)!.label;
@@ -92,7 +92,7 @@ function CatalogA() {
         <input className="pa-filter" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar nesta lista" aria-label="Filtrar jogos nesta lista" />
       </div>
       {games.length ? (
-        <ul className="pa-grid">{games.map((g, i) => <li key={g.id}><GameCard game={g} sizes={GRID_SIZES} priority={i < 6} /></li>)}</ul>
+        <ul className="pa-grid">{games.map((g, i) => <li key={g.id}><GameCard game={g} sizes={GRID_SIZES} priority={i < 3} eager={i < 9} /></li>)}</ul>
       ) : (
         <EmptyState title="Nenhum jogo encontrado" text="Tente outro termo ou limpe o filtro." action={<button type="button" className="lab-btn lab-btn-quiet" onClick={() => setQ("")}>Limpar filtro</button>} />
       )}
@@ -116,10 +116,8 @@ function ListPage({ title, ids, empty }: { title: string; ids: string[]; empty: 
 }
 
 function AccountA() {
-  const params = useSearchParams();
   const router = useRouter();
-  const { base } = useLab();
-  const current = params.get("secao");
+  const { base, activeSection: current } = useLab();
   const section = ACCOUNT_SECTIONS.find((s) => s.key === current);
   return (
     <div className="pa-page">
@@ -186,11 +184,11 @@ function AuthA() {
   );
 }
 
-export function ScreenA({ screen }: { screen: string }) {
+export function ScreenA({ screen, initialCat = null }: { screen: string; initialCat?: string | null }) {
   const { favorites, recents } = useLab();
   switch (screen) {
     case "": return <HomeA />;
-    case "catalogo": return <CatalogA />;
+    case "catalogo": return <CatalogA initialCat={initialCat} />;
     case "favoritos": return <ListPage title="Favoritos" ids={favorites} empty={["Você ainda não tem favoritos", "Toque no coração de uma capa para guardá-la aqui."]} />;
     case "recentes": return <ListPage title="Recentes" ids={recents} empty={["Nada por aqui ainda", "As fichas que você abrir aparecem nesta lista."]} />;
     case "conta": return <AccountA />;

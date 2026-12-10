@@ -7,6 +7,7 @@ export interface PlayerShellComponentProps {
   title: string;
   subtitle?: string;
   hidePageHeader?: boolean;
+  initialCat?: string | null;
   /** @deprecated shell antigo; ignorado pela moldura canônica. */
   showFooter?: boolean;
   /** @deprecated shell antigo; ignorado pela moldura canônica. */
@@ -15,9 +16,9 @@ export interface PlayerShellComponentProps {
 }
 
 /** Fachada do Player: todas as páginas oficiais usam a moldura canônica do design aprovado. */
-export function PlayerShell({ title, subtitle, hidePageHeader = false, children }: PlayerShellComponentProps) {
+export function PlayerShell({ title, subtitle, hidePageHeader = false, initialCat = null, children }: PlayerShellComponentProps) {
   return (
-    <CanonicalFrame>
+    <CanonicalFrame initialCat={initialCat}>
       {hidePageHeader ? null : (
         <header className="pa-page-head">
           <h1>{title}</h1>
