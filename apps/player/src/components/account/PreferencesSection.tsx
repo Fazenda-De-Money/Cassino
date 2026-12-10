@@ -123,6 +123,7 @@ export function PreferencesSection() {
     try {
       await playerFetch("/api/pam/privacy", { method: "PATCH", body: JSON.stringify({ [field]: nextValue }) });
       await queryClient.invalidateQueries({ queryKey: ["pam", "privacy"] });
+      window.dispatchEvent(new Event("cz:analytics-consent")); // beacon reavalia no servidor e descarta fila antiga
       setPrivacySync("saved");
       pushToast({ kind: "success", title: "Preferência atualizada" });
     } catch (err) {
@@ -331,8 +332,8 @@ export function PreferencesSection() {
               onChange={(next) => void togglePrivacy("sessionAnomalyAlerts", next)}
             />
             <Switch
-              label="Métricas anônimas de uso"
-              description="Ajuda a melhorar desempenho e estabilidade."
+              label="Telemetria opcional de uso e desempenho"
+              description="Agregados sem dados pessoais. Desligada por padrão; GPC/Do Not Track também desligam."
               checked={Boolean(privacy.analytics_opt_in)}
               onChange={(next) => void togglePrivacy("analyticsOptIn", next)}
             />
