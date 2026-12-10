@@ -1,0 +1,26 @@
+{
+  "mission": "INTEGRATION-03",
+  "codeHead": "4769dafaeb701f48bfe13c3811b8e852f717a1b8",
+  "resolvedDuringIntegration": [
+    { "id": "INT03-01", "summary": "Permissões interinas substituídas pelas 12 permissões oficiais V2 em suporte, CMS, analytics e PAM.", "commits": ["fb80c3d0", "48209e06", "4cab8f8d"] },
+    { "id": "INT03-02", "summary": "Fechamento de chamados e segregação estática SUPPORT vs analytics reconciliados.", "commits": ["65e78527", "35c8d2bc"] },
+    { "id": "INT03-03", "summary": "Telemetria condicionada ao consentimento server-side com epoch, toggle reavaliado, seed opt-in=0 e supressão secundária.", "commits": ["49b362e3", "bf2e3031", "e56d279e", "45cae7a7"] },
+    { "id": "INT03-04", "summary": "Race de consentimento em reportNavigationError (hard-load 404) corrigida aguardando inflightConsent.", "commits": ["8fe804bc"] },
+    { "id": "INT03-05", "summary": "Exportação/anonimização LGPD estendidas a suporte, preferências, avatar e notificações; migração MFA sem plaintext.", "commits": ["ca441af9", "8d5b52e5"] },
+    { "id": "INT03-06", "summary": "Isolamento de tema entre identidades pós-logout/reload e amostragem automática dos 7 serviços no boot.", "commits": ["723c1255", "3284fc5a", "4a43ac36"] },
+    { "id": "INT03-07", "summary": "Contraste WCAG AA no tema claro (Player) e overflow/rolagem focável em /backoffice/reports (140/140 viewports sem problemas).", "commits": ["c9aa33a4", "fdcc85b1"] },
+    { "id": "INT03-08", "summary": "Sonda eval() do Zod v4 removida do bundle cliente de /backoffice/content via extração de cms/constants.ts (0 violações CSP).", "commits": ["4769dafa"] }
+  ],
+  "residualRisks": [
+    { "id": "RR-01", "status": "CONTAINED_HISTORICAL", "severity": "HIGH", "detail": "0 leaks no diff 9c7342fd..HEAD; 125 históricos mantidos sem git filter-repo." },
+    { "id": "RR-02", "status": "RUNBOOK_READY_5438_DEFERRED", "severity": "HIGH", "detail": "Instância compartilhada :5438 preservada intacta." },
+    { "id": "RR-04", "status": "POC_VERIFIED_OPERATIONAL_PENDING", "severity": "HIGH", "detail": "WebAuthn/mTLS apenas PoC; VPN/Zero Trust pendente antes de exposição." },
+    { "id": "RR-05", "status": "POC_VERIFIED_DISPOSABLE_ONLY", "severity": "MEDIUM", "detail": "node:sqlite sem SQLCipher nativo em produção." },
+    { "id": "RR-07", "status": "IMPLEMENTED_SYNTHETIC_POLICY_PROPOSED", "severity": "MEDIUM", "detail": "Retenção/expurgo automático pendente aprovação jurídica." },
+    { "id": "RR-08", "status": "FIXED_PARTIAL_STYLE_RESIDUAL", "severity": "LOW", "detail": "script-src 100% nonce; style-src mantém unsafe-inline residual." },
+    { "id": "RR-10", "status": "RESIDUAL_TOOLING_PENDING", "severity": "MEDIUM", "detail": "semgrep, codeql-cli, zaproxy, pg_prove e squawk ausentes no host." },
+    { "id": "RR-14", "status": "EXTERNAL_OWNER_ACTION_REQUIRED", "severity": "MEDIUM", "detail": "Credenciais externas gerenciadas pelos proprietários." },
+    { "id": "RR-16", "status": "FAIL_CLOSED_OPERATIONAL", "severity": "LOW", "detail": "Anexos permanecem em quarentena (423) sem antivírus local." },
+    { "id": "RR-17", "status": "LOCAL_SIMULATED_ONLY", "severity": "LOW", "detail": "Recuperação de senha usa simulated_email_outbox sem provedor SMTP." }
+  ]
+}
