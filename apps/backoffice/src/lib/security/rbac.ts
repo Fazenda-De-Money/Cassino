@@ -279,7 +279,8 @@ export function staticPermissionCeiling(
         message: `Segregação estática: ${permission} restrita a papéis ADMIN ou SUPER_ADMIN.`,
       };
     }
-    if (permission === "admin:analytics:read" && ROLE_HIERARCHY[role] < ROLE_HIERARCHY.FINANCIAL_ANALYST) {
+    // SUPPORT tem o mesmo nível numérico de FINANCIAL_ANALYST; o teto é por função, não só por nível (INTEGRATION-03).
+    if (permission === "admin:analytics:read" && (role === "SUPPORT" || ROLE_HIERARCHY[role] < ROLE_HIERARCHY.FINANCIAL_ANALYST)) {
       return {
         code: "PRIVILEGED_PERMISSION_FORBIDDEN",
         message: "Segregação estática: admin:analytics:read restrita a analistas ou superiores.",

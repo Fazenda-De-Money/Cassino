@@ -115,6 +115,9 @@ describe("F03-OPS-01 — bootstrap estrutural independente do seed sintético", 
     expect(() => validateRolePermissionChange("SUPPORT", "admin:users:read_pii", true)).toThrow();
     expect(() => validateRolePermissionChange("SUPER_ADMIN", "admin:permissions:write", false)).toThrow();
     expect(() => validateRolePermissionChange("COMPLIANCE", "admin:users:read_pii", true)).not.toThrow();
+    // INTEGRATION-03: SUPPORT tem o mesmo nível numérico de FINANCIAL_ANALYST, mas não pode receber analytics.
+    expect(() => validateRolePermissionChange("SUPPORT", "admin:analytics:read", true)).toThrow();
+    expect(() => validateRolePermissionChange("FINANCIAL_ANALYST", "admin:analytics:read", true)).not.toThrow();
   });
 
   it("provisionamento autorizado: SUPER_ADMIN único, MFA obrigatório, sem senha padrão, auditado", async () => {
