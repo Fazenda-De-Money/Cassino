@@ -23,12 +23,27 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   serverExternalPackages: ["node:sqlite"],
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
   turbopack: {
     root: currentDir,
+  },
+  async rewrites() {
+    // /auth-preview existe apenas em dev ou com DESIGN_LAB=1; em produção retorna 404 real.
+    const hidePreviews = process.env.NODE_ENV === "production" && process.env.DESIGN_LAB !== "1";
+    return {
+      beforeFiles: hidePreviews
+        ? [
+            { source: "/auth-preview/:path*", destination: "/__preview-indisponivel" },
+            { source: "/auth-preview", destination: "/__preview-indisponivel" },
+          ]
+        : [],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   async headers() {
     return [

@@ -4,6 +4,7 @@ import { validatePasswordStrength } from "@/lib/security/argon2";
 import { verifyAccessToken } from "@/lib/security/jwt";
 import { deriveLabAdminTotpSecret } from "@/lib/security/lab-totp-seed";
 import { validateLoopbackBaseUrl } from "@/lib/financial-core/config";
+import backofficeNextConfig from "../../next.config";
 
 describe("Hardening PAM Backoffice (AUDIT-A-HIGH-005/006 + MED-002)", () => {
   const origSecret = process.env.IGC_JWT_SECRET;
@@ -84,5 +85,21 @@ describe("Hardening PAM Backoffice (AUDIT-A-HIGH-005/006 + MED-002)", () => {
     expect(validateLoopbackBaseUrl("http://invalid.domain:8080").ok).toBe(false);
     expect(validateLoopbackBaseUrl("http://user:pass@financial-core:8080").ok).toBe(false);
     expect(validateLoopbackBaseUrl("http://evil.com:8080").ok).toBe(false);
+  });
+
+  it("desativa poweredByHeader e bloqueia /auth-preview em produção quando DESIGN_LAB != 1", async () => {
+    expect(backofficeNextConfig.poweredByHeader).toBe(false);
+    vi.stubEnv("NODE_ENV", "production");
+    delete process.env.DESIGN_LAB;
+    const rw = (await backofficeNextConfig.rewrites?.()) as { beforeFiles: Array<{ source: string; destination: string }> };
+    const blocked = new Set(rw.beforeFiles.map((r) => r.source));
+    expect(blocked.has("/auth-preview")).toBe(true);
+    expect(blocked.has("/auth-preview/:path*")).toBe(true);
+
+    vi.stubEnv("DESIGN_LAB", "1");
+    const rwLab = (await backofficeNextConfig.rewrites?.()) as { beforeFiles: Array<{ source: string; destination: string }> };
+    expect(rwLab.beforeFiles).toHaveLength(0);
+    vi.unstubAllEnvs();
+    delete process.env.DESIGN_LAB;
   });
 });

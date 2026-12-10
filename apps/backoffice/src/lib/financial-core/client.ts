@@ -163,7 +163,6 @@ function buildAuthHeaders(auth: FinancialCoreAuthContext, cfg: FinancialCoreConf
     const scopes =
       auth.mode === "admin"
         ? [
-            "ledger:admin",
             "wallet:read",
             "wallet:entries:read",
             "ledger:tx:read",

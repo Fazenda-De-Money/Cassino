@@ -39,7 +39,16 @@ const arcadeHeaders = [
   },
 ];
 
+const PREVIEW_ONLY_PREFIXES = [
+  "/design-lab",
+  "/mobile-shell-preview",
+  "/auth-preview",
+  "/storybook",
+  "/diagnostics",
+] as const;
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // shortcut: indicador de dev oculto só no laboratório para screenshots limpos.
   ...(process.env.DESIGN_LAB === "1" ? { devIndicators: false as const } : {}),
   experimental: {
@@ -77,12 +86,16 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    // /design-lab (prévias com fixtures) só existe em dev ou com DESIGN_LAB=1; no build de produção vira 404 real.
-    const hideDesignLab = process.env.NODE_ENV === "production" && process.env.DESIGN_LAB !== "1";
+    // Prévias técnicas/laboratório existem só em dev ou com DESIGN_LAB=1; no build de produção respondem 404 real.
+    const hideTechnicalPreviews = process.env.NODE_ENV === "production" && process.env.DESIGN_LAB !== "1";
+    const previewBlocks = hideTechnicalPreviews
+      ? PREVIEW_ONLY_PREFIXES.flatMap((prefix) => [
+          { source: `${prefix}/:path*`, destination: "/__preview-indisponivel" },
+          { source: prefix, destination: "/__preview-indisponivel" },
+        ])
+      : [];
     return {
-      beforeFiles: hideDesignLab
-        ? [{ source: "/design-lab/:path*", destination: "/__design-lab-indisponivel" }, { source: "/design-lab", destination: "/__design-lab-indisponivel" }]
-        : [],
+      beforeFiles: previewBlocks,
       afterFiles: [
         { source: "/arcade/:slug", destination: "/arcade/:slug/index.html" },
         { source: "/arcade/:slug/", destination: "/arcade/:slug/index.html" },
