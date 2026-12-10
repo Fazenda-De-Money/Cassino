@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CORE_ZERO · INTEGRATION-RC-03 Review Hub</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b1411; color: #f5f7f4; margin: 0; padding: 24px; line-height: 1.5; }
+    main { max-width: 1120px; margin: 0 auto; display: grid; gap: 24px; }
+    h1, h2 { margin: 0 0 8px; }
+    .card { background: #11241d; border: 1px solid #2b483a; border-radius: 12px; padding: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    a { color: #10c27a; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    ul { margin: 8px 0 0; padding-left: 20px; }
+    video { width: 100%; border-radius: 8px; background: #000; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #0a5b3f; font-size: 13px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="card">
+      <span class="badge">INTEGRATION-RC-03 · READY_FOR_COMPLETE_LOCAL_HOMOLOGATION (NOT_APPROVED_FOR_PRODUCTION)</span>
+      <h1>CORE_ZERO · Esmeralda Bet — Hub de Revisão (`INTEGRATION-03`)</h1>
+      <p>Branch: <code>integration/mission-03-complete-platform</code> · Player: <a href="http://127.0.0.1:4122">:4122</a> · Backoffice: <a href="http://127.0.0.1:4123">:4123</a></p>
+    </header>
+    <section class="card">
+      <h2>Relatórios</h2>
+      <ul>
+        <li><a href="00-executive-summary.md">00-executive-summary.md</a></li>
+        <li><a href="01-baseline-and-checksums.md">01-baseline-and-checksums.md</a></li>
+        <li><a href="02-conflict-and-reconciliation.md">02-conflict-and-reconciliation.md</a></li>
+        <li><a href="03-permissions-and-bootstrap-v2.md">03-permissions-and-bootstrap-v2.md</a></li>
+        <li><a href="04-security-privacy-rls.md">04-security-privacy-rls.md</a></li>
+        <li><a href="05-modules-cms-support-analytics.md">05-modules-cms-support-analytics.md</a></li>
+        <li><a href="06-fullstack-tests-and-fc-live.md">06-fullstack-tests-and-fc-live.md</a></li>
+        <li><a href="07-performance-and-a11y.md">07-performance-and-a11y.md</a></li>
+        <li><a href="08-blocked-components-and-games.md">08-blocked-components-and-games.md</a></li>
+        <li><a href="09-residual-risks-and-next-missions.md">09-residual-risks-and-next-missions.md</a></li>
+        <li><a href="10-release-manifest.json">10-release-manifest.json</a> · <a href="test-results.json">test-results.json</a> · <a href="findings.json">findings.json</a> · <a href="checksums.sha256">checksums.sha256</a></li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Vídeos E2E (7 Fluxos Completos)</h2>
+      <div class="grid">
+        <div><p>01 · CMS completo</p><video controls preload="metadata" src="videos/01-cms-publicacao-completa.webm"></video></div>
+        <div><p>02 · Suporte Player ↔ Backoffice</p><video controls preload="metadata" src="videos/02-suporte-player-backoffice.webm"></video></div>
+        <div><p>03 · Preferências e Avatar</p><video controls preload="metadata" src="videos/03-preferencias-multissessao.webm"></video></div>
+        <div><p>04 · Notificações</p><video controls preload="metadata" src="videos/04-notificacoes-persistentes.webm"></video></div>
+        <div><p>05 · Consentimento Analytics</p><video controls preload="metadata" src="videos/05-analytics-consentimento.webm"></video></div>
+        <div><p>06 · MFA e Permissões V2</p><video controls preload="metadata" src="videos/06-mfa-e-permissoes.webm"></video></div>
+        <div><p>07 · Dashboard, Relatórios e Monitoramento</p><video controls preload="metadata" src="videos/07-dashboard-e-relatorios.webm"></video></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Evidências JSON</h2>
+      <ul>
+        <li><a href="evidence/e2e-01-cms.json">e2e-01-cms.json</a> · <a href="evidence/e2e-02-support.json">e2e-02-support.json</a> · <a href="evidence/e2e-03-preferences.json">e2e-03-preferences.json</a> · <a href="evidence/e2e-04-notifications.json">e2e-04-notifications.json</a></li>
+        <li><a href="evidence/e2e-05-analytics-consent.json">e2e-05-analytics-consent.json</a> · <a href="evidence/e2e-06-mfa-permissions.json">e2e-06-mfa-permissions.json</a> · <a href="evidence/e2e-07-dashboard-reports.json">e2e-07-dashboard-reports.json</a></li>
+        <li><a href="evidence/permissions-matrix-live.json">permissions-matrix-live.json</a> · <a href="evidence/a11y-viewports.json">a11y-viewports.json</a> · <a href="evidence/csp-ssr-audit.json">csp-ssr-audit.json</a></li>
+        <li><a href="evidence/game-inventory-runtime.json">game-inventory-runtime.json</a> · <a href="evidence/blocked-routes.json">blocked-routes.json</a> · <a href="evidence/pg-rls-backup.json">pg-rls-backup.json</a></li>
+        <li><a href="evidence/mobile-performance.json">mobile-performance.json</a> · <a href="evidence/lighthouse-summary.json">lighthouse-summary.json</a> · <a href="evidence/security-scans.json">security-scans.json</a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
