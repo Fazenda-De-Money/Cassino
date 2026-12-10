@@ -11,7 +11,7 @@ export const ROLE_HIERARCHY: Record<Role, number> = {
   SUPER_ADMIN: 60,
 };
 
-export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+const V1_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   PLAYER: ["pam:self:read", "pam:self:write"],
   SUPPORT: [
     "pam:self:read",
@@ -136,6 +136,47 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   ],
 };
 
+export const V2_ADDED_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+  PLAYER: ["pam:preferences:write", "pam:notifications:read"],
+  SUPPORT: ["admin:support:read", "admin:support:reply"],
+  FINANCIAL_ANALYST: ["admin:analytics:read"],
+  SECURITY_ANALYST: ["admin:analytics:read", "admin:support:read"],
+  COMPLIANCE: ["admin:content:read", "admin:content:publish", "admin:analytics:read", "admin:support:read", "admin:support:close"],
+  ADMIN: [
+    "admin:content:read",
+    "admin:content:write",
+    "admin:content:publish",
+    "admin:content:archive",
+    "admin:analytics:read",
+    "admin:support:read",
+    "admin:support:assign",
+    "admin:support:reply",
+    "admin:support:close",
+  ],
+  SUPER_ADMIN: [
+    "admin:content:read",
+    "admin:content:write",
+    "admin:content:publish",
+    "admin:content:archive",
+    "admin:analytics:read",
+    "admin:analytics:export",
+    "admin:support:read",
+    "admin:support:assign",
+    "admin:support:reply",
+    "admin:support:close",
+  ],
+};
+
+export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+  PLAYER: [...V1_ROLE_PERMISSIONS.PLAYER, ...V2_ADDED_ROLE_PERMISSIONS.PLAYER],
+  SUPPORT: [...V1_ROLE_PERMISSIONS.SUPPORT, ...V2_ADDED_ROLE_PERMISSIONS.SUPPORT],
+  FINANCIAL_ANALYST: [...V1_ROLE_PERMISSIONS.FINANCIAL_ANALYST, ...V2_ADDED_ROLE_PERMISSIONS.FINANCIAL_ANALYST],
+  SECURITY_ANALYST: [...V1_ROLE_PERMISSIONS.SECURITY_ANALYST, ...V2_ADDED_ROLE_PERMISSIONS.SECURITY_ANALYST],
+  COMPLIANCE: [...V1_ROLE_PERMISSIONS.COMPLIANCE, ...V2_ADDED_ROLE_PERMISSIONS.COMPLIANCE],
+  ADMIN: [...V1_ROLE_PERMISSIONS.ADMIN, ...V2_ADDED_ROLE_PERMISSIONS.ADMIN],
+  SUPER_ADMIN: [...V1_ROLE_PERMISSIONS.SUPER_ADMIN, ...V2_ADDED_ROLE_PERMISSIONS.SUPER_ADMIN],
+};
+
 export function getRolePermissions(db: DatabaseSync, role: Role): Permission[] {
   const rows = db
     .prepare("SELECT permission FROM role_permissions WHERE role = ?")
@@ -216,10 +257,38 @@ export function staticPermissionCeiling(
         message: `Segregação estática: permissão ${permission} restrita a papéis de nível ADMIN ou superior.`,
       };
     }
-    if (permission === "admin:users:read_pii" && ROLE_HIERARCHY[role] < ROLE_HIERARCHY.COMPLIANCE) {
+    if (
+      (permission === "admin:users:read_pii" ||
+        permission === "admin:content:read" ||
+        permission === "admin:content:publish" ||
+        permission === "admin:analytics:export" ||
+        permission === "admin:support:close") &&
+      ROLE_HIERARCHY[role] < ROLE_HIERARCHY.COMPLIANCE
+    ) {
       return {
         code: "PRIVILEGED_PERMISSION_FORBIDDEN",
-        message: "Segregação estática: admin:users:read_pii restrita a COMPLIANCE, ADMIN ou SUPER_ADMIN.",
+        message: `Segregação estática: ${permission} restrita a COMPLIANCE, ADMIN ou SUPER_ADMIN.`,
+      };
+    }
+    if (
+      (permission === "admin:content:write" || permission === "admin:content:archive" || permission === "admin:support:assign") &&
+      ROLE_HIERARCHY[role] < ROLE_HIERARCHY.ADMIN
+    ) {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: `Segregação estática: ${permission} restrita a papéis ADMIN ou SUPER_ADMIN.`,
+      };
+    }
+    if (permission === "admin:analytics:read" && ROLE_HIERARCHY[role] < ROLE_HIERARCHY.FINANCIAL_ANALYST) {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: "Segregação estática: admin:analytics:read restrita a analistas ou superiores.",
+      };
+    }
+    if ((permission === "admin:support:read" || permission === "admin:support:reply") && ROLE_HIERARCHY[role] < ROLE_HIERARCHY.SUPPORT) {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: `Segregação estática: ${permission} restrita a operadores de suporte ou superiores.`,
       };
     }
   }

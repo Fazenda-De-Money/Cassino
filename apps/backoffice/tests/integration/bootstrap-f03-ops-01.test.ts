@@ -139,4 +139,33 @@ describe("F03-OPS-01 — bootstrap estrutural independente do seed sintético", 
     const jar = await loginScoped("operador.inicial@lab.invalid", { password: STRONG, totpSecret, scope: "ADMIN" });
     expect(jar.userId).toBe(userId);
   });
+
+  it("bootstrap v2: mínimo privilégio em instalação limpa e upgrade incremental v1 -> v2 preservando revogações", () => {
+    const db = openProductionWithoutSeed();
+    expect(EXPECTED_GRANTS).toBe(142);
+    expect(hasPermission(db, "ADMIN", "admin:content:write")).toBe(true);
+    expect(hasPermission(db, "ADMIN", "admin:analytics:export")).toBe(false);
+    expect(hasPermission(db, "SUPPORT", "admin:support:reply")).toBe(true);
+    expect(hasPermission(db, "SUPPORT", "admin:support:close")).toBe(false);
+    expect(hasPermission(db, "PLAYER", "pam:preferences:write")).toBe(true);
+
+    // Simula banco v1 com revogação prévia em SUPPORT e sem grants v2
+    db.prepare("DELETE FROM role_permissions WHERE permission LIKE 'admin:content:%' OR permission LIKE 'admin:analytics:%' OR permission LIKE 'admin:support:%' OR permission IN ('pam:preferences:write','pam:notifications:read')").run();
+    db.prepare("DELETE FROM role_permissions WHERE role='SUPPORT' AND permission='admin:users:write'").run();
+    db.prepare("UPDATE bootstrap_state SET version = 1 WHERE key = 'security_baseline'").run();
+
+    expect(bootstrapSecurityBaseline(db)).toBe("APPLIED");
+    expect(hasPermission(db, "SUPPORT", "admin:users:write")).toBe(false);
+    expect(hasPermission(db, "SUPPORT", "admin:support:read")).toBe(true);
+    expect(hasPermission(db, "SUPER_ADMIN", "admin:analytics:export")).toBe(true);
+    expect(validateSecurityBaseline(db)).toEqual([]);
+
+    // Versão futura desconhecida e PLAYER com permissão admin falham fechado
+    expect(validateSecurityBaseline(db)).toEqual([]);
+    db.prepare("INSERT INTO role_permissions (role, permission, updated_at) VALUES ('PLAYER','admin:content:read','x')").run();
+    expect(validateSecurityBaseline(db)).toContain("GRANT_ABOVE_CEILING:PLAYER:admin:content:read");
+    db.prepare("DELETE FROM role_permissions WHERE role='PLAYER' AND permission='admin:content:read'").run();
+    db.prepare("UPDATE bootstrap_state SET version = 99 WHERE key = 'security_baseline'").run();
+    expect(() => bootstrapSecurityBaseline(db)).toThrow(/BOOTSTRAP_VERSION_UNSUPPORTED:99/);
+  });
 });

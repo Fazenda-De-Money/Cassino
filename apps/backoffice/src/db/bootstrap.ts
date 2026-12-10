@@ -1,13 +1,13 @@
 import type { DatabaseSync } from "node:sqlite";
-import { DEFAULT_ROLE_PERMISSIONS, staticPermissionCeiling } from "../lib/security/rbac";
+import { DEFAULT_ROLE_PERMISSIONS, V2_ADDED_ROLE_PERMISSIONS, staticPermissionCeiling } from "../lib/security/rbac";
 import { PERMISSIONS, ROLES, type Permission, type Role } from "../lib/types";
 
 /**
- * Bootstrap estrutural obrigatório (F03-OPS-01): RBAC padrão e parâmetros de segurança.
- * Não depende do seed sintético, roda em todo ambiente e é aplicado uma única vez por versão:
- * depois do marcador, alterações aprovadas via maker-checker nunca são sobrescritas.
+ * Bootstrap estrutural obrigatório (F03-OPS-01 / SECURITY-03): RBAC padrão e parâmetros de segurança.
+ * Não depende do seed sintético, roda em todo ambiente e é aplicado de forma incremental por versão:
+ * upgrades v1 -> v2 inserem apenas o delta v2 via INSERT OR IGNORE, preservando revogações maker-checker.
  */
-export const SECURITY_BASELINE_VERSION = 1;
+export const SECURITY_BASELINE_VERSION = 2;
 
 export const BASELINE_ENV_SETTINGS: ReadonlyArray<[key: string, value: string, description: string]> = [
   ["session_idle_minutes", "30", "Timeout ocioso de sessão em minutos"],
@@ -31,7 +31,10 @@ export function bootstrapSecurityBaseline(db: DatabaseSync): "APPLIED" | "ALREAD
   const row = db.prepare("SELECT version FROM bootstrap_state WHERE key = 'security_baseline'").get() as
     | { version: number }
     | undefined;
-  if (row && row.version >= SECURITY_BASELINE_VERSION) return "ALREADY_APPLIED";
+  if (row && row.version > SECURITY_BASELINE_VERSION) {
+    throw new SecurityBaselineError([`BOOTSTRAP_VERSION_UNSUPPORTED:${row.version}`]);
+  }
+  if (row && row.version === SECURITY_BASELINE_VERSION) return "ALREADY_APPLIED";
 
   const now = new Date().toISOString();
   db.exec("BEGIN IMMEDIATE;");
@@ -39,10 +42,14 @@ export function bootstrapSecurityBaseline(db: DatabaseSync): "APPLIED" | "ALREAD
     const insertPerm = db.prepare(
       "INSERT OR IGNORE INTO role_permissions (role, permission, granted_by, updated_at) VALUES (?, ?, 'SYSTEM_BOOTSTRAP', ?)",
     );
-    // Banco legado já com grants: adota o estado existente (preserva revogações aprovadas) e deixa a validação julgar.
     const hasGrants = db.prepare("SELECT 1 FROM role_permissions LIMIT 1").get();
     if (!hasGrants) {
       for (const [role, perms] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
+        for (const perm of perms) insertPerm.run(role, perm, now);
+      }
+    } else if (!row || row.version < 2) {
+      // Banco existente (v1 ou legado sem marcador): aplica somente delta v2 sem restaurar revogações v1.
+      for (const [role, perms] of Object.entries(V2_ADDED_ROLE_PERMISSIONS)) {
         for (const perm of perms) insertPerm.run(role, perm, now);
       }
     }
@@ -69,6 +76,7 @@ export function validateSecurityBaseline(db: DatabaseSync, env: NodeJS.ProcessEn
     | { version: number }
     | undefined;
   if (!marker || marker.version < SECURITY_BASELINE_VERSION) problems.push("BOOTSTRAP_MARKER_MISSING");
+  if (marker && marker.version > SECURITY_BASELINE_VERSION) problems.push(`BOOTSTRAP_VERSION_UNSUPPORTED:${marker.version}`);
 
   const settings = new Map(
     (db.prepare("SELECT key, value FROM env_settings").all() as Array<{ key: string; value: string }>).map((r) => [r.key, r.value]),
