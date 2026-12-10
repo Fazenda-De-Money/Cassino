@@ -92,7 +92,7 @@ function CatalogA({ initialCat = null }: { initialCat?: string | null }) {
         <input className="pa-filter" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar nesta lista" aria-label="Filtrar jogos nesta lista" />
       </div>
       {games.length ? (
-        <ul className="pa-grid">{games.map((g, i) => <li key={g.id}><GameCard game={g} sizes={GRID_SIZES} priority={i < 3} /></li>)}</ul>
+        <ul className="pa-grid">{games.map((g, i) => <li key={g.id}><GameCard game={g} sizes={GRID_SIZES} priority={i < 3} eager={i < 9} /></li>)}</ul>
       ) : (
         <EmptyState title="Nenhum jogo encontrado" text="Tente outro termo ou limpe o filtro." action={<button type="button" className="lab-btn lab-btn-quiet" onClick={() => setQ("")}>Limpar filtro</button>} />
       )}

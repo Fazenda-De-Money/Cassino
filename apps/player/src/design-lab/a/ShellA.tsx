@@ -275,8 +275,8 @@ export function ShellA({ children }: { children: ReactNode }) {
           <aside className="pa-side" aria-label="Menu lateral">
             <div className="pa-side-top">
               <Link href={href(base, "")} className="pa-logo" aria-label="Esmeralda Bet — início">
-                <img src="/brand/esmeralda-simbolo.webp" alt="" width={36} height={36} />
-                <img src="/brand/esmeralda-logo.webp" alt="" width={124} height={41} className="pa-logo-word" />
+                <img src="/brand/esmeralda-simbolo-nav.webp" alt="" width={36} height={36} />
+                <img src="/brand/esmeralda-logo-nav.webp" alt="" width={124} height={41} className="pa-logo-word" />
               </Link>
             </div>
             <NavTree compact={collapsed} />
@@ -291,8 +291,8 @@ export function ShellA({ children }: { children: ReactNode }) {
                 <Menu aria-hidden size={22} strokeWidth={1.75} />
               </button>
               <Link href={href(base, "")} className="pa-logo pa-mobile-only" aria-label="Esmeralda Bet — início">
-                <img src="/brand/esmeralda-logo.webp" alt="" width={109} height={36} className="pa-logo-m-full" />
-                <img src="/brand/esmeralda-simbolo.webp" alt="" width={36} height={36} className="pa-logo-m-sym" />
+                <img src="/brand/esmeralda-logo-nav.webp" alt="" width={109} height={36} className="pa-logo-m-full" />
+                <img src="/brand/esmeralda-simbolo-nav.webp" alt="" width={36} height={36} className="pa-logo-m-sym" />
               </Link>
               <div className="pa-desktop-only pa-search-wrap"><HeaderSearch /></div>
               <HeaderActions />
