@@ -272,3 +272,42 @@ export function verifyAdminAuthentication(
     throw err;
   }
 }
+
+export function revokeAdminWebAuthnCredential(
+  actor: AuthenticatedActor,
+  credentialRowId: string,
+  justification: string,
+  ipHash: string,
+) {
+  const db = getDb();
+  const safeReason = assertSafeText(justification.trim(), "justificativa");
+  if (safeReason.length < 8) {
+    throw new ServiceError(400, "WEBAUTHN_REVOKE_JUSTIFICATION_SHORT", "Justificativa deve ter ao menos 8 caracteres.");
+  }
+  return runInTransaction(db, () => {
+    const row = db
+      .prepare("SELECT id, credential_id, revoked_at FROM admin_webauthn_credentials WHERE id = ? AND user_id = ?")
+      .get(credentialRowId, actor.id) as { id: string; credential_id: string; revoked_at: string | null } | undefined;
+    if (!row) throw new ServiceError(404, "WEBAUTHN_CREDENTIAL_NOT_FOUND", "Credencial WebAuthn não encontrada.");
+    if (row.revoked_at !== null) throw new ServiceError(409, "WEBAUTHN_ALREADY_REVOKED", "Credencial já revogada.");
+
+    const revokedAt = new Date().toISOString();
+    db.prepare("UPDATE admin_webauthn_credentials SET revoked_at = ? WHERE id = ? AND user_id = ?").run(
+      revokedAt,
+      row.id,
+      actor.id,
+    );
+    logAuditEvent(db, {
+      actorId: actor.id,
+      actorRole: actor.role,
+      sessionId: actor.sessionId,
+      action: "ADMIN_WEBAUTHN_REVOKED",
+      resourceType: "admin_webauthn_credentials",
+      resourceId: row.id,
+      outcome: "SUCCESS",
+      ipHash,
+      after: { revokedAt, justification: safeReason, totpPreserved: true },
+    });
+    return { id: row.id, credentialId: row.credential_id, revokedAt, totpPreserved: true };
+  });
+}

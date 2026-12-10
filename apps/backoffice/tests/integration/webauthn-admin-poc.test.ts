@@ -2,9 +2,10 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { resetDbForTests } from "@/db";
+import { getDb, resetDbForTests } from "@/db";
 import * as authOptsRoute from "@/app/api/v1/admin/webauthn/authenticate/options/route";
 import * as authVerifyRoute from "@/app/api/v1/admin/webauthn/authenticate/verify/route";
+import * as credDeleteRoute from "@/app/api/v1/admin/webauthn/credentials/[id]/route";
 import * as credListRoute from "@/app/api/v1/admin/webauthn/credentials/route";
 import * as regOptsRoute from "@/app/api/v1/admin/webauthn/register/options/route";
 import * as regVerifyRoute from "@/app/api/v1/admin/webauthn/register/verify/route";
@@ -175,12 +176,83 @@ describe("RR-04 — PoC WebAuthn Admin (registro, asserção P-256, anti-replay,
     );
     expect(cloneAttempt.status).toBe(403);
 
-    // 9. Listagem preserva TOTP ativo e não expõe chave privada
+    // 9. Listagem preserva TOTP ativo, marca operacional local e não expõe chave privada
     const listRes = await credListRoute.GET(makeScopedReq("/api/v1/admin/webauthn/credentials", { method: "GET", jar: adminJar }));
     expect(listRes.status).toBe(200);
     const listBody = await listRes.json();
-    expect(listBody.totpPreserved).toBe(true);
+    expect(listBody).toMatchObject({ totpPreserved: true, operationalLocal: true, networkZeroTrustPending: true, pocOnly: false });
     expect(listBody.credentials).toHaveLength(1);
     expect(JSON.stringify(listBody)).not.toContain("\"d\"");
+
+    // 10. Segundo autenticador + RP ID inválido + challenge expirado + revogação mantendo TOTP
+    const key2 = buildSyntheticPasskey();
+    const regOpts2 = (await (await regOptsRoute.POST(makeScopedReq("/api/v1/admin/webauthn/register/options", { method: "POST", jar: adminJar }))).json()).options;
+    const reg2Res = await regVerifyRoute.POST(
+      makeScopedReq("/api/v1/admin/webauthn/register/verify", {
+        method: "POST",
+        jar: adminJar,
+        body: {
+          clientDataJSON: Buffer.from(JSON.stringify({ type: "webauthn.create", challenge: regOpts2.challenge, origin })).toString("base64url"),
+          attestationObject: key2.attestationObject,
+          label: "Chave Reserva",
+        },
+      }),
+    );
+    expect(reg2Res.status).toBe(201);
+
+    const optsBadRp = (await (await authOptsRoute.POST(makeScopedReq("/api/v1/admin/webauthn/authenticate/options", { method: "POST", jar: adminJar }))).json()).options;
+    const badRpRes = await authVerifyRoute.POST(
+      makeScopedReq("/api/v1/admin/webauthn/authenticate/verify", {
+        method: "POST",
+        jar: adminJar,
+        body: key2.signAssertion(optsBadRp.challenge, origin, "outro-rp.example", 2),
+      }),
+    );
+    expect(badRpRes.status).toBe(403);
+
+    const optsExp = (await (await authOptsRoute.POST(makeScopedReq("/api/v1/admin/webauthn/authenticate/options", { method: "POST", jar: adminJar }))).json()).options;
+    getDb().prepare("UPDATE webauthn_challenges SET expires_at = ? WHERE challenge = ?").run(new Date(Date.now() - 60_000).toISOString(), optsExp.challenge);
+    const expRes = await authVerifyRoute.POST(
+      makeScopedReq("/api/v1/admin/webauthn/authenticate/verify", {
+        method: "POST",
+        jar: adminJar,
+        body: key2.signAssertion(optsExp.challenge, origin, "admin.localhost", 2),
+      }),
+    );
+    expect(expRes.status).toBe(401);
+
+    const firstRowId = listBody.credentials[0].id as string;
+    const revRes = await credDeleteRoute.DELETE(
+      makeScopedReq(`/api/v1/admin/webauthn/credentials/${firstRowId}`, {
+        method: "DELETE",
+        jar: adminJar,
+        body: { justification: "Substituição operacional de chave primária" },
+      }),
+      { params: Promise.resolve({ id: firstRowId }) },
+    );
+    expect(revRes.status).toBe(200);
+    expect((await revRes.json()).totpPreserved).toBe(true);
+
+    const optsAfterRev = (await (await authOptsRoute.POST(makeScopedReq("/api/v1/admin/webauthn/authenticate/options", { method: "POST", jar: adminJar }))).json()).options;
+    const revokedAttempt = await authVerifyRoute.POST(
+      makeScopedReq("/api/v1/admin/webauthn/authenticate/verify", {
+        method: "POST",
+        jar: adminJar,
+        body: key.signAssertion(optsAfterRev.challenge, origin, "admin.localhost", 5),
+      }),
+    );
+    expect(revokedAttempt.status).toBe(403);
+
+    const optsSecondOk = (await (await authOptsRoute.POST(makeScopedReq("/api/v1/admin/webauthn/authenticate/options", { method: "POST", jar: adminJar }))).json()).options;
+    const secondOk = await authVerifyRoute.POST(
+      makeScopedReq("/api/v1/admin/webauthn/authenticate/verify", {
+        method: "POST",
+        jar: adminJar,
+        body: key2.signAssertion(optsSecondOk.challenge, origin, "admin.localhost", 2),
+      }),
+    );
+    expect(secondOk.status).toBe(200);
+    const userRow = getDb().prepare("SELECT mfa_enabled FROM users WHERE email = ?").get("admin.one@lab.igaming.test") as { mfa_enabled: number };
+    expect(userRow.mfa_enabled).toBe(1);
   });
 });

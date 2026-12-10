@@ -8,6 +8,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     credentials: listAdminWebAuthnCredentials(auth.actor.id),
     totpPreserved: true,
-    pocOnly: true,
+    operationalLocal: true,
+    networkZeroTrustPending: true,
+    pocOnly: false,
   });
 }
