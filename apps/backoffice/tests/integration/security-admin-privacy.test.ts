@@ -12,6 +12,7 @@ import * as adminTransactionsRoute from "@/app/api/v1/admin/transactions/route";
 import * as adminRoundsRoute from "@/app/api/v1/admin/rounds/route";
 import * as adminSessionsRoute from "@/app/api/v1/admin/sessions/route";
 import * as adminApprovalsRoute from "@/app/api/v1/admin/approvals/route";
+import * as adminRewardsRoute from "@/app/api/v1/admin/rewards/route";
 import * as authMeRoute from "@/app/api/v1/auth/me/route";
 import { loginScoped, makeScopedReq } from "../helpers/session-06c";
 
@@ -162,6 +163,15 @@ describe("Minimização Server-Side de PII & RBAC em /api/v1/admin/users (INT-ME
     const meRes = await authMeRoute.GET(makeScopedReq("/api/v1/auth/me", { jar: superJar }));
     expect(meRes.status).toBe(200);
     expect(meRes.headers.get("cache-control")).toBe("no-store");
+
+    const supportJar = await loginScoped("support@lab.igaming.test");
+    const rewardsRes = await adminRewardsRoute.GET(makeScopedReq("/api/v1/admin/rewards", { jar: supportJar }));
+    expect(rewardsRes.status).toBe(200);
+    expect(rewardsRes.headers.get("cache-control")).toBe("no-store");
+    const rewardsJson = (await rewardsRes.json()) as { grants: Array<{ email: string; email_masked: boolean }> };
+    expect(rewardsJson.grants.length).toBeGreaterThan(0);
+    expect(rewardsJson.grants.every((g) => g.email_masked && g.email.includes("***@"))).toBe(true);
+    expect(JSON.stringify(rewardsJson.grants)).not.toContain("player.alpha@lab.igaming.test");
   });
 
   it("impede escalação de permissões privilegiadas e autoaprovação entre pares ADMIN em ROLE_PERMISSION_UPDATE", async () => {

@@ -231,7 +231,10 @@ export async function forwardToPam(
   }
 
   const rawSetCookies = getUpstreamSetCookies(upstream);
-  const res = NextResponse.json(parsed, { status: upstream.status });
+  const res = NextResponse.json(parsed, {
+    status: upstream.status,
+    headers: { "Cache-Control": "no-store" },
+  });
   if (!options?.skipCopySetCookies) {
     copySetCookies(rawSetCookies, res, req);
   }

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { getDb, runInTransaction } from "@/db";
 import { logAuditEvent } from "@/lib/security/audit";
 import { assertSafeText, validateEthicalRewardRule } from "@/lib/security/sanitize";
+import { maskEmailServer } from "@/lib/services/admin-service";
 import { ServiceError } from "@/lib/services/auth-service";
 import { createApprovalRequest, insertApprovalRequestTx } from "@/lib/services/maker-checker-service";
 import type { AuthenticatedActor } from "@/lib/types";
@@ -19,7 +20,7 @@ export function listRewardsOverview() {
        ORDER BY c.created_at DESC`,
     )
     .all();
-  const grants = db
+  const rawGrants = db
     .prepare(
       `SELECT g.*, u.synthetic_handle, u.email, c.code as campaign_code
        FROM reward_grants g
@@ -27,7 +28,12 @@ export function listRewardsOverview() {
        JOIN reward_campaigns c ON c.id = g.campaign_id
        ORDER BY g.created_at DESC LIMIT 100`,
     )
-    .all();
+    .all() as Array<Record<string, unknown> & { email?: string }>;
+  const grants = rawGrants.map((row) => ({
+    ...row,
+    email: maskEmailServer(String(row.email ?? "")),
+    email_masked: true as const,
+  }));
   return { catalog, rules, campaigns, grants };
 }
 

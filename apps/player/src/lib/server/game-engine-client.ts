@@ -83,7 +83,7 @@ async function fetchCatalogFromEndpoint(
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
-      return { ok: false, status: "UNAVAILABLE", detail: `Serviço em ${baseUrl} respondeu HTTP ${res.status} em /v1/models.` };
+      return { ok: false, status: "UNAVAILABLE", detail: `Serviço de catálogo respondeu HTTP ${res.status} em /v1/models.` };
     }
     const raw = await res.json();
     const parsed09B = PublicModelCatalogSchema.safeParse(raw);

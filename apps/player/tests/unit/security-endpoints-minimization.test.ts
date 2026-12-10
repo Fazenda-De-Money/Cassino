@@ -7,6 +7,7 @@ import { GET as getCatalog } from "@/app/api/catalog/route";
 import { GET as getCatalogModel } from "@/app/api/catalog/[model]/route";
 import { GET as getFixtures } from "@/app/api/fixtures/route";
 import { GET as getServicesHealth } from "@/app/api/services/health/route";
+import { POST as postVerify } from "@/app/api/verify/route";
 import { resetIdentitySession } from "@/lib/auth/session-query";
 
 describe("Minimização de diagnósticos públicos em /api/services/health e /api/catalog", () => {
@@ -47,6 +48,33 @@ describe("Minimização de diagnósticos públicos em /api/services/health e /ap
     expect(fixRes.headers.get("cache-control")).toBe("no-store");
     const fixJson = (await fixRes.json()) as { endpoint: string };
     expect(fixJson.endpoint).toBe("internal");
+
+    delete process.env.SIM_REPORT_BASE_URL;
+    const verRes = await postVerify(
+      new NextRequest("http://127.0.0.1:3002/api/verify", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:3002",
+          origin: "http://127.0.0.1:3002",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          server_seed_hex: "0".repeat(64),
+          expected_server_seed_hash: "a".repeat(64),
+          client_seed: "test-seed",
+          nonce: 1,
+          model_id: "coinflip",
+          model_version: "v1.0.0",
+          expected_spec_digest: "b".repeat(64),
+          stake: 100,
+          expected_outcome: "CARA",
+          expected_payout: 196,
+        }),
+      }),
+    );
+    expect(verRes.status).toBe(503);
+    expect(verRes.headers.get("cache-control")).toBe("no-store");
+    expect(await verRes.text()).not.toMatch(/127\.0\.0\.1|8181/);
   });
 
   it("limpa cache wallet, pam e history ao trocar de identidade", async () => {

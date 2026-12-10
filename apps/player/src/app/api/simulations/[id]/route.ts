@@ -15,5 +15,5 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
   if (!payload.report) {
     return jsonPlayerError(404, "SIMULATION_NOT_FOUND", payload.detail);
   }
-  return NextResponse.json(payload);
+  return NextResponse.json(payload, { headers: { "Cache-Control": "no-store" } });
 }
