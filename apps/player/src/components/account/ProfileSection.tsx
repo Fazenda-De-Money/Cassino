@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { AvatarUploader } from "@/components/account/AvatarUploader";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Avatar, type AvatarStyle } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -13,6 +14,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input, Select } from "@/components/ui/FormFields";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { humanizeAccountAction } from "@/lib/account/notifications";
+import { fetchAvatarMeta, patchPreferences, PLAYER_SERVICES_KEYS } from "@/lib/account/player-services-client";
 import { AUTH_QUERY_KEYS, invalidateAuthSession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
@@ -64,6 +66,16 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
     queryFn: () => playerFetch<{ activity: ActivityRecord[] }>("/api/pam/activity"),
     retry: false,
   });
+
+  const avatarMetaQuery = useQuery({
+    queryKey: PLAYER_SERVICES_KEYS.avatarMeta(profileQuery.data?.profile?.id),
+    queryFn: fetchAvatarMeta,
+    enabled: Boolean(profileQuery.data?.profile?.id),
+    retry: false,
+  });
+  const avatarSrc = avatarMetaQuery.data?.avatar?.hasAvatar
+    ? `/api/pam/avatar?v=${avatarMetaQuery.data.avatar.version}`
+    : null;
 
   const [draft, setDraft] = useState<{
     displayName?: string;
@@ -152,9 +164,11 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
           }
         />
 
+        <AvatarUploader actorId={profile.id} displayName={profile.display_name} avatarStyle={avatarStyle} />
+
         <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[var(--muted-foreground)]">Estilo de avatar</span>
-          <Badge tone="neutral">Local (navegador)</Badge>
+          <span className="text-xs font-semibold text-[var(--muted-foreground)]">Estilo do selo fallback</span>
+          <Badge tone="neutral">Sincronizado na conta</Badge>
         </div>
         <div className="mb-5 flex flex-wrap gap-2.5" role="group" aria-label="Estilo de avatar">
           {AVATAR_OPTIONS.map((opt) => {
@@ -164,7 +178,10 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
                 key={opt.id}
                 type="button"
                 aria-pressed={selected}
-                onClick={() => setAvatarStyle(opt.id)}
+                onClick={() => {
+                  setAvatarStyle(opt.id);
+                  void patchPreferences({ avatarStyle: opt.id }).catch(() => {});
+                }}
                 className={cn(
                   "inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors duration-150",
                   selected
@@ -172,7 +189,7 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
                 )}
               >
-                <Avatar name={profile.display_name} size="sm" variant={opt.id} />
+                <Avatar name={profile.display_name} src={avatarSrc} size="sm" variant={opt.id} />
                 <span>{opt.label}</span>
               </button>
             );
