@@ -5,6 +5,7 @@ import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
 import { getCookiesForContext, resolveRequestContext, verifyCsrfRequest } from "@/lib/security/csrf";
 import { type SessionContext, sha256Hex, verifyAccessToken } from "@/lib/security/jwt";
 import { getRolePermissions, hasPermission, isAdminRole } from "@/lib/security/rbac";
+import { requirePrivateAdminPerimeter, verifyPrivateAdminPerimeter } from "@/lib/security/private-admin-perimeter";
 import type { AuthenticatedActor, Permission, Role, UserStatus } from "@/lib/types";
 
 export interface GuardOptions {
@@ -41,6 +42,21 @@ export function authorizeRequest(
   const db = getDb();
   const ipHash = getClientIpHash(req);
   const context = resolveRequestContext(req);
+  if (context === "ADMIN") {
+    const perimeter = verifyPrivateAdminPerimeter(req);
+    if (!perimeter.ok) {
+      logAuditEvent(db, {
+        actorId: null,
+        actorRole: null,
+        action: "ADMIN_PERIMETER_BYPASS_BLOCKED",
+        resourceType: "admin_perimeter",
+        outcome: "DENIED",
+        ipHash,
+        after: { reason: perimeter.reason, path: req.nextUrl.pathname },
+      });
+      return { ok: false, response: requirePrivateAdminPerimeter(req)! };
+    }
+  }
   if (options.requireAdmin && context !== "ADMIN") {
     return {
       ok: false,

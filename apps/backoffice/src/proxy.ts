@@ -1,12 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildBackofficeCsp, generateCspNonce } from "@/lib/security/csp";
+import { requirePrivateAdminPerimeter } from "@/lib/security/private-admin-perimeter";
 
-// Proxy otimista para UX de redirecionamento e injeção de nonce CSP por requisição.
+// Proxy otimista para UX de redirecionamento, perímetro privado mTLS e nonce CSP por requisição.
 // Verificação real de sessão/RBAC/ABAC/CSRF ocorre nos Route Handlers / DAL.
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const nonce = generateCspNonce();
   const csp = buildBackofficeCsp(nonce, { isDev: process.env.NODE_ENV !== "production" });
+
+  const perimeterBlock = requirePrivateAdminPerimeter(req);
+  if (perimeterBlock) {
+    perimeterBlock.headers.set("Content-Security-Policy", csp);
+    return perimeterBlock;
+  }
 
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-nonce", nonce);
