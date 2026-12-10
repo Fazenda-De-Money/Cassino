@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/http";
 import { authorizeRequest, getClientIpHash } from "@/lib/security/guard";
-import { addPlayerTicketAttachment } from "@/lib/services/support-service";
+import { addPlayerTicketAttachment, scanTicketAttachment } from "@/lib/services/support-player-service";
 import { extractUploadPayload } from "@/lib/support/upload-parse";
 
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
@@ -10,15 +10,22 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
   try {
     const { id } = await context.params;
     const payload = await extractUploadPayload(req);
+    const ipHash = getClientIpHash(req);
     const created = addPlayerTicketAttachment({
       actor: auth.actor,
       ticketId: id,
       fileName: payload.fileName,
       declaredMime: payload.declaredMime,
       buffer: payload.buffer,
-      ipHash: getClientIpHash(req),
+      ipHash,
+    }) as { id: string };
+    const attachment = await scanTicketAttachment({
+      actor: auth.actor,
+      ticketId: id,
+      attachmentId: created.id,
+      ipHash,
     });
-    return NextResponse.json({ attachment: created }, { status: 201 });
+    return NextResponse.json({ attachment }, { status: 201 });
   } catch (err) {
     return handleApiError(err);
   }

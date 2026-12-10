@@ -3,14 +3,21 @@ import { getDb, runInTransaction } from "@/db";
 import { ensurePlayerServicesSchema } from "@/db/migrations/player-services-01";
 import { assertSafeText } from "@/lib/security/sanitize";
 import { ServiceError } from "@/lib/services/auth-service";
+import { resolveAvScannerConfig, scanBufferWithClamd } from "@/lib/support/av-scanner";
 import {
   ATTACHMENT_MAX_BYTES,
   ATTACHMENT_RELEASED,
+  deletePrivateFile,
   QUARANTINE_PENDING,
+  QUARANTINE_QUARANTINED,
   readPrivateFile,
   sanitizeOriginalFileName,
   savePrivateFile,
   SCAN_STATUS_CLEAN,
+  SCAN_STATUS_FAILED,
+  SCAN_STATUS_INFECTED,
+  SCAN_STATUS_PENDING,
+  SCAN_STATUS_SCANNING,
   SCAN_STATUS_UNSCANNED,
   validateStoredUpload,
 } from "@/lib/support/file-storage";
@@ -329,6 +336,9 @@ export function addPlayerTicketAttachment(input: {
   const storageKey = savePrivateFile(input.buffer, validated.ext);
   const attachmentId = crypto.randomUUID();
   const now = new Date().toISOString();
+  const hasScanner = Boolean(resolveAvScannerConfig());
+  const initialScanStatus = hasScanner ? SCAN_STATUS_PENDING : SCAN_STATUS_UNSCANNED;
+  const initialQuarantine = hasScanner ? QUARANTINE_QUARANTINED : QUARANTINE_PENDING;
 
   runInTransaction(db, () => {
     db.prepare(
@@ -345,8 +355,8 @@ export function addPlayerTicketAttachment(input: {
       validated.mimeType,
       input.buffer.length,
       validated.sha256,
-      SCAN_STATUS_UNSCANNED,
-      QUARANTINE_PENDING,
+      initialScanStatus,
+      initialQuarantine,
       now,
     );
     db.prepare("UPDATE support_tickets SET updated_at = ? WHERE id = ?").run(now, input.ticketId);
@@ -355,13 +365,107 @@ export function addPlayerTicketAttachment(input: {
       actorId: input.actor.id,
       actorRole: input.actor.role,
       action: "ATTACHMENT_UPLOADED",
-      details: { attachmentId, mimeType: validated.mimeType, byteSize: input.buffer.length, scanStatus: SCAN_STATUS_UNSCANNED },
+      details: { attachmentId, mimeType: validated.mimeType, byteSize: input.buffer.length, scanStatus: initialScanStatus },
       ipHash: input.ipHash,
       auditAction: "SUPPORT_ATTACHMENT_UPLOADED",
     });
   });
 
   return db.prepare("SELECT * FROM support_attachments WHERE id = ?").get(attachmentId);
+}
+
+export async function scanTicketAttachment(input: {
+  actor: AuthenticatedActor;
+  attachmentId: string;
+  ticketId?: string;
+  ipHash: string;
+}) {
+  const db = getDb();
+  ensurePlayerServicesSchema(db);
+  const row = db
+    .prepare("SELECT id, ticket_id, storage_key, scan_status, quarantine_status FROM support_attachments WHERE id = ?")
+    .get(input.attachmentId) as
+    | { id: string; ticket_id: string; storage_key: string; scan_status: string; quarantine_status: string }
+    | undefined;
+  if (!row || (input.ticketId && row.ticket_id !== input.ticketId)) {
+    throw new ServiceError(404, "ATTACHMENT_NOT_FOUND", "Anexo não encontrado.");
+  }
+  if (row.scan_status === SCAN_STATUS_INFECTED) {
+    throw new ServiceError(409, "ATTACHMENT_INFECTED_LOCKED", "Anexo marcado como infectado não pode ser reprocessado.");
+  }
+  const cfg = resolveAvScannerConfig();
+  if (!cfg) {
+    return db.prepare("SELECT * FROM support_attachments WHERE id = ?").get(row.id);
+  }
+
+  db.prepare("UPDATE support_attachments SET scan_status = ?, quarantine_status = ? WHERE id = ?").run(
+    SCAN_STATUS_SCANNING,
+    QUARANTINE_QUARANTINED,
+    row.id,
+  );
+
+  let buf: Buffer;
+  try {
+    buf = readPrivateFile(row.storage_key);
+  } catch {
+    db.prepare("UPDATE support_attachments SET scan_status = ?, quarantine_status = ? WHERE id = ?").run(
+      SCAN_STATUS_FAILED,
+      QUARANTINE_QUARANTINED,
+      row.id,
+    );
+    throw new ServiceError(423, "ATTACHMENT_QUARANTINED", "Arquivo indisponível para varredura.");
+  }
+
+  const res = await scanBufferWithClamd(cfg, buf);
+  if (res.status === "CLEAN") {
+    db.prepare("UPDATE support_attachments SET scan_status = ?, quarantine_status = ? WHERE id = ?").run(
+      SCAN_STATUS_CLEAN,
+      ATTACHMENT_RELEASED,
+      row.id,
+    );
+    recordSupportAudit(db, {
+      ticketId: row.ticket_id,
+      actorId: input.actor.id,
+      actorRole: input.actor.role,
+      action: "ATTACHMENT_SCANNED_CLEAN",
+      details: { attachmentId: row.id },
+      ipHash: input.ipHash,
+      auditAction: "SUPPORT_ATTACHMENT_SCANNED_CLEAN",
+    });
+  } else if (res.status === "INFECTED") {
+    db.prepare("UPDATE support_attachments SET scan_status = ?, quarantine_status = ? WHERE id = ?").run(
+      SCAN_STATUS_INFECTED,
+      QUARANTINE_QUARANTINED,
+      row.id,
+    );
+    deletePrivateFile(row.storage_key);
+    recordSupportAudit(db, {
+      ticketId: row.ticket_id,
+      actorId: input.actor.id,
+      actorRole: input.actor.role,
+      action: "ATTACHMENT_INFECTED",
+      details: { attachmentId: row.id, signature: res.signature },
+      ipHash: input.ipHash,
+      auditAction: "SUPPORT_ATTACHMENT_INFECTED",
+    });
+  } else {
+    db.prepare("UPDATE support_attachments SET scan_status = ?, quarantine_status = ? WHERE id = ?").run(
+      SCAN_STATUS_FAILED,
+      QUARANTINE_QUARANTINED,
+      row.id,
+    );
+    recordSupportAudit(db, {
+      ticketId: row.ticket_id,
+      actorId: input.actor.id,
+      actorRole: input.actor.role,
+      action: "ATTACHMENT_SCAN_FAILED",
+      details: { attachmentId: row.id, reason: res.detail },
+      ipHash: input.ipHash,
+      auditAction: "SUPPORT_ATTACHMENT_SCAN_FAILED",
+    });
+  }
+
+  return db.prepare("SELECT * FROM support_attachments WHERE id = ?").get(row.id);
 }
 
 export function readAttachmentForActor(input: {

@@ -8,9 +8,14 @@ import { ServiceError } from "@/lib/services/auth-service";
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 export const ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
 export const SCAN_STATUS_UNSCANNED = "UNSCANNED_NO_LOCAL_AV";
-export const QUARANTINE_PENDING = "QUARANTINE_PENDING_SCAN";
-/** Estados de liberação: só um scanner real pode gravá-los; não existe nesta stack, logo nenhum anexo é liberado. */
+export const SCAN_STATUS_PENDING = "PENDING_SCAN";
+export const SCAN_STATUS_SCANNING = "SCANNING";
 export const SCAN_STATUS_CLEAN = "CLEAN";
+export const SCAN_STATUS_INFECTED = "INFECTED";
+export const SCAN_STATUS_FAILED = "SCAN_FAILED";
+
+export const QUARANTINE_PENDING = "QUARANTINE_PENDING_SCAN";
+export const QUARANTINE_QUARANTINED = "QUARANTINED";
 export const ATTACHMENT_RELEASED = "RELEASED";
 
 export type AllowedImageMime = "image/png" | "image/jpeg" | "image/webp";
