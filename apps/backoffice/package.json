@@ -10,7 +10,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "seed": "node --experimental-strip-types src/db/seed-cli.ts"
+    "seed": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs src/db/seed-cli.ts",
+    "provision:admin": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs src/db/provision-admin-cli.ts"
   },
   "dependencies": {
     "lucide-react": "^1.0.1",
