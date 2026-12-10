@@ -84,7 +84,7 @@ REDIS_PORT=6379
 ```bash
 # serviços de dados (uma vez)
 service mysql start && service redis-server start
-mysql -uroot -e "CREATE DATABASE pgsoft …" && mysql -upgsoft -pminhasenhapg pgsoft < services/pgsoft-h5/apidb.sql
+mysql -uroot -e "CREATE DATABASE pgsoft …" && mysql -upgsoft -p<DB_PASSWORD> pgsoft < services/pgsoft-h5/apidb.sql
 # (o dump é MariaDB: os defaults de `longtext` foram reescritos como expression
 #  default para o MySQL 8 aceitar — ver histórico da sessão)
 

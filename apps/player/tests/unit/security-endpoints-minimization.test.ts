@@ -5,7 +5,9 @@ vi.mock("server-only", () => ({}));
 
 import { GET as getCatalog } from "@/app/api/catalog/route";
 import { GET as getCatalogModel } from "@/app/api/catalog/[model]/route";
+import { GET as getFixtures } from "@/app/api/fixtures/route";
 import { GET as getServicesHealth } from "@/app/api/services/health/route";
+import { resetIdentitySession } from "@/lib/auth/session-query";
 
 describe("Minimização de diagnósticos públicos em /api/services/health e /api/catalog", () => {
   afterEach(() => {
@@ -39,6 +41,31 @@ describe("Minimização de diagnósticos públicos em /api/services/health e /ap
     expect(modelRes.status).toBe(200);
     const modelJson = (await modelRes.json()) as { engineEndpoint: string };
     expect(modelJson.engineEndpoint).toBe("internal");
+
+    const fixRes = await getFixtures(new NextRequest("http://127.0.0.1:3002/api/fixtures"));
+    expect(fixRes.status).toBe(200);
+    expect(fixRes.headers.get("cache-control")).toBe("no-store");
+    const fixJson = (await fixRes.json()) as { endpoint: string };
+    expect(fixJson.endpoint).toBe("internal");
+  });
+
+  it("limpa cache wallet, pam e history ao trocar de identidade", async () => {
+    const removed: unknown[] = [];
+    const invalidated: unknown[] = [];
+    const fakeClient = {
+      removeQueries: (arg: unknown) => removed.push(arg),
+      invalidateQueries: async (arg: unknown) => {
+        invalidated.push(arg);
+      },
+    } as unknown as Parameters<typeof resetIdentitySession>[0];
+
+    await resetIdentitySession(fakeClient);
+    expect(removed).toEqual([
+      { queryKey: ["wallet"] },
+      { queryKey: ["pam"] },
+      { queryKey: ["history"] },
+    ]);
+    expect(invalidated.length).toBeGreaterThanOrEqual(3);
   });
 
   it("mantém telemetria loopback quando PLAYER_ALLOW_PUBLIC_DIAGNOSTICS=true em laboratório controlado", async () => {

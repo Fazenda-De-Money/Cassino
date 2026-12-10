@@ -112,18 +112,21 @@ export async function getAuthenticatedPlayerWallet(req: NextRequest): Promise<Ne
   }
 
   const safeInfo = sanitizeUpstreamWalletDetail(fc.status, fc.detail);
-  return NextResponse.json({
-    currency: "FCRED",
-    actorId: auth.actor.id,
-    status: fc.status,
-    dataOrigin: fc.dataOrigin,
-    walletProvisioned: fc.walletProvisioned ?? Boolean(fc.wallet),
-    wallet: fc.wallet,
-    detail: safeInfo.detail,
-    correlationId: safeInfo.correlationId ?? null,
-    errorCode: fc.status === "CONNECTED" || fc.status === "DEGRADED" ? null : "WALLET_UNAVAILABLE",
-    checkedAt: new Date().toISOString(),
-  });
+  return NextResponse.json(
+    {
+      currency: "FCRED",
+      actorId: auth.actor.id,
+      status: fc.status,
+      dataOrigin: fc.dataOrigin,
+      walletProvisioned: fc.walletProvisioned ?? Boolean(fc.wallet),
+      wallet: fc.wallet,
+      detail: safeInfo.detail,
+      correlationId: safeInfo.correlationId ?? null,
+      errorCode: fc.status === "CONNECTED" || fc.status === "DEGRADED" ? null : "WALLET_UNAVAILABLE",
+      checkedAt: new Date().toISOString(),
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function getAuthenticatedPlayerHistory(req: NextRequest): Promise<NextResponse> {
@@ -163,12 +166,15 @@ export async function getAuthenticatedPlayerHistory(req: NextRequest): Promise<N
     }
   }
 
-  return NextResponse.json({
-    currency: "FCRED",
-    actorId: auth.actor.id,
-    ledger: parsedTx.data.financialCore,
-    roundsStatus,
-    rounds,
-    checkedAt: new Date().toISOString(),
-  });
+  return NextResponse.json(
+    {
+      currency: "FCRED",
+      actorId: auth.actor.id,
+      ledger: parsedTx.data.financialCore,
+      roundsStatus,
+      rounds,
+      checkedAt: new Date().toISOString(),
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

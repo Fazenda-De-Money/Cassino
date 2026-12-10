@@ -12,8 +12,10 @@ export async function GET(req: NextRequest) {
       "ADMIN_ROLE_FORBIDDEN_IN_PLAYER",
       "Contas administrativas devem acessar exclusivamente o painel administrativo.",
     );
-    clearPlayerSessionCookies(denied);
+    clearPlayerSessionCookies(denied, req);
+    denied.headers.set("Cache-Control", "no-store");
     return denied;
   }
+  result.response.headers.set("Cache-Control", "no-store");
   return result.response;
 }

@@ -7,5 +7,5 @@ export async function GET(req: NextRequest) {
   if (!access.ok) return access.response;
 
   const payload = await listSimulations();
-  return NextResponse.json(payload);
+  return NextResponse.json(payload, { headers: { "Cache-Control": "no-store" } });
 }

@@ -122,5 +122,6 @@ export async function invalidateAuthSession(queryClient: QueryClient): Promise<v
 export async function resetIdentitySession(queryClient: QueryClient): Promise<void> {
   queryClient.removeQueries({ queryKey: ["wallet"] });
   queryClient.removeQueries({ queryKey: ["pam"] });
+  queryClient.removeQueries({ queryKey: ["history"] });
   await invalidateAuthSession(queryClient);
 }
