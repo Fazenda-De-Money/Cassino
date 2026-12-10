@@ -256,7 +256,7 @@ export function seedDatabase(db: DatabaseSync): void {
       db.prepare(
         `INSERT INTO user_privacy_settings (
           user_id, marketing_opt_in, analytics_opt_in, personalized_offers_opt_in, session_anomaly_alerts, updated_at
-        ) VALUES (?, 0, 1, 0, 1, ?)`,
+        ) VALUES (?, 0, 0, 0, 1, ?)`, // telemetria opcional exige opt-in explícito, inclusive no seed sintético
       ).run(u.id, now);
 
       db.prepare(
