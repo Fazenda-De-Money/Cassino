@@ -1,0 +1,48 @@
+{
+  "reconciledAt": "2026-12-10T17:38:00Z",
+  "rbac": {
+    "distinctPermissions": 39,
+    "v1DistinctPermissions": 27,
+    "v2AddedDistinctPermissions": 12,
+    "v1Grants": 111,
+    "v2DeltaGrants": 31,
+    "totalGrants": 142,
+    "v1PreservationPct": 100
+  },
+  "catalog": {
+    "authorizedDemos": 15,
+    "blockedArcades": 6,
+    "blockedCrash": 1,
+    "quarantinedPgsoftTitles": 10,
+    "distinctBlockedOrQuarantinedTitles": 17,
+    "automatedBlockChecks": 15
+  },
+  "modules": {
+    "fullyFunctional": [
+      "PAM & Auth V2",
+      "RBAC V2 & Maker-Checker",
+      "Financial Core (Demonstrativo)",
+      "Game Engine & 15 Demos",
+      "Recuperação de Senha SMTP Loopback",
+      "Suporte & Anexos ClamAV INSTREAM",
+      "Preferências, Avatar & Notificações",
+      "CMS Completo (incl. Categorias, Capas, Marca)",
+      "Analytics, 8 Relatórios & Observabilidade Prometheus",
+      "WebAuthn Operacional Local Backoffice",
+      "Privacidade LGPD Cross-Module",
+      "CSP com Nonce Dinâmico",
+      "Backup & DR Coordenado AES-256-GCM"
+    ],
+    "partial": [
+      "Criptografia em Repouso SQLite (AEAD por campo validado; SQLite ativo sem SQLCipher nativo)",
+      "Segurança de Rede Administrativa (VPN/Zero Trust/mTLS documentados, pendentes de infraestrutura)",
+      "Scanners DAST/SQL Externos (OWASP ZAP, CodeQL, pg_prove, Squawk não instalados no host)"
+    ],
+    "blocked": [
+      "PGSoft H5 (10 títulos)",
+      "Arcade Crash",
+      "6 Arcades sem licença",
+      "Operações monetárias reais (REAL_MONEY_ENABLED=false)"
+    ]
+  }
+}
