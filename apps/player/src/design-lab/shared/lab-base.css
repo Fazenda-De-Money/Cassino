@@ -77,7 +77,7 @@
   color: var(--l-muted); transition: background-color var(--l-fast), color var(--l-fast);
 }
 .lab-icon-btn:hover, .lab-icon-btn[aria-expanded="true"] { background: var(--l-raised); color: var(--l-text); }
-.lab-link-btn { color: var(--l-primary) !important; font-weight: 600; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: transparent; transition: text-decoration-color var(--l-fast); }
+.lab-link-btn { display: inline-flex; align-items: center; justify-content: center; color: var(--l-primary) !important; font-weight: 600; min-width: 44px; min-height: 44px; padding-inline: 4px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: transparent; transition: text-decoration-color var(--l-fast); }
 .lab-link-btn:hover { text-decoration-color: currentColor; }
 .lab-link-btn:disabled { color: var(--l-muted) !important; cursor: default; }
 
@@ -201,6 +201,9 @@
 @keyframes lab-sheet-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) {
   .lab-root *, .lab-root *::before, .lab-root *::after { animation: none !important; transition: none !important; }
+}
+[data-reduced-motion="true"] .lab-root *, [data-reduced-motion="true"] .lab-root *::before, [data-reduced-motion="true"] .lab-root *::after {
+  animation: none !important; transition: none !important;
 }
 
 /* Busca: o contêiner indica o foco; sem "×" nativo (cada proposta tem seu botão de fechar). */

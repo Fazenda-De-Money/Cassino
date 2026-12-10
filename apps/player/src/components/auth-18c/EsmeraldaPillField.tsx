@@ -57,7 +57,7 @@ export function EsmeraldaPillInput({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            "min-h-12 w-full bg-transparent py-2 text-sm text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55",
+            "min-h-12 w-full bg-transparent py-2 text-base text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55",
             isPassword || validMessage ? "pr-11" : "pr-1",
             className,
           )}

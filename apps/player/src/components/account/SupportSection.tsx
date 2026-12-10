@@ -103,7 +103,7 @@ export function SupportSection() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar na Central de Ajuda..."
             aria-label="Buscar perguntas frequentes"
-            className="h-full w-full bg-transparent text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none"
+            className="h-full w-full bg-transparent text-base text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none"
           />
         </label>
 
@@ -186,12 +186,11 @@ export function SupportSection() {
             Privacidade e dados
           </Link>
         </div>
-        <p className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs text-[var(--muted-foreground)]">
+        <p className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs text-[var(--muted-foreground)]">
           Precisa falar com o time operacional?{" "}
-          <Link href="/account/support/new" className="font-semibold text-[var(--primary)] hover:underline">
+          <Link href="/account/support/new" className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)] hover:underline">
             Abrir novo chamado de suporte
           </Link>
-          .
         </p>
       </Card>
     </div>

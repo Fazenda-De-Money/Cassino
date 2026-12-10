@@ -35,6 +35,15 @@ function NavLink({ item, compact }: { item: LabNavItem; compact?: boolean }) {
 
 /** Menu mobile: folha inferior com perfil, atalhos em grade, categorias com capas e conta. */
 function MobileMenu({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      prevFocus?.focus?.();
+    };
+  }, [onClose]);
   const { base, screen, canonical, activeCat: cat } = useLab();
   const actor = useSessionActor(canonical);
   const who = canonical
@@ -316,6 +325,16 @@ function BottomNav() {
 export function ShellA({ children }: { children: ReactNode }) {
   const { collapsed, setCollapsed, overlay, setOverlay, base, screen, toggleOverlay, canonical } = useLab();
   const bare = screen === "acesso";
+  useEffect(() => {
+    if (overlay !== "search") return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOverlay(null); };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      prevFocus?.focus?.();
+    };
+  }, [overlay, setOverlay]);
   return (
     <div className={canonical ? "lab-root pa pa-canon" : "lab-root pa"} data-collapsed={collapsed ? "true" : "false"}>
       <a className="pa-skip" href="#conteudo">Pular para o conteúdo</a>

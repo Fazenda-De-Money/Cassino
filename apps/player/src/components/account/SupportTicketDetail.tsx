@@ -11,11 +11,13 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
+  getSupportScanStatusMeta,
   PLAYER_SERVICES_KEYS,
   SUPPORT_CATEGORY_LABELS,
   SUPPORT_PRIORITY_LABELS,
   SUPPORT_STATUS_LABELS,
   type SupportTicketDetailResponse,
+  type TicketStatus,
 } from "@/lib/account/player-services-client";
 import { useAuthSession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch, readCsrfToken } from "@/lib/client/api";
@@ -254,28 +256,38 @@ export function SupportTicketDetail({ ticketId }: { ticketId: string }) {
         <CardHeader title="Anexos e Histórico" subtitle="Arquivos em armazenamento privado com verificação de tipo real." />
         {attachments.length > 0 ? (
           <ul className="mb-4 space-y-2">
-            {attachments.map((att) => (
-              <li
-                key={att.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <p className="truncate font-semibold text-[var(--foreground)]">{att.original_name}</p>
-                  <p className="inline-flex items-center gap-1.5 text-[var(--muted-foreground)]">
-                    <span>{att.mime_type}</span> · <span>{Math.ceil(att.byte_size / 1024)} KB</span> ·{" "}
-                    <span className="inline-flex items-center gap-1 text-amber-300">
-                      <ShieldAlert aria-hidden="true" className="h-3 w-3" /> {att.scan_status}
-                    </span>
-                  </p>
-                </div>
-                <a
-                  href={`/api/pam/support/tickets/${encodeURIComponent(ticket.id)}/attachments/${encodeURIComponent(att.id)}`}
-                  className="inline-flex min-h-10 items-center gap-1 rounded-full border border-[var(--border)] px-3 font-semibold hover:border-[var(--primary)]"
+            {attachments.map((att) => {
+              const scanMeta = getSupportScanStatusMeta(att.scan_status);
+              return (
+                <li
+                  key={att.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-xs"
                 >
-                  <Download aria-hidden="true" className="h-3.5 w-3.5" /> Baixar
-                </a>
-              </li>
-            ))}
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate font-semibold text-[var(--foreground)]">{att.original_name}</p>
+                      <Badge tone={scanMeta.tone}>{scanMeta.label}</Badge>
+                    </div>
+                    <p className="text-[var(--muted-foreground)]">
+                      <span>{att.mime_type}</span> · <span>{Math.ceil(att.byte_size / 1024)} KB</span> ·{" "}
+                      <span>{scanMeta.detail}</span>
+                    </p>
+                  </div>
+                  {scanMeta.downloadAllowed ? (
+                    <a
+                      href={`/api/pam/support/tickets/${encodeURIComponent(ticket.id)}/attachments/${encodeURIComponent(att.id)}`}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border)] px-3.5 font-semibold hover:border-[var(--primary)]"
+                    >
+                      <Download aria-hidden="true" className="h-3.5 w-3.5" /> Baixar
+                    </a>
+                  ) : (
+                    <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border)] px-3.5 font-semibold text-[var(--muted-foreground)]">
+                      <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5" /> Em quarentena
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="mb-4 text-xs text-[var(--muted-foreground)]">Nenhum anexo enviado neste protocolo.</p>
@@ -284,7 +296,9 @@ export function SupportTicketDetail({ ticketId }: { ticketId: string }) {
         <ul className="space-y-1.5 border-t border-[var(--border)] pt-3 text-xs text-[var(--muted-foreground)]">
           {history.map((h) => (
             <li key={h.id}>
-              {formatDateTimePtBr(h.created_at)} — {h.from_status} → {h.to_status}: {h.note}
+              {formatDateTimePtBr(h.created_at)} —{" "}
+              {SUPPORT_STATUS_LABELS[h.from_status as TicketStatus] ?? h.from_status} →{" "}
+              {SUPPORT_STATUS_LABELS[h.to_status as TicketStatus] ?? h.to_status}: {h.note}
             </li>
           ))}
         </ul>

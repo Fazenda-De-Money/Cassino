@@ -118,6 +118,63 @@ export const SUPPORT_PRIORITY_LABELS: Record<TicketPriority, string> = {
   URGENT: "Urgente",
 };
 
+export type AttachmentScanMeta = {
+  label: string;
+  detail: string;
+  tone: "neutral" | "primary" | "warning" | "success" | "danger";
+  downloadAllowed: boolean;
+};
+
+export const SUPPORT_SCAN_STATUS_META: Record<string, AttachmentScanMeta> = {
+  PENDING_SCAN: {
+    label: "Aguardando análise",
+    detail: "Arquivo mantido em quarentena até verificação antivírus.",
+    tone: "warning",
+    downloadAllowed: false,
+  },
+  SCANNING: {
+    label: "Em análise",
+    detail: "Verificação de segurança em andamento.",
+    tone: "primary",
+    downloadAllowed: false,
+  },
+  CLEAN: {
+    label: "Disponível",
+    detail: "Anexo aprovado na verificação e liberado para download.",
+    tone: "success",
+    downloadAllowed: true,
+  },
+  INFECTED: {
+    label: "Bloqueado",
+    detail: "Anexo bloqueado por assinatura incompatível com a política de segurança.",
+    tone: "danger",
+    downloadAllowed: false,
+  },
+  SCAN_FAILED: {
+    label: "Falha temporária",
+    detail: "Análise indisponível no momento; arquivo mantido em quarentena.",
+    tone: "warning",
+    downloadAllowed: false,
+  },
+  QUARANTINED: {
+    label: "Em quarentena",
+    detail: "Download indisponível até liberação pela análise.",
+    tone: "warning",
+    downloadAllowed: false,
+  },
+};
+
+export function getSupportScanStatusMeta(status: string): AttachmentScanMeta {
+  return (
+    SUPPORT_SCAN_STATUS_META[status] ?? {
+      label: "Em quarentena",
+      detail: "Arquivo mantido em quarentena até verificação.",
+      tone: "warning",
+      downloadAllowed: false,
+    }
+  );
+}
+
 export const NOTIFICATION_TYPE_LABELS: Record<OperationalNotificationType, string> = {
   SUPPORT_REPLY: "Resposta de suporte",
   TICKET_STATUS: "Atualização de chamado",

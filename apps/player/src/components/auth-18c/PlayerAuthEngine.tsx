@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { resetIdentitySession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
-import { validatePassword } from "@/lib/validation/register-validation";
+import { evaluatePasswordRules, validatePassword } from "@/lib/validation/register-validation";
 import { useUiStore } from "@/stores/ui-store";
 import { CoreZeroEmblem } from "./CoreZeroEmblem";
 import { EsmeraldaPillInput } from "./EsmeraldaPillField";
@@ -302,6 +302,7 @@ export function PlayerAuthEngine({
               <button
                 type="submit"
                 disabled={busy}
+                aria-busy={busy}
                 className="eb-pill-cta inline-flex flex-1 items-center justify-center gap-2 px-6 text-sm disabled:opacity-55"
               >
                 <span>{busy ? "Verificando..." : "Confirmar MFA"}</span>
@@ -358,6 +359,7 @@ export function PlayerAuthEngine({
             <button
               type="submit"
               disabled={busy}
+              aria-busy={busy}
               className="eb-pill-cta inline-flex w-full items-center justify-center gap-2 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-55"
             >
               <span>{busy ? "Entrando..." : "Entrar"}</span>
@@ -388,7 +390,7 @@ export function PlayerAuthEngine({
               <button
                 type="button"
                 onClick={() => switchTab("login")}
-                className="inline-flex min-h-11 items-center font-semibold text-[#d9b56a] hover:underline"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-semibold text-[#d9b56a] hover:underline"
               >
                 Entrar
               </button>
@@ -437,6 +439,20 @@ export function PlayerAuthEngine({
                   onChange={(e) => setResetPassword(e.target.value)}
                   placeholder="Nova senha (mín. 12 caracteres)"
                 />
+                <ul aria-label="Requisitos da nova senha" className="flex flex-wrap gap-1.5 px-1">
+                  {evaluatePasswordRules(resetPassword).rules.map((r) => (
+                    <li
+                      key={r.id}
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                        r.ok
+                          ? "border-[#10c27a]/65 bg-[#10c27a]/18 text-[#74f5be]"
+                          : "border-[#2a4a3d] bg-[#081510]/80 text-[#9fc1b2]"
+                      }`}
+                    >
+                      {r.id === "minLength" ? "12+ caracteres" : r.id === "distinct" ? "4+ distintos" : "Sem sequência/comum"}
+                    </li>
+                  ))}
+                </ul>
                 <EsmeraldaPillInput
                   label="Confirmar nova senha"
                   icon={<Lock className="h-4 w-4" />}
@@ -454,6 +470,7 @@ export function PlayerAuthEngine({
               <button
                 type="submit"
                 disabled={busy}
+                aria-busy={busy}
                 className="eb-pill-cta inline-flex w-full items-center justify-center gap-2 px-6 text-sm disabled:opacity-55"
               >
                 <span>
