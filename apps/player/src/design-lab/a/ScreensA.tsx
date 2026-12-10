@@ -10,6 +10,7 @@ import { EmptyState, GameCard } from "../shared/ui";
 import { useLab } from "../state";
 import { href } from "../shared/nav";
 import { HeroCarousel } from "./HeroCarousel";
+import type { PlayerCmsContent } from "@/lib/cms/types";
 
 const GRID_SIZES = "(max-width: 767px) 28vw, (max-width: 1279px) 20vw, 180px";
 
@@ -59,18 +60,29 @@ function Chips({ active }: { active: string }) {
   );
 }
 
-function HomeA() {
+function HomeA({ cms }: { cms?: PlayerCmsContent }) {
   const { base, recents } = useLab();
   const recent = recents.map(gameById).filter((g): g is LabGame => !!g);
   return (
     <div className="pa-page">
-      <HeroCarousel />
+      {cms?.notices.map((n) => (
+        <p key={n.id} role={n.tone === "warning" ? "alert" : "status"} className="pa-cms-notice" data-tone={n.tone}>
+          {n.text}{n.href ? <> <Link href={n.href}>Saiba mais</Link></> : null}
+        </p>
+      ))}
+      <HeroCarousel banners={cms?.banners} />
       <Chips active="" />
       {recent.length ? <Shelf title="Continue de onde parou" games={recent} /> : null}
       <Shelf title="Destaques" games={FEATURED_GAMES} moreHref={href(base, "catalogo?cat=destaques")} />
       <Shelf title="Slots" games={filterGames("slots")} moreHref={href(base, "catalogo?cat=slots")} />
       <Shelf title="Mesa e clássicos" games={filterGames("classicos")} moreHref={href(base, "catalogo?cat=classicos")} />
       <Shelf title="Outros formatos" games={filterGames("outros")} moreHref={href(base, "catalogo?cat=outros")} />
+      {cms?.footer ? (
+        <footer className="pa-cms-footer">
+          <p>{cms.footer.text}</p>
+          <nav aria-label="Links institucionais">{cms.footer.links.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}</nav>
+        </footer>
+      ) : null}
     </div>
   );
 }
@@ -184,10 +196,10 @@ function AuthA() {
   );
 }
 
-export function ScreenA({ screen, initialCat = null }: { screen: string; initialCat?: string | null }) {
+export function ScreenA({ screen, initialCat = null, cms }: { screen: string; initialCat?: string | null; cms?: PlayerCmsContent }) {
   const { favorites, recents } = useLab();
   switch (screen) {
-    case "": return <HomeA />;
+    case "": return <HomeA cms={cms} />;
     case "catalogo": return <CatalogA initialCat={initialCat} />;
     case "favoritos": return <ListPage title="Favoritos" ids={favorites} empty={["Você ainda não tem favoritos", "Toque no coração de uma capa para guardá-la aqui."]} />;
     case "recentes": return <ListPage title="Recentes" ids={recents} empty={["Nada por aqui ainda", "As fichas que você abrir aparecem nesta lista."]} />;

@@ -1,167 +1,208 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { ContentEditor } from "@/components/cms/ContentEditor";
+import { ContentHistory, type HistoryRow, type VersionRow } from "@/components/cms/ContentHistory";
+import { STATUS_LABELS, TYPE_LABELS } from "@/components/cms/fields";
+import { useToast } from "@/components/providers/ToastProvider";
+import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
 import { DataTable } from "@/components/ui/DataTable";
-import { AlertBanner, Badge, Button, Input, SectionPanel, Select, Textarea } from "@/components/ui/primitives";
-import { BRAND } from "@/config/brand";
-import {
-  INITIAL_CMS_PREVIEW_MODULES,
-  type CmsPreviewModuleId,
-  type CmsPreviewModuleItem,
-} from "@/lib/preview/content-fixtures";
+import { AlertBanner, Badge, Button, SectionPanel, Select } from "@/components/ui/primitives";
+import { ApiClientError, apiFetch } from "@/lib/client/api";
+import { capabilityPermission } from "@/lib/cms/capabilities";
+import { CONTENT_TYPES, type ContentStatus, type ContentType } from "@/lib/cms/model";
+import type { AuthenticatedActor } from "@/lib/types";
 
-export default function AdminContentReadonlyPage() {
-  const [modules, setModules] = useState<CmsPreviewModuleItem[]>(() => [...INITIAL_CMS_PREVIEW_MODULES]);
-  const [selectedId, setSelectedId] = useState<CmsPreviewModuleId>("banners");
+interface ListRow {
+  id: string;
+  type: ContentType;
+  status: ContentStatus;
+  title: string;
+  position: number;
+  latestVersion: number;
+  published_version: number | null;
+  scheduleStart: string | null;
+  updated_at: string;
+}
 
-  const active = modules.find((m) => m.id === selectedId) ?? modules[0]!;
+interface Detail {
+  item: { id: string; type: ContentType; status: ContentStatus; published_version: number | null; versions: (VersionRow & { description: string; position: number; payload: Record<string, unknown>; schedule_start: string | null; schedule_end: string | null })[] };
+  history: HistoryRow[];
+}
 
-  function updateActive(patch: Partial<CmsPreviewModuleItem>) {
-    setModules((prev) => prev.map((m) => (m.id === active.id ? { ...m, ...patch } : m)));
+type Pending = { kind: "transition"; action: "reject" | "archive" } | { kind: "rollback"; version: number } | null;
+
+function ContentManager({ actor }: { actor: AuthenticatedActor }) {
+  const { pushToast } = useToast();
+  const can = (cap: Parameters<typeof capabilityPermission>[0]) => actor.permissions.includes(capabilityPermission(cap));
+  const canDraft = can("content.draft");
+  const canReview = can("content.review");
+  const canPublish = can("content.publish");
+  const canArchive = can("content.archive");
+
+  const [filter, setFilter] = useState<ContentType | "">("");
+  const [rows, setRows] = useState<ListRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [creating, setCreating] = useState<ContentType | null>(null);
+  const [pending, setPending] = useState<Pending>(null);
+
+  const loadList = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setRows((await apiFetch<{ items: ListRow[] }>(`/api/v1/admin/content/items${filter ? `?type=${filter}` : ""}`)).items);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Falha ao carregar conteúdos.");
+    } finally {
+      setLoading(false);
+    }
+  }, [filter]);
+
+  const loadDetail = useCallback(async (id: string) => {
+    setDetail(await apiFetch<Detail>(`/api/v1/admin/content/items/${id}`));
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => void loadList(), 0);
+    return () => clearTimeout(t);
+  }, [loadList]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const t = setTimeout(() => void loadDetail(selected).catch(() => setDetail(null)), 0);
+    return () => clearTimeout(t);
+  }, [selected, loadDetail]);
+
+  async function transition(action: "submit" | "approve" | "publish" | "reject" | "archive", reason?: string) {
+    if (!selected) return;
+    try {
+      const res = await apiFetch<{ playerNotified: boolean | null }>(`/api/v1/admin/content/items/${selected}/transition`, { method: "POST", body: JSON.stringify({ action, reason }) });
+      const note = res.playerNotified === false ? " (cache do Player expira em até 60 s)" : "";
+      pushToast({ kind: "success", title: `Ação "${action}" registrada${note}` });
+      await Promise.all([loadDetail(selected), loadList()]);
+    } catch (err) {
+      pushToast({ kind: "error", title: err instanceof ApiClientError ? err.message : "Falha na transição." });
+    }
   }
 
+  async function rollback(version: number, reason: string) {
+    if (!selected) return;
+    try {
+      await apiFetch(`/api/v1/admin/content/items/${selected}/rollback`, { method: "POST", body: JSON.stringify({ toVersion: version, reason }) });
+      pushToast({ kind: "success", title: `Nova versão criada a partir da v${version}; envie para revisão.` });
+      await Promise.all([loadDetail(selected), loadList()]);
+    } catch (err) {
+      pushToast({ kind: "error", title: err instanceof ApiClientError ? err.message : "Falha no rollback." });
+    }
+  }
+
+  const head = detail?.item.versions[0];
+  const open = detail?.item.versions.find((v) => ["DRAFT", "PENDING_REVIEW", "APPROVED"].includes(v.status));
+  const mine = open && (open.author_id === actor.id || open.updated_by === actor.id);
+
   return (
-    <AppShell title="Conteúdo & CMS (Preview Local Isolado)">
-      {() => (
-        <div className="space-y-6">
-          <AlertBanner
-            kind="warning"
-            title="PREVIEW LOCAL ISOLADO — NÃO PERSISTIDO NO BANCO"
-            detail="Alterações feitas neste simulador afetam apenas a sessão atual do navegador. Publicação remota e campanhas com dinheiro real permanecem desabilitadas (REMOTE_PUBLICATION_ALLOWED = FALSE)."
-          />
+    <div className="space-y-6">
+      <AlertBanner
+        kind="info"
+        title="CMS persistente do ambiente demonstrativo local"
+        detail="Conteúdo salvo no PAM com versões e auditoria encadeada. O Player só exibe versões PUBLICADAS, aprovadas por um 2º operador. Proibido conteúdo de bônus, depósitos ou incentivo a apostas."
+      />
 
-          <SectionPanel
-            title="Módulos Editoriais em Pré-visualização (8 Blocos)"
-            subtitle="Selecione um módulo para simular texto, estágio e ordenação sem envio ao backend."
-            action={
-              <div className="flex items-center gap-2">
-                <Badge tone="info">PREVIEW_LOCAL_FIXTURE</Badge>
-                <Button
-                  variant="secondary"
-                  onClick={() => setModules([...INITIAL_CMS_PREVIEW_MODULES])}
-                >
-                  Restaurar fixture padrão
-                </Button>
-              </div>
-            }
-          >
-            <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Módulos CMS em preview">
-              {modules.map((mod) => (
-                <Button
-                  key={mod.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={mod.id === active.id}
-                  variant={mod.id === active.id ? "primary" : "secondary"}
-                  onClick={() => setSelectedId(mod.id)}
-                >
-                  {mod.label}
-                </Button>
-              ))}
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-2">
-              <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold">Editor Local (Sessão do Navegador)</h3>
-                  <Badge tone="neutral">{active.surface}</Badge>
-                </div>
-                <div>
-                  <label htmlFor="cms-headline" className="mb-1 block text-xs font-medium">
-                    Título do bloco
-                  </label>
-                  <Input
-                    id="cms-headline"
-                    value={active.headline}
-                    onChange={(e) => updateActive({ headline: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cms-body" className="mb-1 block text-xs font-medium">
-                    Texto exibido na pré-visualização
-                  </label>
-                  <Textarea
-                    id="cms-body"
-                    rows={3}
-                    value={active.body}
-                    onChange={(e) => updateActive({ body: e.target.value })}
-                  />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="cms-stage" className="mb-1 block text-xs font-medium">
-                      Estágio simulado
-                    </label>
-                    <Select
-                      id="cms-stage"
-                      value={active.workflowStage}
-                      onChange={(e) => updateActive({ workflowStage: e.target.value as "rascunho" | "revisao" })}
-                    >
-                      <option value="rascunho">RASCUNHO</option>
-                      <option value="revisao">REVISÃO</option>
-                    </Select>
-                  </div>
-                  <div>
-                    <label htmlFor="cms-sched" className="mb-1 block text-xs font-medium">
-                      Janela de agendamento (simulada)
-                    </label>
-                    <Input
-                      id="cms-sched"
-                      value={active.scheduleWindow}
-                      onChange={(e) => updateActive({ scheduleWindow: e.target.value })}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div
-                aria-label="Pré-visualização visual do módulo selecionado"
-                className="flex flex-col justify-between rounded-xl border p-5"
-                style={{
-                  borderColor: active.accentHex,
-                  background: "linear-gradient(145deg, #0b1411 0%, #12281f 100%)",
-                  color: "#f5f7f4",
-                }}
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#d9b56a]">
-                      <img src={BRAND.assets.symbol} alt="" width={20} height={20} className="h-5 w-5" />
-                      {BRAND.name} · Prévia
-                    </span>
-                    <Badge tone={active.workflowStage === "revisao" ? "success" : "warning"}>
-                      {`${active.workflowStage.toUpperCase()} · NÃO PUBLICADO`}
-                    </Badge>
-                  </div>
-                  <h4 className="text-lg font-bold" style={{ color: active.accentHex }}>
-                    {active.headline}
-                  </h4>
-                  <p className="text-sm text-[#c7d7ce]">{active.body}</p>
-                </div>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-[#9cb4a8]">
-                  <span>Tag: {active.primaryTag}</span>
-                  <span>Ordem #{active.sortOrder} · {active.scheduleWindow}</span>
-                </div>
-              </div>
-            </div>
-          </SectionPanel>
-
-          <SectionPanel title="Inventário dos 8 Módulos (Somente Preview Local)">
-            <DataTable
-              rows={modules}
-              rowKey={(r) => r.id}
-              emptyText="Nenhum módulo configurado."
-              columns={[
-                { key: "label", header: "Módulo", render: (r) => <span className="font-medium">{r.label}</span> },
-                { key: "surface", header: "Superfície", render: (r) => <span className="font-mono text-xs">{r.surface}</span> },
-                { key: "stage", header: "Estágio", render: (r) => <Badge tone={r.workflowStage === "revisao" ? "success" : "warning"}>{r.workflowStage.toUpperCase()}</Badge> },
-                { key: "sched", header: "Agendamento", render: (r) => <span className="text-xs">{r.scheduleWindow}</span> },
-              ]}
-            />
-          </SectionPanel>
+      <SectionPanel
+        title="Conteúdos"
+        subtitle="Banners, avisos, ajuda, rodapé, institucional, categorias, capas e identidade"
+        action={canDraft ? (
+          <div className="flex gap-2">
+            <Select aria-label="Tipo do novo conteúdo" value={creating ?? ""} onChange={(e) => { setSelected(null); setDetail(null); setCreating((e.target.value || null) as ContentType | null); }}>
+              <option value="">+ Novo conteúdo…</option>
+              {CONTENT_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
+            </Select>
+          </div>
+        ) : <Badge>Somente leitura</Badge>}
+      >
+        <div className="mb-3 max-w-xs">
+          <Select aria-label="Filtrar por tipo" value={filter} onChange={(e) => setFilter(e.target.value as ContentType | "")}>
+            <option value="">Todos os tipos</option>
+            {CONTENT_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
+          </Select>
         </div>
-      )}
-    </AppShell>
+        <DataTable
+          loading={loading}
+          error={error}
+          rows={rows}
+          rowKey={(r) => r.id}
+          emptyText="Nenhum conteúdo cadastrado ainda."
+          columns={[
+            { key: "t", header: "Título", render: (r) => <button type="button" className="text-left font-medium underline-offset-2 hover:underline" onClick={() => { setCreating(null); setSelected(r.id); }}>{r.title}</button> },
+            { key: "ty", header: "Tipo", render: (r) => TYPE_LABELS[r.type] },
+            { key: "s", header: "Status", render: (r) => <Badge tone={STATUS_LABELS[r.status].tone}>{STATUS_LABELS[r.status].label}</Badge> },
+            { key: "v", header: "Versão", render: (r) => <span className="font-mono text-xs">v{r.latestVersion}{r.published_version ? ` · no ar v${r.published_version}` : ""}</span> },
+            { key: "p", header: "Posição", render: (r) => r.position },
+            { key: "u", header: "Atualizado", render: (r) => <span className="text-xs">{new Date(r.updated_at).toLocaleString("pt-BR")}</span> },
+          ]}
+        />
+      </SectionPanel>
+
+      {creating ? (
+        <SectionPanel title={`Novo: ${TYPE_LABELS[creating]}`}>
+          <ContentEditor key={creating} itemId={null} initialType={creating} version={null} readOnly={!canDraft} onCancel={() => setCreating(null)} onSaved={(id) => { setCreating(null); setSelected(id); void loadList(); }} />
+        </SectionPanel>
+      ) : null}
+
+      {detail && head ? (
+        <SectionPanel
+          title={`${head.title} · ${TYPE_LABELS[detail.item.type]}`}
+          subtitle={`Status: ${STATUS_LABELS[detail.item.status].label}${detail.item.published_version ? ` · publicada v${detail.item.published_version}` : ""}`}
+          action={
+            <div className="flex flex-wrap gap-2">
+              {open?.status === "DRAFT" && canDraft ? <Button onClick={() => void transition("submit")}>Enviar para revisão</Button> : null}
+              {open?.status === "PENDING_REVIEW" && canReview ? (
+                <>
+                  <Button disabled={!!mine} title={mine ? "Autor não revisa a própria versão" : undefined} onClick={() => void transition("approve")}>Aprovar</Button>
+                  <Button variant="secondary" disabled={!!mine} onClick={() => setPending({ kind: "transition", action: "reject" })}>Rejeitar</Button>
+                </>
+              ) : null}
+              {open?.status === "APPROVED" && canPublish ? <Button disabled={!!mine} onClick={() => void transition("publish")}>Publicar localmente</Button> : null}
+              {detail.item.published_version && canArchive ? <Button variant="danger" onClick={() => setPending({ kind: "transition", action: "archive" })}>Desativar / arquivar</Button> : null}
+            </div>
+          }
+        >
+          <div className="space-y-6">
+            <ContentEditor
+              key={`${detail.item.id}-${head.version}-${head.status}-${open?.status ?? ""}`}
+              itemId={detail.item.id}
+              initialType={detail.item.type}
+              version={head}
+              readOnly={!canDraft || (!!open && open.status !== "DRAFT")}
+              onCancel={() => { setSelected(null); setDetail(null); }}
+              onSaved={(id) => { void loadDetail(id); void loadList(); }}
+            />
+            <ContentHistory itemId={detail.item.id} versions={detail.item.versions} history={detail.history} canRollback={canDraft && !open} onRollback={(v) => setPending({ kind: "rollback", version: v })} />
+          </div>
+        </SectionPanel>
+      ) : null}
+
+      <ConfirmActionModal
+        open={pending !== null}
+        title={pending?.kind === "rollback" ? `Restaurar conteúdo da v${pending.version}` : pending?.action === "archive" ? "Desativar e arquivar conteúdo" : "Rejeitar versão"}
+        description={pending?.kind === "rollback" ? "Cria uma nova versão em rascunho com o conteúdo escolhido; ela passa de novo por revisão. Nada é apagado." : "A justificativa fica registrada na trilha de auditoria."}
+        danger={pending?.kind === "transition" && pending.action === "archive"}
+        onCancel={() => setPending(null)}
+        onConfirm={async (reason) => {
+          const p = pending;
+          setPending(null);
+          if (p?.kind === "rollback") await rollback(p.version, reason);
+          else if (p) await transition(p.action, reason);
+        }}
+      />
+    </div>
   );
+}
+
+export default function BackofficeContentPage() {
+  return <AppShell mode="backoffice" title="Conteúdo institucional (CMS)">{(actor) => <ContentManager actor={actor} />}</AppShell>;
 }
