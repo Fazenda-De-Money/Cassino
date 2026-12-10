@@ -1,0 +1,21 @@
+{
+  "mission": "SECURITY-03",
+  "codeHead": "055904b72756ea14f81f5a49546db1c09ff82a64",
+  "riskRegisterMapping": [
+    { "id": "RR-01", "title": "Segredos históricos no repositório Git", "status": "CONTAINED_HISTORICAL", "detail": "0 achados no diff da branch; 125 históricos mantidos contidos sem git filter-repo conforme governança." },
+    { "id": "RR-02", "title": "Senhas padrão de migrations no PG :5438", "status": "RUNBOOK_READY_5438_DEFERRED", "detail": "Rotação de 7 roles (incl. cz_fc_monitor) validada em PG :19438; :5438 preservado sem janela autorizada." },
+    { "id": "RR-03", "title": "Blocklist reduzida de senhas (22 entradas)", "status": "FIXED_VERIFIED", "detail": "Substituída por 2.400 tokens SecLists MIT offline + leet/sufixos/teclado/contexto." },
+    { "id": "RR-04", "title": "Ausência de WebAuthn/VPN/Zero Trust/mTLS admin", "status": "POC_VERIFIED_OPERATIONAL_PENDING", "detail": "PoC WebAuthn Admin (P-256 + Chrome CDP) e mTLS em /tmp verificados; Zero Trust/VPN de rede pendente em produção." },
+    { "id": "RR-05", "title": "SQLite Backoffice sem criptografia em repouso", "status": "POC_VERIFIED_DISPOSABLE_ONLY", "detail": "SQLCipher v4.21.0 aprovado em 11 cenários em banco /tmp; runtime ativo node:sqlite sem SQLCipher nativo." },
+    { "id": "RR-06", "title": "Material MFA sem criptografia autenticada", "status": "FIXED_VERIFIED", "detail": "AES-256-GCM com keyId, IV 12B, AAD por userId, migração/rotação e fail-closed em produção." },
+    { "id": "RR-07", "title": "Exportação, anonimização e política de retenção LGPD", "status": "IMPLEMENTED_SYNTHETIC_POLICY_PROPOSED", "detail": "Endpoints export, anonymize (CLOSED-only) e retention-preview (dry-run) testados; exclusão automática bloqueada até aprovação jurídica." },
+    { "id": "RR-08", "title": "CSP script-src com unsafe-inline", "status": "FIXED_PARTIAL_STYLE_RESIDUAL", "detail": "script-src migrado para nonce + strict-dynamic em Backoffice e Player (0 violações Chrome); style-src unsafe-inline residual." },
+    { "id": "RR-09", "title": "Imagens base sem digest SHA-256 fixo", "status": "FIXED_VERIFIED", "detail": "Digests multi-arch oficiais pinados em 4 Dockerfiles e 2 arquivos compose." },
+    { "id": "RR-10", "title": "Ferramentas CodeQL/ZAP/pg_prove/squawk ausentes no host", "status": "RESIDUAL_TOOLING_PENDING", "detail": "gitleaks/syft/grype/trivy/osv-scanner/gosec/govulncheck rodados; CodeQL CLI, ZAP, pg_prove e squawk indisponíveis sem mutar host." },
+    { "id": "RR-11", "title": "Bootstrap v1 sem contrato B/C e permissões granulares", "status": "FIXED_VERIFIED", "detail": "Bootstrap v2 incremental (39 permissões / 142 grants) e contrato B/C publicados sem alterar revogações v1." },
+    { "id": "RR-12", "title": "Backoffice NEXT_PUBLIC / build warnings estáticos", "status": "PRESERVED_NO_REGRESSION", "detail": "Builds Next.js 16 83/83 e 85/85 limpos; 0 erros lint; sem vazamento admin no Player." },
+    { "id": "RR-13", "title": "Fontes de saldo e módulos bloqueados", "status": "PRESERVED_NO_REGRESSION", "detail": "PGSoft H5 ausente, Arcade Crash desativado, campanhas financeiras BLOCKED_LEGAL_REVIEW." },
+    { "id": "RR-14", "title": "Credenciais externas gerenciadas fora do repo", "status": "EXTERNAL_OWNER_ACTION_REQUIRED", "detail": "Inventariadas e nunca testadas externamente; rotação sob responsabilidade dos donos das contas." },
+    { "id": "RR-15", "title": "Backup SQL gerado sem umask 077 garantido", "status": "FIXED_VERIFIED", "detail": "Runbook e script validados com umask 077 garantindo modo 0600 desde a criação em PG e SQLCipher." }
+  ]
+}
