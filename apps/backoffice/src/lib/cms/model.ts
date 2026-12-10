@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BRAND } from "@/config/brand";
 import { containsXssPayload, validateEthicalRewardRule } from "@/lib/security/sanitize";
 
 /** Estados de uma versão de conteúdo (transições validadas em cms/service.ts). */
@@ -72,13 +73,10 @@ function plain(max: number, min = 1) {
 
 const href = z.string().trim().max(120).refine(isAllowedInternalHref, "Link deve ser um caminho interno autorizado.");
 const assetId = z.string().regex(/^cma_[a-f0-9]{32}$/);
-const HEX_ALLOWED = ["#0B3D2E", "#0F5132", "#10B981", "#D4AF37", "#F5F1E6", "#111827"] as const;
-
-export const AUTHORIZED_BRAND = {
-  tradeName: "Esmeralda",
-  logos: ["logo-nav", "simbolo-nav", "simbolo", "logo-tipografica", "favicon"] as const,
-  colors: HEX_ALLOWED,
-};
+/** Marca atual (config/brand.ts): nome fixo, só os arquivos oficiais e a paleta autorizada. Nada novo sem o proprietário. */
+const BRAND_COLORS = Object.values(BRAND.palette) as [string, ...string[]];
+const BRAND_ASSET_KEYS = Object.keys(BRAND.assets) as [keyof typeof BRAND.assets, ...(keyof typeof BRAND.assets)[]];
+export const AUTHORIZED_BRAND = { tradeName: BRAND.name, assets: BRAND.assets, colors: BRAND_COLORS, assetKeys: BRAND_ASSET_KEYS };
 
 export const PAYLOAD_SCHEMAS = {
   banner: z
@@ -114,13 +112,13 @@ export const PAYLOAD_SCHEMAS = {
     .strict(),
   brand: z
     .object({
-      tradeName: z.literal(AUTHORIZED_BRAND.tradeName),
-      primaryLogo: z.enum(AUTHORIZED_BRAND.logos),
-      symbol: z.enum(AUTHORIZED_BRAND.logos),
-      wordmark: z.enum(AUTHORIZED_BRAND.logos),
-      favicon: z.enum(AUTHORIZED_BRAND.logos),
-      primaryColor: z.enum(HEX_ALLOWED),
-      accentColor: z.enum(HEX_ALLOWED),
+      tradeName: z.literal(BRAND.name),
+      primaryLogo: z.enum(BRAND_ASSET_KEYS),
+      symbol: z.enum(BRAND_ASSET_KEYS),
+      wordmark: z.enum(BRAND_ASSET_KEYS),
+      favicon: z.enum(BRAND_ASSET_KEYS),
+      primaryColor: z.enum(BRAND_COLORS),
+      accentColor: z.enum(BRAND_COLORS),
       tagline: plain(120),
     })
     .strict(),
