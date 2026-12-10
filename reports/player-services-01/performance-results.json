@@ -1,0 +1,35 @@
+{
+  "condition": "mobile-390x844-4xCPU-Fast3G",
+  "routes": {
+    "/": {
+      "samplesMs": [
+        1264,
+        1356,
+        1416,
+        1352,
+        1412
+      ],
+      "medianMs": 1356
+    },
+    "/catalog": {
+      "samplesMs": [
+        1576,
+        1560,
+        1564,
+        1572,
+        1564
+      ],
+      "medianMs": 1564
+    },
+    "/login": {
+      "samplesMs": [
+        936,
+        904,
+        1240,
+        1240,
+        1240
+      ],
+      "medianMs": 1240
+    }
+  }
+}

@@ -89,6 +89,7 @@ export function AccountOverviewView() {
             <div className="flex min-w-0 items-center gap-3.5">
               <Avatar
                 name={actor.displayName}
+                src={`/api/pam/avatar`}
                 loading={meQuery.isPending}
                 expired={isExpired}
                 size="lg"

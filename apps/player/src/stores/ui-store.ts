@@ -67,6 +67,20 @@ interface UiState {
   hydrateThemeFromStorage: () => void;
   hydratePreferencesFromStorage: () => void;
   setPreferencesOwner: (ownerId: string | null) => void;
+  applyServerPreferences: (ownerId: string, prefs: {
+    theme?: PlayerTheme;
+    locale?: PreferredLocale;
+    avatarStyle?: AvatarStyle;
+    soundEnabled?: boolean;
+    musicEnabled?: boolean;
+    sfxEnabled?: boolean;
+    masterVolume?: number;
+    graphicsQuality?: GraphicsQuality;
+    reducedMotion?: boolean;
+    favoriteIds?: string[];
+    recentGameIds?: string[];
+    updatedAt?: string;
+  }) => void;
   setMobileNavOpen: (open: boolean) => void;
   setReducedMotionOverride: (enabled: boolean) => void;
   setAvatarStyle: (style: AvatarStyle) => void;
@@ -222,6 +236,31 @@ export const useUiStore = create<UiState>((set, get) => ({
     if (prefsOwner === get().prefsOwner) return;
     // Troca de identidade: carrega só o bucket da nova conta, sem copiar listas da anterior.
     set({ prefsOwner, ...privateFor(typeof window === "undefined" ? null : readPersisted(), prefsOwner) });
+  },
+  applyServerPreferences: (ownerId, prefs) => {
+    if (!ownerId || get().prefsOwner !== ownerId) return;
+    if (prefs.updatedAt === "1970-01-01T00:00:00.000Z") return;
+    if (typeof document !== "undefined") {
+      if (prefs.theme) document.documentElement.dataset.theme = prefs.theme;
+      if (typeof prefs.reducedMotion === "boolean") {
+        document.documentElement.dataset.reducedMotion = prefs.reducedMotion ? "true" : "false";
+      }
+    }
+    set((s) => ({
+      theme: prefs.theme ?? s.theme,
+      preferredLocale: prefs.locale ?? s.preferredLocale,
+      avatarStyle: prefs.avatarStyle ?? s.avatarStyle,
+      soundEnabled: typeof prefs.soundEnabled === "boolean" ? prefs.soundEnabled : s.soundEnabled,
+      musicEnabled: typeof prefs.musicEnabled === "boolean" ? prefs.musicEnabled : s.musicEnabled,
+      sfxEnabled: typeof prefs.sfxEnabled === "boolean" ? prefs.sfxEnabled : s.sfxEnabled,
+      masterVolume: typeof prefs.masterVolume === "number" ? prefs.masterVolume : s.masterVolume,
+      graphicsQuality: prefs.graphicsQuality ?? s.graphicsQuality,
+      prefersReducedMotionOverride:
+        typeof prefs.reducedMotion === "boolean" ? prefs.reducedMotion : s.prefersReducedMotionOverride,
+      favoriteIds: Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds.slice(0, 24) : s.favoriteIds,
+      recentGameIds: Array.isArray(prefs.recentGameIds) ? prefs.recentGameIds.slice(0, 12) : s.recentGameIds,
+    }));
+    savePersistedPrefs(get());
   },
   setMobileNavOpen: (mobileNavOpen) => set({ mobileNavOpen }),
   setReducedMotionOverride: (prefersReducedMotionOverride) => {

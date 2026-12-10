@@ -1,0 +1,70 @@
+{
+  "contractTarget": "SECURITY-03",
+  "mission": "PLAYER-SERVICES-01",
+  "fallbackPolicy": "FAIL_CLOSED_STRICT",
+  "terminalAFilesTouched": false,
+  "playerPermissions": [
+    "pam:self:read",
+    "pam:self:write"
+  ],
+  "adminRolesAllowed": [
+    "SUPPORT",
+    "COMPLIANCE",
+    "ADMIN",
+    "SUPER_ADMIN"
+  ],
+  "requiredGranularPermissions": [
+    "admin:support:read",
+    "admin:support:reply",
+    "admin:support:assign",
+    "admin:support:close",
+    "admin:support:notes:read",
+    "admin:support:notes:write",
+    "admin:support:attachments:read"
+  ],
+  "roleMappingRecommendation": {
+    "SUPPORT": [
+      "admin:support:read",
+      "admin:support:reply",
+      "admin:support:assign",
+      "admin:support:close",
+      "admin:support:notes:read",
+      "admin:support:notes:write",
+      "admin:support:attachments:read"
+    ],
+    "COMPLIANCE": [
+      "admin:support:read",
+      "admin:support:reply",
+      "admin:support:assign",
+      "admin:support:close",
+      "admin:support:notes:read",
+      "admin:support:notes:write",
+      "admin:support:attachments:read"
+    ],
+    "ADMIN": [
+      "admin:support:read",
+      "admin:support:reply",
+      "admin:support:assign",
+      "admin:support:close",
+      "admin:support:notes:read",
+      "admin:support:notes:write",
+      "admin:support:attachments:read"
+    ],
+    "SUPER_ADMIN": [
+      "admin:support:read",
+      "admin:support:reply",
+      "admin:support:assign",
+      "admin:support:close",
+      "admin:support:notes:read",
+      "admin:support:notes:write",
+      "admin:support:attachments:read"
+    ]
+  },
+  "routes": [
+    { "method": "GET", "path": "/api/v1/admin/support/tickets", "permission": "admin:support:read" },
+    { "method": "GET", "path": "/api/v1/admin/support/tickets/[id]", "permission": "admin:support:read (+ admin:support:notes:read para is_internal=1)" },
+    { "method": "PATCH", "path": "/api/v1/admin/support/tickets/[id]", "permission": "admin:support:assign (+ admin:support:close para RESOLVED/CLOSED)" },
+    { "method": "POST", "path": "/api/v1/admin/support/tickets/[id]/messages", "permission": "admin:support:reply / admin:support:notes:write" },
+    { "method": "GET", "path": "/api/v1/admin/support/tickets/[id]/attachments/[attachmentId]", "permission": "admin:support:attachments:read" }
+  ]
+}

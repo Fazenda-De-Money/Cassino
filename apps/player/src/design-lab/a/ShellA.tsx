@@ -2,6 +2,7 @@
 
 // PROPOSTA A — COMPACT PRO: sidebar recolhível (232 ↔ 72px), header 56px com busca
 // integrada; no mobile, header 52px + bottom nav de 5 itens + drawer complementar.
+import { useQuery } from "@tanstack/react-query";
 import { Bell, ChevronDown, ChevronRight, Gamepad2, Heart, House, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, Search, User, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -12,6 +13,11 @@ import { Cover, GameSheet, LabStrip, Toast } from "../shared/ui";
 import { useLab } from "../state";
 import { WalletHeader } from "@/components/layout/canonical/WalletHeader";
 import { initialsOf, useSessionActor } from "@/components/layout/canonical/session";
+import {
+  fetchAvatarMeta,
+  fetchNotifications,
+  PLAYER_SERVICES_KEYS,
+} from "@/lib/account/player-services-client";
 
 const UNREAD = SYNTHETIC_NOTIFICATIONS.filter((n) => n.unread).length;
 
@@ -169,8 +175,27 @@ function Popover({ id, label, children }: { id: string; label: string; children:
 function HeaderActions() {
   const { overlay, toggleOverlay, base, canonical } = useLab();
   const actor = useSessionActor(canonical);
+  const authedId = canonical && actor ? actor.id : null;
   const ref = useRef<HTMLDivElement>(null);
   const { setOverlay } = useLab();
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+
+  const avatarMetaQuery = useQuery({
+    queryKey: PLAYER_SERVICES_KEYS.avatarMeta(authedId),
+    queryFn: fetchAvatarMeta,
+    enabled: Boolean(authedId),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const notifBadgeQuery = useQuery({
+    queryKey: PLAYER_SERVICES_KEYS.notificationBadge(authedId),
+    queryFn: () => fetchNotifications({ page: 1, pageSize: 1 }),
+    enabled: Boolean(authedId),
+    staleTime: 20_000,
+    retry: false,
+  });
+
   useEffect(() => {
     if (overlay !== "notifications" && overlay !== "profile") return;
     const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOverlay(null); };
@@ -189,12 +214,23 @@ function HeaderActions() {
   const who = canonical && actor
     ? { initials: initialsOf(actor.displayName), name: actor.displayName, note: actor.email }
     : { initials: SYNTHETIC_PROFILE.initials, name: SYNTHETIC_PROFILE.displayName, note: "Sessão de demonstração" };
+  const candidateAvatarSrc =
+    canonical && avatarMetaQuery.data?.avatar?.hasAvatar
+      ? `/api/pam/avatar?v=${avatarMetaQuery.data.avatar.version}`
+      : null;
+  const avatarSrc = candidateAvatarSrc && failedSrc !== candidateAvatarSrc ? candidateAvatarSrc : null;
+  const realUnread = canonical ? (notifBadgeQuery.data?.unreadCount ?? 0) : UNREAD;
   return (
     <div className="pa-actions" ref={ref}>
       {canonical ? <WalletHeader /> : null}
       {canonical ? (
-        <Link href={href(base, "notificacoes")} className="lab-icon-btn pa-hide-sm" aria-label="Notificações">
+        <Link
+          href={href(base, "notificacoes")}
+          className="lab-icon-btn pa-badge-host pa-hide-sm"
+          aria-label={realUnread > 0 ? `Notificações, ${realUnread} não lidas` : "Notificações"}
+        >
           <Bell aria-hidden size={20} strokeWidth={1.75} />
+          {realUnread > 0 ? <span className="pa-badge" aria-hidden>{realUnread > 99 ? "99+" : realUnread}</span> : null}
         </Link>
       ) : (
       <button type="button" className="lab-icon-btn pa-badge-host" aria-label={`Notificações, ${UNREAD} não lidas`} aria-expanded={overlay === "notifications"} aria-controls="pa-notif" onClick={() => toggleOverlay("notifications")}>
@@ -203,7 +239,14 @@ function HeaderActions() {
       </button>
       )}
       <button type="button" className="pa-avatar-btn" aria-expanded={overlay === "profile"} aria-controls="pa-profile" onClick={() => toggleOverlay("profile")}>
-        <span className="lab-avatar">{who.initials}</span>
+        <span className="lab-avatar">
+          {avatarSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarSrc} alt="" className="h-full w-full rounded-full object-cover" onError={() => setFailedSrc(avatarSrc)} />
+          ) : (
+            who.initials
+          )}
+        </span>
         <span className="sr-only"> — menu do perfil</span>
         <ChevronDown aria-hidden size={16} strokeWidth={1.75} className="pa-hide-sm" />
       </button>
@@ -216,7 +259,14 @@ function HeaderActions() {
       {overlay === "profile" ? (
         <Popover id="pa-profile" label="Perfil">
           <div className="pa-pop-profile">
-            <span className="lab-avatar" aria-hidden>{who.initials}</span>
+            <span className="lab-avatar" aria-hidden>
+              {avatarSrc ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarSrc} alt="" className="h-full w-full rounded-full object-cover" />
+              ) : (
+                who.initials
+              )}
+            </span>
             <div><strong>{who.name}</strong><small>{who.note}</small></div>
           </div>
           <ul className="pa-pop-menu">

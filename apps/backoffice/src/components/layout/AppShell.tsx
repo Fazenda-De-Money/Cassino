@@ -14,6 +14,7 @@ import {
   Gamepad2,
   KeyRound,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   Menu,
   Moon,
@@ -43,6 +44,7 @@ interface NavItem {
 const BACKOFFICE_NAV: NavItem[] = [
   { href: "/backoffice", label: "Dashboard Operacional", icon: LayoutDashboard, permission: "admin:dashboard:read" },
   { href: "/backoffice/users", label: "Usuários & KYC", icon: Users, permission: "admin:users:read" },
+  { href: "/backoffice/support", label: "Suporte & Chamados", icon: LifeBuoy, permission: "admin:users:read" },
   { href: "/backoffice/wallets", label: "Carteiras Virtuais", icon: Wallet, permission: "admin:wallets:read" },
   { href: "/backoffice/transactions", label: "Transações (Ledger)", icon: Coins, permission: "admin:transactions:read" },
   { href: "/backoffice/rounds", label: "Histórico de Rodadas", icon: Gamepad2, permission: "admin:rounds:read" },
