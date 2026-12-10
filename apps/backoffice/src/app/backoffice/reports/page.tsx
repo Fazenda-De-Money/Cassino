@@ -18,7 +18,7 @@ interface Summary {
   topPages: Top[];
   topDemos: Top[];
   devices: { device: string; sessions: number | null }[];
-  performance: { route: string; metric: string; samples: number; p50: number; p75: number; p95: number }[];
+  performance: { route: string; metric: string; samples: number; p50: number | null; p75: number | null; p95: number | null; suppressed: boolean }[];
   errors: { kind: string; target: string; status: number; count: number }[];
   rejections: { reason: string; count: number }[];
   authFailures: { day: string; action: string; count: number }[];
@@ -136,8 +136,8 @@ function Dashboard({ actor }: { actor: AuthenticatedActor }) {
               <table className="w-full text-left text-sm">
                 <thead><tr><th scope="col">Rota</th><th scope="col">Métrica</th><th scope="col">Amostras</th><th scope="col">p50</th><th scope="col">p75</th><th scope="col">p95</th><th scope="col">Meta (p75)</th></tr></thead>
                 <tbody>{data.performance.map((p) => (
-                  <tr key={`${p.route}-${p.metric}`} className="border-t"><td className="font-mono text-xs">{p.route}</td><td>{p.metric}</td><td>{p.samples}</td><td>{p.p50}</td><td>{p.p75}</td><td>{p.p95}</td>
-                    <td>{TARGET[p.metric] === undefined ? "—" : <Badge tone={p.p75 <= TARGET[p.metric] ? "success" : "danger"}>{p.p75 <= TARGET[p.metric] ? "dentro" : "acima"}</Badge>}</td></tr>
+                  <tr key={`${p.route}-${p.metric}`} className="border-t"><td className="font-mono text-xs">{p.route}</td><td>{p.metric}</td><td>{p.samples}</td><td>{p.p50 ?? "< k"}</td><td>{p.p75 ?? "< k"}</td><td>{p.p95 ?? "< k"}</td>
+                    <td>{TARGET[p.metric] === undefined || p.p75 === null ? "—" : <Badge tone={p.p75 <= TARGET[p.metric] ? "success" : "danger"}>{p.p75 <= TARGET[p.metric] ? "dentro" : "acima"}</Badge>}</td></tr>
                 ))}</tbody>
               </table>
             ) : <p className="text-sm text-[var(--muted-foreground)]">Sem amostras de performance.</p>}

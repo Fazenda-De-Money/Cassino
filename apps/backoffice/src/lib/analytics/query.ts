@@ -45,6 +45,19 @@ export function parseRange(preset: string | null, from: string | null, to: strin
 /** Supressão k-anônima: buckets com menos de 5 sessões não exibem contagem exata. */
 const kSafe = (sessions: number) => (sessions >= K_ANONYMITY ? sessions : null);
 
+/**
+ * Supressão secundária (INTEGRATION-03): com o total exibido, um único bucket suprimido seria obtido por subtração
+ * (total − visíveis). Quando a lista está completa e só um bucket foi suprimido, o menor visível também é suprimido.
+ */
+function suppressComplement<T extends { sessions: number }>(rows: T[], complete: boolean): Set<T> {
+  const hidden = new Set(rows.filter((r) => kSafe(r.sessions) === null));
+  if (complete && hidden.size === 1 && rows.length > 1) {
+    const smallestVisible = rows.filter((r) => !hidden.has(r)).sort((a, b) => a.sessions - b.sessions)[0];
+    if (smallestVisible) hidden.add(smallestVisible);
+  }
+  return hidden;
+}
+
 export function summary(db: DatabaseSync, range: DayRange) {
   purgeExpired(db);
   aggregateDirtyDays(db);
@@ -54,25 +67,29 @@ export function summary(db: DatabaseSync, range: DayRange) {
   }[];
   const sum = (k: "visitors" | "sessions" | "page_views" | "demo_opens") => days.reduce((n, d) => n + d[k], 0);
   const durations = days.filter((d) => d.avg_session_sec !== null);
-  const top = (kind: "page" | "demo") =>
-    (db
-      .prepare(`SELECT route, SUM(views) AS views, SUM(sessions) AS sessions FROM analytics_page_metrics WHERE kind = ? AND day BETWEEN ? AND ? GROUP BY route ORDER BY views DESC LIMIT 15`)
-      .all(kind, ...args) as { route: string; views: number; sessions: number }[]).map((r) => ({
-      route: r.route,
-      views: kSafe(r.sessions) === null ? null : r.views,
-      sessions: kSafe(r.sessions),
-      suppressed: kSafe(r.sessions) === null,
-    }));
-  const devices = (db
+  const top = (kind: "page" | "demo") => {
+    const rows = db
+      .prepare(`SELECT route, SUM(views) AS views, SUM(sessions) AS sessions FROM analytics_page_metrics WHERE kind = ? AND day BETWEEN ? AND ? GROUP BY route ORDER BY views DESC LIMIT 16`)
+      .all(kind, ...args) as { route: string; views: number; sessions: number }[];
+    const shown = rows.slice(0, 15);
+    const hidden = suppressComplement(shown, rows.length <= 15);
+    return shown.map((r) => ({ route: r.route, views: hidden.has(r) ? null : r.views, sessions: hidden.has(r) ? null : r.sessions, suppressed: hidden.has(r) }));
+  };
+  const deviceRows = db
     .prepare("SELECT device, SUM(sessions) AS sessions, SUM(views) AS views FROM analytics_page_metrics WHERE kind = 'page' AND day BETWEEN ? AND ? GROUP BY device ORDER BY sessions DESC")
-    .all(...args) as { device: string; sessions: number; views: number }[]).map((d) => ({ device: d.device, sessions: kSafe(d.sessions), views: kSafe(d.sessions) === null ? null : d.views }));
-  const performance = db
+    .all(...args) as { device: string; sessions: number; views: number }[];
+  const hiddenDevices = suppressComplement(deviceRows, true);
+  const devices = deviceRows.map((d) => ({ device: d.device, sessions: hiddenDevices.has(d) ? null : d.sessions, views: hiddenDevices.has(d) ? null : d.views }));
+  // Percentis de desempenho com poucas amostras descreveriam visitas individuais: exibidos só com k amostras.
+  const performance = (db
     .prepare(
       `SELECT route, metric, SUM(samples) AS samples,
          ROUND(SUM(p50 * samples) / SUM(samples), 3) AS p50, ROUND(SUM(p75 * samples) / SUM(samples), 3) AS p75, ROUND(SUM(p95 * samples) / SUM(samples), 3) AS p95
        FROM analytics_performance_metrics WHERE day BETWEEN ? AND ? GROUP BY route, metric ORDER BY route, metric`,
     )
-    .all(...args);
+    .all(...args) as { samples: number; p50: number | null; p75: number | null; p95: number | null }[]).map((r) =>
+    r.samples >= K_ANONYMITY ? { ...r, suppressed: false } : { ...r, p50: null, p75: null, p95: null, suppressed: true },
+  );
   const errors = db
     .prepare("SELECT kind, target, status, SUM(count) AS count FROM analytics_error_metrics WHERE day BETWEEN ? AND ? GROUP BY kind, target, status ORDER BY count DESC LIMIT 30")
     .all(...args);

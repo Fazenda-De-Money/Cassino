@@ -78,11 +78,25 @@ describe("Analytics agregado — coleta validada, dedup, agregação, k-anonimat
     expect(s.totals).toMatchObject({ sessions: 6, visitorDays: 6, pageViews: 12, demoOpens: 2, avgSessionSec: 60 });
     expect(s.topPages.find((p) => p.route === "/catalog")).toMatchObject({ views: 6, sessions: 6, suppressed: false });
     expect(s.topDemos[0]).toMatchObject({ route: "/demos/mines", views: null, sessions: null, suppressed: true });
-    expect(s.performance).toEqual([expect.objectContaining({ route: "/catalog", metric: "LCP", samples: 6, p50: 1200, p75: 1400, p95: 1500 })]);
+    expect(s.performance).toEqual([expect.objectContaining({ route: "/catalog", metric: "LCP", samples: 6, p50: 1200, p75: 1400, p95: 1500, suppressed: false })]);
     expect(s.errors).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "http", target: "/api/wallet", status: 503, count: 1 }), expect.objectContaining({ kind: "navigation:not_found", target: "/other" })]));
     expect(s.meta.dataOrigin).toBe("LOCAL_TELEMETRY");
     aggregateDay(db, localDayHour(new Date()).day); // idempotente
     expect(summary(db, parseRange("today", null, null)).totals.pageViews).toBe(12);
+  });
+
+  it("inferência por complemento: um único bucket suprimido não é recuperável por total − visíveis; percentis com poucas amostras ficam ocultos", () => {
+    const db = getAnalyticsDb();
+    const many = sessions(8).flatMap((s) => [ev("session_start", s), ev("page_view", s, { route: "/catalog" }), ev("page_view", s, { route: "/" })]);
+    const few = sessions(2).flatMap((s) => [ev("session_start", s, { device: "desktop" }), ev("page_view", s, { route: "/ajuda", device: "desktop" }), ev("performance_sample", s, { route: "/ajuda", metric: "LCP", value: 900, device: "desktop" })]);
+    ingestEvents(db, [...many, ...few]);
+    const s = summary(db, parseRange("today", null, null));
+    const pages = Object.fromEntries(s.topPages.map((p) => [p.route, p]));
+    expect(pages["/ajuda"].suppressed).toBe(true);
+    // Sem supressão secundária: pageViews(20) − /catalog(8) − /(8) = 2 → visitas exatas de /ajuda.
+    expect(s.topPages.filter((p) => p.suppressed).length).toBeGreaterThanOrEqual(2);
+    expect(s.devices.map((d) => d.sessions)).toEqual([null, null]); // mobile(8) também oculto: total − mobile revelaria desktop(2)
+    expect(s.performance).toEqual([expect.objectContaining({ route: "/ajuda", metric: "LCP", samples: 2, p50: null, p75: null, p95: null, suppressed: true })]);
   });
 
   it("filtros de período e retenção (brutos 30 d; sal descartado após 2 d)", () => {
