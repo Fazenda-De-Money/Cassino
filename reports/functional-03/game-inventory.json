@@ -1,0 +1,262 @@
+{
+  "total_catalog_reconciled": 22,
+  "available_count": 15,
+  "blocked_count": 7,
+  "pgsoft_quarantined_titles": 10,
+  "broken_iframes_remaining": 0,
+  "titles": [
+    {
+      "GAME_ID": "aviador-esmeralda",
+      "GAME_NAME": "Aviador Esmeralda",
+      "ROUTE": "/jogos/aviador-esmeralda",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "CATALOG_V1 / Internal",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (assets locais)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "obsidian-bull",
+      "GAME_NAME": "Touro Obsidiana",
+      "ROUTE": "/demos/obsidian-bull",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Local Asset Package",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (/art/obsidian-bull-13d3)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "imperial-tiger",
+      "GAME_NAME": "Tigre Imperial 3×3",
+      "ROUTE": "/demos/imperial-tiger",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Local Asset Package",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (/art/emerald)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "jade-hare",
+      "GAME_NAME": "Lebre de Jade",
+      "ROUTE": "/demos/jade-hare",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Local Asset Package",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (/art/games/jade-hare)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "guardian-lynx",
+      "GAME_NAME": "Guardião Lynx",
+      "ROUTE": "/demos/guardian-lynx",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Local Asset Package",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (/art/games/guardian-lynx)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "lunar-rabbit",
+      "GAME_NAME": "Coelho Lunar 3-4-3",
+      "ROUTE": "/demos/lunar-rabbit",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Local Asset Package",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (/art/catalog/lunar-rabbit)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "roulette_eu",
+      "GAME_NAME": "Roleta Europeia",
+      "ROUTE": "/simulation/roulette_eu",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Internal Sim Engine",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (CATALOG_V1)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "slots_3x1",
+      "GAME_NAME": "Cilindros 3×1",
+      "ROUTE": "/simulation/slots_3x1",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Internal Sim Engine",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (CATALOG_V1)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "dice",
+      "GAME_NAME": "Dado D6",
+      "ROUTE": "/simulation/dice",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Internal Sim Engine",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (CATALOG_V1)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "coinflip",
+      "GAME_NAME": "Cara ou Coroa",
+      "ROUTE": "/simulation/coinflip",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Internal Sim Engine",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (CATALOG_V1)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "plinko",
+      "GAME_NAME": "Pirâmide Plinko",
+      "ROUTE": "/simulation/plinko",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Internal Sim Engine",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (CATALOG_V1)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "limbo",
+      "GAME_NAME": "Multiplicador Alvo",
+      "ROUTE": "/simulation/limbo",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Internal Sim Engine",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (CATALOG_V1)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "mines",
+      "GAME_NAME": "Mines Esmeralda",
+      "ROUTE": "/demos/mines",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Local Demo Component",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (/art/catalog/mines)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "wheel",
+      "GAME_NAME": "Roda Esmeralda",
+      "ROUTE": "/demos/wheel",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Local Demo Component",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (/art/catalog/wheel)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "jackpot",
+      "GAME_NAME": "Anel Jackpot",
+      "ROUTE": "/demos/jackpot",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Local Demo Component",
+      "LICENSE_STATUS": "OWNED_INTERNAL",
+      "ASSET_PROVENANCE": "Pass (/art/catalog/jackpot)",
+      "SECURITY_STATUS": "AUTHORIZED",
+      "AVAILABILITY_STATUS": "AVAILABLE_DEMO"
+    },
+    {
+      "GAME_ID": "arcade-plinko",
+      "GAME_NAME": "Plinko (Arcade)",
+      "ROUTE": "/jogos/arcade/plinko",
+      "IFRAME_SOURCE": "REMOVED (was /arcade/plinko/index.html)",
+      "SOURCE_REPOSITORY": "https://github.com/AnsonH/plinko-game.git @ 3c9b61a1",
+      "LICENSE_STATUS": "LICENSE_BLOCKED",
+      "ASSET_PROVENANCE": "Thumb local; bundle terceiro não baixado",
+      "SECURITY_STATUS": "NO_IFRAME_UNAVAILABLE",
+      "AVAILABILITY_STATUS": "LICENSE_BLOCKED"
+    },
+    {
+      "GAME_ID": "arcade-lines",
+      "GAME_NAME": "Lines (Arcade)",
+      "ROUTE": "/jogos/arcade/lines",
+      "IFRAME_SOURCE": "REMOVED (was /arcade/lines/index.html)",
+      "SOURCE_REPOSITORY": "https://github.com/engineio/web-sdk.git @ 1843d60c",
+      "LICENSE_STATUS": "LICENSE_BLOCKED",
+      "ASSET_PROVENANCE": "Thumb local; bundle terceiro não baixado",
+      "SECURITY_STATUS": "NO_IFRAME_UNAVAILABLE",
+      "AVAILABILITY_STATUS": "LICENSE_BLOCKED"
+    },
+    {
+      "GAME_ID": "arcade-ways",
+      "GAME_NAME": "Ways (Arcade)",
+      "ROUTE": "/jogos/arcade/ways",
+      "IFRAME_SOURCE": "REMOVED (was /arcade/ways/index.html)",
+      "SOURCE_REPOSITORY": "https://github.com/engineio/web-sdk.git @ 1843d60c",
+      "LICENSE_STATUS": "LICENSE_BLOCKED",
+      "ASSET_PROVENANCE": "Thumb local; bundle terceiro não baixado",
+      "SECURITY_STATUS": "NO_IFRAME_UNAVAILABLE",
+      "AVAILABILITY_STATUS": "LICENSE_BLOCKED"
+    },
+    {
+      "GAME_ID": "arcade-cluster",
+      "GAME_NAME": "Cluster (Arcade)",
+      "ROUTE": "/jogos/arcade/cluster",
+      "IFRAME_SOURCE": "REMOVED (was /arcade/cluster/index.html)",
+      "SOURCE_REPOSITORY": "https://github.com/engineio/web-sdk.git @ 1843d60c",
+      "LICENSE_STATUS": "LICENSE_BLOCKED",
+      "ASSET_PROVENANCE": "Thumb local; bundle terceiro não baixado",
+      "SECURITY_STATUS": "NO_IFRAME_UNAVAILABLE",
+      "AVAILABILITY_STATUS": "LICENSE_BLOCKED"
+    },
+    {
+      "GAME_ID": "arcade-scatter",
+      "GAME_NAME": "Scatter Pays (Arcade)",
+      "ROUTE": "/jogos/arcade/scatter",
+      "IFRAME_SOURCE": "REMOVED (was /arcade/scatter/index.html)",
+      "SOURCE_REPOSITORY": "https://github.com/engineio/web-sdk.git @ 1843d60c",
+      "LICENSE_STATUS": "LICENSE_BLOCKED",
+      "ASSET_PROVENANCE": "Thumb local; bundle terceiro não baixado",
+      "SECURITY_STATUS": "NO_IFRAME_UNAVAILABLE",
+      "AVAILABILITY_STATUS": "LICENSE_BLOCKED"
+    },
+    {
+      "GAME_ID": "arcade-parol-nights",
+      "GAME_NAME": "Parol Nights (Arcade)",
+      "ROUTE": "/jogos/arcade/parol-nights",
+      "IFRAME_SOURCE": "REMOVED (was /arcade/parol-nights/index.html)",
+      "SOURCE_REPOSITORY": "https://github.com/minterwelon-dev/Parol-Nights--Slots-Game.git @ 09a38956",
+      "LICENSE_STATUS": "LICENSE_BLOCKED",
+      "ASSET_PROVENANCE": "Thumb local; bundle terceiro não baixado",
+      "SECURITY_STATUS": "NO_IFRAME_UNAVAILABLE",
+      "AVAILABILITY_STATUS": "LICENSE_BLOCKED"
+    },
+    {
+      "GAME_ID": "crash",
+      "GAME_NAME": "Trajetória Crash",
+      "ROUTE": "/demos/crash",
+      "IFRAME_SOURCE": "NONE",
+      "SOURCE_REPOSITORY": "Internal Quarantined",
+      "LICENSE_STATUS": "SECURITY_BLOCKED",
+      "ASSET_PROVENANCE": "Aviso quarentena sem Banca/Aviador",
+      "SECURITY_STATUS": "SECURITY_BLOCKED",
+      "AVAILABILITY_STATUS": "SECURITY_BLOCKED"
+    },
+    {
+      "GAME_ID": "pgsoft-h5-10",
+      "GAME_NAME": "Bundles PGSoft H5 (10 títulos legado)",
+      "ROUTE": "/jogos/pg",
+      "IFRAME_SOURCE": "NONE (/api/pg/launch = 410)",
+      "SOURCE_REPOSITORY": "services/pgsoft-h5 (removed)",
+      "LICENSE_STATUS": "LICENSE_BLOCKED",
+      "ASSET_PROVENANCE": "Quarantined legacy removed",
+      "SECURITY_STATUS": "SECURITY_BLOCKED",
+      "AVAILABILITY_STATUS": "DISABLED"
+    }
+  ]
+}
