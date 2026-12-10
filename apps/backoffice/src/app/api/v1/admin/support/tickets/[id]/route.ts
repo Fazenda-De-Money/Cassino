@@ -36,15 +36,24 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 }
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const auth = authorizeSupportAdmin(req, SUPPORT_ACTION_PERMISSION.assignOrStatus);
+  let body: z.infer<typeof AdminUpdateTicketSchema>;
+  try {
+    body = await parseJsonBody(req.clone() as NextRequest, AdminUpdateTicketSchema);
+  } catch (err) {
+    return handleApiError(err);
+  }
+  // Permissão pelo que muda (INTEGRATION-03): encerrar/resolver exige admin:support:close; atribuir, priorizar ou
+  // outro status exige admin:support:assign. Ambos se a requisição fizer as duas coisas. Sem mudança = assign.
+  const closing = body.status === "CLOSED" || body.status === "RESOLVED";
+  const assigning = !closing || body.assignedTo !== undefined || body.priority !== undefined;
+  const auth = authorizeSupportAdmin(req, assigning ? SUPPORT_ACTION_PERMISSION.assignOrStatus : SUPPORT_ACTION_PERMISSION.closeOrResolve);
   if (!auth.ok) return auth.response;
+  if (assigning && closing) {
+    const closeAuth = authorizeSupportAdmin(req, SUPPORT_ACTION_PERMISSION.closeOrResolve);
+    if (!closeAuth.ok) return closeAuth.response;
+  }
   try {
     const { id } = await context.params;
-    const body = await parseJsonBody(req, AdminUpdateTicketSchema);
-    if (body.status === "CLOSED" || body.status === "RESOLVED") {
-      const closeAuth = authorizeSupportAdmin(req, SUPPORT_ACTION_PERMISSION.closeOrResolve);
-      if (!closeAuth.ok) return closeAuth.response;
-    }
     return NextResponse.json(
       adminUpdateTicket({
         actor: auth.actor,

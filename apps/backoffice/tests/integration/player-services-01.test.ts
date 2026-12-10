@@ -180,6 +180,19 @@ describe("PLAYER-SERVICES-01 — Suporte, Anexos, Preferências, Avatar e Notifi
     );
     expect(await detailWithNotes.text()).toContain("SEGREDO_INTERNO_TRIAGEM_N2");
 
+    // 6b. Matriz V2 por ação: SUPPORT não atribui nem encerra; COMPLIANCE encerra mas não atribui; ADMIN atribui.
+    const compliance = await loginScoped("compliance@lab.igaming.test", { scope: "ADMIN" });
+    const adminOp = await loginScoped("admin.one@lab.igaming.test", { scope: "ADMIN" });
+    const patch = (jar: typeof alpha, body: Record<string, unknown>) =>
+      adminTicketRoute.PATCH(makeScopedReq(`/api/v1/admin/support/tickets/${ticketId}`, { method: "PATCH", jar, body }), { params: Promise.resolve({ id: ticketId }) });
+    expect((await patch(supportOp, { assignedTo: supportOp.userId })).status).toBe(403);
+    expect((await patch(supportOp, { status: "RESOLVED" })).status).toBe(403);
+    expect((await patch(compliance, { assignedTo: supportOp.userId })).status).toBe(403);
+    expect((await patch(compliance, { status: "RESOLVED", assignedTo: supportOp.userId })).status).toBe(403); // misto exige as duas
+    expect((await patch(adminOp, { assignedTo: supportOp.userId, status: "IN_PROGRESS", note: "Atribuição ao plantão" })).status).toBe(200);
+    expect((await patch(compliance, { status: "RESOLVED", note: "Resolvido pela conformidade" })).status).toBe(200);
+    expect((await patch(adminOp, { status: "IN_PROGRESS", note: "Reaberto para o ciclo do titular" })).status).toBe(200);
+
     // 7. Ciclo Encerrar + Reabrir (limite 3)
     for (let i = 0; i < 3; i += 1) {
       const closeRes = await pamTicketIdRoute.PATCH(
