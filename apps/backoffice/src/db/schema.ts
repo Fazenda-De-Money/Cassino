@@ -366,4 +366,32 @@ CREATE TABLE IF NOT EXISTS reward_grants (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_reward_grants_unique_active_period
 ON reward_grants(user_id, campaign_id, rule_version, grant_period_key)
 WHERE status != 'REVOKED';
+
+CREATE TABLE IF NOT EXISTS admin_webauthn_credentials (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  credential_id TEXT NOT NULL UNIQUE,
+  public_key_jwk TEXT NOT NULL,
+  algorithm INTEGER NOT NULL,
+  sign_count INTEGER NOT NULL DEFAULT 0,
+  transports_json TEXT NOT NULL DEFAULT '[]',
+  label TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  last_used_at TEXT,
+  revoked_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_webauthn_user ON admin_webauthn_credentials(user_id);
+
+CREATE TABLE IF NOT EXISTS webauthn_challenges (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  purpose TEXT NOT NULL CHECK (purpose IN ('REGISTER','AUTHENTICATE')),
+  challenge TEXT NOT NULL UNIQUE,
+  expected_origin TEXT NOT NULL,
+  expected_rp_id TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL
+);
 `;
