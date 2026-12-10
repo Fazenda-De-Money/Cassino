@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import localFont from "next/font/local";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { BRAND } from "@/config/brand";
@@ -41,7 +42,9 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const hdrs = await headers();
+  void hdrs.get("x-nonce");
   return (
     <html lang="pt-BR" data-theme="dark" className={`${emeraldSans.variable} ${emeraldDisplay.variable}`}>
       <body>
