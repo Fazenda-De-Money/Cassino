@@ -7,7 +7,11 @@ const access: PoolOptions = {
     host: process.env.DB_HOST,
     user: process.env.DB_USERNAME,
     password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME
+    database: process.env.DB_NAME,
+    // MySQL 8 usa caching_sha2_password; por TCP sem TLS o mysql2 exige a
+    // chave pública do servidor para autenticar (erro
+    // PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED). Loopback, então o risco é nulo.
+    allowPublicKeyRetrieval: true
 }
 
 const pool = mysql.createPool(access);
