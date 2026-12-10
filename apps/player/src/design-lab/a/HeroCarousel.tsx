@@ -43,9 +43,9 @@ const SLIDES: Slide[] = [
     primary: { label: "Abrir Coelho Lunar", game: "lunar-rabbit" }, secondary: { label: "Todos os destaques", href: "catalogo?cat=destaques" },
   },
   {
-    id: "rapidos", kicker: "Formatos rápidos", title: "Mines, Crash e Plinko",
+    id: "rapidos", kicker: "Formatos rápidos", title: "Mines, Roda e Pirâmide",
     text: "Leitura imediata, do tabuleiro ao multiplicador. Ideal para testar a interface.",
-    bg: "/art/auth-18c/backdrops/sanctuary-guardians-emerald.webp", bgPos: "center 30%", covers: ["mines", "crash", "plinko"],
+    bg: "/art/auth-18c/backdrops/sanctuary-guardians-emerald.webp", bgPos: "center 30%", covers: ["mines", "wheel", "plinko"],
     primary: { label: "Abrir Mines", game: "mines" }, secondary: { label: "Outros formatos", href: "catalogo?cat=outros" },
   },
 ];
