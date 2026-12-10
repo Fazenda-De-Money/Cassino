@@ -178,7 +178,7 @@ function HeaderActions() {
   const authedId = canonical && actor ? actor.id : null;
   const ref = useRef<HTMLDivElement>(null);
   const { setOverlay } = useLab();
-  const [avatarImgFailed, setAvatarImgFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   const avatarMetaQuery = useQuery({
     queryKey: PLAYER_SERVICES_KEYS.avatarMeta(authedId),
@@ -195,10 +195,6 @@ function HeaderActions() {
     staleTime: 20_000,
     retry: false,
   });
-
-  useEffect(() => {
-    setAvatarImgFailed(false);
-  }, [avatarMetaQuery.data?.avatar?.version, authedId]);
 
   useEffect(() => {
     if (overlay !== "notifications" && overlay !== "profile") return;
@@ -218,10 +214,11 @@ function HeaderActions() {
   const who = canonical && actor
     ? { initials: initialsOf(actor.displayName), name: actor.displayName, note: actor.email }
     : { initials: SYNTHETIC_PROFILE.initials, name: SYNTHETIC_PROFILE.displayName, note: "Sessão de demonstração" };
-  const avatarSrc =
-    canonical && avatarMetaQuery.data?.avatar?.hasAvatar && !avatarImgFailed
+  const candidateAvatarSrc =
+    canonical && avatarMetaQuery.data?.avatar?.hasAvatar
       ? `/api/pam/avatar?v=${avatarMetaQuery.data.avatar.version}`
       : null;
+  const avatarSrc = candidateAvatarSrc && failedSrc !== candidateAvatarSrc ? candidateAvatarSrc : null;
   const realUnread = canonical ? (notifBadgeQuery.data?.unreadCount ?? 0) : UNREAD;
   return (
     <div className="pa-actions" ref={ref}>
@@ -245,7 +242,7 @@ function HeaderActions() {
         <span className="lab-avatar">
           {avatarSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={avatarSrc} alt="" className="h-full w-full rounded-full object-cover" onError={() => setAvatarImgFailed(true)} />
+            <img src={avatarSrc} alt="" className="h-full w-full rounded-full object-cover" onError={() => setFailedSrc(avatarSrc)} />
           ) : (
             who.initials
           )}
