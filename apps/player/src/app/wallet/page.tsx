@@ -148,7 +148,7 @@ export default function WalletPage() {
                   </button>
                   <Link
                     href="/account/history"
-                    className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-bold text-[#07190f]"
+                    className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-bold text-[var(--primary-foreground)]"
                   >
                     Ver histórico FCRED
                   </Link>

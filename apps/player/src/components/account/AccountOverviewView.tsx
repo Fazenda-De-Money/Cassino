@@ -128,7 +128,7 @@ export function AccountOverviewView() {
             </div>
             <Link
               href="/login?next=/account"
-              className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[#07190f]"
+              className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[var(--primary-foreground)]"
             >
               Entrar
             </Link>

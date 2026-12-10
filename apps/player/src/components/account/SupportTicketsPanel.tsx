@@ -65,7 +65,7 @@ export function SupportTicketsPanel() {
           action={
             <Link
               href="/login?next=/account/support"
-              className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[#07190f]"
+              className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[var(--primary-foreground)]"
             >
               Entrar na conta
             </Link>
@@ -87,7 +87,7 @@ export function SupportTicketsPanel() {
         action={
           <Link
             href="/account/support/new"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 text-sm font-bold text-[#07190f] hover:brightness-110"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 text-sm font-bold text-[var(--primary-foreground)] hover:brightness-110"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             <span>Novo chamado</span>

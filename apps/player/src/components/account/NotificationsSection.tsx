@@ -96,7 +96,7 @@ export function NotificationsSection() {
           action={
             <Link
               href="/login?next=/account/notifications"
-              className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[#07190f]"
+              className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[var(--primary-foreground)]"
             >
               Entrar na conta
             </Link>

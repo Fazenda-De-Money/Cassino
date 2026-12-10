@@ -11,7 +11,7 @@ export default function NotFoundPage() {
       </p>
       <Link
         href="/"
-        className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-bold text-[#07190f]"
+        className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-bold text-[var(--primary-foreground)]"
       >
         Ir para o início
       </Link>
