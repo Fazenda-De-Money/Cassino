@@ -31,6 +31,14 @@ interface Monitoring {
   services: { service: string; label: string; status: "HEALTHY" | "DEGRADED" | "UNAVAILABLE" | "UNKNOWN"; latencyMs: number | null }[];
 }
 
+interface ObsSnapshot {
+  generatedAt: string;
+  process: { rssMb: number; heapUsedMb: number; loadAvg1m: number };
+  db: { activeSessions: number; analyticsEventsTotal: number };
+  http: { requestsTotal: number; errorRatePct: number; p50Ms: number; p95Ms: number; p99Ms: number };
+  alerts: { code: string; severity: "critical" | "warning"; target: string; detail: string }[];
+}
+
 const PRESETS: { key: Preset; label: string }[] = [
   { key: "today", label: "Hoje" },
   { key: "yesterday", label: "Ontem" },
@@ -50,6 +58,7 @@ function Dashboard({ actor }: { actor: AuthenticatedActor }) {
   const [query, setQuery] = useState("range=7d");
   const [data, setData] = useState<Summary | null>(null);
   const [mon, setMon] = useState<Monitoring | null>(null);
+  const [obs, setObs] = useState<ObsSnapshot | null>(null);
   const [error, setError] = useState<{ kind: "error" | "unavailable"; text: string } | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -57,12 +66,14 @@ function Dashboard({ actor }: { actor: AuthenticatedActor }) {
     setLoading(true);
     setError(null);
     try {
-      const [s, m] = await Promise.all([
+      const [s, m, o] = await Promise.all([
         apiFetch<Summary>(`/api/v1/admin/analytics/summary?${query}`),
         apiFetch<Monitoring>("/api/v1/admin/analytics/monitoring").catch(() => null),
+        apiFetch<ObsSnapshot>("/api/v1/admin/observability/metrics").catch(() => null),
       ]);
       setData(s);
       setMon(m);
+      setObs(o);
     } catch (err) {
       setData(null);
       if (err instanceof ApiClientError && err.status >= 500) setError({ kind: "unavailable", text: "Base de analytics indisponível no momento." });
@@ -166,6 +177,33 @@ function Dashboard({ actor }: { actor: AuthenticatedActor }) {
             })}
           </ul>
         ) : <p className="text-sm text-[var(--muted-foreground)]">Sem leitura de saúde.</p>}
+      </SectionPanel>
+
+      <SectionPanel
+        title="Observabilidade e alertas locais"
+        subtitle={obs ? `Coletado em ${fmt(obs.generatedAt)}` : "Telemetria de processo indisponível"}
+        action={<Button variant="secondary" onClick={() => void load()}>Atualizar</Button>}
+      >
+        {obs ? (
+          <div className="space-y-3 text-sm">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <KpiCard label="Memória RSS" value={`${obs.process.rssMb} MB`} />
+              <KpiCard label="Carga CPU (1m)" value={String(obs.process.loadAvg1m)} />
+              <KpiCard label="HTTP p50 / p95 / p99" value={`${obs.http.p50Ms} / ${obs.http.p95Ms} / ${obs.http.p99Ms} ms`} />
+              <KpiCard label="Sessões PAM ativas" value={String(obs.db.activeSessions)} />
+            </div>
+            {obs.alerts.length ? (
+              <ul className="space-y-1">
+                {obs.alerts.map((a) => (
+                  <li key={`${a.code}-${a.target}`} className="flex items-center gap-2 rounded border p-2">
+                    <Badge tone={a.severity === "critical" ? "danger" : "warning"}>{a.code}</Badge>
+                    <span>{a.target}: {a.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-xs text-[var(--muted-foreground)]">Nenhum alerta local ativo (erros 5xx: {obs.http.errorRatePct}%).</p>}
+          </div>
+        ) : <p className="text-sm text-[var(--muted-foreground)]">Sem leitura de métricas de processo.</p>}
       </SectionPanel>
 
       <SectionPanel title="Relatórios operacionais" subtitle="Sem relatórios por jogador, de perdas ou de resultados">
