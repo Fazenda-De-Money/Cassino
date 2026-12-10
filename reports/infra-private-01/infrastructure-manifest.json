@@ -1,0 +1,126 @@
+{
+  "manifestVersion": "1.0.0",
+  "mission": "INFRA-PRIVATE-01",
+  "generatedAt": "2026-12-10T20:38:00Z",
+  "branch": "feat/infra-private-01",
+  "baseHead": "f7cf09d959933be461478f690c50538942198389",
+  "codeHead": "944cf4aef936de047e1ba9c5f3dcec78166fc45e",
+  "environment": "local-demonstrative-loopback-only",
+  "realMoneyEnabled": false,
+  "classifications": {
+    "privateAdminMtlsProxy": "IMPLEMENTED_LOCAL",
+    "privateAdminBypassProtection": "VERIFIED_LOCAL",
+    "privateAdminRemoteVpnZeroTrust": "OWNER_ACTION_REQUIRED",
+    "clamavAsyncQueueFailClosed": "IMPLEMENTED_LOCAL",
+    "clamavRealEngineCleanEicar": "VERIFIED_LOCAL",
+    "mfaAes256GcmFieldEncryption": "VERIFIED_LOCAL",
+    "sqlcipherNodeSqlitePoC": "POC_ONLY",
+    "fullVolumeLuks2AtRestEncryption": "OWNER_ACTION_REQUIRED",
+    "pg5438CredentialRotationRunbook": "OWNER_ACTION_REQUIRED",
+    "backup18ArtifactsReconciliation": "VERIFIED_LOCAL",
+    "extendedSoak600sStability": "VERIFIED_LOCAL",
+    "localSmtpMailpitHomologation": "VERIFIED_LOCAL",
+    "codeqlSast": "EXTERNAL_DEPENDENCY",
+    "pgsoftH5AndArcadeCrash": "BLOCKED"
+  },
+  "services": [
+    {
+      "name": "player",
+      "listen": "127.0.0.1:4422",
+      "dependsOn": ["backoffice", "financial-core", "game-engine", "sim-report"],
+      "restartPolicy": "on-failure (systemd/process supervisor alvo; PID loopback em homologação local)",
+      "healthCheck": "GET http://127.0.0.1:4422/api/health -> HTTP 200",
+      "resourceLimits": { "nodeMaxOldSpaceMbRecommended": 512, "observedRssEndSoakMb": 464.63 },
+      "status": "VERIFIED_LOCAL"
+    },
+    {
+      "name": "admin-mtls-proxy",
+      "listen": "https://127.0.0.1:4423",
+      "upstream": "http://127.0.0.1:14423",
+      "dependsOn": ["backoffice", "pki-local"],
+      "restartPolicy": "always",
+      "healthCheck": "TLS 1.3 client-cert handshake + GET /login -> HTTP 200",
+      "resourceLimits": { "observedRssEndSoakMb": 73.47 },
+      "status": "IMPLEMENTED_LOCAL"
+    },
+    {
+      "name": "backoffice",
+      "listen": "http://127.0.0.1:14423",
+      "dependsOn": ["pam-sqlite", "financial-core", "game-engine", "redis", "mailpit"],
+      "restartPolicy": "on-failure",
+      "healthCheck": "GET http://127.0.0.1:14423/login sem headers proxy -> HTTP 403",
+      "resourceLimits": { "nodeMaxOldSpaceMbRecommended": 512, "observedRssEndSoakMb": 389.18 },
+      "status": "VERIFIED_LOCAL"
+    },
+    {
+      "name": "review-hub",
+      "listen": "http://127.0.0.1:4424",
+      "dependsOn": [],
+      "restartPolicy": "manual-preview",
+      "healthCheck": "GET http://127.0.0.1:4424/ -> HTTP 200",
+      "status": "VERIFIED_LOCAL"
+    },
+    {
+      "name": "postgres-disposable",
+      "listen": "127.0.0.1:15790",
+      "volumes": [".cassino-infra-private-01-stack/pgdata"],
+      "restartPolicy": "on-failure",
+      "healthCheck": "pg_isready -h 127.0.0.1 -p 15790 -> 0 (max 5 conns em soak)",
+      "status": "VERIFIED_LOCAL"
+    },
+    {
+      "name": "redis-disposable",
+      "listen": "127.0.0.1:16790",
+      "volumes": [],
+      "restartPolicy": "on-failure",
+      "healthCheck": "PING -> PONG (volátil --save \"\" --appendonly no)",
+      "status": "VERIFIED_LOCAL"
+    },
+    {
+      "name": "financial-core",
+      "listen": "127.0.0.1:18790",
+      "dependsOn": ["postgres-disposable", "redis-disposable"],
+      "restartPolicy": "on-failure",
+      "healthCheck": "GET http://127.0.0.1:18790/readyz -> HTTP 200",
+      "status": "VERIFIED_LOCAL"
+    },
+    {
+      "name": "game-engine",
+      "listen": "127.0.0.1:18791",
+      "volumes": [".cassino-infra-private-01-stack/ge-data (efêmero)"],
+      "dependsOn": ["financial-core"],
+      "restartPolicy": "on-failure",
+      "healthCheck": "GET http://127.0.0.1:18791/health -> HTTP 200",
+      "status": "VERIFIED_LOCAL"
+    },
+    {
+      "name": "sim-report",
+      "listen": "127.0.0.1:18792",
+      "restartPolicy": "on-failure",
+      "healthCheck": "HTTP 200 loopback",
+      "status": "VERIFIED_LOCAL"
+    },
+    {
+      "name": "mailpit-homologation-smtp",
+      "listen": "127.0.0.1:18795 (SMTP) / 127.0.0.1:18796 (HTTP API)",
+      "volumes": [".cassino-infra-private-01-stack/mailpit.db (efêmero)"],
+      "restartPolicy": "on-failure",
+      "healthCheck": "GET http://127.0.0.1:18796/ -> HTTP 200",
+      "status": "VERIFIED_LOCAL"
+    },
+    {
+      "name": "clamav-attachment-scanner",
+      "listen": "127.0.0.1:18797 (clamd-slim opcional) ou CLI clamscan on-demand",
+      "mode": "ASYNC_QUEUE_ON_DEMAND_CLAMSCAN_WITH_CONCURRENCY_1_FAIL_CLOSED",
+      "resourceLimits": { "concurrency": 1, "minFreeMemMbGuard": 350, "clamscanPeakRssMb": 1000.7, "clamdSlimIdleRssMb": 654.7 },
+      "status": "IMPLEMENTED_LOCAL"
+    }
+  ],
+  "storageAndBackups": {
+    "sqlcipherCompatibleWithNodeSqlite": false,
+    "atRestEncryption": "PARTIALLY_VERIFIED (apenas mfa_secrets enc:v1: AES-256-GCM; SQLite/WAL/mídia em claro aguardando LUKS2/dm-crypt)",
+    "secretManagement": "KeyHybrid local 127.0.0.1:8090 + secrets.env 0600 em stack descartável; :5438 pendente janela do proprietário",
+    "backupScopeReconciled": { "mediaFiles": 11, "dbAndManifestObjects": 7, "totalLogicalArtifacts": 18, "rpoObservedSec": 4, "rtoObservedMs": 443 },
+    "monitoring": "Painel 7 serviços + métricas /api/v1/admin/services/health e /api/v1/admin/observability/metrics + auditoria persistente"
+  }
+}
