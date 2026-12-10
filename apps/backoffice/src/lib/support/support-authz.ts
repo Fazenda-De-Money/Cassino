@@ -66,31 +66,33 @@ export function authorizeSupportAdmin(
   if (!auth.ok) return auth;
 
   const db = getDb();
-  const hasGranularSeeded = db
-    .prepare("SELECT 1 as ok FROM role_permissions WHERE permission LIKE 'admin:support:%' LIMIT 1")
-    .get();
-
-  if (hasGranularSeeded) {
-    const granted = db
-      .prepare("SELECT 1 as ok FROM role_permissions WHERE role = ? AND permission = ?")
-      .get(auth.actor.role, requiredGranular);
-    if (!granted) {
-      logAuditEvent(db, {
-        actorId: auth.actor.id,
-        actorRole: auth.actor.role,
-        sessionId: auth.actor.sessionId,
-        action: "SUPPORT_PERMISSION_DENIED",
-        resourceType: "permission",
-        resourceId: requiredGranular,
-        outcome: "DENIED",
-        ipHash: getClientIpHash(req),
-      });
-      return {
-        ok: false,
-        response: jsonError(403, "FORBIDDEN_PERMISSION", `Permissão necessária ausente: ${requiredGranular}.`),
-      };
-    }
+  if (!canAccessSupportPermission(auth.actor.role, requiredGranular)) {
+    logAuditEvent(db, {
+      actorId: auth.actor.id,
+      actorRole: auth.actor.role,
+      sessionId: auth.actor.sessionId,
+      action: "SUPPORT_PERMISSION_DENIED",
+      resourceType: "permission",
+      resourceId: requiredGranular,
+      outcome: "DENIED",
+      ipHash: getClientIpHash(req),
+    });
+    return {
+      ok: false,
+      response: jsonError(403, "FORBIDDEN_PERMISSION", `Permissão necessária ausente: ${requiredGranular}.`),
+    };
   }
 
   return auth;
+}
+
+export function canAccessSupportPermission(role: Role, required: SupportGranularPermission): boolean {
+  const db = getDb();
+  const hasGranularSeeded = db
+    .prepare("SELECT 1 as ok FROM role_permissions WHERE permission LIKE 'admin:support:%' LIMIT 1")
+    .get();
+  if (!hasGranularSeeded) return true;
+  return Boolean(
+    db.prepare("SELECT 1 as ok FROM role_permissions WHERE role = ? AND permission = ?").get(role, required),
+  );
 }

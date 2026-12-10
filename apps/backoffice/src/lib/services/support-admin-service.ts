@@ -114,7 +114,7 @@ export function listAdminTickets(filters: {
   };
 }
 
-export function getAdminTicketDetail(ticketId: string) {
+export function getAdminTicketDetail(ticketId: string, opts?: { includeInternalNotes?: boolean }) {
   const db = getDb();
   ensurePlayerServicesSchema(db);
   const ticket = db
@@ -131,12 +131,13 @@ export function getAdminTicketDetail(ticketId: string) {
     throw new ServiceError(404, "TICKET_NOT_FOUND", "Chamado não encontrado.");
   }
 
+  const includeInternal = opts?.includeInternalNotes !== false;
   const messages = db
     .prepare(
       `SELECT m.*, COALESCE(u.display_name, m.sender_role) as sender_name
        FROM support_messages m
        LEFT JOIN users u ON u.id = m.sender_id
-       WHERE m.ticket_id = ?
+       WHERE m.ticket_id = ? ${includeInternal ? "" : "AND m.is_internal = 0"}
        ORDER BY m.created_at ASC`,
     )
     .all(ticketId);

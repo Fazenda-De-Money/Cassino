@@ -8,7 +8,7 @@ import {
   TICKET_PRIORITIES,
   TICKET_STATUSES,
 } from "@/lib/services/support-service";
-import { authorizeSupportAdmin } from "@/lib/support/support-authz";
+import { authorizeSupportAdmin, canAccessSupportPermission } from "@/lib/support/support-authz";
 
 const AdminUpdateTicketSchema = z.object({
   status: z.enum(TICKET_STATUSES).optional(),
@@ -22,7 +22,11 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
   if (!auth.ok) return auth.response;
   try {
     const { id } = await context.params;
-    return NextResponse.json(getAdminTicketDetail(id));
+    return NextResponse.json(
+      getAdminTicketDetail(id, {
+        includeInternalNotes: canAccessSupportPermission(auth.actor.role, "admin:support:notes:read"),
+      }),
+    );
   } catch (err) {
     return handleApiError(err);
   }
