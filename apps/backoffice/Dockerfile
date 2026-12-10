@@ -3,14 +3,16 @@ FROM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e8
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
-COPY package.json ./
-RUN npm install --no-audit --no-fund
+RUN npm install -g pnpm@10.34.5 --no-audit --no-fund
+
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile --config.node-linker=hoisted
 
 COPY next.config.ts tsconfig.json postcss.config.mjs next-env.d.ts ./
 COPY public ./public
 COPY src ./src
 
-RUN npm run build && npm prune --omit=dev
+RUN pnpm build && CI=true pnpm prune --prod --config.confirmModulesPurge=false && rm -rf /root/.local/share/pnpm /root/.npm
 
 FROM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS runner
 

@@ -57,6 +57,7 @@ data/
 backups/
 coverage/
 pnpm-lock.yaml
+!apps/backoffice/pnpm-lock.yaml
 sbom/bom.cdx.json
 reports/*.json
 .local-recovery/
