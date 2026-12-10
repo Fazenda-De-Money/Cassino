@@ -1,0 +1,16 @@
+{
+  "releaseCandidate": "PLAYER-SERVICES-RC-01",
+  "mission": "CORE_ZERO — MISSION PLAYER-SERVICES-01",
+  "branch": "feat/player-services-01",
+  "baseCommit": "9c7342fd8f9d815fa58073e83bbac394baa6ac9d",
+  "codeHead": "06e5fc97d63fb43c99ce150ca4946f31f5bad8c0",
+  "worktree": "/home/curto-circuito/Documentos/DEV/Cassino-player-services-01",
+  "terminalAFrozenFilesTouched": false,
+  "localPreviews": {
+    "player": "http://127.0.0.1:3922",
+    "backoffice": "http://127.0.0.1:3923/login",
+    "reviewHub": "http://127.0.0.1:3924/"
+  },
+  "securityContractTarget": "SECURITY-03",
+  "realMoneyEnabled": false
+}
