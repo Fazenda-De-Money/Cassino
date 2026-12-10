@@ -125,11 +125,27 @@ export function decryptMfaSecret(
   }
 }
 
+/**
+ * Após reescrever material MFA, reconstrói o arquivo (VACUUM) e trunca o WAL: remove cópias antigas do segredo em
+ * claro que ficam em espaço não alocado das páginas, inclusive resíduos anteriores à migração (INTEGRATION-03).
+ * Falha (ex.: outra conexão com transação aberta) não desfaz a migração já confirmada; o CLI avisa para repetir.
+ */
+function purgeWalResidue(db: DatabaseSync): boolean {
+  try {
+    db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
+    db.exec("VACUUM;");
+    db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function migratePlaintextMfaSecrets(
   db: DatabaseSync,
   actorId: string | null = null,
   env: NodeJS.ProcessEnv = process.env,
-): { migratedCount: number; alreadyEncryptedCount: number } {
+): { migratedCount: number; alreadyEncryptedCount: number; residuePurged: boolean } {
   const rows = db
     .prepare("SELECT id, mfa_secret_enc FROM users WHERE mfa_secret_enc IS NOT NULL")
     .all() as Array<{ id: string; mfa_secret_enc: string }>;
@@ -138,6 +154,7 @@ export function migratePlaintextMfaSecrets(
   let alreadyEncryptedCount = 0;
   const now = new Date().toISOString();
 
+  db.exec("PRAGMA secure_delete = ON;"); // zera células antigas: sem resíduo do segredo/cifra anterior em páginas livres
   db.exec("BEGIN IMMEDIATE;");
   try {
     const update = db.prepare("UPDATE users SET mfa_secret_enc = ?, updated_at = ? WHERE id = ?");
@@ -161,7 +178,8 @@ export function migratePlaintextMfaSecrets(
       });
     }
     db.exec("COMMIT;");
-    return { migratedCount, alreadyEncryptedCount };
+    const residuePurged = migratedCount > 0 ? purgeWalResidue(db) : true;
+    return { migratedCount, alreadyEncryptedCount, residuePurged };
   } catch (err) {
     db.exec("ROLLBACK;");
     throw err;
@@ -173,7 +191,7 @@ export function rotateEncryptedMfaSecrets(
   targetKeyId?: string,
   actorId: string | null = null,
   env: NodeJS.ProcessEnv = process.env,
-): { rotatedCount: number; activeKeyId: string } {
+): { rotatedCount: number; activeKeyId: string; residuePurged: boolean } {
   const effectiveEnv = targetKeyId ? { ...env, IGC_MFA_ACTIVE_KEY_ID: targetKeyId } : env;
   const ring = parseMfaKeyRing(effectiveEnv);
   const rows = db
@@ -183,6 +201,7 @@ export function rotateEncryptedMfaSecrets(
   let rotatedCount = 0;
   const now = new Date().toISOString();
 
+  db.exec("PRAGMA secure_delete = ON;"); // zera células antigas: sem resíduo do segredo/cifra anterior em páginas livres
   db.exec("BEGIN IMMEDIATE;");
   try {
     const update = db.prepare("UPDATE users SET mfa_secret_enc = ?, updated_at = ? WHERE id = ?");
@@ -201,7 +220,8 @@ export function rotateEncryptedMfaSecrets(
       after: { rotatedCount, activeKeyId: ring.activeKeyId },
     });
     db.exec("COMMIT;");
-    return { rotatedCount, activeKeyId: ring.activeKeyId };
+    const residuePurged = rotatedCount > 0 ? purgeWalResidue(db) : true;
+    return { rotatedCount, activeKeyId: ring.activeKeyId, residuePurged };
   } catch (err) {
     db.exec("ROLLBACK;");
     throw err;

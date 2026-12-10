@@ -103,8 +103,20 @@ describe("RR-06 — criptografia autenticada AES-256-GCM para mfa_secret_enc", (
     // Leitura sem migração falha fechado para plaintext legado
     expect(() => decryptMfaSecret(legacySecret, legacyUser.id)).toThrow(MfaCryptoError);
 
+    // Resíduo antigo em espaço não alocado (como no banco RC-02 real): outra cópia em claro, apagada sem secure_delete.
+    db.exec("PRAGMA secure_delete = OFF;");
+    db.prepare("INSERT INTO env_settings (key, value, description, updated_by, updated_at) VALUES ('tmp_residue', ?, 'x', 'test', 'now')").run(legacySecret);
+    db.prepare("DELETE FROM env_settings WHERE key = 'tmp_residue'").run();
+    db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
+    expect(fs.readFileSync(dbFile).includes(Buffer.from(legacySecret))).toBe(true);
+
     const mig = migratePlaintextMfaSecrets(db, "usr_mig");
     expect(mig.migratedCount).toBe(1);
+    expect(mig.residuePurged).toBe(true);
+    // INTEGRATION-03: nenhuma cópia do segredo em claro sobra no arquivo nem no WAL após a migração.
+    for (const f of [dbFile, `${dbFile}-wal`]) {
+      if (fs.existsSync(f)) expect(fs.readFileSync(f).includes(Buffer.from(legacySecret))).toBe(false);
+    }
     const afterMig = db.prepare("SELECT mfa_secret_enc FROM users WHERE id = ?").get(legacyUser.id) as { mfa_secret_enc: string };
     expect(afterMig.mfa_secret_enc.startsWith("enc:v1:k1:")).toBe(true);
 
