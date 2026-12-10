@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { LabGame } from "../data";
 import { useLab } from "../state";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { gameHref, rememberScroll } from "@/lib/navigation/game-return";
 
 const REDUCED = () =>
@@ -140,9 +140,8 @@ export function Dialog({
 }
 
 export function GameSheet() {
-  const { selected, closeGame } = useLab();
+  const { selected, closeGame, queryString: qs } = useLab();
   const pathname = usePathname();
-  const qs = useSearchParams().toString();
   const from = qs ? `${pathname}?${qs}` : pathname;
   return (
     <Dialog open={!!selected} onClose={closeGame} label={selected ? `Ficha de ${selected.title}` : "Ficha"} className="lab-sheet">

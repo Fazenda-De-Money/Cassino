@@ -27,7 +27,7 @@ const SLIDES: Slide[] = [
   {
     id: "guardioes", kicker: "Nova coleção", title: "Os guardiões chegaram ao catálogo",
     text: "Touro Obsidiana, Lebre de Jade e Guardião Lynx: três grades 3-4-3, três mecânicas.",
-    bg: "/art/editorial/home/hero-desktop-1280.webp", bgMobile: "/art/editorial/home/hero-mobile-768.webp", bgPos: "70% 40%", covers: [],
+    bg: "/art/editorial/home/hero-desktop-1280.webp", bgMobile: "/art/editorial/home/hero-mobile-390.webp 390w, /art/editorial/home/hero-mobile-768.webp 768w", bgPos: "70% 40%", covers: [],
     primary: { label: "Conhecer o Touro", game: "obsidian-bull" }, secondary: { label: "Ver slots", href: "catalogo?cat=slots" },
   },
   {
@@ -121,7 +121,8 @@ export function HeroCarousel() {
       <div className="pa-hero-track" aria-live={paused ? "polite" : "off"}>
         {SLIDES.map((s, i) => {
           const state = i === index ? (prev !== null ? "entering" : "active") : i === prev ? "leaving" : "idle";
-          const covers = s.covers.map(gameById).filter((g): g is LabGame => !!g);
+          const loadMedia = state !== "idle";
+          const covers = loadMedia ? s.covers.map(gameById).filter((g): g is LabGame => !!g) : [];
           return (
             <article
               key={s.id}
@@ -133,10 +134,24 @@ export function HeroCarousel() {
               inert={i !== index}
               onAnimationEnd={(e) => { if (e.target === e.currentTarget && state === "leaving") setPrev(null); }}
             >
-              <picture>
-                {s.bgMobile ? <source media="(max-width: 767px)" srcSet={s.bgMobile} /> : null}
-                <img className="pa-slide-bg" src={s.bg} alt="" style={{ objectPosition: s.bgPos } as CSSProperties} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "low"} />
-              </picture>
+              {loadMedia ? (
+                <picture>
+                  {s.bgMobile ? <source media="(max-width: 767px)" srcSet={s.bgMobile} sizes="100vw" /> : null}
+                  <img
+                    className="pa-slide-bg"
+                    src={s.bg}
+                    alt=""
+                    width={1280}
+                    height={372}
+                    style={{ objectPosition: s.bgPos } as CSSProperties}
+                    loading="eager"
+                    decoding={i === 0 ? "sync" : "async"}
+                    fetchPriority={i === 0 ? "high" : "low"}
+                  />
+                </picture>
+              ) : (
+                <div className="pa-slide-bg" aria-hidden="true" />
+              )}
               <div className="pa-slide-copy">
                 <span className="pa-slide-kicker">{s.kicker}</span>
                 {i === 0 ? <h1>{s.title}</h1> : <h2>{s.title}</h2>}

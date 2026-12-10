@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  Suspense,
   createContext,
   useCallback,
   useContext,
@@ -22,6 +23,9 @@ interface LabState {
   canonical: boolean;
   base: string;
   screen: string;
+  activeCat: string | null;
+  activeSection: string | null;
+  queryString: string;
   favorites: string[];
   recents: string[];
   toggleFavorite: (id: string) => boolean;
@@ -59,12 +63,49 @@ const STATE_PARAM: Record<string, Overlay | "collapsed"> = {
   perfil: "profile",
 };
 
-export function LabProvider({ proposal, canonical = false, children }: { proposal: LabProposal; canonical?: boolean; children: ReactNode }) {
+interface UrlSnapshot {
+  cat: string | null;
+  section: string | null;
+  estado: string | null;
+  query: string;
+}
+
+/** Ponte isolada para useSearchParams() sem causar bailout de SSR no Shell nem nas páginas. */
+function LabUrlSync({ onSync }: { onSync: (snap: UrlSnapshot) => void }) {
+  const params = useSearchParams();
+  const cat = params.get("cat");
+  const section = params.get("secao");
+  const estado = params.get("estado");
+  const query = params.toString();
+
+  useEffect(() => {
+    onSync({ cat, section, estado, query });
+  }, [cat, section, estado, query, onSync]);
+
+  return null;
+}
+
+export function LabProvider({
+  proposal,
+  canonical = false,
+  initialCat = null,
+  children,
+}: {
+  proposal: LabProposal;
+  canonical?: boolean;
+  initialCat?: string | null;
+  children: ReactNode;
+}) {
   const slug = LAB_PROPOSALS.find((p) => p.key === proposal)!.slug;
   const base = canonical ? "" : `/design-lab/${slug}`;
   const pathname = usePathname();
-  const params = useSearchParams();
   const screen = canonical ? screenFromPath(pathname) : (pathname.slice(base.length).replace(/^\//, "").split("/")[0] ?? "");
+  const [urlSnap, setUrlSnap] = useState<UrlSnapshot>({
+    cat: initialCat,
+    section: null,
+    estado: null,
+    query: initialCat ? `cat=${encodeURIComponent(initialCat)}` : "",
+  });
 
   const [labFavorites, setFavorites] = useState<string[]>([]);
   const [labRecents, setRecents] = useState<string[]>([]);
@@ -91,18 +132,18 @@ export function LabProvider({ proposal, canonical = false, children }: { proposa
     }
   }, [proposal]);
 
-  // Ajustes derivados de navegação feitos durante o render (padrão React para "estado anterior").
-  const estado = params.get("estado");
-  const [seen, setSeen] = useState<{ estado: string | null; path: string } | null>(null);
-  if (!seen || seen.estado !== estado || seen.path !== pathname) {
-    const s = STATE_PARAM[estado ?? ""];
-    if (seen && seen.path !== pathname && (overlay === "drawer" || overlay === "profile" || overlay === "notifications")) setOverlay(null);
-    if ((!seen || seen.estado !== estado) && s) {
-      if (s === "collapsed") setCollapsedState(true);
-      else setOverlay(s);
-    }
-    setSeen({ estado, path: pathname });
-  }
+  useEffect(() => {
+    // Fecha overlays de navegação quando o usuário troca de rota client-side.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOverlay((cur) => (cur === "drawer" || cur === "profile" || cur === "notifications" ? null : cur));
+  }, [pathname]);
+
+  const handleUrlSync = useCallback((snap: UrlSnapshot) => {
+    setUrlSnap(snap);
+    const s = STATE_PARAM[snap.estado ?? ""];
+    if (s === "collapsed") setCollapsedState(true);
+    else if (s) setOverlay(s);
+  }, []);
 
   useEffect(() => {
     if (!overlay && !selected) return;
@@ -155,6 +196,9 @@ export function LabProvider({ proposal, canonical = false, children }: { proposa
       canonical,
       base,
       screen,
+      activeCat: urlSnap.cat,
+      activeSection: urlSnap.section,
+      queryString: urlSnap.query,
       favorites,
       recents,
       toggleFavorite,
@@ -173,10 +217,17 @@ export function LabProvider({ proposal, canonical = false, children }: { proposa
       toast,
       notify,
     }),
-    [proposal, canonical, base, screen, favorites, recents, toggleFavorite, collapsed, overlay, selected, openGame, toast, notify],
+    [proposal, canonical, base, screen, urlSnap.cat, urlSnap.section, urlSnap.query, favorites, recents, toggleFavorite, collapsed, overlay, selected, openGame, toast, notify],
   );
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={value}>
+      <Suspense fallback={null}>
+        <LabUrlSync onSync={handleUrlSync} />
+      </Suspense>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useLab(): LabState {
