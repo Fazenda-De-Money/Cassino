@@ -1,0 +1,123 @@
+{
+ "head": "d0fcc37f",
+ "backoffice": [
+  {
+   "module": "Login",
+   "classification": "FULLY_FUNCTIONAL"
+  },
+  {
+   "module": "MFA",
+   "classification": "FULLY_FUNCTIONAL"
+  },
+  {
+   "module": "Dashboard",
+   "classification": "PARTIAL",
+   "reason": "contagens reais do PAM + indicadores sintéticos"
+  },
+  {
+   "module": "Users",
+   "classification": "FULLY_FUNCTIONAL"
+  },
+  {
+   "module": "Permissions",
+   "classification": "FULLY_FUNCTIONAL"
+  },
+  {
+   "module": "Maker-checker",
+   "classification": "FULLY_FUNCTIONAL"
+  },
+  {
+   "module": "Alerts",
+   "classification": "FULLY_FUNCTIONAL"
+  },
+  {
+   "module": "Sessions",
+   "classification": "FULLY_FUNCTIONAL"
+  },
+  {
+   "module": "Audit",
+   "classification": "FULLY_FUNCTIONAL"
+  },
+  {
+   "module": "Catalog",
+   "classification": "FULLY_FUNCTIONAL",
+   "note": "somente leitura por desenho"
+  },
+  {
+   "module": "Content",
+   "classification": "FIXTURE_ONLY"
+  },
+  {
+   "module": "Reports",
+   "classification": "PARTIAL",
+   "reason": "snapshot real + agregado sintético rotulado"
+  },
+  {
+   "module": "Settings",
+   "classification": "FULLY_FUNCTIONAL"
+  },
+  {
+   "module": "Wallets/Transactions/Rounds/Rewards/Reconciliation",
+   "classification": "PARTIAL",
+   "reason": "leitura real FCRED, sem operação monetária"
+  }
+ ],
+ "playerPersonalSettings": [
+  {
+   "item": "Idioma",
+   "persistence": "device-local",
+   "isolation": "device",
+   "classification": "PARTIAL"
+  },
+  {
+   "item": "Avatar local",
+   "persistence": "local por identidade",
+   "isolation": "isolated",
+   "classification": "PARTIAL"
+  },
+  {
+   "item": "Tema",
+   "persistence": "device-local",
+   "isolation": "device",
+   "classification": "PARTIAL"
+  },
+  {
+   "item": "Áudio/gráficos",
+   "persistence": "device-local",
+   "isolation": "device",
+   "classification": "PARTIAL"
+  },
+  {
+   "item": "Notificações",
+   "persistence": "local por identidade",
+   "isolation": "isolated",
+   "classification": "PARTIAL"
+  },
+  {
+   "item": "Favoritos/Recentes",
+   "persistence": "local por identidade",
+   "isolation": "isolated",
+   "classification": "PARTIAL"
+  },
+  {
+   "item": "Privacidade/limites/autoexclusão",
+   "persistence": "PAM",
+   "isolation": "per-account",
+   "classification": "FULLY_FUNCTIONAL"
+  },
+  {
+   "item": "Sessões",
+   "persistence": "PAM",
+   "isolation": "per-account",
+   "classification": "FULLY_FUNCTIONAL"
+  }
+ ],
+ "totals": {
+  "FULLY_FUNCTIONAL": 10,
+  "PARTIAL": 3,
+  "FIXTURE_ONLY": 1,
+  "FRONTEND_ONLY": 0,
+  "BACKEND_MISSING": 0,
+  "BLOCKED": 0
+ }
+}
