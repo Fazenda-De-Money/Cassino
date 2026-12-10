@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import { TelemetryBeacon } from "@/components/telemetry/TelemetryBeacon";
 import { BRAND } from "@/config/brand";
 import "./globals.css";
 import "@/styles/mobile-safe-area.css";
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR" data-theme="dark" className={`${emeraldSans.variable} ${emeraldDisplay.variable}`}>
       <body>
         <QueryProvider>{children}</QueryProvider>
+        <TelemetryBeacon />
       </body>
     </html>
   );
