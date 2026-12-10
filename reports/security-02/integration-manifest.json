@@ -1,0 +1,26 @@
+{
+  "release_candidate": "SECURITY-RC-02",
+  "branch": "security/mission-02-integrated-hardening",
+  "base_integration_rc_01": "f5c91e94637cdd6d29ff5966aaabcda9ed969ec4",
+  "common_base": "c6b7db0b3414933137c28aac3dc6052730ab8311",
+  "security_01_head": "b66d913a0ceb0678e7ae94f10c86a3d499374b82",
+  "frontend_02_head": "e13471340640a5134dbfa0fd7c4551008504bd00",
+  "code_head": "0faae93a0067561f81c681709b4a1f285236269b",
+  "real_money_enabled": false,
+  "remote_deployment": false,
+  "git_push": false,
+  "main_merge": false,
+  "terminal_b_boundaries_preserved": true,
+  "int_doc_01_corrected": true,
+  "code_commits": [
+    "1eabb16dd4934a1718a4f5cb8239618331e79b65",
+    "a309153a01c5e06a2d93fda5cd078d7aaf6ca97b",
+    "49e10ed6efa2ea95f1498ecccc80078ccb80c906",
+    "655c3b43d422e77168bfb8cce3d87cfc43e1aa59",
+    "a603d05fad71f5be7da3f6722d267e935a340b0d",
+    "368a5d140733c55a1a0d1e52430cb838d1a82a0a",
+    "232c7afa5fffb8e6fa8802a93127bbeea0d1cbd1",
+    "6f174a20fef45d1554d5d6d17aa17f4d05a6b3cf",
+    "0faae93a0067561f81c681709b4a1f285236269b"
+  ]
+}
