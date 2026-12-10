@@ -8,6 +8,7 @@ import * as avQueueRoute from "@/app/api/v1/admin/support/av-queue/route";
 import * as pamAttachDownloadRoute from "@/app/api/v1/pam/support/tickets/[id]/attachments/[attachmentId]/route";
 import * as pamAttachUploadRoute from "@/app/api/v1/pam/support/tickets/[id]/attachments/route";
 import * as pamTicketsRoute from "@/app/api/v1/pam/support/tickets/route";
+import { resolveAvMemoryProfile } from "@/lib/support/av-queue-worker";
 import { loginScoped, makeScopedReq } from "../helpers/session-06c";
 
 process.env.IGC_ARGON2_MEMORY = "4096";
@@ -145,12 +146,32 @@ describe("INFRA-PRIVATE-01 — Fila Assíncrona de Varredura AV em Quarentena", 
     expect(failBody.failed).toBe(1);
     expect(failBody.clean).toBe(0);
 
-    // 4. Guarda de memória adia execução quando MemAvailable < limite configurado
+    // 4. Guarda de memória proporcional adia execução quando MemAvailable < limite configurado e mantém anexo em 423
+    expect(resolveAvMemoryProfile({} as NodeJS.ProcessEnv)).toEqual({
+      scannerProfile: "clamscan_ondemand",
+      estimatedPeakMb: 1050,
+      osReserveMb: 400,
+      minFreeMemMb: 1450,
+    });
+    expect(resolveAvMemoryProfile({ IGC_AV_PREFER_CLAMD: "true" } as NodeJS.ProcessEnv)).toEqual({
+      scannerProfile: "clamd_resident",
+      estimatedPeakMb: 0,
+      osReserveMb: 400,
+      minFreeMemMb: 400,
+    });
     process.env.IGC_AV_MIN_FREE_MEM_MB = "999999";
     const deferred = await avQueueRoute.POST(
       makeScopedReq("/api/v1/admin/support/av-queue", { method: "POST", jar: support, body: {} }),
     );
-    expect((await deferred.json()).deferredForMemory).toBe(true);
+    const deferredBody = await deferred.json();
+    expect(deferredBody.deferredForMemory).toBe(true);
+    expect(deferredBody.processed).toBe(0);
+    expect(String(deferredBody.memoryUnavailableReason)).toContain("MemAvailable");
+    const dlWhileDeferred = await pamAttachDownloadRoute.GET(
+      makeScopedReq(`/api/v1/pam/support/tickets/${tid}/attachments/${cleanId}`, { jar: alpha, scope: "PLAYER" }),
+      { params: Promise.resolve({ id: tid, attachmentId: cleanId }) },
+    );
+    expect(dlWhileDeferred.status).toBe(423);
 
     // 5. Reinicia scanner real mockado + adiciona PDF EICAR -> drena fila (CLEAN=1, INFECTED=1)
     process.env.IGC_AV_MIN_FREE_MEM_MB = "1";

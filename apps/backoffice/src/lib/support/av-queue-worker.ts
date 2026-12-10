@@ -7,6 +7,19 @@ import type { AuthenticatedActor } from "@/lib/types";
 
 let queueRunning = false;
 
+/** Pico transiente observado do clamscan com 3,64M assinaturas (1000,7 MB -> margem 1050 MB) + reserva SO (400 MB). */
+export const DEFAULT_CLAMSCAN_PEAK_MB = 1050;
+export const DEFAULT_OS_RESERVE_MB = 400;
+export const DEFAULT_CLAMSCAN_MIN_FREE_MEM_MB = DEFAULT_CLAMSCAN_PEAK_MB + DEFAULT_OS_RESERVE_MB;
+export const DEFAULT_CLAMD_MIN_FREE_MEM_MB = DEFAULT_OS_RESERVE_MB;
+
+export type AvMemoryProfile = {
+  scannerProfile: "clamscan_ondemand" | "clamd_resident";
+  estimatedPeakMb: number;
+  osReserveMb: number;
+  minFreeMemMb: number;
+};
+
 export function readMemAvailableMb(): number | null {
   try {
     const raw = fs.readFileSync("/proc/meminfo", "utf8");
@@ -17,9 +30,20 @@ export function readMemAvailableMb(): number | null {
   }
 }
 
+export function resolveAvMemoryProfile(env: NodeJS.ProcessEnv = process.env): AvMemoryProfile {
+  const preferClamd = env.IGC_AV_PREFER_CLAMD === "true";
+  const scannerProfile = preferClamd ? "clamd_resident" : "clamscan_ondemand";
+  const reserveRaw = Number(env.IGC_AV_OS_RESERVE_MB ?? DEFAULT_OS_RESERVE_MB);
+  const osReserveMb = Number.isFinite(reserveRaw) && reserveRaw >= 0 ? reserveRaw : DEFAULT_OS_RESERVE_MB;
+  const estimatedPeakMb = preferClamd ? 0 : DEFAULT_CLAMSCAN_PEAK_MB;
+  const computedMin = Math.max(DEFAULT_CLAMD_MIN_FREE_MEM_MB, estimatedPeakMb + osReserveMb);
+  const overrideRaw = env.IGC_AV_MIN_FREE_MEM_MB !== undefined ? Number(env.IGC_AV_MIN_FREE_MEM_MB) : NaN;
+  const minFreeMemMb = Number.isFinite(overrideRaw) && overrideRaw >= 0 ? overrideRaw : computedMin;
+  return { scannerProfile, estimatedPeakMb, osReserveMb, minFreeMemMb };
+}
+
 export function resolveAvMinFreeMemMb(env: NodeJS.ProcessEnv = process.env): number {
-  const parsed = Number(env.IGC_AV_MIN_FREE_MEM_MB ?? 350);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 350;
+  return resolveAvMemoryProfile(env).minFreeMemMb;
 }
 
 export function getAttachmentQueueStats() {
@@ -29,10 +53,14 @@ export function getAttachmentQueueStats() {
     .prepare("SELECT scan_status, COUNT(*) AS cnt FROM support_attachments GROUP BY scan_status")
     .all() as Array<{ scan_status: string; cnt: number }>;
   const counts = Object.fromEntries(rows.map((r) => [r.scan_status, r.cnt]));
+  const profile = resolveAvMemoryProfile();
   return {
     running: queueRunning,
     concurrencyLimit: 1,
-    minFreeMemMb: resolveAvMinFreeMemMb(),
+    scannerProfile: profile.scannerProfile,
+    estimatedPeakMb: profile.estimatedPeakMb,
+    osReserveMb: profile.osReserveMb,
+    minFreeMemMb: profile.minFreeMemMb,
     memAvailableMb: readMemAvailableMb(),
     counts: {
       PENDING_SCAN: counts[SCAN_STATUS_PENDING] ?? 0,
@@ -46,7 +74,8 @@ export function getAttachmentQueueStats() {
 
 /**
  * Drena sequencialmente (concorrência = 1) anexos em quarentena respeitando pressão de memória do host.
- * Se a memória disponível estiver abaixo do limite ou o scanner falhar, os arquivos permanecem em HTTP 423.
+ * Se a memória disponível estiver abaixo do limite proporcional ao scanner ou se o scanner falhar,
+ * os arquivos permanecem em quarentena (HTTP 423 fail-closed).
  */
 export async function drainAttachmentScanQueue(input: {
   actor: AuthenticatedActor;
@@ -57,10 +86,20 @@ export async function drainAttachmentScanQueue(input: {
     return { busy: true, deferredForMemory: false, processed: 0, clean: 0, infected: 0, failed: 0, stats: getAttachmentQueueStats() };
   }
 
-  const minMem = resolveAvMinFreeMemMb();
+  const profile = resolveAvMemoryProfile();
+  const minMem = profile.minFreeMemMb;
   const avail = readMemAvailableMb();
   if (avail !== null && avail < minMem) {
-    return { busy: false, deferredForMemory: true, processed: 0, clean: 0, infected: 0, failed: 0, stats: getAttachmentQueueStats() };
+    return {
+      busy: false,
+      deferredForMemory: true,
+      memoryUnavailableReason: `MemAvailable ${avail} MB < mínimo requerido ${minMem} MB (pico ${profile.estimatedPeakMb} MB + reserva SO ${profile.osReserveMb} MB)`,
+      processed: 0,
+      clean: 0,
+      infected: 0,
+      failed: 0,
+      stats: getAttachmentQueueStats(),
+    };
   }
 
   queueRunning = true;
