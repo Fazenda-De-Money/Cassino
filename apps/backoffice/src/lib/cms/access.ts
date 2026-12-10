@@ -6,5 +6,5 @@ export { CMS_CAPABILITIES, capabilityPermission, type CmsCapability } from "./ca
 
 export function authorizeCapability(req: NextRequest, cap: CmsCapability) {
   const def = CMS_CAPABILITIES[cap];
-  return authorizeRequest(req, { requireAdmin: true, permission: def.interim, requireMfaStepUp: def.mfa });
+  return authorizeRequest(req, { requireAdmin: true, permission: def.permission, requireMfaStepUp: def.mfa });
 }

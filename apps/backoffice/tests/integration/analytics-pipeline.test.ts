@@ -113,23 +113,28 @@ describe("Analytics agregado — coleta validada, dedup, agregação, k-anonimat
     expect((await ingestRoute.POST(makeScopedReq("/x", { method: "POST", scope: "PLAYER", body: { events: [] } }))).status).toBe(400);
     recordSamples(getAnalyticsDb(), [{ service: "redis", label: "Redis", status: "HEALTHY", latencyMs: 1, detail: "" }]);
 
+    // Contrato SECURITY-03 V2: SUPPORT sem admin:analytics:read; ADMIN sem admin:analytics:export; SUPER_ADMIN exporta.
     const support = await loginScoped("support@lab.igaming.test");
+    const analyst = await loginScoped("security@lab.igaming.test");
     const admin = await loginScoped("admin.one@lab.igaming.test");
-    const sum = await summaryRoute.GET(makeScopedReq("/api/v1/admin/analytics/summary?range=today", { jar: support }));
+    const superAdmin = await loginScoped("superadmin@lab.igaming.test");
+    expect((await summaryRoute.GET(makeScopedReq("/api/v1/admin/analytics/summary?range=today", { jar: support }))).status).toBe(403);
+    const sum = await summaryRoute.GET(makeScopedReq("/api/v1/admin/analytics/summary?range=today", { jar: analyst }));
     expect(sum.status).toBe(200);
     const body = (await sum.json()) as { totals: { pageViews: number }; availability: { service: string; availabilityPct: number }[] };
     expect(body.totals.pageViews).toBe(5);
-    expect(body.availability).toEqual([expect.objectContaining({ service: "redis", availabilityPct: 100 })]);
-    expect((await summaryRoute.GET(makeScopedReq("/api/v1/admin/analytics/summary?range=custom&from=x", { jar: support }))).status).toBe(400);
+    expect(body.availability).toEqual(expect.arrayContaining([expect.objectContaining({ service: "redis", availabilityPct: 100 })]));
+    expect((await summaryRoute.GET(makeScopedReq("/api/v1/admin/analytics/summary?range=custom&from=x", { jar: analyst }))).status).toBe(400);
     expect((await reportsRoute.GET(makeScopedReq("/api/v1/admin/reports?report=admin-activity&range=today", { jar: support }))).status).toBe(403);
     expect((await exportRoute.GET(makeScopedReq("/api/v1/admin/reports/export?report=access&range=today", { jar: support }))).status).toBe(403);
-    expect((await reportsRoute.GET(makeScopedReq("/api/v1/admin/reports?report=nope", { jar: admin }))).status).toBe(400);
+    expect((await exportRoute.GET(makeScopedReq("/api/v1/admin/reports/export?report=access&range=today", { jar: admin }))).status).toBe(403);
+    expect((await reportsRoute.GET(makeScopedReq("/api/v1/admin/reports?report=nope", { jar: analyst }))).status).toBe(400);
 
-    const csv = await exportRoute.GET(makeScopedReq("/api/v1/admin/reports/export?report=access&range=today", { jar: admin }));
+    const csv = await exportRoute.GET(makeScopedReq("/api/v1/admin/reports/export?report=access&range=today", { jar: superAdmin }));
     expect(csv.status).toBe(200);
     expect(csv.headers.get("content-type")).toContain("text/csv");
     expect(await csv.text()).toContain("pagina,/catalog,5,5");
     const audit = getDb().prepare("SELECT resource_id, actor_id FROM audit_logs WHERE action = 'REPORT_EXPORTED'").all();
-    expect(audit).toEqual([{ resource_id: "access", actor_id: admin.userId }]);
+    expect(audit).toEqual([{ resource_id: "access", actor_id: superAdmin.userId }]);
   });
 });

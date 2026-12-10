@@ -202,9 +202,12 @@ describe("CMS persistente — fluxo editorial, maker-checker, auditoria e consum
   it("acesso sem permissão é negado no servidor (fail-closed), inclusive para quem só revisa", async () => {
     const support = await loginScoped("support@lab.igaming.test");
     const security = await loginScoped("security@lab.igaming.test");
+    const compliance = await loginScoped("compliance@lab.igaming.test");
+    // Contrato V2: SUPPORT e SECURITY_ANALYST sem admin:content:*; COMPLIANCE lê e publica, mas não escreve.
     expect((await itemsRoute.GET(makeScopedReq("/api/v1/admin/content/items", { jar: support }))).status).toBe(403);
-    expect((await itemsRoute.GET(makeScopedReq("/api/v1/admin/content/items", { jar: security }))).status).toBe(200);
-    const create = await itemsRoute.POST(makeScopedReq("/api/v1/admin/content/items", { method: "POST", jar: security, body: { type: "notice", title: "Teste", position: 0, payload: { text: "Aviso institucional", tone: "info" } } }));
+    expect((await itemsRoute.GET(makeScopedReq("/api/v1/admin/content/items", { jar: security }))).status).toBe(403);
+    expect((await itemsRoute.GET(makeScopedReq("/api/v1/admin/content/items", { jar: compliance }))).status).toBe(200);
+    const create = await itemsRoute.POST(makeScopedReq("/api/v1/admin/content/items", { method: "POST", jar: compliance, body: { type: "notice", title: "Teste", position: 0, payload: { text: "Aviso institucional", tone: "info" } } }));
     expect(create.status).toBe(403);
     expect((await itemsRoute.GET(makeScopedReq("/api/v1/admin/content/items"))).status).toBe(401);
   });

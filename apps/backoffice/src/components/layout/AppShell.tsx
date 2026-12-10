@@ -44,7 +44,7 @@ interface NavItem {
 const BACKOFFICE_NAV: NavItem[] = [
   { href: "/backoffice", label: "Dashboard Operacional", icon: LayoutDashboard, permission: "admin:dashboard:read" },
   { href: "/backoffice/users", label: "Usuários & KYC", icon: Users, permission: "admin:users:read" },
-  { href: "/backoffice/support", label: "Suporte & Chamados", icon: LifeBuoy, permission: "admin:users:read" },
+  { href: "/backoffice/support", label: "Suporte & Chamados", icon: LifeBuoy, permission: "admin:support:read" },
   { href: "/backoffice/wallets", label: "Carteiras Virtuais", icon: Wallet, permission: "admin:wallets:read" },
   { href: "/backoffice/transactions", label: "Transações (Ledger)", icon: Coins, permission: "admin:transactions:read" },
   { href: "/backoffice/rounds", label: "Histórico de Rodadas", icon: Gamepad2, permission: "admin:rounds:read" },
@@ -55,8 +55,8 @@ const BACKOFFICE_NAV: NavItem[] = [
   { href: "/backoffice/permissions", label: "Permissões & Aprovações", icon: KeyRound, permission: "admin:approvals:read" },
   { href: "/backoffice/rewards", label: "Rewards Engine", icon: Award, permission: "admin:rewards:read" },
   { href: "/backoffice/catalog", label: "Catálogo (Leitura)", icon: BookOpen, permission: "admin:settings:read" },
-  { href: "/backoffice/content", label: "Conteúdo (Leitura)", icon: FileText, permission: "admin:settings:read" },
-  { href: "/backoffice/reports", label: "Relatórios (Leitura)", icon: BarChart3, permission: "admin:dashboard:read" },
+  { href: "/backoffice/content", label: "Conteúdo (CMS)", icon: FileText, permission: "admin:content:read" },
+  { href: "/backoffice/reports", label: "Analytics e relatórios", icon: BarChart3, permission: "admin:analytics:read" },
   { href: "/backoffice/settings", label: "Configurações Lab", icon: Settings, permission: "admin:settings:read" },
 ];
 
