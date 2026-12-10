@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { handleApiError, parseJsonBody } from "@/lib/http";
+import { logAuditEvent } from "@/lib/security/audit";
 import { authorizeRequest, getClientIpHash, jsonError } from "@/lib/security/guard";
 import { ROLE_HIERARCHY, hasPermission } from "@/lib/security/rbac";
 import { getUserDetailAdmin } from "@/lib/services/admin-service";
@@ -29,8 +30,33 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
   const auth = authorizeRequest(req, { requireAdmin: true, permission: "admin:users:read" });
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
+  const revealEmail = req.nextUrl.searchParams.get("revealEmail") === "true";
+
+  if (revealEmail) {
+    const db = getDb();
+    if (!hasPermission(db, auth.actor.role, "admin:users:read_pii")) {
+      return jsonError(403, "FORBIDDEN_PERMISSION", "Permissão necessária ausente: admin:users:read_pii.");
+    }
+    if (!auth.actor.mfaVerified) {
+      return jsonError(403, "MFA_STEP_UP_REQUIRED", "Verificação MFA obrigatória para revelar e-mail completo.");
+    }
+  }
+
   try {
-    return NextResponse.json(getUserDetailAdmin(id));
+    const detail = getUserDetailAdmin(id, { revealEmail });
+    if (revealEmail) {
+      logAuditEvent(getDb(), {
+        actorId: auth.actor.id,
+        actorRole: auth.actor.role,
+        sessionId: auth.actor.sessionId,
+        action: "ADMIN_USER_PII_REVEALED",
+        resourceType: "user",
+        resourceId: id,
+        outcome: "SUCCESS",
+        ipHash: getClientIpHash(req),
+      });
+    }
+    return NextResponse.json(detail, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     return handleApiError(err);
   }

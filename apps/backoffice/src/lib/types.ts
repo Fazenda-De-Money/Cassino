@@ -25,6 +25,7 @@ export const PERMISSIONS = [
   "pam:self:write",
   "admin:dashboard:read",
   "admin:users:read",
+  "admin:users:read_pii",
   "admin:users:write",
   "admin:users:role",
   "admin:verifications:review",

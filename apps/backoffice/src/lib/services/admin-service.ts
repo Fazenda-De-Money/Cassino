@@ -94,6 +94,16 @@ function sanitizePagination(rawPage?: number, rawPageSize?: number, maxSize = 50
   return { page, pageSize, offset };
 }
 
+export function maskEmailServer(email: string): string {
+  const atIdx = email.indexOf("@");
+  if (atIdx <= 0) return "***";
+  const local = email.slice(0, atIdx);
+  const domain = email.slice(atIdx + 1);
+  if (!domain) return "***";
+  const prefix = local.slice(0, Math.min(2, local.length));
+  return `${prefix}***@${domain}`;
+}
+
 export function listUsersAdmin(params: {
   search?: string;
   role?: string;
@@ -102,9 +112,11 @@ export function listUsersAdmin(params: {
   sortDir?: string;
   page?: number;
   pageSize?: number;
+  revealEmail?: boolean;
 }) {
   const db = getDb();
   const { page, pageSize, offset } = sanitizePagination(params.page, params.pageSize, 50);
+  const revealEmail = Boolean(params.revealEmail);
 
   const searchRaw = params.search?.trim().toLowerCase() ?? "";
   const q = `%${searchRaw}%`;
@@ -127,21 +139,34 @@ export function listUsersAdmin(params: {
       .get(...filterArgs) as { c: number }
   ).c;
 
-  const items = db.prepare(sortSql).all(...filterArgs, pageSize, offset);
+  const rawItems = db.prepare(sortSql).all(...filterArgs, pageSize, offset) as Array<
+    Record<string, unknown> & { email?: string }
+  >;
+  const items = rawItems.map((row) => ({
+    ...row,
+    email: revealEmail ? String(row.email ?? "") : maskEmailServer(String(row.email ?? "")),
+    email_masked: !revealEmail,
+  }));
 
   return { items, total, page, pageSize };
 }
 
-export function getUserDetailAdmin(userId: string) {
+export function getUserDetailAdmin(userId: string, options: { revealEmail?: boolean } = {}) {
   const db = getDb();
-  const user = db
+  const revealEmail = Boolean(options.revealEmail);
+  const rawUser = db
     .prepare(
       `SELECT id, email, synthetic_handle, display_name, role, status, declared_birth_year,
               region_code, locale, timezone, mfa_enabled, suspended_until, self_excluded_until, closed_at, created_at
        FROM users WHERE id = ?`,
     )
-    .get(userId);
-  if (!user) throw new ServiceError(404, "USER_NOT_FOUND", "Usuário não encontrado.");
+    .get(userId) as (Record<string, unknown> & { email?: string }) | undefined;
+  if (!rawUser) throw new ServiceError(404, "USER_NOT_FOUND", "Usuário não encontrado.");
+  const user = {
+    ...rawUser,
+    email: revealEmail ? String(rawUser.email ?? "") : maskEmailServer(String(rawUser.email ?? "")),
+    email_masked: !revealEmail,
+  };
   const verifications = db.prepare("SELECT * FROM user_verifications WHERE user_id = ?").get(userId);
   const limits = db.prepare("SELECT * FROM user_limits WHERE user_id = ?").get(userId);
   const wallet = db.prepare("SELECT * FROM virtual_wallets WHERE user_id = ?").get(userId);
