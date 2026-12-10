@@ -5,6 +5,7 @@ import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
 import { ROLE_HIERARCHY, canActAsChecker } from "@/lib/security/rbac";
 import { assertSafeText } from "@/lib/security/sanitize";
 import { ServiceError } from "@/lib/services/auth-service";
+import { staticPermissionCeiling } from "@/lib/security/rbac";
 import type { ApprovalActionType, AuthenticatedActor, Permission, Role, UserStatus } from "@/lib/types";
 
 export function validateEnvSettingValue(key: string, value: string): void {
@@ -47,46 +48,8 @@ export function validateEnvSettingValue(key: string, value: string): void {
 }
 
 export function validateRolePermissionChange(role: Role, permission: Permission, grant: boolean): void {
-  if (role === "PLAYER" && grant && permission.startsWith("admin:")) {
-    throw new ServiceError(
-      403,
-      "PLAYER_ADMIN_PERMISSION_FORBIDDEN",
-      "Segregação estática: o papel PLAYER não pode receber permissões administrativas.",
-    );
-  }
-  if (grant) {
-    if (permission === "admin:permissions:write" && role !== "SUPER_ADMIN") {
-      throw new ServiceError(
-        403,
-        "PRIVILEGED_PERMISSION_FORBIDDEN",
-        "Segregação estática: apenas SUPER_ADMIN pode deter admin:permissions:write.",
-      );
-    }
-    if (
-      (permission === "admin:users:role" || permission === "admin:settings:write") &&
-      ROLE_HIERARCHY[role] < ROLE_HIERARCHY.ADMIN
-    ) {
-      throw new ServiceError(
-        403,
-        "PRIVILEGED_PERMISSION_FORBIDDEN",
-        `Segregação estática: permissão ${permission} restrita a papéis de nível ADMIN ou superior.`,
-      );
-    }
-    if (permission === "admin:users:read_pii" && ROLE_HIERARCHY[role] < ROLE_HIERARCHY.COMPLIANCE) {
-      throw new ServiceError(
-        403,
-        "PRIVILEGED_PERMISSION_FORBIDDEN",
-        "Segregação estática: admin:users:read_pii restrita a COMPLIANCE, ADMIN ou SUPER_ADMIN.",
-      );
-    }
-  }
-  if (role === "SUPER_ADMIN" && !grant && permission === "admin:permissions:write") {
-    throw new ServiceError(
-      403,
-      "SUPER_ADMIN_LOCKOUT_PREVENTED",
-      "Não é permitido remover admin:permissions:write do papel SUPER_ADMIN.",
-    );
-  }
+  const violation = staticPermissionCeiling(role, permission, grant);
+  if (violation) throw new ServiceError(403, violation.code, violation.message);
 }
 
 export function insertApprovalRequestTx(

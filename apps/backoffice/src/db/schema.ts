@@ -266,6 +266,12 @@ CREATE TABLE IF NOT EXISTS approval_requests (
   executed_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS bootstrap_state (
+  key TEXT PRIMARY KEY,
+  version INTEGER NOT NULL,
+  applied_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS env_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,

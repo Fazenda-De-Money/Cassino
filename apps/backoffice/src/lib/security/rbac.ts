@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { ApprovalActionType, Permission, Role } from "@/lib/types";
+import type { ApprovalActionType, Permission, Role } from "@/lib/types";
 
 export const ROLE_HIERARCHY: Record<Role, number> = {
   PLAYER: 10,
@@ -186,4 +186,48 @@ export function canActAsChecker(
     };
   }
   return { allowed: true };
+}
+
+/**
+ * Teto estático de segregação (fonte única para maker-checker e validação do bootstrap).
+ * Retorna a violação ou null; não acessa banco.
+ */
+export function staticPermissionCeiling(
+  role: Role,
+  permission: Permission,
+  grant: boolean,
+): { code: string; message: string } | null {
+  if (grant) {
+    if (role === "PLAYER" && permission.startsWith("admin:")) {
+      return {
+        code: "PLAYER_ADMIN_PERMISSION_FORBIDDEN",
+        message: "Segregação estática: o papel PLAYER não pode receber permissões administrativas.",
+      };
+    }
+    if (permission === "admin:permissions:write" && role !== "SUPER_ADMIN") {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: "Segregação estática: apenas SUPER_ADMIN pode deter admin:permissions:write.",
+      };
+    }
+    if ((permission === "admin:users:role" || permission === "admin:settings:write") && ROLE_HIERARCHY[role] < ROLE_HIERARCHY.ADMIN) {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: `Segregação estática: permissão ${permission} restrita a papéis de nível ADMIN ou superior.`,
+      };
+    }
+    if (permission === "admin:users:read_pii" && ROLE_HIERARCHY[role] < ROLE_HIERARCHY.COMPLIANCE) {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: "Segregação estática: admin:users:read_pii restrita a COMPLIANCE, ADMIN ou SUPER_ADMIN.",
+      };
+    }
+  }
+  if (role === "SUPER_ADMIN" && !grant && permission === "admin:permissions:write") {
+    return {
+      code: "SUPER_ADMIN_LOCKOUT_PREVENTED",
+      message: "Não é permitido remover admin:permissions:write do papel SUPER_ADMIN.",
+    };
+  }
+  return null;
 }

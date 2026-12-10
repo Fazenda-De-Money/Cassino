@@ -4,7 +4,6 @@ import { registerSeedHandler, runInTransaction } from "@/db/connection";
 import { hashPassword } from "@/lib/security/argon2";
 import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
 import { deriveLabAdminTotpSecret } from "@/lib/security/lab-totp-seed";
-import { DEFAULT_ROLE_PERMISSIONS } from "@/lib/security/rbac";
 import type { Role, UserStatus } from "@/lib/types";
 
 export const LAB_DEFAULT_PASSWORD =
@@ -215,31 +214,11 @@ export function seedDatabase(db: DatabaseSync): void {
   const baseMs = Date.now();
 
   runInTransaction(db, () => {
-    // 1. Permissões RBAC padrão
-    const insertPerm = db.prepare(
-      "INSERT OR IGNORE INTO role_permissions (role, permission, granted_by, updated_at) VALUES (?, ?, 'SYSTEM_SEED', ?)",
-    );
-    for (const [role, perms] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
-      for (const perm of perms) {
-        insertPerm.run(role, perm, now);
-      }
-    }
-
-    // 2. Configurações experimentais do ambiente
-    const settings: Array<[string, string, string]> = [
-      ["session_idle_minutes", "30", "Timeout ocioso de sessão em minutos"],
-      ["session_max_hours", "12", "Duração máxima absoluta de sessão em horas"],
-      ["brute_force_max_attempts", "5", "Tentativas falhas antes de bloqueio temporário"],
-      ["brute_force_lockout_minutes", "15", "Duração do bloqueio de força bruta em minutos"],
-      ["admin_require_mfa", "true", "Exigir MFA ativo para operadores administrativos"],
-      ["lab_banner_enabled", "true", "Exibir faixa permanente de ambiente experimental sintético"],
-    ];
-    const insertSetting = db.prepare(
-      "INSERT OR IGNORE INTO env_settings (key, value, description, updated_by, updated_at) VALUES (?, ?, ?, 'SYSTEM_SEED', ?)",
-    );
-    for (const [k, v, d] of settings) {
-      insertSetting.run(k, v, d, now);
-    }
+    // RBAC padrão e parâmetros de segurança vêm do bootstrap estrutural (src/db/bootstrap.ts).
+    // Aqui só o que é exclusivo do ambiente sintético.
+    db.prepare(
+      "INSERT OR IGNORE INTO env_settings (key, value, description, updated_by, updated_at) VALUES ('lab_banner_enabled', 'true', 'Exibir faixa permanente de ambiente experimental sintético', 'SYSTEM_SEED', ?)",
+    ).run(now);
 
     // 3. Usuários sintéticos, privacidade, limites, verificações e carteiras
     for (let i = 0; i < SYNTHETIC_USERS.length; i++) {
