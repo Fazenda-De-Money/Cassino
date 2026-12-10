@@ -55,6 +55,33 @@ export interface AdminTicketDetailData {
   }>;
 }
 
+const STATUS_LABELS: Record<string, { label: string; tone: "neutral" | "success" | "warning" | "danger" | "info" }> = {
+  OPEN: { label: "Aberto", tone: "info" },
+  IN_PROGRESS: { label: "Em atendimento", tone: "info" },
+  WAITING_USER: { label: "Aguardando usuário", tone: "warning" },
+  RESOLVED: { label: "Resolvido", tone: "success" },
+  CLOSED: { label: "Encerrado", tone: "neutral" },
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  ACCESS_ISSUE: "Problemas de acesso",
+  MY_ACCOUNT: "Minha conta",
+  SECURITY: "Segurança",
+  TECHNICAL_ERROR: "Erro técnico",
+  PRIVACY: "Privacidade",
+  SUGGESTIONS: "Sugestões",
+  OTHER: "Outros",
+};
+
+const SCAN_STATUS_META: Record<string, { label: string; tone: "success" | "warning" | "danger" | "info"; detail: string; allowed: boolean }> = {
+  PENDING_SCAN: { label: "Aguardando análise", tone: "warning", detail: "Em quarentena até verificação AV", allowed: false },
+  SCANNING: { label: "Em análise", tone: "info", detail: "Varredura em execução", allowed: false },
+  CLEAN: { label: "Disponível", tone: "success", detail: "Aprovado pelo scanner AV", allowed: true },
+  INFECTED: { label: "Bloqueado", tone: "danger", detail: "Bloqueado por detecção AV", allowed: false },
+  SCAN_FAILED: { label: "Falha temporária", tone: "warning", detail: "Scanner indisponível; mantido em quarentena", allowed: false },
+  QUARANTINED: { label: "Em quarentena", tone: "warning", detail: "Retido em quarentena", allowed: false },
+};
+
 const STATUS_OPTIONS = [
   { value: "OPEN", label: "Aberto" },
   { value: "IN_PROGRESS", label: "Em atendimento" },
@@ -149,8 +176,8 @@ export function AdminTicketDetailPanel({
   return (
     <SectionPanel
       title={`${ticket.protocol_code} — ${ticket.subject}`}
-      subtitle={`Solicitante: ${ticket.user_display_name} (${ticket.user_email_masked}) · Categoria: ${ticket.category}`}
-      action={<Badge tone={ticket.status === "RESOLVED" ? "success" : "info"}>{ticket.status}</Badge>}
+      subtitle={`Solicitante: ${ticket.user_display_name} (${ticket.user_email_masked}) · Categoria: ${CATEGORY_LABELS[ticket.category] ?? ticket.category}`}
+      action={<Badge tone={STATUS_LABELS[ticket.status]?.tone ?? "info"}>{STATUS_LABELS[ticket.status]?.label ?? ticket.status}</Badge>}
     >
       <form onSubmit={(e) => void handleUpdateMeta(e)} className="mb-6 grid gap-3 rounded-lg border bg-[var(--muted)]/30 p-3 md:grid-cols-4">
         <label className="block space-y-1 text-xs font-medium">
@@ -274,23 +301,39 @@ export function AdminTicketDetailPanel({
             <p className="text-xs text-[var(--muted-foreground)]">Nenhum anexo enviado.</p>
           ) : (
             <ul className="space-y-2 text-xs">
-              {attachments.map((att) => (
-                <li key={att.id} className="flex items-center justify-between gap-2 rounded border p-2">
-                  <div>
-                    <p className="font-medium">{att.original_name}</p>
-                    <p className="flex items-center gap-1 text-[var(--muted-foreground)]">
-                      {att.mime_type} · {Math.ceil(att.byte_size / 1024)} KB ·
-                      <ShieldAlert className="h-3 w-3 text-amber-400" /> {att.scan_status}
-                    </p>
-                  </div>
-                  <a
-                    href={`/api/v1/admin/support/tickets/${encodeURIComponent(ticket.id)}/attachments/${encodeURIComponent(att.id)}`}
-                    className="inline-flex items-center gap-1 rounded border px-2.5 py-1 font-medium hover:bg-[var(--muted)]"
-                  >
-                    <Download className="h-3.5 w-3.5" /> Baixar
-                  </a>
-                </li>
-              ))}
+              {attachments.map((att) => {
+                const scan = SCAN_STATUS_META[att.scan_status] ?? {
+                  label: "Em quarentena",
+                  tone: "warning" as const,
+                  detail: "Mantido em quarentena",
+                  allowed: false,
+                };
+                return (
+                  <li key={att.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-2.5">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-medium">{att.original_name}</p>
+                        <Badge tone={scan.tone}>{scan.label}</Badge>
+                      </div>
+                      <p className="text-[var(--muted-foreground)]">
+                        {att.mime_type} · {Math.ceil(att.byte_size / 1024)} KB · {scan.detail}
+                      </p>
+                    </div>
+                    {scan.allowed ? (
+                      <a
+                        href={`/api/v1/admin/support/tickets/${encodeURIComponent(ticket.id)}/attachments/${encodeURIComponent(att.id)}`}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded border px-3 font-medium hover:bg-[var(--muted)]"
+                      >
+                        <Download className="h-3.5 w-3.5" /> Baixar
+                      </a>
+                    ) : (
+                      <span className="inline-flex min-h-11 items-center gap-1.5 rounded border px-3 font-medium text-[var(--muted-foreground)]">
+                        <ShieldAlert className="h-3.5 w-3.5" /> Em quarentena
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -300,7 +343,8 @@ export function AdminTicketDetailPanel({
           <ul className="space-y-1 text-xs text-[var(--muted-foreground)]">
             {history.map((h) => (
               <li key={h.id}>
-                {new Date(h.created_at).toLocaleString("pt-BR")} — {h.from_status} → {h.to_status} ({h.note})
+                {new Date(h.created_at).toLocaleString("pt-BR")} — {STATUS_LABELS[h.from_status]?.label ?? h.from_status} →{" "}
+                {STATUS_LABELS[h.to_status]?.label ?? h.to_status} ({h.note})
               </li>
             ))}
           </ul>

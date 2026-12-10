@@ -148,7 +148,7 @@ function PermissionsAndApprovalsContent({ actor }: { actor: AuthenticatedActor }
 
       {canReadPerms ? (
         <SectionPanel title="Matriz RBAC (Papéis × Permissões)" subtitle="Princípio de menor privilégio persistido no banco">
-          <div className="overflow-x-auto rounded-lg border">
+          <div tabIndex={0} role="region" aria-label="Matriz RBAC de papéis e permissões" className="overflow-x-auto rounded-lg border">
             <table className="w-full border-collapse text-left text-xs">
               <thead className="border-b bg-[var(--muted)]">
                 <tr>

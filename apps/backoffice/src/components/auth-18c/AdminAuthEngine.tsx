@@ -225,7 +225,7 @@ export function AdminAuthEngine({
                   onFocus={() => emitSignal("mfa")}
                   onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   placeholder="Código TOTP (6 dígitos)"
-                  className="min-h-12 w-full bg-transparent font-mono text-sm tracking-widest text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
+                  className="min-h-12 w-full bg-transparent font-mono text-base tracking-widest text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
                 />
               </div>
             </label>
@@ -262,7 +262,7 @@ export function AdminAuthEngine({
                   onBlur={() => emitSignal("idle")}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="E-mail corporativo"
-                  className="min-h-12 w-full bg-transparent text-sm text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
+                  className="min-h-12 w-full bg-transparent text-base text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
                 />
               </div>
             </label>
@@ -280,7 +280,7 @@ export function AdminAuthEngine({
                     onBlur={() => emitSignal("idle")}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Senha administrativa"
-                    className="min-h-12 w-full bg-transparent pr-11 text-sm text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
+                    className="min-h-12 w-full bg-transparent pr-11 text-base text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
                   />
                   <button
                     type="button"
@@ -330,7 +330,7 @@ export function AdminAuthEngine({
                   onFocus={() => emitSignal("recover")}
                   onChange={(e) => setRecoverEmail(e.target.value)}
                   placeholder="E-mail administrativo"
-                  className="min-h-12 w-full bg-transparent text-sm text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
+                  className="min-h-12 w-full bg-transparent text-base text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
                 />
               </div>
             </label>
