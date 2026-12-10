@@ -3,6 +3,7 @@
 import { ChevronDown, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { SupportTicketsPanel } from "@/components/account/SupportTicketsPanel";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Card, CardHeader } from "@/components/ui/Card";
 
@@ -83,8 +84,10 @@ export function SupportSection() {
       <AlertBanner
         kind="info"
         title="Ambiente de homologação Esmeralda Bet"
-        detail="Dúvidas e operações abaixo aplicam-se exclusivamente ao ambiente demonstrativo sem transações financeiras reais."
+        detail="Dúvidas e chamados de suporte aplicam-se exclusivamente ao ambiente demonstrativo sem transações financeiras reais."
       />
+
+      <SupportTicketsPanel />
 
       <Card>
         <CardHeader
@@ -184,7 +187,11 @@ export function SupportSection() {
           </Link>
         </div>
         <p className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs text-[var(--muted-foreground)]">
-          Abertura de chamados e chat de atendimento humano permanecem indisponíveis nesta etapa de homologação.
+          Precisa falar com o time operacional?{" "}
+          <Link href="/account/support/new" className="font-semibold text-[var(--primary)] hover:underline">
+            Abrir novo chamado de suporte
+          </Link>
+          .
         </p>
       </Card>
     </div>
