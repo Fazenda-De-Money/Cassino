@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { ToastRegion } from "@/components/ui/ToastRegion";
+import { useCanonicalSessionActor } from "@/lib/auth/session-query";
 import { useUiStore } from "@/stores/ui-store";
 
 export function QueryProvider({ children }: { children: ReactNode }) {
@@ -29,8 +30,19 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <PreferencesOwnerSync />
       {children}
       <ToastRegion />
     </QueryClientProvider>
   );
+}
+
+/** Vincula as preferências privadas (favoritos, recentes, notificações, avatar) à identidade ativa. */
+function PreferencesOwnerSync() {
+  const actor = useCanonicalSessionActor();
+  const setPreferencesOwner = useUiStore((s) => s.setPreferencesOwner);
+  useEffect(() => {
+    if (actor !== undefined) setPreferencesOwner(actor?.id ?? null);
+  }, [actor, setPreferencesOwner]);
+  return null;
 }

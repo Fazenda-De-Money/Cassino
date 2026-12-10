@@ -9,8 +9,22 @@ export type GraphicsQuality = "high" | "eco";
 
 export const PLAYER_PREFS_STORAGE_KEY = "eb_player_prefs_v1";
 
-interface PersistedPreferences {
+/** Preferências privadas: isoladas por identidade (nunca compartilhadas entre contas no mesmo navegador). */
+interface PrivatePreferences {
   avatarStyle?: AvatarStyle;
+  favoriteIds?: string[];
+  recentGameIds?: string[];
+  readNotificationIds?: string[];
+  dismissedNotificationIds?: string[];
+}
+
+export const ANON_PREFS_OWNER = "anon";
+// shortcut: guarda até 8 identidades por navegador; trocar por persistência no PAM quando houver endpoint.
+const MAX_PREF_OWNERS = 8;
+
+interface PersistedPreferences extends PrivatePreferences {
+  /** Buckets por actor.id; os campos privados no topo são legado e migram para o bucket anônimo. */
+  owners?: Record<string, PrivatePreferences>;
   soundEnabled?: boolean;
   musicEnabled?: boolean;
   sfxEnabled?: boolean;
@@ -46,11 +60,13 @@ interface UiState {
   recentGameIds: string[];
   readNotificationIds: string[];
   dismissedNotificationIds: string[];
+  prefsOwner: string;
   toasts: ToastMessage[];
   setTheme: (theme: PlayerTheme) => void;
   toggleTheme: () => void;
   hydrateThemeFromStorage: () => void;
   hydratePreferencesFromStorage: () => void;
+  setPreferencesOwner: (ownerId: string | null) => void;
   setMobileNavOpen: (open: boolean) => void;
   setReducedMotionOverride: (enabled: boolean) => void;
   setAvatarStyle: (style: AvatarStyle) => void;
@@ -79,11 +95,43 @@ export function clearAllToastTimers(): void {
   toastTimers.clear();
 }
 
+function readPersisted(): PersistedPreferences | null {
+  try {
+    const raw = window.localStorage.getItem(PLAYER_PREFS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as PersistedPreferences) : null;
+  } catch {
+    return null;
+  }
+}
+
+function privateFor(parsed: PersistedPreferences | null, owner: string) {
+  const legacy = owner === ANON_PREFS_OWNER && !parsed?.owners ? parsed : null;
+  const src: PrivatePreferences = parsed?.owners?.[owner] ?? legacy ?? {};
+  const list = (v: unknown, max: number) => (Array.isArray(v) ? (v as string[]).slice(0, max) : []);
+  return {
+    avatarStyle: src.avatarStyle ?? ("initials" as AvatarStyle),
+    favoriteIds: list(src.favoriteIds, 24),
+    recentGameIds: list(src.recentGameIds, 12),
+    readNotificationIds: list(src.readNotificationIds, 40),
+    dismissedNotificationIds: list(src.dismissedNotificationIds, 40),
+  };
+}
+
 function savePersistedPrefs(state: UiState): void {
   if (typeof window === "undefined") return;
   try {
-    const payload: PersistedPreferences = {
+    const owners = { ...readPersisted()?.owners };
+    delete owners[state.prefsOwner];
+    owners[state.prefsOwner] = {
       avatarStyle: state.avatarStyle,
+      favoriteIds: state.favoriteIds,
+      recentGameIds: state.recentGameIds,
+      readNotificationIds: state.readNotificationIds,
+      dismissedNotificationIds: state.dismissedNotificationIds,
+    };
+    const keys = Object.keys(owners);
+    for (const k of keys.slice(0, Math.max(0, keys.length - MAX_PREF_OWNERS))) delete owners[k];
+    const payload: PersistedPreferences = {
       soundEnabled: state.soundEnabled,
       musicEnabled: state.musicEnabled,
       sfxEnabled: state.sfxEnabled,
@@ -91,10 +139,7 @@ function savePersistedPrefs(state: UiState): void {
       graphicsQuality: state.graphicsQuality,
       prefersReducedMotionOverride: state.prefersReducedMotionOverride,
       preferredLocale: state.preferredLocale,
-      favoriteIds: state.favoriteIds,
-      recentGameIds: state.recentGameIds,
-      readNotificationIds: state.readNotificationIds,
-      dismissedNotificationIds: state.dismissedNotificationIds,
+      owners,
     };
     window.localStorage.setItem(PLAYER_PREFS_STORAGE_KEY, JSON.stringify(payload));
   } catch {
@@ -117,6 +162,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   recentGameIds: [],
   readNotificationIds: [],
   dismissedNotificationIds: [],
+  prefsOwner: ANON_PREFS_OWNER,
   toasts: [],
   setTheme: (theme) => {
     if (typeof document !== "undefined") {
@@ -146,9 +192,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   hydratePreferencesFromStorage: () => {
     if (typeof window === "undefined") return;
     try {
-      const raw = window.localStorage.getItem(PLAYER_PREFS_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as PersistedPreferences;
+      const parsed = readPersisted();
+      if (!parsed) return;
       set((s) => {
         const reduced =
           typeof parsed.prefersReducedMotionOverride === "boolean"
@@ -158,7 +203,7 @@ export const useUiStore = create<UiState>((set, get) => ({
           document.documentElement.dataset.reducedMotion = reduced ? "true" : "false";
         }
         return {
-          avatarStyle: parsed.avatarStyle ?? s.avatarStyle,
+          ...privateFor(parsed, s.prefsOwner),
           soundEnabled: typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : s.soundEnabled,
           musicEnabled: typeof parsed.musicEnabled === "boolean" ? parsed.musicEnabled : s.musicEnabled,
           sfxEnabled: typeof parsed.sfxEnabled === "boolean" ? parsed.sfxEnabled : s.sfxEnabled,
@@ -166,15 +211,17 @@ export const useUiStore = create<UiState>((set, get) => ({
           graphicsQuality: parsed.graphicsQuality === "eco" ? "eco" : "high",
           prefersReducedMotionOverride: reduced,
           preferredLocale: parsed.preferredLocale === "en-US" ? "en-US" : "pt-BR",
-          favoriteIds: Array.isArray(parsed.favoriteIds) ? parsed.favoriteIds.slice(0, 24) : s.favoriteIds,
-          recentGameIds: Array.isArray(parsed.recentGameIds) ? parsed.recentGameIds.slice(0, 12) : s.recentGameIds,
-          readNotificationIds: Array.isArray(parsed.readNotificationIds) ? parsed.readNotificationIds.slice(0, 40) : s.readNotificationIds,
-          dismissedNotificationIds: Array.isArray(parsed.dismissedNotificationIds) ? parsed.dismissedNotificationIds.slice(0, 40) : s.dismissedNotificationIds,
         };
       });
     } catch {
       // Fallback para preferências padrão
     }
+  },
+  setPreferencesOwner: (ownerId) => {
+    const prefsOwner = ownerId ?? ANON_PREFS_OWNER;
+    if (prefsOwner === get().prefsOwner) return;
+    // Troca de identidade: carrega só o bucket da nova conta, sem copiar listas da anterior.
+    set({ prefsOwner, ...privateFor(typeof window === "undefined" ? null : readPersisted(), prefsOwner) });
   },
   setMobileNavOpen: (mobileNavOpen) => set({ mobileNavOpen }),
   setReducedMotionOverride: (prefersReducedMotionOverride) => {
