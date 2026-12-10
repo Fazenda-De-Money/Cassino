@@ -40,10 +40,13 @@ do_backup() {
     chmod 600 "$KEY_FILE"
   fi
 
-  local tmp
-  tmp=$(mktemp -d /tmp/cz-bk-XXXXXX)
-  trap 'rm -rf "$tmp"' EXIT
-  chmod 700 "$tmp"
+  local _bk_dir _bk_bundle
+  _bk_dir=$(mktemp -d /tmp/cz-bk-XXXXXX)
+  _bk_bundle=$(mktemp /tmp/cz-bk-bundle-XXXXXX.tar.gz)
+  _CLEANUP_PATHS="$_bk_dir $_bk_bundle"
+  trap 'rm -rf $_CLEANUP_PATHS' EXIT
+  chmod 700 "$_bk_dir"
+  local tmp="$_bk_dir"
 
   local started_epoch
   started_epoch=$(date +%s)
@@ -82,7 +85,7 @@ do_backup() {
   ' "$STACK" "$tmp/config-manifest.json"
 
   (cd "$tmp" && sha256sum pg.dump sqlite-parity.json pg-parity.txt config-manifest.json files.tar.gz $([ -f pam.db ] && echo pam.db) $([ -f analytics.db ] && echo analytics.db) > checksums.sha256)
-  tar -czf "$tmp/bundle.tar.gz" -C "$tmp" .
+  tar -czf "$_bk_bundle" -C "$tmp" .
 
   node -e '
     const fs = require("node:fs"), crypto = require("node:crypto");
@@ -93,7 +96,7 @@ do_backup() {
     const ct = Buffer.concat([cipher.update(pt), cipher.final()]);
     const tag = cipher.getAuthTag();
     fs.writeFileSync(process.argv[3], Buffer.concat([iv, tag, ct]));
-  ' "$KEY_FILE" "$tmp/bundle.tar.gz" "$OUT/backup.tar.gz.enc"
+  ' "$KEY_FILE" "$_bk_bundle" "$OUT/backup.tar.gz.enc"
   chmod 600 "$OUT/backup.tar.gz.enc"
 
   local finished_epoch
@@ -116,14 +119,16 @@ do_restore_drill() {
   key_mode=$(stat -c "%a" "$KEY_FILE")
   if [ "$enc_mode" = "600" ] && [ "$key_mode" = "600" ]; then perms_ok="true"; fi
 
-  local tmp
-  tmp=$(mktemp -d /tmp/cz-dr-XXXXXX)
-  local drill_db="core_zero_dr_drill_$$"
+  _DR_TMP=$(mktemp -d /tmp/cz-dr-XXXXXX)
+  _DR_DB="core_zero_dr_drill_$$"
+  _DR_PASS="$PG_SUPER_PASS"
+  _DR_PORT="$PG_PORT"
   cleanup() {
-    PGPASSWORD="$PG_SUPER_PASS" psql -h 127.0.0.1 -p "$PG_PORT" -U postgres -qc "DROP DATABASE IF EXISTS ${drill_db}" postgres >/dev/null 2>&1 || true
-    rm -rf "$tmp"
+    PGPASSWORD="$_DR_PASS" psql -h 127.0.0.1 -p "$_DR_PORT" -U postgres -qc "DROP DATABASE IF EXISTS ${_DR_DB}" postgres >/dev/null 2>&1 || true
+    rm -rf "$_DR_TMP"
   }
   trap cleanup EXIT
+  local tmp="$_DR_TMP" drill_db="$_DR_DB"
   chmod 700 "$tmp"
 
   node -e '
