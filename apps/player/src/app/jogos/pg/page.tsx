@@ -13,7 +13,7 @@ export default function PgSoftGamesPage() {
   return (
     <PlayerShell title="PG Soft — títulos originais">
       <p className="text-sm text-zinc-400">
-        Builds H5 da fornecedora, servidos pelo serviço <code>pgsoft-h5</code> (:3005) e embutidos
+        Builds H5 da fornecedora, servidos pelo serviço <code>pgsoft-h5</code> e embutidos
         aqui em iframe.
       </p>
       <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">

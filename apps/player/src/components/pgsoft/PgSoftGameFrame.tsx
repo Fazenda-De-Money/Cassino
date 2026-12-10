@@ -9,7 +9,7 @@ interface PgSoftGameFrameProps {
 
 /**
  * Embeda o build H5 original num iframe: a página do jogo vive no
- * `pgsoft-h5` (:3005), com CSP própria, então o frame não herda o CSP
+ * `pgsoft-h5` (:80), com CSP própria, então o frame não herda o CSP
  * restrito do player.
  */
 export function PgSoftGameFrame({ gameCode, name }: PgSoftGameFrameProps) {
@@ -40,7 +40,7 @@ export function PgSoftGameFrame({ gameCode, name }: PgSoftGameFrameProps) {
   if (error) {
     return (
       <p className="rounded-md border border-red-900 bg-red-950 p-4 text-sm text-red-200">
-        Não foi possível abrir {name}: {error}. O serviço <code>pgsoft-h5</code> está de pé em :3005?
+        Não foi possível abrir {name}: {error}. O serviço <code>pgsoft-h5</code> está de pé?
       </p>
     );
   }

@@ -4,6 +4,21 @@ import type { NextConfig } from "next";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
+// A origem do serviço pgsoft-h5 entra no frame-src derivada do env: fora
+// desta máquina (túnel público, PC do dono) o H5 não vive em localhost.
+// Sem PG_SOFT_H5_URL o valor é http://localhost, como sempre foi.
+const pgSoftFrameOrigin = new URL(
+  process.env.PG_SOFT_H5_URL ?? "http://localhost",
+).origin;
+
+// No dev o react-refresh do webpack avalia código em runtime; sem
+// 'unsafe-eval' o CSP o derruba e a página hydration-morta fica presa no
+// estado de carregamento. Em produção o CSP fica igual ao de sempre.
+const scriptSrc =
+  process.env.NODE_ENV === "development"
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    : "script-src 'self' 'unsafe-inline'";
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -14,8 +29,7 @@ const securityHeaders = [
   },
   {
     key: "Content-Security-Policy",
-    value:
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self' http://localhost; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+    value: `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self' ${pgSoftFrameOrigin}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`,
   },
 ];
 
@@ -34,11 +48,19 @@ const arcadeHeaders = [
   },
 ];
 
+// Origens extras aceitas pelo dev server (túneis do Colab pro PC do dono).
+// Sem elas o websocket do HMR vem 502 e o runtime dev briga com a página.
+const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
   // shortcut: indicador de dev oculto só no laboratório para screenshots limpos.
   ...(process.env.DESIGN_LAB === "1" ? { devIndicators: false as const } : {}),
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    allowedDevOrigins,
   },
   turbopack: {
     root: currentDir,

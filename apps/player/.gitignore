@@ -8,3 +8,4 @@ test-results/
 !.env.example
 *.tsbuildinfo
 pnpm-lock.yaml
+nm-velho/
