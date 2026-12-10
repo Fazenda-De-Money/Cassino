@@ -1,7 +1,9 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { resolveSafeRedirectPath } from "@/lib/auth/safe-redirect";
 import { PlayerAuthEngine } from "./PlayerAuthEngine";
 import type { AuthPanelTab, SceneSignal } from "./types";
 import { useMotionCapability } from "./useMotionCapability";
@@ -26,14 +28,62 @@ const SIGNAL_AMBIENT: Record<SceneSignal, string> = {
   confirmed: "rgba(16, 194, 122, 0.38)",
 };
 
+interface AuthQueryValues {
+  reason: string | null;
+  nextPath: string;
+  resetToken: string | null;
+}
+
+/** Ponte isolada para useSearchParams() sem suspender o SSR das rotas de acesso. */
+function AuthQuerySync({ onSync }: { onSync: (values: AuthQueryValues) => void }) {
+  const searchParams = useSearchParams();
+  const expired =
+    searchParams.get("reason") === "session_expired" || searchParams.get("expired") === "1";
+  const nextRaw = searchParams.get("next");
+  const token = searchParams.get("token");
+
+  useEffect(() => {
+    onSync({
+      reason: expired ? "session_expired" : null,
+      nextPath: resolveSafeRedirectPath(nextRaw, "/wallet"),
+      resetToken: token,
+    });
+  }, [expired, nextRaw, token, onSync]);
+
+  return null;
+}
+
 export function EmeraldEntranceScene({
-  initialReason,
+  initialReason = null,
   initialMode,
-  nextPath,
-  initialResetToken,
+  nextPath = "/wallet",
+  initialResetToken = null,
 }: EmeraldEntranceSceneProps) {
   const { staticFallback } = useMotionCapability();
   const [signal, setSignal] = useState<SceneSignal>("idle");
+  const [queryValues, setQueryValues] = useState<AuthQueryValues>({
+    reason: initialReason,
+    nextPath,
+    resetToken: initialResetToken,
+  });
+
+  const handleQuerySync = useCallback(
+    (values: AuthQueryValues) => {
+      setQueryValues({
+        reason: values.reason ?? initialReason,
+        nextPath: values.nextPath || nextPath,
+        resetToken: values.resetToken ?? initialResetToken,
+      });
+    },
+    [initialReason, nextPath, initialResetToken],
+  );
+
+  // Remove eventual token da barra de endereço sem expor em histórico ou logs.
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.search.includes("token=")) {
+      window.history.replaceState(null, "", "/recover");
+    }
+  }, []);
 
   return (
     <div
@@ -41,17 +91,23 @@ export function EmeraldEntranceScene({
       data-auth-static={staticFallback ? "true" : "false"}
       className="relative flex min-h-screen items-center justify-center overflow-x-clip bg-[#0b1411] px-4 py-8 sm:px-6"
     >
+      <Suspense fallback={null}>
+        <AuthQuerySync onSync={handleQuerySync} />
+      </Suspense>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <img
-          src="/art/auth-18c/backdrops/portal-emerald-gold.webp"
-          alt=""
-          className="eb-backdrop-drift hidden h-full w-full object-cover object-center sm:block"
-        />
-        <img
-          src="/art/auth-18c/backdrops/portal-emerald-gold-mobile.webp"
-          alt=""
-          className="eb-backdrop-drift block h-full w-full object-cover object-center sm:hidden"
-        />
+        <picture>
+          <source media="(min-width: 640px)" srcSet="/art/auth-18c/backdrops/portal-emerald-gold.webp" />
+          <img
+            src="/art/auth-18c/backdrops/portal-emerald-gold-mobile.webp"
+            alt=""
+            width={720}
+            height={1280}
+            loading="eager"
+            decoding="sync"
+            fetchPriority="high"
+            className="eb-backdrop-drift h-full w-full object-cover object-center"
+          />
+        </picture>
         <div
           className="absolute inset-0 transition-opacity duration-300"
           style={{
@@ -62,15 +118,16 @@ export function EmeraldEntranceScene({
 
       <main className="relative z-10 w-full max-w-[406px]">
         <motion.div
-          initial={staticFallback ? false : { opacity: 0, y: 14 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
+          transition={{ duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
         >
           <PlayerAuthEngine
+            key={queryValues.resetToken ?? "default"}
             initialMode={initialMode}
-            initialReason={initialReason}
-            nextPath={nextPath}
-            initialResetToken={initialResetToken}
+            initialReason={queryValues.reason}
+            nextPath={queryValues.nextPath}
+            initialResetToken={queryValues.resetToken}
             staticFallback={staticFallback}
             onSceneSignal={setSignal}
           />
