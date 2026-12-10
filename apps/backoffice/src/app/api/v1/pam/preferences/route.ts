@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = authorizeRequest(req, { permission: "pam:self:write" });
+  const auth = authorizeRequest(req, { permission: "pam:preferences:write" });
   if (!auth.ok) return auth.response;
   try {
     const patch = await parseJsonBody(req, PreferencesPatchSchema);

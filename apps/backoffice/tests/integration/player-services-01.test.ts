@@ -276,6 +276,10 @@ describe("PLAYER-SERVICES-01 — Suporte, Anexos, Preferências, Avatar e Notifi
     expect(betaDl.status).toBe(404);
 
     // Preferências persistentes e isoladas
+    // V2: preferências exigem pam:preferences:write (revogação nega, mesmo com pam:self:write).
+    getDb().prepare("DELETE FROM role_permissions WHERE role = 'PLAYER' AND permission = 'pam:preferences:write'").run();
+    expect((await pamPrefsRoute.PATCH(makeScopedReq("/api/v1/pam/preferences", { method: "PATCH", jar: alpha, body: { theme: "light" } }))).status).toBe(403);
+    getDb().prepare("INSERT INTO role_permissions (role, permission, granted_by, updated_at) VALUES ('PLAYER', 'pam:preferences:write', 'test', 'now')").run();
     const prefSave = await pamPrefsRoute.PATCH(
       makeScopedReq("/api/v1/pam/preferences", {
         method: "PATCH",

@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const auth = authorizeRequest(req, { permission: "pam:self:write" });
+  const auth = authorizeRequest(req, { permission: "pam:preferences:write" });
   if (!auth.ok) return auth.response;
   try {
     const payload = await extractUploadPayload(req);
@@ -51,7 +51,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = authorizeRequest(req, { permission: "pam:self:write" });
+  const auth = authorizeRequest(req, { permission: "pam:preferences:write" });
   if (!auth.ok) return auth.response;
   try {
     return NextResponse.json({ avatar: removePlayerAvatar(auth.actor, getClientIpHash(req)) });

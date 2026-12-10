@@ -10,7 +10,7 @@ import {
 } from "@/lib/services/player-notifications-service";
 
 export async function GET(req: NextRequest) {
-  const auth = authorizeRequest(req, { permission: "pam:self:read" });
+  const auth = authorizeRequest(req, { permission: "pam:notifications:read" });
   if (!auth.ok) return auth.response;
   try {
     const sp = req.nextUrl.searchParams;
