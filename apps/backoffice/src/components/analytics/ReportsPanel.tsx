@@ -72,7 +72,7 @@ export function ReportsPanel({ query, canExport }: { query: string; canExport: b
       {rows === null && !error ? <p className="text-sm text-[var(--muted-foreground)]" aria-live="polite">Gerando relatório…</p> : null}
       {rows && !rows.length ? <p className="text-sm text-[var(--muted-foreground)]">Sem registros no período.</p> : null}
       {rows?.length ? (
-        <div className="overflow-x-auto rounded-md border">
+        <div className="overflow-x-auto rounded-md border" tabIndex={0} aria-label="Tabela do relatório operacional">
           <table className="w-full text-left text-xs">
             <caption className="sr-only">{REPORT_OPTIONS.find((r) => r.key === key)?.label}</caption>
             <thead><tr>{cols.map((c) => <th key={c} scope="col" className="border-b px-2 py-1 font-semibold">{c}</th>)}</tr></thead>

@@ -81,7 +81,7 @@ export function SectionPanel({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-lg border bg-[var(--card)] p-4 sm:p-6">
+    <section className="min-w-0 rounded-lg border bg-[var(--card)] p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b pb-3">
         <div>
           <h2 className="text-base font-semibold">{title}</h2>

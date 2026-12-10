@@ -133,13 +133,15 @@ function Dashboard({ actor }: { actor: AuthenticatedActor }) {
           </div>
           <SectionPanel title="Tempo de carregamento (p50 / p75 / p95)" subtitle="Metas: LCP ≤ 2,5 s · INP ≤ 200 ms · CLS ≤ 0,05">
             {data.performance.length ? (
-              <table className="w-full text-left text-sm">
-                <thead><tr><th scope="col">Rota</th><th scope="col">Métrica</th><th scope="col">Amostras</th><th scope="col">p50</th><th scope="col">p75</th><th scope="col">p95</th><th scope="col">Meta (p75)</th></tr></thead>
-                <tbody>{data.performance.map((p) => (
-                  <tr key={`${p.route}-${p.metric}`} className="border-t"><td className="font-mono text-xs">{p.route}</td><td>{p.metric}</td><td>{p.samples}</td><td>{p.p50 ?? "< k"}</td><td>{p.p75 ?? "< k"}</td><td>{p.p95 ?? "< k"}</td>
-                    <td>{TARGET[p.metric] === undefined || p.p75 === null ? "—" : <Badge tone={p.p75 <= TARGET[p.metric] ? "success" : "danger"}>{p.p75 <= TARGET[p.metric] ? "dentro" : "acima"}</Badge>}</td></tr>
-                ))}</tbody>
-              </table>
+              <div className="overflow-x-auto" tabIndex={0} aria-label="Tabela de desempenho">
+                <table className="w-full text-left text-sm">
+                  <thead><tr><th scope="col">Rota</th><th scope="col">Métrica</th><th scope="col">Amostras</th><th scope="col">p50</th><th scope="col">p75</th><th scope="col">p95</th><th scope="col">Meta (p75)</th></tr></thead>
+                  <tbody>{data.performance.map((p) => (
+                    <tr key={`${p.route}-${p.metric}`} className="border-t"><td className="font-mono text-xs">{p.route}</td><td>{p.metric}</td><td>{p.samples}</td><td>{p.p50 ?? "< k"}</td><td>{p.p75 ?? "< k"}</td><td>{p.p95 ?? "< k"}</td>
+                      <td>{TARGET[p.metric] === undefined || p.p75 === null ? "—" : <Badge tone={p.p75 <= TARGET[p.metric] ? "success" : "danger"}>{p.p75 <= TARGET[p.metric] ? "dentro" : "acima"}</Badge>}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
             ) : <p className="text-sm text-[var(--muted-foreground)]">Sem amostras de performance.</p>}
           </SectionPanel>
           <div className="grid gap-6 lg:grid-cols-2">
