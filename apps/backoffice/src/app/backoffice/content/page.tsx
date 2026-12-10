@@ -39,6 +39,7 @@ function ContentManager({ actor }: { actor: AuthenticatedActor }) {
   const canDraft = can("content.draft");
   const canReview = can("content.review");
   const canPublish = can("content.publish");
+  const canArchive = can("content.archive");
 
   const [filter, setFilter] = useState<ContentType | "">("");
   const [rows, setRows] = useState<ListRow[]>([]);
@@ -166,7 +167,7 @@ function ContentManager({ actor }: { actor: AuthenticatedActor }) {
                 </>
               ) : null}
               {open?.status === "APPROVED" && canPublish ? <Button disabled={!!mine} onClick={() => void transition("publish")}>Publicar localmente</Button> : null}
-              {detail.item.published_version && canPublish ? <Button variant="danger" onClick={() => setPending({ kind: "transition", action: "archive" })}>Desativar / arquivar</Button> : null}
+              {detail.item.published_version && canArchive ? <Button variant="danger" onClick={() => setPending({ kind: "transition", action: "archive" })}>Desativar / arquivar</Button> : null}
             </div>
           }
         >

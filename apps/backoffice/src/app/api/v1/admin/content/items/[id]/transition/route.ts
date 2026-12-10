@@ -12,7 +12,7 @@ const ACTION_CAPABILITY: Record<"submit" | "reject" | "approve" | "publish" | "a
   reject: "content.review",
   approve: "content.review",
   publish: "content.publish",
-  archive: "content.publish",
+  archive: "content.archive",
 };
 
 const Body = z.object({ action: z.enum(["submit", "reject", "approve", "publish", "archive"]), reason: z.string().max(240).optional() }).strict();
