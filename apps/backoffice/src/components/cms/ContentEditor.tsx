@@ -5,7 +5,7 @@ import { useToast } from "@/components/providers/ToastProvider";
 import { Button, Input, Select, Textarea } from "@/components/ui/primitives";
 import { ApiClientError, apiFetch, readCookie } from "@/lib/client/api";
 import { CONTENT_TYPES, type ContentType } from "@/lib/cms/constants";
-import { BannerPreview, BrandPreview } from "./BannerPreview";
+import { BannerPreview, BrandPreview, CategoryPreview, CoverPreview } from "./BannerPreview";
 import { FIELDS, TYPE_LABELS, cleanPayload, defaultPayload } from "./fields";
 
 export interface EditableVersion {
@@ -169,7 +169,15 @@ export function ContentEditor({
         </label>
       </fieldset>
 
-      {type === "banner" ? <BannerPreview payload={payload} /> : type === "brand" ? <BrandPreview payload={payload} /> : null}
+      {type === "banner" ? (
+        <BannerPreview payload={payload} />
+      ) : type === "brand" ? (
+        <BrandPreview payload={payload} />
+      ) : type === "category" ? (
+        <CategoryPreview payload={payload} />
+      ) : type === "cover" ? (
+        <CoverPreview payload={payload} />
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         {!readOnly ? <Button type="submit" disabled={busy}>{busy ? "Salvando…" : "Salvar rascunho"}</Button> : null}

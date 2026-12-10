@@ -39,6 +39,7 @@ interface DiffResult {
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR") : "—");
 const show = (v: unknown) => (v === null || v === undefined ? "—" : typeof v === "string" ? v : JSON.stringify(v));
+const OUTCOME_LABEL: Record<string, string> = { SUCCESS: "Sucesso", DENIED: "Negado", ERROR: "Erro" };
 
 export function ContentHistory({
   itemId,
@@ -112,7 +113,7 @@ export function ContentHistory({
         columns={[
           { key: "d", header: "Data", render: (h) => <span className="text-xs">{fmt(h.created_at)}</span> },
           { key: "a", header: "Ação", render: (h) => <span className="font-mono text-xs">{h.action}</span> },
-          { key: "o", header: "Resultado", render: (h) => <Badge tone={h.outcome === "SUCCESS" ? "success" : "danger"}>{h.outcome}</Badge> },
+          { key: "o", header: "Resultado", render: (h) => <Badge tone={h.outcome === "SUCCESS" ? "success" : "danger"}>{OUTCOME_LABEL[h.outcome] ?? h.outcome}</Badge> },
           { key: "u", header: "Identidade", render: (h) => <span className="text-xs">{h.actor ?? "—"} ({h.actor_role ?? "—"})</span> },
           { key: "j", header: "Justificativa", render: (h) => <span className="text-xs">{h.justification ?? "—"}</span> },
           { key: "c", header: "Antes → depois", render: (h) => <span className="font-mono text-[11px]">{h.before_json ?? "—"} → {h.after_json ?? "—"}</span> },

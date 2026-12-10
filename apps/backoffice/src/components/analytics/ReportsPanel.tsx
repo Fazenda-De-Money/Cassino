@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/providers/ToastProvider";
-import { Button, Select } from "@/components/ui/primitives";
+import { AlertBanner, Button, Select, Skeleton } from "@/components/ui/primitives";
 import { ApiClientError, apiFetch } from "@/lib/client/api";
 
 export const REPORT_OPTIONS = [
@@ -16,7 +16,28 @@ export const REPORT_OPTIONS = [
   { key: "admin-activity", label: "Atividade administrativa autorizada" },
 ] as const;
 
-/** Relatórios operacionais; exportação CSV só para quem tem a permissão (o servidor decide e audita). */
+const COL_LABELS: Record<string, string> = {
+  day: "Dia",
+  route: "Rota",
+  sessions: "Sessões",
+  page_views: "Visualizações",
+  demo_opens: "Aberturas de demo",
+  service: "Serviço",
+  availability_pct: "Disponibilidade (%)",
+  samples: "Amostras",
+  kind: "Tipo",
+  target: "Alvo",
+  status: "Status HTTP",
+  count: "Ocorrências",
+  metric: "Métrica",
+  p50: "p50",
+  p75: "p75",
+  p95: "p95",
+  action: "Ação",
+  title: "Título",
+  version: "Versão",
+  published_at: "Publicado em",
+};
 export function ReportsPanel({ query, canExport }: { query: string; canExport: boolean }) {
   const { pushToast } = useToast();
   const [key, setKey] = useState<string>("access");
@@ -68,16 +89,30 @@ export function ReportsPanel({ query, canExport }: { query: string; canExport: b
         </label>
         {canExport ? <Button variant="secondary" onClick={() => void exportCsv()}>Exportar CSV</Button> : null}
       </div>
-      {error ? <p role="alert" className="text-sm text-[var(--destructive-text,var(--destructive))]">{error}</p> : null}
-      {rows === null && !error ? <p className="text-sm text-[var(--muted-foreground)]" aria-live="polite">Gerando relatório…</p> : null}
-      {rows && !rows.length ? <p className="text-sm text-[var(--muted-foreground)]">Sem registros no período.</p> : null}
+      {error ? <AlertBanner kind="error" title="Relatório indisponível" detail={error} /> : null}
+      {rows === null && !error ? (
+        <div aria-busy="true" aria-live="polite" className="space-y-2">
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+        </div>
+      ) : null}
+      {rows && !rows.length ? <p className="rounded-md border border-dashed p-4 text-sm text-[var(--muted-foreground)]">Sem registros no período selecionado (nenhum dado fictício é exibido).</p> : null}
       {rows?.length ? (
-        <div className="overflow-x-auto rounded-md border" tabIndex={0} aria-label="Tabela do relatório operacional">
+        <div className="overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label="Tabela do relatório operacional">
           <table className="w-full text-left text-xs">
             <caption className="sr-only">{REPORT_OPTIONS.find((r) => r.key === key)?.label}</caption>
-            <thead><tr>{cols.map((c) => <th key={c} scope="col" className="border-b px-2 py-1 font-semibold">{c}</th>)}</tr></thead>
+            <thead className="bg-[var(--muted)]"><tr>{cols.map((c) => <th key={c} scope="col" className="border-b px-2.5 py-2 font-semibold">{COL_LABELS[c] ?? c}</th>)}</tr></thead>
             <tbody>
-              {rows.map((r, i) => <tr key={i} className="border-b last:border-0">{cols.map((c) => <td key={c} className="px-2 py-1 font-mono">{r[c] === null || r[c] === undefined ? "—" : String(r[c])}</td>)}</tr>)}
+              {rows.map((r, i) => (
+                <tr key={i} className="border-b last:border-0">
+                  {cols.map((c) => (
+                    <td key={c} className="px-2.5 py-2 font-mono tabular-nums">
+                      {r[c] === null || r[c] === undefined ? "Suprimido / indisponível" : typeof r[c] === "number" ? r[c].toLocaleString("pt-BR") : String(r[c])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
             </tbody>
           </table>
           {total > rows.length ? <p className="p-2 text-xs text-[var(--muted-foreground)]">Exibindo {rows.length} de {total}; exporte o CSV para o restante.</p> : null}

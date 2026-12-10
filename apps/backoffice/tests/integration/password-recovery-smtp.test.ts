@@ -17,6 +17,7 @@ process.env.IGC_ARGON2_PASSES = "1";
 function startEphemeralSmtp() {
   const received: Array<{ from: string; to: string[]; body: string }> = [];
   const server = net.createServer((sock) => {
+    sock.on("error", () => {});
     let buf = "";
     let inData = false;
     let from = "";

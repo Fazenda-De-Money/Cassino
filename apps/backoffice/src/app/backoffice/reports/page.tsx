@@ -47,9 +47,15 @@ const PRESETS: { key: Preset; label: string }[] = [
   { key: "custom", label: "Intervalo" },
 ];
 const STATUS_TONE = { HEALTHY: "success", DEGRADED: "warning", UNAVAILABLE: "danger", UNKNOWN: "neutral" } as const;
+const STATUS_LABEL: Record<Monitoring["services"][number]["status"], string> = {
+  HEALTHY: "Saudável",
+  DEGRADED: "Degradado",
+  UNAVAILABLE: "Indisponível",
+  UNKNOWN: "Sem leitura",
+};
 const TARGET: Record<string, number> = { LCP: 2500, INP: 200, CLS: 0.05, TTFB: 800, FCP: 1800 };
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR") : "—");
-const top = (rows: Top[], k: number) => rows.map((r) => ({ key: r.route, value: r.views, note: `< ${k} sessões (suprimido)` }));
+const top = (rows: Top[], k: number) => rows.map((r) => ({ key: r.route, value: r.views, note: `Suprimido por privacidade (< ${k} sessões)` }));
 
 function Dashboard({ actor }: { actor: AuthenticatedActor }) {
   const [preset, setPreset] = useState<Preset>("7d");
@@ -119,7 +125,15 @@ function Dashboard({ actor }: { actor: AuthenticatedActor }) {
           ) : null}
         </div>
         <p className="mt-3 text-xs text-[var(--muted-foreground)]">
-          Origem: <Badge tone={data?.meta.dataOrigin === "LOCAL_TELEMETRY" ? "success" : "neutral"}>{data?.meta.dataOrigin ?? "—"}</Badge> · Última atualização: {fmt(data?.meta.lastUpdated ?? null)} · Último evento: {fmt(data?.meta.lastEventAt ?? null)}
+          Origem:{" "}
+          <Badge tone={data?.meta.dataOrigin === "LOCAL_TELEMETRY" ? "success" : "neutral"}>
+            {data?.meta.dataOrigin === "LOCAL_TELEMETRY"
+              ? "Telemetria local agregada"
+              : data?.meta.dataOrigin === "NO_DATA"
+                ? "Sem dados no período"
+                : "Indisponível"}
+          </Badge>{" "}
+          · Última atualização: {fmt(data?.meta.lastUpdated ?? null)} · Último evento: {fmt(data?.meta.lastEventAt ?? null)}
         </p>
       </SectionPanel>
 
@@ -140,7 +154,7 @@ function Dashboard({ actor }: { actor: AuthenticatedActor }) {
           <div className="grid gap-6 lg:grid-cols-3">
             <SectionPanel title="Páginas mais acessadas"><BarList label="Páginas mais acessadas" rows={top(data.topPages, k)} /></SectionPanel>
             <SectionPanel title="Demonstrações mais acessadas"><BarList label="Demonstrações mais acessadas" rows={top(data.topDemos, k)} /></SectionPanel>
-            <SectionPanel title="Dispositivos (sessões)"><BarList label="Dispositivos" rows={data.devices.map((d) => ({ key: d.device, value: d.sessions, note: `< ${k} (suprimido)` }))} /></SectionPanel>
+            <SectionPanel title="Dispositivos (sessões)"><BarList label="Dispositivos" rows={data.devices.map((d) => ({ key: d.device, value: d.sessions, note: `Suprimido por privacidade (< ${k} sessões)` }))} /></SectionPanel>
           </div>
           <SectionPanel title="Tempo de carregamento (p50 / p75 / p95)" subtitle="Metas: LCP ≤ 2,5 s · INP ≤ 200 ms · CLS ≤ 0,05">
             {data.performance.length ? (
@@ -148,8 +162,8 @@ function Dashboard({ actor }: { actor: AuthenticatedActor }) {
                 <table className="w-full text-left text-sm">
                   <thead><tr><th scope="col">Rota</th><th scope="col">Métrica</th><th scope="col">Amostras</th><th scope="col">p50</th><th scope="col">p75</th><th scope="col">p95</th><th scope="col">Meta (p75)</th></tr></thead>
                   <tbody>{data.performance.map((p) => (
-                    <tr key={`${p.route}-${p.metric}`} className="border-t"><td className="font-mono text-xs">{p.route}</td><td>{p.metric}</td><td>{p.samples}</td><td>{p.p50 ?? "< k"}</td><td>{p.p75 ?? "< k"}</td><td>{p.p95 ?? "< k"}</td>
-                      <td>{TARGET[p.metric] === undefined || p.p75 === null ? "—" : <Badge tone={p.p75 <= TARGET[p.metric] ? "success" : "danger"}>{p.p75 <= TARGET[p.metric] ? "dentro" : "acima"}</Badge>}</td></tr>
+                    <tr key={`${p.route}-${p.metric}`} className="border-t"><td className="font-mono text-xs">{p.route}</td><td>{p.metric}</td><td className="tabular-nums">{p.samples}</td><td className="tabular-nums">{p.p50 ?? `Suprimido (< ${k})`}</td><td className="tabular-nums">{p.p75 ?? `Suprimido (< ${k})`}</td><td className="tabular-nums">{p.p95 ?? `Suprimido (< ${k})`}</td>
+                      <td>{TARGET[p.metric] === undefined || p.p75 === null ? "Indisponível" : <Badge tone={p.p75 <= TARGET[p.metric] ? "success" : "danger"}>{p.p75 <= TARGET[p.metric] ? "Dentro da meta" : "Acima da meta"}</Badge>}</td></tr>
                   ))}</tbody>
                 </table>
               </div>
@@ -170,7 +184,7 @@ function Dashboard({ actor }: { actor: AuthenticatedActor }) {
               const av = data?.availability.find((a) => a.service === s.service);
               return (
                 <li key={s.service} className="rounded-md border p-3 text-sm">
-                  <div className="flex items-center justify-between gap-2"><span className="font-medium">{s.label}</span><Badge tone={STATUS_TONE[s.status]}>{s.status}</Badge></div>
+                  <div className="flex items-center justify-between gap-2"><span className="font-medium">{s.label}</span><Badge tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Badge></div>
                   <p className="mt-1 text-xs text-[var(--muted-foreground)]">Latência {s.latencyMs ?? "—"} ms · Disponibilidade no período {av?.availabilityPct ?? "—"}{av?.availabilityPct !== null && av ? "%" : ""} ({av?.samples ?? 0} amostras)</p>
                 </li>
               );
