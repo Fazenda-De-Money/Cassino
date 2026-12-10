@@ -8,7 +8,9 @@ import {
   TICKET_PRIORITIES,
   TICKET_STATUSES,
 } from "@/lib/services/support-service";
-import { authorizeSupportAdmin, canAccessSupportPermission } from "@/lib/support/support-authz";
+import { SUPPORT_ACTION_PERMISSION, authorizeSupportAdmin } from "@/lib/support/support-authz";
+import { hasPermission } from "@/lib/security/rbac";
+import { getDb } from "@/db";
 
 const AdminUpdateTicketSchema = z.object({
   status: z.enum(TICKET_STATUSES).optional(),
@@ -18,13 +20,14 @@ const AdminUpdateTicketSchema = z.object({
 });
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const auth = authorizeSupportAdmin(req, "admin:support:read", "read");
+  const auth = authorizeSupportAdmin(req, SUPPORT_ACTION_PERMISSION.readTicket);
   if (!auth.ok) return auth.response;
   try {
     const { id } = await context.params;
     return NextResponse.json(
       getAdminTicketDetail(id, {
-        includeInternalNotes: canAccessSupportPermission(auth.actor.role, "admin:support:notes:read"),
+        // Notas internas só para quem pode escrevê-las; a rota do Player nunca as inclui.
+        includeInternalNotes: hasPermission(getDb(), auth.actor.role, SUPPORT_ACTION_PERMISSION.readInternalNotes),
       }),
     );
   } catch (err) {
@@ -33,13 +36,13 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 }
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const auth = authorizeSupportAdmin(req, "admin:support:assign", "write");
+  const auth = authorizeSupportAdmin(req, SUPPORT_ACTION_PERMISSION.assignOrStatus);
   if (!auth.ok) return auth.response;
   try {
     const { id } = await context.params;
     const body = await parseJsonBody(req, AdminUpdateTicketSchema);
     if (body.status === "CLOSED" || body.status === "RESOLVED") {
-      const closeAuth = authorizeSupportAdmin(req, "admin:support:close", "write");
+      const closeAuth = authorizeSupportAdmin(req, SUPPORT_ACTION_PERMISSION.closeOrResolve);
       if (!closeAuth.ok) return closeAuth.response;
     }
     return NextResponse.json(

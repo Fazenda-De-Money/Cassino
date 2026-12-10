@@ -155,28 +155,30 @@ describe("PLAYER-SERVICES-01 — Suporte, Anexos, Preferências, Avatar e Notifi
     expect(notifBody.unreadCount).toBe(1);
     expect(notifBody.items[0]?.type).toBe("SUPPORT_REPLY");
 
-    // 6. Segurança granular quando admin:support:* está semeado em role_permissions
-    getDb()
-      .prepare("INSERT INTO role_permissions (role, permission, updated_at) VALUES ('ADMIN', 'admin:support:read', ?)")
-      .run(new Date().toISOString());
+    // 6. Segurança granular pelo contrato V2 (sem fallback): grant revogado → 403; leitura sem reply → sem notas internas
+    getDb().prepare("DELETE FROM role_permissions WHERE role = 'SUPPORT' AND permission = 'admin:support:read'").run();
     const supportForbidden = await adminTicketRoute.GET(
       makeScopedReq(`/api/v1/admin/support/tickets/${ticketId}`, { jar: supportOp }),
       { params: Promise.resolve({ id: ticketId }) },
     );
     expect(supportForbidden.status).toBe(403);
-
     getDb()
       .prepare("INSERT INTO role_permissions (role, permission, updated_at) VALUES ('SUPPORT', 'admin:support:read', ?)")
       .run(new Date().toISOString());
+
+    const readOnlyOp = await loginScoped("security@lab.igaming.test", { scope: "ADMIN" });
     const detailNoNotes = await adminTicketRoute.GET(
-      makeScopedReq(`/api/v1/admin/support/tickets/${ticketId}`, { jar: supportOp }),
+      makeScopedReq(`/api/v1/admin/support/tickets/${ticketId}`, { jar: readOnlyOp }),
       { params: Promise.resolve({ id: ticketId }) },
     );
     expect(detailNoNotes.status).toBe(200);
     expect(await detailNoNotes.text()).not.toContain("SEGREDO_INTERNO_TRIAGEM_N2");
 
-    // Limpar grants experimentais antes de prosseguir
-    getDb().prepare("DELETE FROM role_permissions WHERE permission LIKE 'admin:support:%'").run();
+    const detailWithNotes = await adminTicketRoute.GET(
+      makeScopedReq(`/api/v1/admin/support/tickets/${ticketId}`, { jar: supportOp }),
+      { params: Promise.resolve({ id: ticketId }) },
+    );
+    expect(await detailWithNotes.text()).toContain("SEGREDO_INTERNO_TRIAGEM_N2");
 
     // 7. Ciclo Encerrar + Reabrir (limite 3)
     for (let i = 0; i < 3; i += 1) {
@@ -259,13 +261,13 @@ describe("PLAYER-SERVICES-01 — Suporte, Anexos, Preferências, Avatar e Notifi
     );
     expect(okPdf.status).toBe(201);
 
-    // Download privado para dono vs negado para Beta
+    // INTEGRATION-03: sem antivírus local, anexo em quarentena não é entregue nem ao dono (423); Beta segue sem enxergá-lo (404)
     const alphaDl = await pamAttachDownloadRoute.GET(
       makeScopedReq(`/api/v1/pam/support/tickets/${ticketId}/attachments/${att.id}`, { jar: alpha }),
       { params: Promise.resolve({ id: ticketId, attachmentId: att.id }) },
     );
-    expect(alphaDl.status).toBe(200);
-    expect(alphaDl.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(alphaDl.status).toBe(423);
+    expect(((await alphaDl.json()) as { error: { code: string } }).error.code).toBe("ATTACHMENT_QUARANTINED");
 
     const betaDl = await pamAttachDownloadRoute.GET(
       makeScopedReq(`/api/v1/pam/support/tickets/${ticketId}/attachments/${att.id}`, { jar: beta }),

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { handleApiError, parseJsonBody } from "@/lib/http";
 import { getClientIpHash } from "@/lib/security/guard";
 import { adminPostTicketMessage, TICKET_STATUSES } from "@/lib/services/support-service";
-import { authorizeSupportAdmin } from "@/lib/support/support-authz";
+import { SUPPORT_ACTION_PERMISSION, authorizeSupportAdmin } from "@/lib/support/support-authz";
 
 const AdminMessageSchema = z.object({
   body: z.string().trim().min(2).max(4000),
@@ -12,12 +12,12 @@ const AdminMessageSchema = z.object({
 });
 
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const baseAuth = authorizeSupportAdmin(req, "admin:support:reply", "write");
+  const baseAuth = authorizeSupportAdmin(req, SUPPORT_ACTION_PERMISSION.replyPublic);
   if (!baseAuth.ok) return baseAuth.response;
   try {
     const preBody = await parseJsonBody(req, AdminMessageSchema);
     if (preBody.isInternal) {
-      const notesAuth = authorizeSupportAdmin(req, "admin:support:notes:write", "write");
+      const notesAuth = authorizeSupportAdmin(req, SUPPORT_ACTION_PERMISSION.writeInternalNote);
       if (!notesAuth.ok) return notesAuth.response;
     }
     const { id } = await context.params;

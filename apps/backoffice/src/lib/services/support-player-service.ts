@@ -5,10 +5,12 @@ import { assertSafeText } from "@/lib/security/sanitize";
 import { ServiceError } from "@/lib/services/auth-service";
 import {
   ATTACHMENT_MAX_BYTES,
+  ATTACHMENT_RELEASED,
   QUARANTINE_PENDING,
   readPrivateFile,
   sanitizeOriginalFileName,
   savePrivateFile,
+  SCAN_STATUS_CLEAN,
   SCAN_STATUS_UNSCANNED,
   validateStoredUpload,
 } from "@/lib/support/file-storage";
@@ -396,6 +398,19 @@ export function readAttachmentForActor(input: {
   }
   if (!input.allowAdmin && row.ticket_owner_id !== input.actor.id) {
     throw new ServiceError(404, "ATTACHMENT_NOT_FOUND", "Anexo não encontrado para esta conta.");
+  }
+  // Sem antivírus local nada sai da quarentena: arquivo não analisado nunca é tratado como seguro (nem para atendente, nem para titular).
+  if (row.quarantine_status !== ATTACHMENT_RELEASED || row.scan_status !== SCAN_STATUS_CLEAN) {
+    recordSupportAudit(db, {
+      ticketId: row.ticket_id,
+      actorId: input.actor.id,
+      actorRole: input.actor.role,
+      action: "ATTACHMENT_DOWNLOAD_BLOCKED",
+      details: { attachmentId: row.id, asAdmin: input.allowAdmin, scanStatus: row.scan_status },
+      ipHash: input.ipHash,
+      auditAction: "SUPPORT_ATTACHMENT_DOWNLOAD_BLOCKED",
+    });
+    throw new ServiceError(423, "ATTACHMENT_QUARANTINED", "Anexo em quarentena: download bloqueado até análise antivírus.");
   }
 
   const buffer = readPrivateFile(row.storage_key);

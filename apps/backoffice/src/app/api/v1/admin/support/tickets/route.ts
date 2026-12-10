@@ -9,10 +9,10 @@ import {
   type TicketPriority,
   type TicketStatus,
 } from "@/lib/services/support-service";
-import { authorizeSupportAdmin } from "@/lib/support/support-authz";
+import { SUPPORT_ACTION_PERMISSION, authorizeSupportAdmin } from "@/lib/support/support-authz";
 
 export async function GET(req: NextRequest) {
-  const auth = authorizeSupportAdmin(req, "admin:support:read", "read");
+  const auth = authorizeSupportAdmin(req, SUPPORT_ACTION_PERMISSION.listTickets);
   if (!auth.ok) return auth.response;
   try {
     const sp = req.nextUrl.searchParams;

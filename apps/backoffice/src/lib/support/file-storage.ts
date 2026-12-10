@@ -9,6 +9,9 @@ export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 export const ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
 export const SCAN_STATUS_UNSCANNED = "UNSCANNED_NO_LOCAL_AV";
 export const QUARANTINE_PENDING = "QUARANTINE_PENDING_SCAN";
+/** Estados de liberação: só um scanner real pode gravá-los; não existe nesta stack, logo nenhum anexo é liberado. */
+export const SCAN_STATUS_CLEAN = "CLEAN";
+export const ATTACHMENT_RELEASED = "RELEASED";
 
 export type AllowedImageMime = "image/png" | "image/jpeg" | "image/webp";
 export type AllowedAttachmentMime = AllowedImageMime | "application/pdf";
