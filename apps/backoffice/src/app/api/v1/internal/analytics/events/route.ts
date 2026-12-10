@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BatchSchema } from "@/lib/analytics/events";
 import { getAnalyticsDb, ingestEvents, purgeExpired } from "@/lib/analytics/store";
+import { sampleIfStale } from "@/lib/analytics/monitor";
 import { isVerifiedInternalPlayerBff } from "@/lib/security/csrf";
 import { jsonError } from "@/lib/security/guard";
 
@@ -29,5 +30,6 @@ export async function POST(req: NextRequest) {
   const db = getAnalyticsDb();
   const result = ingestEvents(db, batch.data.events);
   purgeExpired(db);
+  void sampleIfStale().catch(() => null); // tráfego do Player mantém a série de disponibilidade viva (no máx. 1×/min)
   return NextResponse.json(result, { status: 202 });
 }
