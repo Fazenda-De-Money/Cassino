@@ -1,0 +1,44 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getPublishedContent, mapSnapshot } from "@/lib/server/cms";
+
+const A = (c: string) => `cma_${c.repeat(32)}`;
+const snap = (items: unknown[], assets: Record<string, { width: number; height: number }[]> = {}) => ({ contractVersion: 1, generatedAt: "x", etag: "e", nextChange: null, items, assets });
+const banner = (payload: Record<string, unknown>) => ({ id: "cmi_1", type: "banner", version: 2, position: 0, payload });
+const okBanner = { headline: "Novidades do catálogo", text: "Conheça os guardiões.", alt: "Arte do catálogo", desktopAssetId: A("a"), mobileAssetId: A("b"), ctaLabel: "Ver catálogo", ctaHref: "/catalog" };
+const assets = { [A("a")]: [{ width: 1280, height: 372 }, { width: 1920, height: 558 }], [A("b")]: [{ width: 390, height: 274 }, { width: 768, height: 540 }] };
+
+describe("conteúdo publicado no Player", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+  it("mapeia banner para URLs same-origin do proxy, nunca do Backoffice", () => {
+    const out = mapSnapshot(snap([banner(okBanner)], assets));
+    expect(out.source).toBe("cms");
+    expect(out.banners[0]).toMatchObject({ headline: "Novidades do catálogo", desktop: `/api/cms/asset/${A("a")}?w=1280`, cta: { label: "Ver catálogo", href: "/catalog" } });
+    expect(out.banners[0].mobileSrcSet).toContain("390w");
+    expect(JSON.stringify(out)).not.toMatch(/:\/\/|localhost|:\d{4}/);
+  });
+
+  it("descarta marcação, link externo e imagem sem variante (defesa em profundidade)", () => {
+    const out = mapSnapshot(snap([
+      banner({ ...okBanner, headline: "<script>alert(1)</script>" }),
+      banner({ ...okBanner, ctaHref: "https://exemplo.com" }),
+      banner({ ...okBanner, ctaHref: "//exemplo.com" }),
+      banner({ ...okBanner, desktopAssetId: A("c") }),
+    ], assets));
+    expect(out.banners).toHaveLength(0);
+  });
+
+  it("rejeita contrato desconhecido", () => {
+    expect(() => mapSnapshot({ contractVersion: 2, items: [], assets: {} })).toThrow();
+  });
+
+  it("cai no fallback quando o CMS está fora ou sem segredo interno", async () => {
+    vi.stubEnv("PAM_INTERNAL_BFF_SECRET", "s".repeat(40));
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("ECONNREFUSED")));
+    expect((await getPublishedContent()).source).toBe("fallback");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("x", { status: 503 })));
+    expect((await getPublishedContent()).source).toBe("fallback");
+    vi.stubEnv("PAM_INTERNAL_BFF_SECRET", "");
+    expect((await getPublishedContent()).banners).toEqual([]);
+  });
+});
