@@ -1,0 +1,65 @@
+{
+  "CURRENT_DIRECTORY": "/home/curto-circuito/Documentos/DEV/Cassino-integration-03",
+  "CURRENT_BRANCH": "integration/mission-03-complete-platform",
+  "CURRENT_HEAD": "4a43ac3601a17746d35bd6643d4bb39d12fac367",
+  "CURRENT_CODE_HEAD": "4a43ac3601a17746d35bd6643d4bb39d12fac367",
+  "ACTIVE_WORKTREES": [
+    "/home/curto-circuito/Documentos/DEV/Cassino [feat/t04-guardian-lynx-v2 @ 309a0ecb]",
+    "/home/curto-circuito/Documentos/DEV/Cassino-integration-02 [integration/mission-02-consolidated @ 9c7342fd]",
+    "/home/curto-circuito/Documentos/DEV/Cassino-security-03 [security/mission-03-privacy-infrastructure @ 07a6d9d5]",
+    "/home/curto-circuito/Documentos/DEV/Cassino-player-services-01 [feat/player-services-01 @ 99eb87d8]",
+    "/home/curto-circuito/Documentos/DEV/Cassino-admin-platform-01 [feat/admin-platform-01 @ d223d78e]",
+    "/home/curto-circuito/Documentos/DEV/Cassino-integration-03 [integration/mission-03-complete-platform @ 4a43ac36]"
+  ],
+  "PREVIOUS_MISSION": "INTEGRATION-03 (consolidação de SECURITY-03, PLAYER-SERVICES-01 e ADMIN-PLATFORM-01 sobre INTEGRATION-RC-02)",
+  "PREVIOUS_AGENT_PROGRESS": "Merges 02bcd7b7 e 58bc2ca6 concluídos sem conflitos; 16 commits de reconciliação (fb80c3d0..4a43ac36); stack descartável ativa; 5 de 7 suítes E2E aprovadas.",
+  "COMPLETED_TASKS": [
+    "Verificação de ancestralidade e checksums A/B/C (EXIT=0)",
+    "Merge de PLAYER-SERVICES-01 (02bcd7b7) e ADMIN-PLATFORM-01 (58bc2ca6) sobre SECURITY-03",
+    "Reconciliação de Bootstrap V2 (142 grants / 39 permissões) e remoção de permissões interinas",
+    "Reconciliação de consentimento analytics_opt_in com epoch, supressão secundária, privacidade cross-module, MFA AES-256-GCM, CSP nonce, isolamento de tema e amostragem automática dos 7 serviços",
+    "Execução aprovada de e2e-02-support (14/14), e2e-03-preferences (11/11), e2e-04-notifications (9/9), e2e-05-analytics-consent (10/10) e e2e-06-mfa-permissions (43/43)"
+  ],
+  "PENDING_TASKS": [
+    "Reexecutar e2e-07-dashboard-reports.mjs (após correção de MON-02 feita pelo agente anterior) e sincronizar redis.pid",
+    "Corrigir variável vp na linha 65 de e2e-01-cms.mjs e executar",
+    "Executar a11y-viewports.mjs (10 viewports x 14 rotas)",
+    "Executar os 3 testes live do Financial Core e suítes completas (Backoffice, Player, Go -race)",
+    "Validar CSP/SSR/bundle público, 15 demos e componentes bloqueados, auditoria e PostgreSQL RLS + backup umask 077",
+    "Medir performance mobile (5 amostras + INP) e Lighthouse mobile",
+    "Executar scanners de supply chain (gitleaks, syft, grype, trivy, osv-scanner, gosec, govulncheck)",
+    "Consolidar relatórios reports/integration-03/, subir Review Hub :4124 e congelar INTEGRATION-RC-03"
+  ],
+  "UNCOMMITTED_FILES": [
+    "reports/integration-03/ (diretório não rastreado com 9 scripts e 7 JSONs de evidência)"
+  ],
+  "MERGE_IN_PROGRESS": false,
+  "CONFLICTS": [],
+  "TESTS_ALREADY_EXECUTED": [
+    "e2e-02-support: 14/14 PASS",
+    "e2e-03-preferences: 11/11 PASS",
+    "e2e-04-notifications: 9/9 PASS",
+    "e2e-05-analytics-consent: 10/10 PASS",
+    "e2e-06-mfa-permissions + permissions-matrix-live: 43/43 PASS"
+  ],
+  "TESTS_REMAINING": [
+    "e2e-07-dashboard-reports.mjs",
+    "e2e-01-cms.mjs",
+    "a11y-viewports.mjs",
+    "apps/backoffice/tests/integration/financial-core-live.test.ts (RUN_LIVE_FC_TESTS=1)",
+    "Backoffice/Player typecheck, lint, Vitest, audit e Go vet/test -race",
+    "Verificação live CSP/SSR/jogos/bloqueados/auditoria/PG RLS+backup",
+    "Performance mobile + Lighthouse mobile",
+    "Scanners supply chain (gitleaks, syft, grype, trivy, osv-scanner, gosec, govulncheck)"
+  ],
+  "ACTIVE_SERVICES": [
+    "PostgreSQL 17.12 @ 127.0.0.1:15670",
+    "Redis 8.12.0 @ 127.0.0.1:16670",
+    "Financial Core @ 127.0.0.1:18670",
+    "Game Engine @ 127.0.0.1:18671",
+    "Sim Report @ 127.0.0.1:18672",
+    "Player Frontend @ 127.0.0.1:4122",
+    "Backoffice @ 127.0.0.1:4123"
+  ],
+  "RECOVERY_STATUS": "IN_TESTING"
+}
