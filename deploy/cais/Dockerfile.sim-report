@@ -1,5 +1,5 @@
 # Multi-stage sem root para core-zero sim-report-server (somente leitura, sem WAL/ledger)
-FROM golang:1.26-alpine AS builder
+FROM golang:1.26-alpine@sha256:7092ef53ed1c692a612acc4547cd4f7779deff8936f5e12bd0da12e61fc06b95 AS builder
 WORKDIR /src
 
 COPY go.mod ./
@@ -9,7 +9,7 @@ COPY internal ./internal
 
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/sim-report-server ./cmd/sim-report-server
 
-FROM alpine:3.21
+FROM alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
 RUN apk add --no-cache ca-certificates tzdata \
   && addgroup -g 10001 -S corezero \
   && adduser -u 10001 -S -G corezero -H -s /sbin/nologin corezero \
