@@ -1,42 +1,15 @@
 import { z } from "zod";
-import { BRAND } from "@/config/brand";
 import { containsXssPayload, validateEthicalRewardRule } from "@/lib/security/sanitize";
+import {
+  AUTHORIZED_BRAND,
+  AUTHORIZED_DEMO_ROUTES,
+  CONTENT_STATUSES,
+  CONTENT_TYPES,
+  type ContentStatus,
+  type ContentType,
+} from "./constants";
 
-/** Estados de uma versão de conteúdo (transições validadas em cms/service.ts). */
-export const CONTENT_STATUSES = ["DRAFT", "PENDING_REVIEW", "APPROVED", "PUBLISHED", "ARCHIVED"] as const;
-export type ContentStatus = (typeof CONTENT_STATUSES)[number];
-
-export const CONTENT_TYPES = [
-  "banner",
-  "notice",
-  "info_text",
-  "help_article",
-  "footer",
-  "institutional",
-  "category",
-  "cover",
-  "brand",
-] as const;
-export type ContentType = (typeof CONTENT_TYPES)[number];
-
-/** Demos autorizadas (espelho das 15 linhas AVAILABLE_DEMO de backoffice/catalog; teste garante a paridade). */
-export const AUTHORIZED_DEMO_ROUTES = [
-  "/demos/obsidian-bull",
-  "/demos/imperial-tiger",
-  "/demos/jade-hare",
-  "/demos/guardian-lynx",
-  "/demos/lunar-rabbit",
-  "/jogos/aviador-esmeralda",
-  "/simulation/coinflip",
-  "/simulation/dice",
-  "/simulation/roulette_eu",
-  "/simulation/slots_3x1",
-  "/simulation/plinko",
-  "/simulation/limbo",
-  "/demos/mines",
-  "/demos/wheel",
-  "/demos/jackpot",
-] as const;
+export { AUTHORIZED_BRAND, AUTHORIZED_DEMO_ROUTES, CONTENT_STATUSES, CONTENT_TYPES, type ContentStatus, type ContentType };
 
 const STATIC_INTERNAL_PATHS = ["/", "/catalog", "/favorites", "/recent", "/account", "/ajuda"];
 const CATALOG_FILTER_RE = /^\/catalog\?cat=(destaques|slots|classicos|outros)$/;
@@ -73,10 +46,6 @@ function plain(max: number, min = 1) {
 
 const href = z.string().trim().max(120).refine(isAllowedInternalHref, "Link deve ser um caminho interno autorizado.");
 const assetId = z.string().regex(/^cma_[a-f0-9]{32}$/);
-/** Marca atual (config/brand.ts): nome fixo, só os arquivos oficiais e a paleta autorizada. Nada novo sem o proprietário. */
-const BRAND_COLORS = Object.values(BRAND.palette) as [string, ...string[]];
-const BRAND_ASSET_KEYS = Object.keys(BRAND.assets) as [keyof typeof BRAND.assets, ...(keyof typeof BRAND.assets)[]];
-export const AUTHORIZED_BRAND = { tradeName: BRAND.name, assets: BRAND.assets, colors: BRAND_COLORS, assetKeys: BRAND_ASSET_KEYS };
 
 export const PAYLOAD_SCHEMAS = {
   banner: z
@@ -112,13 +81,13 @@ export const PAYLOAD_SCHEMAS = {
     .strict(),
   brand: z
     .object({
-      tradeName: z.literal(BRAND.name),
-      primaryLogo: z.enum(BRAND_ASSET_KEYS),
-      symbol: z.enum(BRAND_ASSET_KEYS),
-      wordmark: z.enum(BRAND_ASSET_KEYS),
-      favicon: z.enum(BRAND_ASSET_KEYS),
-      primaryColor: z.enum(BRAND_COLORS),
-      accentColor: z.enum(BRAND_COLORS),
+      tradeName: z.literal(AUTHORIZED_BRAND.tradeName),
+      primaryLogo: z.enum(AUTHORIZED_BRAND.assetKeys),
+      symbol: z.enum(AUTHORIZED_BRAND.assetKeys),
+      wordmark: z.enum(AUTHORIZED_BRAND.assetKeys),
+      favicon: z.enum(AUTHORIZED_BRAND.assetKeys),
+      primaryColor: z.enum(AUTHORIZED_BRAND.colors),
+      accentColor: z.enum(AUTHORIZED_BRAND.colors),
       tagline: plain(120),
     })
     .strict(),

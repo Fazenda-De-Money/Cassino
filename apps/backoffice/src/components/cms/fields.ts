@@ -1,4 +1,4 @@
-import { AUTHORIZED_BRAND, AUTHORIZED_DEMO_ROUTES, type ContentStatus, type ContentType } from "@/lib/cms/model";
+import { AUTHORIZED_BRAND, AUTHORIZED_DEMO_ROUTES, type ContentStatus, type ContentType } from "@/lib/cms/constants";
 
 export type FieldDef =
   | { key: string; label: string; kind: "text" | "textarea"; max: number; optional?: boolean; hint?: string }

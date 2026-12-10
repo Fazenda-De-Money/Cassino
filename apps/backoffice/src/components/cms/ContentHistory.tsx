@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DataTable } from "@/components/ui/DataTable";
 import { Badge, Button } from "@/components/ui/primitives";
 import { ApiClientError, apiFetch } from "@/lib/client/api";
-import type { ContentStatus } from "@/lib/cms/model";
+import type { ContentStatus } from "@/lib/cms/constants";
 import { STATUS_LABELS } from "./fields";
 
 export interface VersionRow {

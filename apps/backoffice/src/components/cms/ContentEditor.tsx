@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useToast } from "@/components/providers/ToastProvider";
 import { Button, Input, Select, Textarea } from "@/components/ui/primitives";
 import { ApiClientError, apiFetch, readCookie } from "@/lib/client/api";
-import { CONTENT_TYPES, type ContentType } from "@/lib/cms/model";
+import { CONTENT_TYPES, type ContentType } from "@/lib/cms/constants";
 import { BannerPreview, BrandPreview } from "./BannerPreview";
 import { FIELDS, TYPE_LABELS, cleanPayload, defaultPayload } from "./fields";
 

@@ -11,7 +11,7 @@ import { DataTable } from "@/components/ui/DataTable";
 import { AlertBanner, Badge, Button, SectionPanel, Select } from "@/components/ui/primitives";
 import { ApiClientError, apiFetch } from "@/lib/client/api";
 import { capabilityPermission } from "@/lib/cms/capabilities";
-import { CONTENT_TYPES, type ContentStatus, type ContentType } from "@/lib/cms/model";
+import { CONTENT_TYPES, type ContentStatus, type ContentType } from "@/lib/cms/constants";
 import type { AuthenticatedActor } from "@/lib/types";
 
 interface ListRow {
