@@ -161,6 +161,15 @@ function savePersistedPrefs(state: UiState): void {
   }
 }
 
+const THEME_OWNER_KEY = "eb_player_theme_owner";
+function themeOwner(): string | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage.getItem(THEME_OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export const useUiStore = create<UiState>((set, get) => ({
   theme: "dark",
   mobileNavOpen: false,
@@ -183,6 +192,7 @@ export const useUiStore = create<UiState>((set, get) => ({
       document.documentElement.dataset.theme = theme;
       try {
         window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+        window.localStorage.setItem(THEME_OWNER_KEY, get().prefsOwner);
       } catch {
         // Storage can be restricted in sandboxed contexts; theme still updates in DOM.
       }
@@ -233,20 +243,23 @@ export const useUiStore = create<UiState>((set, get) => ({
   },
   setPreferencesOwner: (ownerId) => {
     const prefsOwner = ownerId ?? ANON_PREFS_OWNER;
-    const previous = get().prefsOwner;
-    if (prefsOwner === previous) return;
-    // Troca de identidade: carrega só o bucket da nova conta, sem copiar listas da anterior.
-    set({ prefsOwner, ...privateFor(typeof window === "undefined" ? null : readPersisted(), prefsOwner) });
-    // Saída de uma conta autenticada (logout/troca): o tema é configuração da conta e volta ao padrão, para a próxima
-    // identidade (inclusive sem preferências salvas no PAM) não herdar o da anterior. Idioma, áudio, gráficos e
-    // movimento são configurações do dispositivo (compartilhadas no navegador por desenho do PLAYER-SERVICES-01).
-    if (previous !== ANON_PREFS_OWNER) get().setTheme("dark");
+    // O tema salvo no navegador pertence a quem o escolheu. Se foi uma conta autenticada diferente da identidade atual
+    // (logout, troca de conta, inclusive após recarregar a página), volta ao padrão: a próxima conta, mesmo sem
+    // preferências no PAM, não herda o tema da anterior. Escolha feita como visitante é mantida ao entrar.
+    // Idioma, áudio, gráficos e movimento são do dispositivo (compartilhados por desenho do PLAYER-SERVICES-01).
+    const owner = themeOwner();
+    const resetTheme = owner !== null && owner !== ANON_PREFS_OWNER && owner !== prefsOwner;
+    if (prefsOwner !== get().prefsOwner) {
+      // Troca de identidade: carrega só o bucket da nova conta, sem copiar listas da anterior.
+      set({ prefsOwner, ...privateFor(typeof window === "undefined" ? null : readPersisted(), prefsOwner) });
+    }
+    if (resetTheme) get().setTheme("dark");
   },
   applyServerPreferences: (ownerId, prefs) => {
     if (!ownerId || get().prefsOwner !== ownerId) return;
     if (prefs.updatedAt === "1970-01-01T00:00:00.000Z") return;
     if (typeof document !== "undefined") {
-      if (prefs.theme) document.documentElement.dataset.theme = prefs.theme;
+      if (prefs.theme) get().setTheme(prefs.theme);
       if (typeof prefs.reducedMotion === "boolean") {
         document.documentElement.dataset.reducedMotion = prefs.reducedMotion ? "true" : "false";
       }

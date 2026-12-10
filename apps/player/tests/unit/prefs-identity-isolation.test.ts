@@ -41,6 +41,15 @@ describe("preferências privadas isoladas por identidade", () => {
     expect(store().theme).toBe("light");
   });
 
+  it("após recarregar a página (store novo), tema salvo por outra conta não é aplicado ao visitante nem à conta seguinte", () => {
+    store().setPreferencesOwner("usr_a");
+    store().setTheme("light");
+    useUiStore.setState({ prefsOwner: "anon", theme: "light" }); // recarga: memória zerada, localStorage mantido
+    store().setPreferencesOwner(null);
+    expect(store().theme).toBe("dark");
+    expect(window.localStorage.getItem("eb_player_theme_owner")).toBe("anon");
+  });
+
   it("preferências de dispositivo (idioma) permanecem compartilhadas", () => {
     store().setPreferencesOwner("usr_a");
     store().setPreferredLocale("en-US");
