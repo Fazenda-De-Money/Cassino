@@ -30,7 +30,7 @@ export function readMemAvailableMb(): number | null {
   }
 }
 
-export function resolveAvMemoryProfile(env: NodeJS.ProcessEnv = process.env): AvMemoryProfile {
+export function resolveAvMemoryProfile(env: Record<string, string | undefined> = process.env): AvMemoryProfile {
   const preferClamd = env.IGC_AV_PREFER_CLAMD === "true";
   const scannerProfile = preferClamd ? "clamd_resident" : "clamscan_ondemand";
   const reserveRaw = Number(env.IGC_AV_OS_RESERVE_MB ?? DEFAULT_OS_RESERVE_MB);
@@ -42,7 +42,7 @@ export function resolveAvMemoryProfile(env: NodeJS.ProcessEnv = process.env): Av
   return { scannerProfile, estimatedPeakMb, osReserveMb, minFreeMemMb };
 }
 
-export function resolveAvMinFreeMemMb(env: NodeJS.ProcessEnv = process.env): number {
+export function resolveAvMinFreeMemMb(env: Record<string, string | undefined> = process.env): number {
   return resolveAvMemoryProfile(env).minFreeMemMb;
 }
 

@@ -147,13 +147,13 @@ describe("INFRA-PRIVATE-01 — Fila Assíncrona de Varredura AV em Quarentena", 
     expect(failBody.clean).toBe(0);
 
     // 4. Guarda de memória proporcional adia execução quando MemAvailable < limite configurado e mantém anexo em 423
-    expect(resolveAvMemoryProfile({} as NodeJS.ProcessEnv)).toEqual({
+    expect(resolveAvMemoryProfile({})).toEqual({
       scannerProfile: "clamscan_ondemand",
       estimatedPeakMb: 1050,
       osReserveMb: 400,
       minFreeMemMb: 1450,
     });
-    expect(resolveAvMemoryProfile({ IGC_AV_PREFER_CLAMD: "true" } as NodeJS.ProcessEnv)).toEqual({
+    expect(resolveAvMemoryProfile({ IGC_AV_PREFER_CLAMD: "true" })).toEqual({
       scannerProfile: "clamd_resident",
       estimatedPeakMb: 0,
       osReserveMb: 400,
