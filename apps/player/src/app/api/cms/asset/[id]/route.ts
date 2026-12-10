@@ -23,8 +23,9 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
     return new NextResponse(res.body, {
       headers: {
         "content-type": "image/webp",
-        // Imutável por (id, largura); arquivar só tira a referência do HTML. max-age curto evita servir imagem despublicada por muito tempo.
-        "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        // id é endereçado por conteúdo (nova imagem = novo id = nova URL). Sem stale-while-revalidate: após arquivamento
+        // ou revogação na origem, cópias em cache expiram em até 5 min (não há purga retroativa em navegadores).
+        "cache-control": "public, max-age=300, must-revalidate",
         "x-content-type-options": "nosniff",
       },
     });

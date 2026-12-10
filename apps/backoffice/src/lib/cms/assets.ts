@@ -3,7 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import sharp from "sharp";
+import { runInTransaction } from "@/db/connection";
+import { logAuditEvent } from "@/lib/security/audit";
 import { ServiceError } from "@/lib/services/auth-service";
+import type { AuthenticatedActor } from "@/lib/types";
 import type { ContentType } from "./model";
 
 export const ASSET_ROLES = {
@@ -71,7 +74,57 @@ export function ensureCmsAssetSchema(db: DatabaseSync): void {
       variants_json TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_cms_assets_uploader ON cms_assets(uploaded_by, created_at);
+    CREATE TABLE IF NOT EXISTS cms_asset_revocations (
+      asset_id TEXT PRIMARY KEY REFERENCES cms_assets(id),
+      reason TEXT NOT NULL CHECK (reason IN ('SECURITY','PRIVACY','LICENSE')),
+      justification TEXT NOT NULL,
+      revoked_by TEXT NOT NULL,
+      revoked_at TEXT NOT NULL
+    );
   `);
+}
+
+/**
+ * Revogação (INTEGRATION-03): diferente do arquivamento editorial, que só tira a imagem do conteúdo publicado,
+ * a revogação por segurança, privacidade ou licença desliga a imagem na origem para sempre, para qualquer conteúdo,
+ * e impede reuso. Arquivo e histórico são preservados (sem apagar evidência). Caches já entregues expiram pelo
+ * Cache-Control curto do Player; não há como apagar retroativamente cópias em navegadores.
+ */
+export const REVOCATION_REASONS = ["SECURITY", "PRIVACY", "LICENSE"] as const;
+export type RevocationReason = (typeof REVOCATION_REASONS)[number];
+
+export function revokedAssetIds(db: DatabaseSync): Set<string> {
+  ensureCmsAssetSchema(db);
+  return new Set((db.prepare("SELECT asset_id FROM cms_asset_revocations").all() as { asset_id: string }[]).map((r) => r.asset_id));
+}
+
+export function revokeAsset(
+  db: DatabaseSync,
+  ctx: { actor: AuthenticatedActor; ipHash: string },
+  id: string,
+  reason: RevocationReason,
+  justification: string,
+) {
+  ensureCmsAssetSchema(db);
+  if (!getAsset(db, id)) throw new ServiceError(404, "CMS_ASSET_NOT_FOUND", "Imagem não encontrada.");
+  if (revokedAssetIds(db).has(id)) throw new ServiceError(409, "CMS_ASSET_ALREADY_REVOKED", "Imagem já revogada.");
+  const now = new Date().toISOString();
+  runInTransaction(db, () => {
+    db.prepare("INSERT INTO cms_asset_revocations (asset_id, reason, justification, revoked_by, revoked_at) VALUES (?, ?, ?, ?, ?)").run(id, reason, justification, ctx.actor.id, now);
+    logAuditEvent(db, {
+      actorId: ctx.actor.id,
+      actorRole: ctx.actor.role,
+      sessionId: ctx.actor.sessionId,
+      action: "CMS_ASSET_REVOKED",
+      resourceType: "cms_asset",
+      resourceId: id,
+      outcome: "SUCCESS",
+      justification,
+      ipHash: ctx.ipHash,
+      after: { reason },
+    });
+  });
+  return { assetId: id, reason, revokedAt: now };
 }
 
 /** Fora da raiz pública: os arquivos só saem pelos endpoints autenticados/internos, nunca por `public/`. */
@@ -184,6 +237,7 @@ export function assertAssetsUsable(db: DatabaseSync, type: ContentType, payload:
     if (typeof id !== "string") continue;
     const row = db.prepare("SELECT role FROM cms_assets WHERE id = ?").get(id) as { role: string } | undefined;
     if (!row) throw new ServiceError(400, "CMS_ASSET_NOT_FOUND", `Imagem ${field} inexistente.`);
+    if (revokedAssetIds(db).has(id)) throw new ServiceError(400, "CMS_ASSET_REVOKED", `Imagem ${field} revogada (segurança, privacidade ou licença).`);
     if (row.role !== role) throw new ServiceError(400, "CMS_ASSET_ROLE_MISMATCH", `Imagem ${field} deve ser do tipo ${role}.`);
   }
 }
@@ -200,7 +254,8 @@ export function listAssets(db: DatabaseSync, limit = 100, offset = 0) {
 export function listOrphanAssets(db: DatabaseSync, at = new Date()): CmsAssetRow[] {
   const cutoff = new Date(at.getTime() - ORPHAN_GRACE_DAYS * 86_400_000).toISOString();
   const payloads = (db.prepare("SELECT payload_json FROM cms_versions").all() as { payload_json: string }[]).map((r) => r.payload_json).join("\n");
-  return (db.prepare("SELECT * FROM cms_assets WHERE created_at < ?").all(cutoff) as unknown as CmsAssetRow[]).filter((a) => !payloads.includes(a.id));
+  const revoked = revokedAssetIds(db); // revogada é evidência: nunca é expurgada como órfã
+  return (db.prepare("SELECT * FROM cms_assets WHERE created_at < ?").all(cutoff) as unknown as CmsAssetRow[]).filter((a) => !payloads.includes(a.id) && !revoked.has(a.id));
 }
 
 export function purgeOrphanAssets(db: DatabaseSync, at = new Date()): string[] {

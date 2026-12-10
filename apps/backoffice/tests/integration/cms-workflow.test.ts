@@ -10,6 +10,7 @@ import { listOrphanAssets, purgeOrphanAssets } from "@/lib/cms/assets";
 import { publishedSnapshot } from "@/lib/cms/service";
 import { verifyAuditChain } from "@/lib/security/audit";
 import * as assetsRoute from "@/app/api/v1/admin/content/assets/route";
+import * as assetIdRoute from "@/app/api/v1/admin/content/assets/[id]/route";
 import * as itemRoute from "@/app/api/v1/admin/content/items/[id]/route";
 import * as diffRoute from "@/app/api/v1/admin/content/items/[id]/diff/route";
 import * as rollbackRoute from "@/app/api/v1/admin/content/items/[id]/rollback/route";
@@ -210,6 +211,36 @@ describe("CMS persistente — fluxo editorial, maker-checker, auditoria e consum
     const create = await itemsRoute.POST(makeScopedReq("/api/v1/admin/content/items", { method: "POST", jar: compliance, body: { type: "notice", title: "Teste", position: 0, payload: { text: "Aviso institucional", tone: "info" } } }));
     expect(create.status).toBe(403);
     expect((await itemsRoute.GET(makeScopedReq("/api/v1/admin/content/items"))).status).toBe(401);
+  });
+
+  it("revogação (segurança/privacidade/licença) desliga a imagem na origem, tira o item do Player e impede reuso, sem apagar histórico", async () => {
+    const maker = await loginScoped("admin.one@lab.igaming.test");
+    const checker = await loginScoped("admin.two@lab.igaming.test");
+    const compliance = await loginScoped("compliance@lab.igaming.test");
+    const d = (await (await upload(maker, "banner_desktop", await image(1600, 480), "rev-desk.png", "image/png")).json()) as Json;
+    const m = (await (await upload(maker, "banner_mobile", await image(800, 560), "rev-mob.png", "image/png")).json()) as Json;
+    const payload = { kicker: "Coleção", headline: "Revogável", text: "Banner de teste.", alt: "Fundo esmeralda", desktopAssetId: d.asset.id, mobileAssetId: m.asset.id, ctaLabel: "Ver slots", ctaHref: "/catalog?cat=slots" };
+    const id = ((await (await itemsRoute.POST(makeScopedReq("/api/v1/admin/content/items", { method: "POST", jar: maker, body: { type: "banner", title: "Rev", description: "x", position: 1, payload } }))).json()) as Json).item.id as string;
+    const T = (jar: ScopedSessionJar, action: string) => call(transitionRoute.POST, `/x/${id}/transition`, jar, id, "POST", { action });
+    await T(maker, "submit"); await T(checker, "approve"); await T(checker, "publish");
+    const origin = () => publicAssetRoute.GET(makeScopedReq(`/api/v1/internal/content/assets/${d.asset.id}?w=1280`, { scope: "PLAYER" }), p(d.asset.id));
+    expect((await origin()).status).toBe(200);
+
+    const revoke = (jar: ScopedSessionJar, body: unknown) => call(assetIdRoute.POST, `/api/v1/admin/content/assets/${d.asset.id}`, jar, d.asset.id, "POST", body);
+    expect((await revoke(compliance, { reason: "LICENSE", justification: "Licença da imagem expirou" })).status).toBe(403); // sem admin:content:archive
+    expect((await revoke(maker, { reason: "OUTRO", justification: "Licença da imagem expirou" })).status).toBe(400);
+    const ok = await revoke(maker, { reason: "LICENSE", justification: "Licença da imagem expirou" });
+    expect(ok.status).toBe(200);
+    expect((await revoke(maker, { reason: "LICENSE", justification: "Licença da imagem expirou" })).status).toBe(409);
+
+    expect((await origin()).status).toBe(404); // desligada na origem
+    expect(publishedSnapshot(getDb()).items).toHaveLength(0); // item sai inteiro: sem imagem quebrada no Player
+    const reuse = await itemsRoute.POST(makeScopedReq("/api/v1/admin/content/items", { method: "POST", jar: maker, body: { type: "banner", title: "Reuso", description: "x", position: 2, payload } }));
+    expect(reuse.status).toBe(400);
+    expect(((await reuse.json()) as Json).error.code).toBe("CMS_ASSET_REVOKED");
+    expect(listOrphanAssets(getDb(), new Date(Date.now() + 30 * 86_400_000)).map((a) => a.id)).not.toContain(d.asset.id);
+    expect(getDb().prepare("SELECT COUNT(*) AS n FROM cms_versions WHERE item_id = ?").get(id)).toEqual({ n: 1 }); // histórico intacto
+    expect(getDb().prepare("SELECT actor_id FROM audit_logs WHERE action = 'CMS_ASSET_REVOKED'").all()).toEqual([{ actor_id: maker.userId }]);
   });
 
   it("órfãos: só imagens não referenciadas e mais velhas que a carência são removidas", async () => {

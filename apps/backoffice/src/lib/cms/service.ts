@@ -3,7 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { logAuditEvent } from "@/lib/security/audit";
 import { ServiceError } from "@/lib/services/auth-service";
 import type { AuthenticatedActor } from "@/lib/types";
-import { assertAssetsUsable, ensureCmsAssetSchema } from "./assets";
+import { assertAssetsUsable, ensureCmsAssetSchema, revokedAssetIds } from "./assets";
 import { type ContentStatus, type ContentType, type Schedule, diffPayloads, parsePayload, referencedAssetIds } from "./model";
 
 export interface CmsVersionRow {
@@ -382,7 +382,11 @@ export function publishedSnapshot(db: DatabaseSync, at = new Date()) {
        ORDER BY i.type, v.position, v.published_at`,
     )
     .all(iso, iso) as { id: string; type: ContentType; version: number; title: string; position: number; payload_json: string; schedule_end: string | null; published_at: string }[];
-  const items = rows.map((r) => ({ id: r.id, type: r.type, version: r.version, position: r.position, payload: JSON.parse(r.payload_json) as Record<string, unknown> }));
+  // Item que referencia imagem revogada sai do Player inteiro (fallback seguro), sem imagem quebrada.
+  const revoked = revokedAssetIds(db);
+  const items = rows
+    .map((r) => ({ id: r.id, type: r.type, version: r.version, position: r.position, payload: JSON.parse(r.payload_json) as Record<string, unknown> }))
+    .filter((i) => !referencedAssetIds(i.payload).some((a) => revoked.has(a)));
   const nextChange = rows.map((r) => r.schedule_end).filter(Boolean).sort()[0] ?? null;
   return { items, assetIds: [...new Set(items.flatMap((i) => referencedAssetIds(i.payload)))], etag: checksumOf(items).slice(0, 32), nextChange };
 }
