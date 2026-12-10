@@ -444,3 +444,10 @@
   .pa-canon .pa-actions { gap: 4px; }
 }
 @media (max-width: 399px) { .pa-hide-xs { display: none; } }
+
+/* CMS (ADMIN-PLATFORM-01): aviso e rodapé institucional publicados — texto puro, sem estilo vindo do painel. */
+.pa-cms-notice { margin: 0; padding: 10px 14px; border-radius: 12px; border: 1px solid rgb(16 194 122 / .35); background: rgb(16 194 122 / .08); font-size: 14px; }
+.pa-cms-notice[data-tone="warning"] { border-color: rgb(217 181 106 / .5); background: rgb(217 181 106 / .1); }
+.pa-cms-notice a, .pa-cms-footer a { text-decoration: underline; text-underline-offset: 3px; }
+.pa-cms-footer { display: grid; gap: 8px; padding: 20px 0 8px; border-top: 1px solid rgb(245 247 244 / .12); font-size: 13px; opacity: .85; }
+.pa-cms-footer nav { display: flex; flex-wrap: wrap; gap: 16px; }
