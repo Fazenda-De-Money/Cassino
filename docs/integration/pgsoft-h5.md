@@ -84,9 +84,20 @@ REDIS_PORT=6379
 ```bash
 # serviços de dados (uma vez)
 service mysql start && service redis-server start
-mysql -uroot -e "CREATE DATABASE pgsoft …" && mysql -upgsoft -pminhasenhapg pgsoft < services/pgsoft-h5/apidb.sql
-# (o dump é MariaDB: os defaults de `longtext` foram reescritos como expression
-#  default para o MySQL 8 aceitar — ver histórico da sessão)
+mysql -uroot -e "CREATE DATABASE IF NOT EXISTS pgsoft CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'pgsoft'@'localhost' IDENTIFIED BY 'minhasenhapg';
+CREATE USER IF NOT EXISTS 'pgsoft'@'127.0.0.1' IDENTIFIED BY 'minhasenhapg';
+GRANT ALL PRIVILEGES ON pgsoft.* TO 'pgsoft'@'localhost';
+GRANT ALL PRIVILEGES ON pgsoft.* TO 'pgsoft'@'127.0.0.1';
+FLUSH PRIVILEGES;"
+mysql -upgsoft -pminhasenhapg pgsoft < services/pgsoft-h5/apidb.sql
+mysql -upgsoft -pminhasenhapg pgsoft < services/pgsoft-h5/seed.sql
+# (o dump é MariaDB; os 11 defaults de `longtext` já estão no `apidb.sql`
+#  reescritos como expression default — sem parênteses o MySQL 8 reclama
+#  "BLOB/TEXT column can't have a default value")
+# (o `seed.sql` traz o agente `demo-token`/`demo-secret`: o dump do John só
+#  tem esquema, e sem o agente o `game_launch` devolve "Agent Token não
+#  cadastrado")
 
 cd services/pgsoft-h5 && npm install && npm run dev   # :80
 cd apps/player      && npm install && npm run dev     # :3002
@@ -104,7 +115,21 @@ Abrir `http://127.0.0.1:3002/jogos/pg` e escolher um título.
   dois foram copiados do build da Obata (hashes idênticos) e dois criados como
   cópia dos vizinhos. Sem isso o jogo aborta com "Error loading game".
 - `m.pgsoft.com` (host original dos builds) está fora do ar; nada depende mais dele.
-- O login do painel/serviço de agentes é o `demo-token`/`demo-secret` seedado no
-  banco; em produção isso vira env (`PG_SOFT_AGENT_TOKEN`, `PG_SOFT_SECRET_KEY`).
+- O login do painel/serviço de agentes é o `demo-token`/`demo-secret`, que o
+  `seed.sql` grava no banco (o dump do John só traz esquema); em produção isso
+  vira env (`PG_SOFT_AGENT_TOKEN`, `PG_SOFT_SECRET_KEY`).
 - Nesta VM (sem GPU) o motor H5 satura um core; em hardware normal o jogo roda
   liso — a réplica clean-room do T05 continua existindo para os palcos Pixi.
+- **VM nova (10/dez) — três armadilhas já pagas:**
+  1. O `next dev` do **Turbopack** quebrou no loader do postcss ("Node.js
+     subprocess crashed … deadline has elapsed") e toda página do player volta
+     500. Com `npm run dev -- --webpack` o mesmo código renderiza. Causa ainda
+     não diagnosticada; o `next build` de produção também ainda não foi
+     re-verificado nesta VM.
+  2. O react-refresh do **webpack** precisa de `'unsafe-eval'` no CSP, senão a
+     página hydration-morta fica presa em "Abrindo … o motor PG Soft…". O CSP
+     do player só ganha isso em `NODE_ENV=development`; o de produção é o de
+     sempre.
+  3. O `npm install` do player num diretório de bind mount para em
+     `vendor/core-zero-consumer-lab-0.2.0.tgz` se o `vendor/` não for copiado
+     junto com o `package.json` — copie os dois.
