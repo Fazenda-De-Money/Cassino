@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { EMPTY_CMS, type PlayerCmsContent } from "@/lib/cms/types";
+import { BRAND } from "@/config/brand";
+import { EMPTY_CMS, type CmsCategoryKey, type PlayerCmsContent } from "@/lib/cms/types";
 import { getPlayerServerConfig } from "@/lib/server/config";
 
 export const CMS_CACHE_TAG = "cms-published";
@@ -19,13 +20,63 @@ const Notice = z.object({ text: text(200), tone: z.enum(["info", "warning"]), hr
 const Article = z.object({ anchor: z.string().regex(/^[a-z0-9-]{1,48}$/), question: text(140).optional(), answer: text(1500).optional(), heading: text(80).optional(), body: text(2000).optional() });
 const Footer = z.object({ text: text(280), links: z.array(z.object({ label: text(40), href: internalHref })).max(6) });
 const Institutional = z.object({ heading: text(80), body: text(1200) });
+const PROMOTIONAL_RE =
+  /\b(b[oô]nus|bonus|dep[oó]sit\w*|saque\w*|cashback|aposte|apostar|rodadas?\s+gr[aá]tis|free\s*spins?|promo[cç][aã]o|promo\b|ganhe|pr[eê]mio\s+garantido|odds?\s+turbinad\w*|indique\s+e\s+ganhe|dinheiro\s+real|pix)\b/i;
+const cleanText = (max: number) => text(max).refine((v) => !PROMOTIONAL_RE.test(v));
+const AUTHORIZED_DEMO_ROUTES = new Set<string>([
+  "/demos/obsidian-bull",
+  "/demos/imperial-tiger",
+  "/demos/jade-hare",
+  "/demos/guardian-lynx",
+  "/demos/lunar-rabbit",
+  "/jogos/aviador-esmeralda",
+  "/simulation/coinflip",
+  "/simulation/dice",
+  "/simulation/roulette_eu",
+  "/simulation/slots_3x1",
+  "/simulation/plinko",
+  "/simulation/limbo",
+  "/demos/mines",
+  "/demos/wheel",
+  "/demos/jackpot",
+]);
+const BRAND_ASSET_KEYS = Object.keys(BRAND.assets) as [keyof typeof BRAND.assets, ...(keyof typeof BRAND.assets)[]];
+const BRAND_COLORS = Object.values(BRAND.palette) as [string, ...string[]];
+const Category = z.object({ key: z.enum(["destaques", "slots", "classicos", "outros"]), label: cleanText(40), description: cleanText(160) });
+const Cover = z.object({
+  demoRoute: z.string().refine((v) => AUTHORIZED_DEMO_ROUTES.has(v)),
+  assetId,
+  alt: cleanText(140),
+  licenseRef: z.string().trim().regex(/^LIC-[A-Z0-9-]{4,40}$/),
+});
+const BrandItem = z.object({
+  tradeName: z.literal(BRAND.name),
+  primaryLogo: z.enum(BRAND_ASSET_KEYS),
+  symbol: z.enum(BRAND_ASSET_KEYS),
+  wordmark: z.enum(BRAND_ASSET_KEYS),
+  favicon: z.enum(BRAND_ASSET_KEYS),
+  primaryColor: z.enum(BRAND_COLORS),
+  accentColor: z.enum(BRAND_COLORS),
+  tagline: cleanText(120),
+});
 
 const assetUrl = (id: string, w: number) => `/api/cms/asset/${id}?w=${w}`;
 
 export function mapSnapshot(raw: unknown): PlayerCmsContent {
   const snap = Snapshot.parse(raw);
   const widths = (id: string) => (snap.assets[id] ?? []).map((v) => v.width);
-  const out: PlayerCmsContent = { ...EMPTY_CMS, source: "cms", banners: [], notices: [], help: [], info: [], institutional: [] };
+  const out: PlayerCmsContent = {
+    ...EMPTY_CMS,
+    source: "cms",
+    banners: [],
+    notices: [],
+    help: [],
+    info: [],
+    institutional: [],
+    categories: {},
+    covers: {},
+    brand: null,
+  };
   for (const item of snap.items) {
     if (item.type === "banner") {
       const b = Banner.safeParse(item.payload);
@@ -56,6 +107,34 @@ export function mapSnapshot(raw: unknown): PlayerCmsContent {
     } else if (item.type === "footer" && !out.footer) {
       const f = Footer.safeParse(item.payload);
       if (f.success) out.footer = f.data;
+    } else if (item.type === "category") {
+      const c = Category.safeParse(item.payload);
+      if (c.success) out.categories[c.data.key as CmsCategoryKey] = { label: c.data.label, description: c.data.description };
+    } else if (item.type === "cover") {
+      const cv = Cover.safeParse(item.payload);
+      const ws = cv.success ? widths(cv.data.assetId).filter((w) => w > 0).sort((a, b) => a - b) : [];
+      if (cv.success && ws.length > 0) {
+        out.covers[cv.data.demoRoute] = {
+          src: assetUrl(cv.data.assetId, ws.includes(480) ? 480 : ws[0]),
+          srcSet: ws.length > 1 ? ws.map((w) => `${assetUrl(cv.data.assetId, w)} ${w}w`).join(", ") : null,
+          alt: cv.data.alt,
+          licenseRef: cv.data.licenseRef,
+        };
+      }
+    } else if (item.type === "brand" && !out.brand) {
+      const br = BrandItem.safeParse(item.payload);
+      if (br.success) {
+        out.brand = {
+          tradeName: br.data.tradeName,
+          tagline: br.data.tagline,
+          primaryLogo: BRAND.assets[br.data.primaryLogo],
+          symbol: BRAND.assets[br.data.symbol],
+          wordmark: BRAND.assets[br.data.wordmark],
+          favicon: BRAND.assets[br.data.favicon],
+          primaryColor: br.data.primaryColor,
+          accentColor: br.data.accentColor,
+        };
+      }
     }
   }
   out.banners = out.banners.slice(0, 3);

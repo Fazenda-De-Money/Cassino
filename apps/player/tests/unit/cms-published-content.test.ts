@@ -41,4 +41,44 @@ describe("conteúdo publicado no Player", () => {
     vi.stubEnv("PAM_INTERNAL_BFF_SECRET", "");
     expect((await getPublishedContent()).banners).toEqual([]);
   });
+
+  it("mapeia categorias, capas autorizadas (com licença) e identidade aprovada, rejeitando bloqueios e marcas externas", () => {
+    const coverAssets = {
+      ...assets,
+      [A("d")]: [{ width: 480, height: 600 }, { width: 768, height: 960 }],
+    };
+    const out = mapSnapshot(
+      snap(
+        [
+          { id: "c1", type: "category", version: 1, position: 0, payload: { key: "destaques", label: "Curadoria Editorial", description: "Seleção de demonstrações." } },
+          { id: "c2", type: "category", version: 1, position: 1, payload: { key: "slots", label: "Bônus grátis!", description: "Proibido" } },
+          { id: "v1", type: "cover", version: 1, position: 0, payload: { demoRoute: "/demos/obsidian-bull", assetId: A("d"), alt: "Touro", licenseRef: "LIC-ESM-2026-01" } },
+          { id: "v2", type: "cover", version: 1, position: 1, payload: { demoRoute: "/demos/crash", assetId: A("d"), alt: "Crash bloqueado", licenseRef: "LIC-ESM-2026-02" } },
+          { id: "v3", type: "cover", version: 1, position: 2, payload: { demoRoute: "/jogos/pg/fortune-tiger", assetId: A("d"), alt: "PGSoft", licenseRef: "LIC-ESM-2026-03" } },
+          { id: "v4", type: "cover", version: 1, position: 3, payload: { demoRoute: "/demos/jade-hare", assetId: A("d"), alt: "Sem licença válida", licenseRef: "INVALIDA" } },
+          {
+            id: "b_bad",
+            type: "brand",
+            version: 1,
+            position: 0,
+            payload: { tradeName: "Outra Marca", primaryLogo: "logoFull", symbol: "symbol", wordmark: "wordmark", favicon: "logoFull", primaryColor: "#10c27a", accentColor: "#d9b56a", tagline: "X" },
+          },
+          {
+            id: "b_ok",
+            type: "brand",
+            version: 1,
+            position: 1,
+            payload: { tradeName: "Esmeralda Bet", primaryLogo: "logoFull", symbol: "symbol", wordmark: "wordmark", favicon: "logoFull", primaryColor: "#10c27a", accentColor: "#d9b56a", tagline: "Homologação institucional transparente." },
+          },
+        ],
+        coverAssets,
+      ),
+    );
+    expect(out.categories.destaques).toEqual({ label: "Curadoria Editorial", description: "Seleção de demonstrações." });
+    expect(out.categories.slots).toBeUndefined();
+    expect(Object.keys(out.covers)).toEqual(["/demos/obsidian-bull"]);
+    expect(out.covers["/demos/obsidian-bull"].src).toBe(`/api/cms/asset/${A("d")}?w=480`);
+    expect(out.brand).toMatchObject({ tradeName: "Esmeralda Bet", primaryLogo: "/brand/esmeralda-logo.webp", primaryColor: "#10c27a" });
+    expect(JSON.stringify(out)).not.toMatch(/crash|fortune-tiger/i);
+  });
 });

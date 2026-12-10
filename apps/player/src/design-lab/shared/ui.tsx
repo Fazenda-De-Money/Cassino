@@ -42,6 +42,13 @@ export function FavButton({ game, className }: { game: LabGame; className?: stri
   );
 }
 
+export interface CoverOverride {
+  src: string;
+  srcSet?: string | null;
+  alt?: string;
+  licenseRef?: string;
+}
+
 /** Capa 4:5 padronizada (nunca esticada: object-fit cover + aspect-ratio reservado = CLS 0). */
 export function Cover({
   game,
@@ -49,18 +56,20 @@ export function Cover({
   priority = false,
   eager = false,
   className,
+  coverOverride,
 }: {
   game: LabGame;
   sizes: string;
   priority?: boolean;
   eager?: boolean;
   className?: string;
+  coverOverride?: CoverOverride;
 }) {
   return (
-    <span className={cn("lab-cover", className)}>
+    <span className={cn("lab-cover", className)} data-cms-cover={coverOverride ? "1" : undefined}>
       <img
-        src={game.imageSrc}
-        srcSet={game.webpSrcSet || undefined}
+        src={coverOverride?.src ?? game.imageSrc}
+        srcSet={coverOverride ? coverOverride.srcSet || undefined : game.webpSrcSet || undefined}
         sizes={sizes}
         width={480}
         height={600}
@@ -81,6 +90,7 @@ export function GameCard({
   eager,
   className,
   meta = true,
+  coverOverride,
 }: {
   game: LabGame;
   sizes: string;
@@ -88,12 +98,13 @@ export function GameCard({
   eager?: boolean;
   className?: string;
   meta?: boolean;
+  coverOverride?: CoverOverride;
 }) {
   const { openGame } = useLab();
   return (
     <div className={cn("lab-card", className)}>
       <button type="button" className="lab-card-hit" onClick={() => openGame(game)}>
-        <Cover game={game} sizes={sizes} priority={priority} eager={eager} />
+        <Cover game={game} sizes={sizes} priority={priority} eager={eager} coverOverride={coverOverride} />
         {game.embeddedTitle ? <span className="sr-only">{game.title} — </span> : null}
         <span className="lab-card-caption">
           {/* Se o nome já está na arte, a legenda mostra o formato para não duplicar o título visivelmente. */}

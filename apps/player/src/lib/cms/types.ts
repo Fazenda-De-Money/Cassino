@@ -29,6 +29,31 @@ export interface CmsFooter {
   links: { label: string; href: string }[];
 }
 
+export type CmsCategoryKey = "destaques" | "slots" | "classicos" | "outros";
+
+export interface CmsCategoryMeta {
+  label: string;
+  description: string;
+}
+
+export interface CmsCover {
+  src: string;
+  srcSet: string | null;
+  alt: string;
+  licenseRef: string;
+}
+
+export interface CmsBrand {
+  tradeName: "Esmeralda Bet";
+  tagline: string;
+  primaryLogo: string;
+  symbol: string;
+  wordmark: string;
+  favicon: string;
+  primaryColor: string;
+  accentColor: string;
+}
+
 export interface PlayerCmsContent {
   source: "cms" | "fallback";
   banners: CmsBanner[];
@@ -37,6 +62,20 @@ export interface PlayerCmsContent {
   info: CmsArticle[];
   institutional: { id: string; heading: string; body: string }[];
   footer: CmsFooter | null;
+  categories: Partial<Record<CmsCategoryKey, CmsCategoryMeta>>;
+  covers: Record<string, CmsCover>;
+  brand: CmsBrand | null;
 }
 
-export const EMPTY_CMS: PlayerCmsContent = { source: "fallback", banners: [], notices: [], help: [], info: [], institutional: [], footer: null };
+export const EMPTY_CMS: PlayerCmsContent = {
+  source: "fallback",
+  banners: [],
+  notices: [],
+  help: [],
+  info: [],
+  institutional: [],
+  footer: null,
+  categories: {},
+  covers: {},
+  brand: null,
+};
