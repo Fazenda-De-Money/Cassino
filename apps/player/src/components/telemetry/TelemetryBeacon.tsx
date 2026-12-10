@@ -4,8 +4,10 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 /**
- * Telemetria agregada mínima (ADMIN-PLATFORM-01). Só tipo de evento, rota sem query, classe de dispositivo e métricas
- * de desempenho. Sem cookies, formulários, textos, IDs de conta ou fingerprinting. GPC/DNT desligam tudo.
+ * Telemetria opcional de produto (ADMIN-PLATFORM-01 + consentimento INTEGRATION-03). Só tipo de evento, rota sem query,
+ * classe de dispositivo e métricas de desempenho. Nada é enfileirado sem consentimento confirmado pelo servidor
+ * (opt-in do titular autenticado; GPC/DNT desligam). Ao mudar o epoch (revogação, troca de conta, logout) a fila e os
+ * identificadores pseudônimos são descartados; o servidor também rejeita lotes de epoch antigo.
  */
 type Ev = Record<string, unknown> & { type: string };
 
@@ -13,12 +15,40 @@ const queue: Ev[] = [];
 let ids: { sessionId: string; visitorId?: string } | null = null;
 let lastRoute = "/";
 let flushTimer: number | null = null;
+let epoch: string | null = null;
+let consentCheckedAt = 0;
 
 const optedOut = () => {
   const n = navigator as Navigator & { globalPrivacyControl?: boolean };
   return n.globalPrivacyControl === true || n.doNotTrack === "1";
 };
 const device = () => (innerWidth < 768 ? "mobile" : innerWidth < 1100 ? "tablet" : "desktop");
+
+function resetIdentity() {
+  queue.length = 0;
+  ids = null;
+  for (const k of ["cz_tm_sid", "cz_tm_start"]) sessionStorage.removeItem(k);
+  localStorage.removeItem("cz_tm_vid");
+}
+
+/** Pergunta ao servidor; qualquer falha = desligado. */
+export async function refreshAnalyticsConsent(force = false) {
+  if (typeof window === "undefined" || optedOut()) return setEpoch(null);
+  if (!force && Date.now() - consentCheckedAt < 30_000) return;
+  consentCheckedAt = Date.now();
+  try {
+    const r = (await (await fetch("/api/telemetry", { cache: "no-store", credentials: "same-origin" })).json()) as { enabled: boolean; epoch?: string };
+    setEpoch(r.enabled && r.epoch ? r.epoch : null);
+  } catch {
+    setEpoch(null);
+  }
+}
+
+function setEpoch(next: string | null) {
+  if (next === epoch) return;
+  resetIdentity();
+  epoch = next;
+}
 
 function identity() {
   if (ids) return ids;
@@ -41,15 +71,17 @@ function identity() {
 
 function flush() {
   if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+  if (!epoch) { queue.length = 0; return; }
+  const url = `/api/telemetry?e=${encodeURIComponent(epoch)}`;
   while (queue.length) {
     const events = queue.splice(0, 25);
     const body = new Blob([JSON.stringify({ events })], { type: "application/json" });
-    if (!navigator.sendBeacon?.("/api/telemetry", body)) void fetch("/api/telemetry", { method: "POST", body, keepalive: true }).catch(() => {});
+    if (!navigator.sendBeacon?.(url, body)) void fetch(url, { method: "POST", body, keepalive: true }).catch(() => {});
   }
 }
 
 function push(ev: Ev) {
-  if (typeof window === "undefined" || optedOut()) return;
+  if (typeof window === "undefined" || optedOut() || !epoch) return;
   const id = identity();
   queue.push({ eventId: crypto.randomUUID(), ...id, route: ev.route ?? lastRoute, device: device(), ...ev });
   if (queue.length >= 25) flush();
@@ -65,9 +97,20 @@ export function TelemetryBeacon() {
 
   useEffect(() => {
     lastRoute = pathname;
-    push({ type: "page_view", route: pathname });
-    if (pathname.startsWith("/demos/")) push({ type: "demo_open", route: pathname, demoRoute: pathname });
+    void refreshAnalyticsConsent(pathname.startsWith("/login") || pathname.startsWith("/account")).then(() => {
+      push({ type: "page_view", route: pathname });
+      if (pathname.startsWith("/demos/")) push({ type: "demo_open", route: pathname, demoRoute: pathname });
+    });
   }, [pathname]);
+
+  useEffect(() => {
+    // Revogação/concessão na tela de privacidade e logout disparam este evento; aba de volta ao foco também revalida.
+    const onChange = () => void refreshAnalyticsConsent(true);
+    const onVisible = () => { if (document.visibilityState === "visible") void refreshAnalyticsConsent(); };
+    addEventListener("cz:analytics-consent", onChange);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { removeEventListener("cz:analytics-consent", onChange); document.removeEventListener("visibilitychange", onVisible); };
+  }, []);
 
   useEffect(() => {
     if (optedOut()) return;
@@ -85,7 +128,8 @@ export function TelemetryBeacon() {
     observe("largest-contentful-paint", (e) => { lcp = e.startTime; });
     observe("layout-shift", (e) => { const s = e as PerformanceEntry & { value: number; hadRecentInput: boolean }; if (!s.hadRecentInput) cls += s.value; });
     observe("event", (e) => { inp = Math.max(inp, e.duration); }, { durationThreshold: 40 });
-    observe("paint", (e) => { if (e.name === "first-contentful-paint") push({ type: "performance_sample", metric: "FCP", value: Math.round(e.startTime) }); });
+    let fcp = 0;
+    observe("paint", (e) => { if (e.name === "first-contentful-paint") fcp = e.startTime; });
     observe("resource", (e) => {
       const r = e as PerformanceResourceTiming & { responseStatus?: number };
       const url = new URL(r.name, location.href);
@@ -94,12 +138,13 @@ export function TelemetryBeacon() {
       }
     });
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    if (nav) push({ type: "performance_sample", metric: "TTFB", value: Math.round(nav.responseStart) });
 
     let reported = false;
     const onHide = () => {
       if (document.visibilityState !== "hidden" || reported) return flush();
       reported = true;
+      if (nav) push({ type: "performance_sample", metric: "TTFB", value: Math.round(nav.responseStart) });
+      if (fcp) push({ type: "performance_sample", metric: "FCP", value: Math.round(fcp) });
       if (lcp) push({ type: "performance_sample", metric: "LCP", value: Math.round(lcp) });
       push({ type: "performance_sample", metric: "CLS", value: Math.round(cls * 1000) / 1000 });
       if (inp) push({ type: "performance_sample", metric: "INP", value: Math.round(inp) });

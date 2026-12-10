@@ -42,6 +42,8 @@ export function PrivacySection({ nextPath = "/account/privacy" }: { nextPath?: s
         body: JSON.stringify({ [field]: nextValue }),
       });
       await queryClient.invalidateQueries({ queryKey: ["pam", "privacy"] });
+      // A telemetria opcional reavalia o consentimento no servidor e descarta a fila se ele mudou.
+      window.dispatchEvent(new Event("cz:analytics-consent"));
       pushToast({ kind: "success", title: "Preferência de privacidade salva" });
     } catch (err) {
       pushToast({
@@ -114,8 +116,8 @@ export function PrivacySection({ nextPath = "/account/privacy" }: { nextPath?: s
               onChange={(next) => void togglePrivacy("sessionAnomalyAlerts", next)}
             />
             <Switch
-              label="Métricas anônimas de desempenho"
-              description="Dados agregados para diagnóstico de qualidade da interface."
+              label="Telemetria opcional de uso e desempenho"
+              description="Páginas e demonstrações abertas, erros e tempo de carregamento, só em agregados e sem dados pessoais. Desligada por padrão; GPC/Do Not Track também desligam."
               checked={Boolean(privacy.analytics_opt_in)}
               onChange={(next) => void togglePrivacy("analyticsOptIn", next)}
             />
