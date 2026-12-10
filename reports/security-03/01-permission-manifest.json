@@ -1,0 +1,29 @@
+{
+  "contractVersion": "2.0.0",
+  "securityBaselineVersion": 2,
+  "previousBaselineVersion": 1,
+  "baselineTotalGrantsV1": 111,
+  "addedGrantsV2": 31,
+  "totalGrantsV2": 142,
+  "totalPermissions": 39,
+  "modules": ["cms", "analytics", "support", "preferences", "notifications"],
+  "failClosed": true,
+  "permissions": {
+    "v1Count": 27,
+    "v2Added": [
+      { "permission": "pam:preferences:write", "module": "preferences", "minCeilingRole": "PLAYER", "defaultRoles": ["PLAYER"] },
+      { "permission": "pam:notifications:read", "module": "notifications", "minCeilingRole": "PLAYER", "defaultRoles": ["PLAYER"] },
+      { "permission": "admin:content:read", "module": "cms", "minCeilingRole": "COMPLIANCE", "defaultRoles": ["COMPLIANCE", "ADMIN", "SUPER_ADMIN"] },
+      { "permission": "admin:content:write", "module": "cms", "minCeilingRole": "ADMIN", "defaultRoles": ["ADMIN", "SUPER_ADMIN"] },
+      { "permission": "admin:content:publish", "module": "cms", "minCeilingRole": "COMPLIANCE", "defaultRoles": ["COMPLIANCE", "ADMIN", "SUPER_ADMIN"] },
+      { "permission": "admin:content:archive", "module": "cms", "minCeilingRole": "ADMIN", "defaultRoles": ["ADMIN", "SUPER_ADMIN"] },
+      { "permission": "admin:analytics:read", "module": "analytics", "minCeilingRole": "FINANCIAL_ANALYST", "defaultRoles": ["FINANCIAL_ANALYST", "SECURITY_ANALYST", "COMPLIANCE", "ADMIN", "SUPER_ADMIN"] },
+      { "permission": "admin:analytics:export", "module": "analytics", "minCeilingRole": "COMPLIANCE", "defaultRoles": ["SUPER_ADMIN"] },
+      { "permission": "admin:support:read", "module": "support", "minCeilingRole": "SUPPORT", "defaultRoles": ["SUPPORT", "SECURITY_ANALYST", "COMPLIANCE", "ADMIN", "SUPER_ADMIN"] },
+      { "permission": "admin:support:assign", "module": "support", "minCeilingRole": "ADMIN", "defaultRoles": ["ADMIN", "SUPER_ADMIN"] },
+      { "permission": "admin:support:reply", "module": "support", "minCeilingRole": "SUPPORT", "defaultRoles": ["SUPPORT", "ADMIN", "SUPER_ADMIN"] },
+      { "permission": "admin:support:close", "module": "support", "minCeilingRole": "COMPLIANCE", "defaultRoles": ["COMPLIANCE", "ADMIN", "SUPER_ADMIN"] }
+    ]
+  },
+  "futureApprovalHooks": ["CONTENT_PUBLISH", "CONTENT_ROLLBACK"]
+}
