@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { CMS_CACHE_TAG } from "@/lib/server/cms";
 import { resolvePlayerInternalBffSecret } from "@/lib/server/config";
@@ -15,5 +15,7 @@ export async function POST(req: NextRequest) {
     crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
   if (!ok) return NextResponse.json({ error: { code: "INTERNAL_CLIENT_REQUIRED" } }, { status: 401 });
   revalidateTag(CMS_CACHE_TAG, { expire: 0 });
+  // A página pré-renderizada sem o fetch (build sem segredo/CMS fora) não fica associada à tag: invalida as rotas também.
+  for (const path of ["/", "/ajuda"]) revalidatePath(path);
   return NextResponse.json({ revalidated: true });
 }
