@@ -3,7 +3,13 @@ import { getDb, runInTransaction } from "@/db";
 import { ensurePlayerServicesSchema } from "@/db/migrations/player-services-01";
 import { assertSafeText } from "@/lib/security/sanitize";
 import { ServiceError } from "@/lib/services/auth-service";
-import { resolveAvScannerConfig, scanBufferWithClamd } from "@/lib/support/av-scanner";
+import {
+  resolveAvScannerConfig,
+  resolveClamscanConfig,
+  scanBufferWithClamd,
+  scanBufferWithClamscan,
+  type AvScanOutcome,
+} from "@/lib/support/av-scanner";
 import {
   ATTACHMENT_MAX_BYTES,
   ATTACHMENT_RELEASED,
@@ -336,7 +342,9 @@ export function addPlayerTicketAttachment(input: {
   const storageKey = savePrivateFile(input.buffer, validated.ext);
   const attachmentId = crypto.randomUUID();
   const now = new Date().toISOString();
-  const hasScanner = Boolean(resolveAvScannerConfig());
+  const hasScanner = Boolean(
+    resolveAvScannerConfig() || resolveClamscanConfig() || process.env.IGC_AV_SCAN_MODE === "async_queue",
+  );
   const initialScanStatus = hasScanner ? SCAN_STATUS_PENDING : SCAN_STATUS_UNSCANNED;
   const initialQuarantine = hasScanner ? QUARANTINE_QUARANTINED : QUARANTINE_PENDING;
 
@@ -394,7 +402,8 @@ export async function scanTicketAttachment(input: {
     throw new ServiceError(409, "ATTACHMENT_INFECTED_LOCKED", "Anexo marcado como infectado não pode ser reprocessado.");
   }
   const cfg = resolveAvScannerConfig();
-  if (!cfg) {
+  const clamscanCfg = resolveClamscanConfig();
+  if (!cfg && !clamscanCfg) {
     return db.prepare("SELECT * FROM support_attachments WHERE id = ?").get(row.id);
   }
 
@@ -416,7 +425,12 @@ export async function scanTicketAttachment(input: {
     throw new ServiceError(423, "ATTACHMENT_QUARANTINED", "Arquivo indisponível para varredura.");
   }
 
-  const res = await scanBufferWithClamd(cfg, buf);
+  let res: AvScanOutcome = cfg
+    ? await scanBufferWithClamd(cfg, buf)
+    : { status: "SCAN_FAILED", signature: null, detail: "CLAMD_NOT_CONFIGURED" };
+  if (res.status === "SCAN_FAILED" && clamscanCfg) {
+    res = await scanBufferWithClamscan(clamscanCfg, buf);
+  }
   if (res.status === "CLEAN") {
     db.prepare("UPDATE support_attachments SET scan_status = ?, quarantine_status = ? WHERE id = ?").run(
       SCAN_STATUS_CLEAN,

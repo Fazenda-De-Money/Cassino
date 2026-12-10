@@ -19,6 +19,9 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       buffer: payload.buffer,
       ipHash,
     }) as { id: string };
+    if (process.env.IGC_AV_SCAN_MODE === "async_queue") {
+      return NextResponse.json({ attachment: created, queued: true }, { status: 201 });
+    }
     const attachment = await scanTicketAttachment({
       actor: auth.actor,
       ticketId: id,

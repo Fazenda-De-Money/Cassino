@@ -1,7 +1,80 @@
+import { execFile } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
 import net from "node:net";
+import os from "node:os";
+import path from "node:path";
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 const CHUNK_SIZE = 32 * 1024;
+
+export interface ClamscanConfig {
+  binPath: string;
+  dbDir: string;
+  ldLibraryPath?: string;
+  certsDir?: string;
+  timeoutMs: number;
+}
+
+export function resolveClamscanConfig(env: NodeJS.ProcessEnv = process.env): ClamscanConfig | null {
+  const binPath = (env.IGC_AV_CLAMSCAN_BIN ?? "").trim();
+  const dbDir = (env.IGC_AV_CLAMSCAN_DB_DIR ?? "").trim();
+  if (!binPath || !dbDir) return null;
+  if (!fs.existsSync(binPath) || !fs.existsSync(dbDir)) return null;
+  const timeoutMs = Math.min(45_000, Math.max(1000, Number(env.IGC_AV_CLAMSCAN_TIMEOUT_MS ?? 20_000) || 20_000));
+  return {
+    binPath,
+    dbDir,
+    ldLibraryPath: (env.IGC_AV_CLAMSCAN_LD_LIBRARY_PATH ?? "").trim() || undefined,
+    certsDir: (env.IGC_AV_CVD_CERTS_DIR ?? "").trim() || undefined,
+    timeoutMs,
+  };
+}
+
+/**
+ * Executa clamscan sob demanda via arquivo temporário isolado (sem daemon residente).
+ * Zero shell; garante limpeza do arquivo temporário mesmo em erro/timeout.
+ */
+export async function scanBufferWithClamscan(cfg: ClamscanConfig, buffer: Buffer): Promise<AvScanOutcome> {
+  const tmpFile = path.join(os.tmpdir(), `cz-av-${crypto.randomUUID()}.bin`);
+  fs.writeFileSync(tmpFile, buffer, { mode: 0o600 });
+  const childEnv: NodeJS.ProcessEnv = { ...process.env };
+  if (cfg.ldLibraryPath) childEnv.LD_LIBRARY_PATH = cfg.ldLibraryPath;
+  if (cfg.certsDir) childEnv.CVD_CERTS_DIR = cfg.certsDir;
+
+  return new Promise((resolve) => {
+    execFile(
+      cfg.binPath,
+      ["--no-summary", "--database", cfg.dbDir, tmpFile],
+      { env: childEnv, timeout: cfg.timeoutMs, maxBuffer: 512 * 1024 },
+      (err, stdout, stderr) => {
+        try {
+          fs.rmSync(tmpFile, { force: true });
+        } catch {}
+        const out = `${stdout ?? ""}\n${stderr ?? ""}`.trim();
+        if (!err) {
+          resolve({ status: "CLEAN", signature: null, detail: "clamscan: OK" });
+          return;
+        }
+        const errCode = (err as { code?: unknown }).code;
+        if (errCode === 1) {
+          const found = /:\s*(.+?)\s+FOUND/i.exec(out);
+          resolve({
+            status: "INFECTED",
+            signature: found ? found[1].trim() : "MALWARE_DETECTED",
+            detail: out.slice(0, 140),
+          });
+          return;
+        }
+        resolve({
+          status: "SCAN_FAILED",
+          signature: null,
+          detail: (err.killed ? "CLAMSCAN_TIMEOUT" : out || err.message).slice(0, 120),
+        });
+      },
+    );
+  });
+}
 
 export interface AvScannerConfig {
   host: string;
