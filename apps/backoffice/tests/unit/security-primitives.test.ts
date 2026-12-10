@@ -24,6 +24,12 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
     expect(validatePasswordStrength("aaaaaaaaaaaa")).not.toBeNull();
     expect(validatePasswordStrength("123456789012")).not.toBeNull();
     expect(validatePasswordStrength("esmeralda2026")).not.toBeNull();
+    expect(validatePasswordStrength("password123456")).not.toBeNull();
+    expect(validatePasswordStrength("P@ssw0rd2026!")).not.toBeNull();
+    expect(validatePasswordStrength("iloveyou1234!")).not.toBeNull();
+    expect(validatePasswordStrength("abcabcabcabc")).not.toBeNull();
+    expect(validatePasswordStrength("operador2026!", ["operador@lab.test", "Operador Teste"])).not.toBeNull();
+    expect(validatePasswordStrength("café serra azul 2026!")).toBeNull();
     expect(validatePasswordStrength("coruja verde navega tranquilo")).toBeNull();
     expect(validatePasswordStrength("Abcdefghijk#1")).toBeNull();
     expect(validatePasswordStrength("LabZero#2026!")).toBeNull();

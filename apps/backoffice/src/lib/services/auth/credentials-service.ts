@@ -56,7 +56,7 @@ export function registerPlayer(
   const regionCode = input.regionCode ?? "BR-LAB";
   const initialAgeStatus = input.declaredBirthYear !== undefined ? "VERIFIED_18_PLUS" : "PENDING";
 
-  const pwError = validatePasswordStrength(input.password);
+  const pwError = validatePasswordStrength(input.password, [email, displayName]);
   if (pwError) {
     throw new ServiceError(400, "WEAK_PASSWORD", pwError);
   }

@@ -105,7 +105,7 @@ export function changeOwnPassword(
   if (!user || !verifyPassword(currentPassword, user.password_hash)) {
     throw new ServiceError(401, "INVALID_CURRENT_PASSWORD", "Senha atual incorreta.");
   }
-  const pwErr = validatePasswordStrength(newPassword);
+  const pwErr = validatePasswordStrength(newPassword, [actor.email, actor.displayName, actor.syntheticHandle]);
   if (pwErr) throw new ServiceError(400, "WEAK_PASSWORD", pwErr);
 
   const nextHash = hashPassword(newPassword);

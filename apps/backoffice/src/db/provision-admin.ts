@@ -30,7 +30,7 @@ export function provisionFirstSuperAdmin(db: DatabaseSync, input: ProvisionAdmin
   const displayName = input.displayName.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ProvisionAdminError("INVALID_EMAIL", "E-mail inválido.");
   if (displayName.length < 2) throw new ProvisionAdminError("INVALID_NAME", "Nome de exibição obrigatório.");
-  const weak = validatePasswordStrength(input.password);
+  const weak = validatePasswordStrength(input.password, [email, displayName]);
   if (weak) throw new ProvisionAdminError("WEAK_PASSWORD", weak);
 
   const userId = `usr_${crypto.randomUUID()}`;
