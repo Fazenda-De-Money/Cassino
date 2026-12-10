@@ -5,6 +5,7 @@ import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
 import { type SessionContext, signAccessToken, verifyAccessToken } from "@/lib/security/jwt";
 import { checkRateLimit, clearRateLimit, recordRateLimitFailure } from "@/lib/security/rate-limit";
 import { isAdminRole } from "@/lib/security/rbac";
+import { decryptMfaSecret } from "@/lib/security/mfa-crypto";
 import { assertSafeText } from "@/lib/security/sanitize";
 import { verifyTotpCode } from "@/lib/security/totp";
 import {
@@ -335,7 +336,8 @@ export function loginUser(
         retryAfterSeconds: mfaLimit.retryAfterSeconds,
       });
     }
-    const totpCheck = verifyTotpCode(user.mfa_secret_enc, input.totpCode, user.mfa_last_step);
+    const { secret: plainTotp } = decryptMfaSecret(user.mfa_secret_enc, user.id);
+    const totpCheck = verifyTotpCode(plainTotp, input.totpCode, user.mfa_last_step);
     if (!totpCheck.valid || totpCheck.matchedStep === null) {
       const mfaFail = recordRateLimitFailure(db, mfaBucket);
       logAuditEvent(db, {
@@ -445,7 +447,8 @@ export function verifyMfaLoginChallenge(
       return { ok: false, status: 403, code: "CONTEXT_ROLE_MISMATCH", message: "Desafio MFA incompatível com o domínio." };
     }
 
-    const totpCheck = verifyTotpCode(user.mfa_secret_enc, totpCode, user.mfa_last_step);
+    const { secret: plainTotp } = decryptMfaSecret(user.mfa_secret_enc, user.id);
+    const totpCheck = verifyTotpCode(plainTotp, totpCode, user.mfa_last_step);
     if (!totpCheck.valid || totpCheck.matchedStep === null) {
       const mfaFail = recordRateLimitFailure(db, mfaBucket);
       logAuditEvent(db, {

@@ -21,7 +21,7 @@ function count(sql: string): number {
 
 describe("F03-OPS-01 — bootstrap estrutural independente do seed sintético", () => {
   let dbFile = "";
-  const saved = { NODE_ENV: env.NODE_ENV, SEED: env.IGC_ALLOW_SYNTHETIC_SEED };
+  const saved = { NODE_ENV: env.NODE_ENV, SEED: env.IGC_ALLOW_SYNTHETIC_SEED, MFA_KEY: env.IGC_MFA_ENCRYPTION_KEY };
 
   beforeEach(() => {
     dbFile = path.join("/tmp", `igc-boot-${Date.now()}-${Math.random().toString(36).slice(2)}.db`);
@@ -29,8 +29,12 @@ describe("F03-OPS-01 — bootstrap estrutural independente do seed sintético", 
   });
 
   afterEach(() => {
-    env.NODE_ENV = saved.NODE_ENV;
-    env.IGC_ALLOW_SYNTHETIC_SEED = saved.SEED;
+    if (saved.NODE_ENV === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = saved.NODE_ENV;
+    if (saved.SEED === undefined) delete env.IGC_ALLOW_SYNTHETIC_SEED;
+    else env.IGC_ALLOW_SYNTHETIC_SEED = saved.SEED;
+    if (saved.MFA_KEY === undefined) delete env.IGC_MFA_ENCRYPTION_KEY;
+    else env.IGC_MFA_ENCRYPTION_KEY = saved.MFA_KEY;
     resetDbForTests();
     for (const s of ["", "-wal", "-shm"]) fs.rmSync(dbFile + s, { force: true });
   });
@@ -115,6 +119,7 @@ describe("F03-OPS-01 — bootstrap estrutural independente do seed sintético", 
 
   it("provisionamento autorizado: SUPER_ADMIN único, MFA obrigatório, sem senha padrão, auditado", async () => {
     const db = openProductionWithoutSeed();
+    env.IGC_MFA_ENCRYPTION_KEY = Buffer.alloc(32, 0x42).toString("hex");
     expect(() => provisionFirstSuperAdmin(db, { email: "op@lab.invalid", displayName: "Operador", password: "fraca" })).toThrow();
     const { userId, otpauthUri } = provisionFirstSuperAdmin(db, {
       email: "operador.inicial@lab.invalid",

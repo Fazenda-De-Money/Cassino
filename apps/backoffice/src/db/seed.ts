@@ -4,6 +4,7 @@ import { registerSeedHandler, runInTransaction } from "@/db/connection";
 import { hashPassword } from "@/lib/security/argon2";
 import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
 import { deriveLabAdminTotpSecret } from "@/lib/security/lab-totp-seed";
+import { encryptMfaSecret } from "@/lib/security/mfa-crypto";
 import type { Role, UserStatus } from "@/lib/types";
 
 export const LAB_DEFAULT_PASSWORD =
@@ -228,7 +229,7 @@ export function seedDatabase(db: DatabaseSync): void {
         u.status === "SELF_EXCLUDED" ? new Date(baseMs + 90 * 24 * 3600 * 1000).toISOString() : null;
 
       const isOperator = u.role !== "PLAYER";
-      const mfaSecret = isOperator ? deriveLabAdminTotpSecret(u.id) : null;
+      const mfaSecret = isOperator ? encryptMfaSecret(deriveLabAdminTotpSecret(u.id), u.id) : null;
       db.prepare(
         `INSERT INTO users (
           id, email, synthetic_handle, display_name, password_hash, role, status,

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { hashPassword, validatePasswordStrength } from "../lib/security/argon2";
 import { logAuditEvent } from "../lib/security/audit";
+import { encryptMfaSecret } from "../lib/security/mfa-crypto";
 import { buildOtpAuthUri, generateTotpSecret } from "../lib/security/totp";
 
 /**
@@ -34,6 +35,7 @@ export function provisionFirstSuperAdmin(db: DatabaseSync, input: ProvisionAdmin
 
   const userId = `usr_${crypto.randomUUID()}`;
   const totpSecret = generateTotpSecret();
+  const encryptedMfaSecret = encryptMfaSecret(totpSecret, userId);
   const pwHash = hashPassword(input.password);
   const now = new Date().toISOString();
 
@@ -56,7 +58,7 @@ export function provisionFirstSuperAdmin(db: DatabaseSync, input: ProvisionAdmin
         id, email, synthetic_handle, display_name, password_hash, role, status,
         mfa_enabled, mfa_secret_enc, created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, 'SUPER_ADMIN', 'ACTIVE', 1, ?, ?, ?)`,
-    ).run(userId, email, `op_${userId.slice(4, 16)}`, displayName, pwHash, totpSecret, now, now);
+    ).run(userId, email, `op_${userId.slice(4, 16)}`, displayName, pwHash, encryptedMfaSecret, now, now);
     logAuditEvent(db, {
       actorId: null,
       actorRole: "SYSTEM_PROVISIONER",
