@@ -3,7 +3,6 @@ import Link from "next/link";
 import { PlayerShell } from "@/components/layout/PlayerShell";
 import { getPublishedContent } from "@/lib/server/cms";
 
-export const revalidate = 60;
 export const metadata: Metadata = { title: "Ajuda" };
 
 /** Usado quando o CMS está indisponível ou ainda não tem artigos publicados. */

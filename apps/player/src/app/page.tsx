@@ -2,8 +2,8 @@ import { PlayerShell } from "@/components/layout/PlayerShell";
 import { ScreenA } from "@/design-lab/a/ScreensA";
 import { getPublishedContent } from "@/lib/server/cms";
 
-// Revalida a cada 60 s mesmo quando o CMS estava fora no build; a publicação invalida antes via tag.
-export const revalidate = 60;
+// SSR por requisição (CSP com nonce único por resposta, SECURITY-03). O conteúdo do CMS vem do cache de dados
+// (60 s + tag invalidada na publicação), então não há consulta ao CMS a cada visita.
 
 export default async function HomePage() {
   const cms = await getPublishedContent();
