@@ -20,7 +20,10 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return auth.response;
   const db = getDb();
   const rows = db.prepare("SELECT role, permission, granted_by, updated_at FROM role_permissions ORDER BY role, permission").all();
-  return NextResponse.json({ roles: ROLES, allPermissions: PERMISSIONS, assignments: rows });
+  return NextResponse.json(
+    { roles: ROLES, allPermissions: PERMISSIONS, assignments: rows },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function PATCH(req: NextRequest) {

@@ -54,6 +54,32 @@ export function validateRolePermissionChange(role: Role, permission: Permission,
       "Segregação estática: o papel PLAYER não pode receber permissões administrativas.",
     );
   }
+  if (grant) {
+    if (permission === "admin:permissions:write" && role !== "SUPER_ADMIN") {
+      throw new ServiceError(
+        403,
+        "PRIVILEGED_PERMISSION_FORBIDDEN",
+        "Segregação estática: apenas SUPER_ADMIN pode deter admin:permissions:write.",
+      );
+    }
+    if (
+      (permission === "admin:users:role" || permission === "admin:settings:write") &&
+      ROLE_HIERARCHY[role] < ROLE_HIERARCHY.ADMIN
+    ) {
+      throw new ServiceError(
+        403,
+        "PRIVILEGED_PERMISSION_FORBIDDEN",
+        `Segregação estática: permissão ${permission} restrita a papéis de nível ADMIN ou superior.`,
+      );
+    }
+    if (permission === "admin:users:read_pii" && ROLE_HIERARCHY[role] < ROLE_HIERARCHY.COMPLIANCE) {
+      throw new ServiceError(
+        403,
+        "PRIVILEGED_PERMISSION_FORBIDDEN",
+        "Segregação estática: admin:users:read_pii restrita a COMPLIANCE, ADMIN ou SUPER_ADMIN.",
+      );
+    }
+  }
   if (role === "SUPER_ADMIN" && !grant && permission === "admin:permissions:write") {
     throw new ServiceError(
       403,
@@ -223,6 +249,13 @@ function executeApprovedPayload(
       const role = reqRow.target_resource_id as Role;
       const permission = payload.permission as Permission;
       const grant = Boolean(payload.grant);
+      if (checker.role !== "SUPER_ADMIN" && ROLE_HIERARCHY[checker.role] <= ROLE_HIERARCHY[role]) {
+        throw new ServiceError(
+          403,
+          "ROLE_HIERARCHY_VIOLATION",
+          "Apenas SUPER_ADMIN ou operador de hierarquia estritamente superior pode aprovar alteração de permissão neste papel.",
+        );
+      }
       validateRolePermissionChange(role, permission, grant);
       if (grant) {
         db.prepare(

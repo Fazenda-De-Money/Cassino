@@ -104,6 +104,14 @@ export function maskEmailServer(email: string): string {
   return `${prefix}***@${domain}`;
 }
 
+function maskEmailRow<T extends Record<string, unknown> & { email?: string }>(row: T) {
+  return {
+    ...row,
+    email: maskEmailServer(String(row.email ?? "")),
+    email_masked: true as const,
+  };
+}
+
 export function listUsersAdmin(params: {
   search?: string;
   role?: string;
@@ -185,12 +193,34 @@ export function reviewUserVerificationAdmin(
   },
   ipHash: string,
 ) {
+  if (targetUserId === actor.id) {
+    throw new ServiceError(
+      403,
+      "SELF_REVIEW_FORBIDDEN",
+      "Operador não pode revisar a própria verificação ou score de risco.",
+    );
+  }
   const db = getDb();
   const justification = assertSafeText(input.justification, "justification");
   const riskTier = input.riskScore >= 75 ? "CRITICAL" : input.riskScore >= 50 ? "HIGH" : input.riskScore >= 25 ? "MEDIUM" : "LOW";
   const now = new Date().toISOString();
 
   runInTransaction(db, () => {
+    const target = db.prepare("SELECT role, status FROM users WHERE id = ?").get(targetUserId) as
+      | { role: Role; status: string }
+      | undefined;
+    if (!target) throw new ServiceError(404, "USER_NOT_FOUND", "Usuário não encontrado.");
+    if (target.status === "CLOSED") {
+      throw new ServiceError(409, "ACCOUNT_CLOSED_IMMUTABLE", "Contas encerradas são imutáveis para revisão de verificação.");
+    }
+    if (ROLE_HIERARCHY[actor.role] < ROLE_HIERARCHY[target.role]) {
+      throw new ServiceError(
+        403,
+        "ROLE_HIERARCHY_VIOLATION",
+        "Hierarquia insuficiente para revisar verificação de operador superior.",
+      );
+    }
+
     const res = db
       .prepare(
         `UPDATE user_verifications
@@ -231,7 +261,7 @@ export function listWalletsAdmin(rawPage = 1, rawPageSize = 20, search = "") {
       )
       .get(searchRaw, q, q) as { c: number }
   ).c;
-  const items = db
+  const rawItems = db
     .prepare(
       `SELECT w.*, u.email, u.synthetic_handle, u.status as user_status, COALESCE(rw.points_balance, 0) as reward_points
        FROM virtual_wallets w
@@ -240,8 +270,8 @@ export function listWalletsAdmin(rawPage = 1, rawPageSize = 20, search = "") {
        WHERE (? = '' OR LOWER(u.email) LIKE ? OR LOWER(u.synthetic_handle) LIKE ?)
        ORDER BY w.updated_at DESC LIMIT ? OFFSET ?`,
     )
-    .all(searchRaw, q, q, pageSize, offset);
-  return { items, total, page, pageSize };
+    .all(searchRaw, q, q, pageSize, offset) as Array<Record<string, unknown> & { email?: string }>;
+  return { items: rawItems.map(maskEmailRow), total, page, pageSize };
 }
 
 export function listTransactionsAdmin(rawPage = 1, rawPageSize = 20, entryType = "") {
@@ -253,14 +283,14 @@ export function listTransactionsAdmin(rawPage = 1, rawPageSize = 20, entryType =
       c: number;
     }
   ).c;
-  const items = db
+  const rawItems = db
     .prepare(
       `SELECT l.*, u.synthetic_handle, u.email
        FROM ledger_entries l JOIN users u ON u.id = l.user_id
        WHERE (? = '' OR l.entry_type = ?) ORDER BY l.created_at DESC LIMIT ? OFFSET ?`,
     )
-    .all(cleanType, cleanType, pageSize, offset);
-  return { items, total, page, pageSize };
+    .all(cleanType, cleanType, pageSize, offset) as Array<Record<string, unknown> & { email?: string }>;
+  return { items: rawItems.map(maskEmailRow), total, page, pageSize };
 }
 
 export function listRoundsAdmin(rawPage = 1, rawPageSize = 20, outcome = "") {
@@ -272,14 +302,14 @@ export function listRoundsAdmin(rawPage = 1, rawPageSize = 20, outcome = "") {
       c: number;
     }
   ).c;
-  const items = db
+  const rawItems = db
     .prepare(
       `SELECT g.*, u.synthetic_handle, u.email
        FROM game_rounds g JOIN users u ON u.id = g.user_id
        WHERE (? = '' OR g.outcome = ?) ORDER BY g.settled_at DESC LIMIT ? OFFSET ?`,
     )
-    .all(cleanOutcome, cleanOutcome, pageSize, offset);
-  return { items, total, page, pageSize };
+    .all(cleanOutcome, cleanOutcome, pageSize, offset) as Array<Record<string, unknown> & { email?: string }>;
+  return { items: rawItems.map(maskEmailRow), total, page, pageSize };
 }
 
 export function listSessionsAdmin(rawPage = 1, rawPageSize = 25, onlyActive = false) {
@@ -292,7 +322,7 @@ export function listSessionsAdmin(rawPage = 1, rawPageSize = 25, onlyActive = fa
       .prepare("SELECT COUNT(*) as c FROM sessions s WHERE (? = 0 OR (s.revoked_at IS NULL AND s.expires_at > ?))")
       .get(activeFlag, now) as { c: number }
   ).c;
-  const items = db
+  const rawItems = db
     .prepare(
       `SELECT s.id, s.user_id, s.family_id, s.generation, s.mfa_verified, s.ip_hash, s.user_agent_label,
               s.created_at, s.last_active_at, s.idle_expires_at, s.expires_at, s.revoked_at, s.revoked_reason,
@@ -300,8 +330,8 @@ export function listSessionsAdmin(rawPage = 1, rawPageSize = 25, onlyActive = fa
        FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE (? = 0 OR (s.revoked_at IS NULL AND s.expires_at > ?)) ORDER BY s.created_at DESC LIMIT ? OFFSET ?`,
     )
-    .all(activeFlag, now, pageSize, offset);
-  return { items, total, page, pageSize };
+    .all(activeFlag, now, pageSize, offset) as Array<Record<string, unknown> & { email?: string }>;
+  return { items: rawItems.map(maskEmailRow), total, page, pageSize };
 }
 
 export function revokeSessionAdmin(actor: AuthenticatedActor, sessionId: string, reason: string, ipHash: string) {
