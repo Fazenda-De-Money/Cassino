@@ -262,6 +262,7 @@ services:
       GAME_ENGINE_BASE_URL: "http://game-engine:8081"
       PAYMENT_SIMULATOR_BASE_URL: "http://payments-sim:8082"
       PLAYER_FRONTEND_BASE_URL: "http://player:3002"
+      PAM_ALLOWED_INTERNAL_HOSTS: "financial-core,game-engine,payments-sim,player"
       PAM_INTERNAL_BFF_SECRET: ${PAM_INTERNAL_BFF_SECRET:?defina PAM_INTERNAL_BFF_SECRET}
       FINANCIAL_CORE_CLIENT_API_KEY: ${CORE_ZERO_CLIENT_API_KEY:?defina CORE_ZERO_CLIENT_API_KEY}
       FINANCIAL_CORE_ADMIN_API_KEY: ${CORE_ZERO_ADMIN_API_KEY:?defina CORE_ZERO_ADMIN_API_KEY}
@@ -280,6 +281,7 @@ services:
       SYNTHETIC_DATA_ONLY: "true"
     networks:
       - cz_edge_admin
+      - cz_app_internal
 
   player:
     profiles: ["full-stack"]
@@ -307,6 +309,9 @@ services:
       SIM_REPORT_BASE_URL: "http://sim-report:8181"
       PAM_BASE_URL: "http://backoffice-pam:3000"
       PAYMENT_SIMULATOR_BASE_URL: "http://payments-sim:8082"
+      PLAYER_ALLOWED_INTERNAL_HOSTS: "financial-core,game-engine,sim-report,backoffice-pam,payments-sim"
+      GAME_ENGINE_TOKEN_SECRET: ${GAME_ENGINE_TOKEN_SECRET:?defina GAME_ENGINE_TOKEN_SECRET}
+      GAME_ENGINE_TOKEN_ISSUER: ${GAME_ENGINE_TOKEN_ISSUER:-core-zero-pam}
       PAM_INTERNAL_BFF_SECRET: ${PAM_INTERNAL_BFF_SECRET:?defina PAM_INTERNAL_BFF_SECRET}
       PLAYER_FORCE_SECURE_COOKIE: ${PLAYER_FORCE_SECURE_COOKIE:-true}
       PLAYER_REQUEST_TIMEOUT_MS: "5000"
@@ -315,6 +320,7 @@ services:
       SYNTHETIC_DATA_ONLY: "true"
     networks:
       - cz_edge_player
+      - cz_app_internal
 
 volumes:
   cz_pgdata:
