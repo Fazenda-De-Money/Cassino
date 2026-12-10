@@ -39,7 +39,8 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 
 /** Vincula as preferências privadas (favoritos, recentes, notificações, avatar) à identidade ativa. */
 function PreferencesOwnerSync() {
-  const actor = useCanonicalSessionActor();
+  // Só observa a sessão (enabled=false): disparar a query na raiz antecipa dados e quebra a hidratação dos filhos.
+  const actor = useCanonicalSessionActor(false);
   const setPreferencesOwner = useUiStore((s) => s.setPreferencesOwner);
   useEffect(() => {
     if (actor !== undefined) setPreferencesOwner(actor?.id ?? null);
