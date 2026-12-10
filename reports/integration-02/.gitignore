@@ -1,0 +1,6 @@
+# Artefatos locais da homologação: não entram na branch executável (binários, logs brutos e vídeos).
+# Integridade garantida por checksums.sha256.
+evidence/
+screenshots/
+videos/
+review/
