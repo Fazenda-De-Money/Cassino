@@ -44,7 +44,7 @@ export function CoreZeroEmblem({ signal, staticFallback, subtitle }: CoreZeroEmb
         height={36}
         className="mt-2 h-9 w-auto object-contain"
       />
-      {subtitle ? <p className="mt-1.5 text-xs font-medium text-[#d9b56a]">{subtitle}</p> : null}
+      {subtitle ? <p className="mt-1.5 text-xs font-medium text-[#e4b779]">{subtitle}</p> : null}
     </div>
   );
 }

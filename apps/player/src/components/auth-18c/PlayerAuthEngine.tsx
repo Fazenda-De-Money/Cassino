@@ -250,7 +250,7 @@ export function PlayerAuthEngine({
       </div>
 
       {sessionExpired && !bannerError ? (
-        <div role="status" className="mb-4 rounded-2xl border border-[#d9b56a]/45 bg-[#d9b56a]/12 px-4 py-2.5 text-xs text-[#f6de9d]">
+        <div role="status" className="mb-4 rounded-2xl border border-[#e4b779]/45 bg-[#e4b779]/12 px-4 py-2.5 text-xs text-[#f2ede7]">
           Sua sessão expirou. Autentique-se novamente.
         </div>
       ) : null}
@@ -295,7 +295,7 @@ export function PlayerAuthEngine({
               <button
                 type="button"
                 onClick={() => switchTab("login")}
-                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-[#2c5342] bg-[#071611] px-4 text-sm font-semibold text-[#f5f7f4]"
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-[#34383e] bg-[#1c1e21] px-4 text-sm font-semibold text-[#f2ede7]"
               >
                 <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Voltar
               </button>
@@ -350,7 +350,7 @@ export function PlayerAuthEngine({
                 <button
                   type="button"
                   onClick={() => switchTab("recover")}
-                  className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[#d9b56a] hover:underline"
+                  className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[#e4b779] hover:underline"
                 >
                   Esqueceu sua senha?
                 </button>
@@ -370,7 +370,7 @@ export function PlayerAuthEngine({
               <button
                 type="button"
                 onClick={() => switchTab("register")}
-                className="inline-flex min-h-11 items-center font-semibold text-[#d9b56a] hover:underline"
+                className="inline-flex min-h-11 items-center font-semibold text-[#e4b779] hover:underline"
               >
                 Cadastre-se
               </button>
@@ -390,7 +390,7 @@ export function PlayerAuthEngine({
               <button
                 type="button"
                 onClick={() => switchTab("login")}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-semibold text-[#d9b56a] hover:underline"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-semibold text-[#e4b779] hover:underline"
               >
                 Entrar
               </button>
@@ -399,7 +399,7 @@ export function PlayerAuthEngine({
         ) : (
           <motion.form key="recover" onSubmit={handleRecoverSubmit} noValidate {...slideMotion} className="space-y-4">
             {recoverTokenInfo ? (
-              <div className="rounded-2xl border border-[#10c27a]/50 bg-[#0a5b3f]/35 px-4 py-3 text-xs text-[#bafce0]">
+              <div className="rounded-2xl border border-[#b88245]/50 bg-[#7a4a1e]/35 px-4 py-3 text-xs text-[#f2ede7]">
                 {recoverTokenInfo}
               </div>
             ) : null}
@@ -445,8 +445,8 @@ export function PlayerAuthEngine({
                       key={r.id}
                       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                         r.ok
-                          ? "border-[#10c27a]/65 bg-[#10c27a]/18 text-[#74f5be]"
-                          : "border-[#2a4a3d] bg-[#081510]/80 text-[#9fc1b2]"
+                          ? "border-[#b88245]/65 bg-[#b88245]/18 text-[#e4b779]"
+                          : "border-[#2a4a3d] bg-[#1c1e21]/80 text-[#9fc1b2]"
                       }`}
                     >
                       {r.id === "minLength" ? "12+ caracteres" : r.id === "distinct" ? "4+ distintos" : "Sem sequência/comum"}
@@ -491,14 +491,14 @@ export function PlayerAuthEngine({
                   setResetCompleted(false);
                   setBannerError(null);
                 }}
-                className="inline-flex min-h-11 items-center font-medium text-[#d9b56a] hover:underline"
+                className="inline-flex min-h-11 items-center font-medium text-[#e4b779] hover:underline"
               >
                 {recoverConfirmMode ? "Solicitar novo código" : "Já tenho um código"}
               </button>
               <button
                 type="button"
                 onClick={() => switchTab("login")}
-                className="inline-flex min-h-11 items-center font-semibold text-[#d9b56a] hover:underline"
+                className="inline-flex min-h-11 items-center font-semibold text-[#e4b779] hover:underline"
               >
                 Voltar para Entrar
               </button>

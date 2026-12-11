@@ -203,8 +203,8 @@ export function PlayerRegisterForm({
               key={r.id}
               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors duration-150 ${
                 r.ok
-                  ? "border-[#10c27a]/65 bg-[#10c27a]/18 text-[#74f5be]"
-                  : "border-[#2a4a3d] bg-[#081510]/80 text-[#9fc1b2]"
+                  ? "border-[#b88245]/65 bg-[#b88245]/18 text-[#e4b779]"
+                  : "border-[#2a4a3d] bg-[#1c1e21]/80 text-[#9fc1b2]"
               }`}
             >
               {r.ok ? <CheckCircle2 aria-hidden="true" className="h-3 w-3" /> : null}
@@ -245,13 +245,13 @@ export function PlayerRegisterForm({
                 setTerms(v);
                 syncRegField("termsAccepted", { ...regValues, termsAccepted: v }, true);
               }}
-              className="peer h-5 w-5 cursor-pointer appearance-none rounded border border-[#2d5846] bg-[#081510] checked:border-[#10c27a] checked:bg-[#10c27a]"
+              className="peer h-5 w-5 cursor-pointer appearance-none rounded border border-[#34383e] bg-[#1c1e21] checked:border-[#b88245] checked:bg-[#b88245]"
             />
-            <Check aria-hidden="true" className="pointer-events-none absolute h-3.5 w-3.5 text-[#03190f] opacity-0 peer-checked:opacity-100" />
+            <Check aria-hidden="true" className="pointer-events-none absolute h-3.5 w-3.5 text-[#121212] opacity-0 peer-checked:opacity-100" />
           </span>
           <span>
-            Li e aceito os <span className="font-medium text-[#d9b56a]">Termos de Uso</span> e a{" "}
-            <span className="font-medium text-[#d9b56a]">Política de Privacidade</span>
+            Li e aceito os <span className="font-medium text-[#e4b779]">Termos de Uso</span> e a{" "}
+            <span className="font-medium text-[#e4b779]">Política de Privacidade</span>
           </span>
         </label>
         {regErrors.termsAccepted ? (
