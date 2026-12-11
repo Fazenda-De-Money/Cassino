@@ -188,11 +188,11 @@ export function AdminAuthEngine({
       </div>
 
       {sessionExpired && !error ? (
-        <div role="status" className="mb-4 rounded-2xl border border-[#d9b56a]/45 bg-[#d9b56a]/12 px-4 py-2.5 text-xs text-[#f6de9d]">
+        <div role="status" className="mb-4 rounded-2xl border border-[#e4b779]/45 bg-[#e4b779]/12 px-4 py-2.5 text-xs text-[#f2ede7]">
           Sessão administrativa expirada. Reautentique-se com MFA.
         </div>
       ) : mfaRequiredReason && !error ? (
-        <div role="status" className="mb-4 rounded-2xl border border-[#d9b56a]/45 bg-[#d9b56a]/12 px-4 py-2.5 text-xs text-[#f6de9d]">
+        <div role="status" className="mb-4 rounded-2xl border border-[#e4b779]/45 bg-[#e4b779]/12 px-4 py-2.5 text-xs text-[#f2ede7]">
           Verificação em duas etapas obrigatória para acessar o painel administrativo.
         </div>
       ) : null}
@@ -225,7 +225,7 @@ export function AdminAuthEngine({
                   onFocus={() => emitSignal("mfa")}
                   onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   placeholder="Código TOTP (6 dígitos)"
-                  className="min-h-12 w-full bg-transparent font-mono text-base tracking-widest text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
+                  className="min-h-12 w-full bg-transparent font-mono text-base tracking-widest text-[#f2ede7] placeholder:text-[#b8b8b8] focus:outline-none"
                 />
               </div>
             </label>
@@ -237,7 +237,7 @@ export function AdminAuthEngine({
                   setTotpCode("");
                   emitSignal("idle");
                 }}
-                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-[#2c5342] bg-[#071611] px-4 text-sm font-semibold text-[#f5f7f4]"
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-[#34383e] bg-[#1c1e21] px-4 text-sm font-semibold text-[#f2ede7]"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Voltar
               </button>
@@ -262,7 +262,7 @@ export function AdminAuthEngine({
                   onBlur={() => emitSignal("idle")}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="E-mail corporativo"
-                  className="min-h-12 w-full bg-transparent text-base text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
+                  className="min-h-12 w-full bg-transparent text-base text-[#f2ede7] placeholder:text-[#b8b8b8] focus:outline-none"
                 />
               </div>
             </label>
@@ -280,13 +280,13 @@ export function AdminAuthEngine({
                     onBlur={() => emitSignal("idle")}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Senha administrativa"
-                    className="min-h-12 w-full bg-transparent pr-11 text-base text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
+                    className="min-h-12 w-full bg-transparent pr-11 text-base text-[#f2ede7] placeholder:text-[#b8b8b8] focus:outline-none"
                   />
                   <button
                     type="button"
                     aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-[#b4d0c3] hover:text-[#f5f7f4]"
+                    className="absolute right-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-[#b8b8b8] hover:text-[#f2ede7]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   </button>
@@ -300,7 +300,7 @@ export function AdminAuthEngine({
                     setError(null);
                     emitSignal("recover");
                   }}
-                  className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[#d9b56a] hover:underline"
+                  className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[#e4b779] hover:underline"
                 >
                   Esqueceu sua senha?
                 </button>
@@ -314,7 +314,7 @@ export function AdminAuthEngine({
         ) : (
           <motion.form key="adm-recover" onSubmit={handleRecoverSubmit} {...slideMotion} className="space-y-4">
             {recoverInfo ? (
-              <div className="rounded-2xl border border-[#10c27a]/50 bg-[#0a5b3f]/35 px-4 py-3 text-xs text-[#bafce0]">
+              <div className="rounded-2xl border border-[#b88245]/50 bg-[#7a4a1e]/35 px-4 py-3 text-xs text-[#f2ede7]">
                 {recoverInfo}
               </div>
             ) : null}
@@ -330,7 +330,7 @@ export function AdminAuthEngine({
                   onFocus={() => emitSignal("recover")}
                   onChange={(e) => setRecoverEmail(e.target.value)}
                   placeholder="E-mail administrativo"
-                  className="min-h-12 w-full bg-transparent text-base text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none"
+                  className="min-h-12 w-full bg-transparent text-base text-[#f2ede7] placeholder:text-[#b8b8b8] focus:outline-none"
                 />
               </div>
             </label>
@@ -347,7 +347,7 @@ export function AdminAuthEngine({
                   setRecoverInfo(null);
                   emitSignal("idle");
                 }}
-                className="inline-flex min-h-11 items-center font-semibold text-[#d9b56a] hover:underline"
+                className="inline-flex min-h-11 items-center font-semibold text-[#e4b779] hover:underline"
               >
                 Voltar para Entrar
               </button>

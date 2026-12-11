@@ -20,7 +20,7 @@ export default function BackofficeNotFoundPage() {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/backoffice"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--primary)] px-5 text-sm font-semibold text-[#07190f] hover:opacity-90"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--primary-foreground)] hover:opacity-90"
           >
             Voltar ao painel
           </Link>
