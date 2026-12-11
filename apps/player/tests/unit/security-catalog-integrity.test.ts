@@ -12,14 +12,14 @@ describe("Integridade somente-leitura do catálogo e imutabilidade de risco (AUD
     vi.unstubAllEnvs();
   });
 
-  it("expõe manifesto determinístico SHA-256 com proveniência, versão e status Crash/PGSoft bloqueados", () => {
+  it("expõe manifesto determinístico SHA-256 com proveniência, versão e status Crash isolado e PGSoft ativo", () => {
     const first = getCatalogIntegrityManifest();
     const second = getCatalogIntegrityManifest();
     expect(first.catalog_version).toBe("V1_FROZEN");
     expect(first.real_money_active).toBe(false);
     expect(first.per_user_manipulation_allowed).toBe(false);
     expect(first.crash_arcade_status).toBe("ISOLATED_410");
-    expect(first.pgsoft_h5_status).toBe("REMOVED_410");
+    expect(first.pgsoft_h5_status).toBe("ACTIVE_EXTERNAL_H5");
     expect(first.models_count).toBe(6);
     expect(first.manifest_sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(first.manifest_sha256).toBe(second.manifest_sha256);
