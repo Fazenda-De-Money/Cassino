@@ -1,16 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { requirePlayerGameAccess } from "@/lib/server/auth-session";
 import {
   ArcadeValidationError,
   cashoutMinesRound,
   pickMinesTile,
-  settleCrashRound,
   spinJackpotRound,
   spinLunarRabbitRound,
   spinImperialTigerRound,
   spinObsidianBullRound,
   spinWheelRound,
-  startCrashRound,
   startMinesRound,
 } from "@/lib/server/arcade-round-engine";
 
@@ -35,9 +34,7 @@ const ArcadeActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("crash_settle"),
-    gameId: z.string().min(1),
-    cashedOutAtX100: z.number().int().nullable(),
-  }),
+  }).passthrough(),
   z.object({
     action: z.literal("wheel_spin"),
     stakeMinor: z.number().int().positive(),
@@ -62,7 +59,10 @@ const ArcadeActionSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const access = await requirePlayerGameAccess(request, { mutating: true });
+  if (!access.ok) return access.response;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -82,15 +82,20 @@ export async function POST(request: Request) {
     const req = parsed.data;
     switch (req.action) {
       case "mines_start":
-        return NextResponse.json(startMinesRound(req));
+        return NextResponse.json(startMinesRound({ ...req, ownerId: access.actor.id }));
       case "mines_pick":
-        return NextResponse.json(pickMinesTile(req));
+        return NextResponse.json(pickMinesTile({ ...req, ownerId: access.actor.id }));
       case "mines_cashout":
-        return NextResponse.json(cashoutMinesRound(req));
+        return NextResponse.json(cashoutMinesRound({ ...req, ownerId: access.actor.id }));
       case "crash_start":
-        return NextResponse.json(startCrashRound(req));
       case "crash_settle":
-        return NextResponse.json(settleCrashRound(req));
+        return NextResponse.json(
+          {
+            error: "ARCADE_CRASH_ISOLATED",
+            message: "Demonstração Crash isolada por revisão de segurança.",
+          },
+          { status: 410, headers: { "Cache-Control": "no-store" } },
+        );
       case "wheel_spin":
         return NextResponse.json(spinWheelRound(req));
       case "jackpot_spin":

@@ -12,5 +12,6 @@ export async function GET(req: NextRequest) {
       Number(sp.get("pageSize") || 20),
       sp.get("entryType") || "",
     ),
+    { headers: { "Cache-Control": "no-store" } },
   );
 }

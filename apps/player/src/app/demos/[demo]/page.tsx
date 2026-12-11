@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { GuardianLynxExperience } from "@/components/guardian-lynx-14d/GuardianLynxExperience";
 import { JadeHareExperience } from "@/components/jade-hare-14d4/JadeHareExperience";
-import { CrashVisualDemo } from "@/components/portfolio-10d1/demos/CrashVisualDemo";
+import { QuarantinedDemoNotice } from "@/components/portfolio-10d1/QuarantinedDemoNotice";
 import { JackpotVisualDemo } from "@/components/portfolio-10d1/demos/JackpotVisualDemo";
 import { MinesVisualDemo } from "@/components/portfolio-10d1/demos/MinesVisualDemo";
 import { WheelVisualDemo } from "@/components/portfolio-10d1/demos/WheelVisualDemo";
@@ -39,7 +39,7 @@ export default async function IsolatedDemoPage({
     case "wheel":
       return <WheelVisualDemo />;
     case "crash":
-      return <CrashVisualDemo />;
+      return <QuarantinedDemoNotice title="Trajetória Crash" />;
     case "jackpot":
       return <JackpotVisualDemo />;
     default:
@@ -52,7 +52,7 @@ function DemoNotFound() {
     <main className="cz-mobile-surface cz-min-h-dvh flex flex-col items-center justify-center gap-4 bg-[var(--background)] p-6 text-center text-[var(--foreground)]">
       <h1 className="text-xl font-extrabold">Experiência não encontrada</h1>
       <p className="max-w-md text-sm text-[var(--muted-foreground)]">
-        Este título não está disponível no catálogo atual da Esmeralda Bet.
+        Este título não está disponível no catálogo atual da NobreBet.
       </p>
       <Link
         href="/catalog"

@@ -1,0 +1,35 @@
+{
+ "head": "ca5ecf7ccec0344d6e7db8aa46f4b4448af71f86",
+ "games": [
+  {"title": "Aviador Esmeralda", "route": "/jogos/aviador-esmeralda", "kind": "JOGO_INTEGRADO", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Plinko", "route": "/jogos/arcade/plinko", "kind": "JOGO_INTEGRADO", "http": 200, "canonical_return": true, "classification": "BLOCKED_EXTERNAL_BUNDLE_LICENSE"},
+  {"title": "Lines", "route": "/jogos/arcade/lines", "kind": "JOGO_INTEGRADO", "http": 200, "canonical_return": true, "classification": "BLOCKED_EXTERNAL_BUNDLE_LICENSE"},
+  {"title": "Ways", "route": "/jogos/arcade/ways", "kind": "JOGO_INTEGRADO", "http": 200, "canonical_return": true, "classification": "BLOCKED_EXTERNAL_BUNDLE_LICENSE"},
+  {"title": "Cluster", "route": "/jogos/arcade/cluster", "kind": "JOGO_INTEGRADO", "http": 200, "canonical_return": true, "classification": "BLOCKED_EXTERNAL_BUNDLE_LICENSE"},
+  {"title": "Scatter Pays", "route": "/jogos/arcade/scatter", "kind": "JOGO_INTEGRADO", "http": 200, "canonical_return": true, "classification": "BLOCKED_EXTERNAL_BUNDLE_LICENSE"},
+  {"title": "Parol Nights", "route": "/jogos/arcade/parol-nights", "kind": "JOGO_INTEGRADO", "http": 200, "canonical_return": true, "classification": "BLOCKED_EXTERNAL_BUNDLE_LICENSE"},
+  {"title": "Touro Obsidiana", "route": "/demos/obsidian-bull", "kind": "DEMO_ISOLADA", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Guardião Lynx", "route": "/demos/guardian-lynx", "kind": "DEMO_ISOLADA", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Lebre de Jade", "route": "/demos/jade-hare", "kind": "DEMO_ISOLADA", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Coelho Lunar 3-4-3", "route": "/demos/lunar-rabbit", "kind": "DEMO_ISOLADA", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Tigre Imperial 3×3", "route": "/demos/imperial-tiger", "kind": "DEMO_ISOLADA", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Mines Esmeralda", "route": "/demos/mines", "kind": "DEMO_ISOLADA", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Roda Esmeralda", "route": "/demos/wheel", "kind": "DEMO_ISOLADA", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Trajetória Crash", "route": "/demos/crash", "kind": "DEMO_ISOLADA", "http": 200, "canonical_return": true, "classification": "QUARANTINED_VISIBLE_NO_PLAY"},
+  {"title": "Anel Jackpot", "route": "/demos/jackpot", "kind": "DEMO_ISOLADA", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Roleta Europeia", "route": "/simulation/roulette_eu", "kind": "SIMULACAO_ENGINE", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Cilindros 3×1", "route": "/simulation/slots_3x1", "kind": "SIMULACAO_ENGINE", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Dado D6", "route": "/simulation/dice", "kind": "SIMULACAO_ENGINE", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Cara ou Coroa", "route": "/simulation/coinflip", "kind": "SIMULACAO_ENGINE", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Pirâmide Plinko", "route": "/simulation/plinko", "kind": "SIMULACAO_ENGINE", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"},
+  {"title": "Multiplicador Alvo", "route": "/simulation/limbo", "kind": "SIMULACAO_ENGINE", "http": 200, "canonical_return": true, "classification": "AUTHORIZED_DEMO_OK"}
+ ],
+ "quarantined": [
+  {"module": "PG Soft (10 títulos)", "route": "/jogos/pg", "state": "Indisponível, sem iframe; /api/pg/launch=410; services/pgsoft-h5 removido"},
+  {"module": "Arcade Crash", "route": "/demos/crash", "state": "crash_start/crash_settle=410; sem botão de jogar"},
+  {"module": "/design-lab", "state": "404 em produção (b0feef0c)"},
+  {"module": "/admin e /api/admin/risk no Player", "state": "404"}
+ ],
+ "backoffice": ["dashboard", "users (e-mail mascarado na UI)", "content (preview local)", "reports (preview agregado)", "catalog (leitura)", "404 real"],
+ "services": {"player": "127.0.0.1:3622", "backoffice_pam": "127.0.0.1:3623", "review": "127.0.0.1:3624 (temporária)", "financial_core": "127.0.0.1:18540", "game_engine": "127.0.0.1:18541", "sim_report": "127.0.0.1:18542", "postgres": "127.0.0.1:15540 (descartável)", "redis": "127.0.0.1:16540"}
+}

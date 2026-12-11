@@ -160,3 +160,24 @@ func writeSelfSignedTestCA(t *testing.T) string {
 	}
 	return path
 }
+
+func TestBuildPoolConfigRejectsStaticMigrationDefaultPasswords(t *testing.T) {
+	staticDSNs := []string{
+		"postgres://cz_fc_runtime:cz-fc-15a1-local-scram@127.0.0.1:5432/postgres?sslmode=disable",
+		"postgres://cz_fc_runtime:cz-fc-06a-local-scram@127.0.0.1:5432/postgres?sslmode=disable",
+	}
+	for _, dsn := range staticDSNs {
+		_, err := BuildPoolConfig(dsn, PoolOptions{ForbidPostgresRole: true})
+		if err == nil {
+			t.Fatalf("expected static default password rejection for %s", SanitizeDSN(dsn))
+		}
+		if strings.Contains(err.Error(), "local-scram") {
+			t.Fatalf("error leaked password fragment: %v", err)
+		}
+	}
+
+	rotatedDSN := "postgres://cz_fc_runtime:rotated-ephemeral-secret@127.0.0.1:5432/postgres?sslmode=disable"
+	if _, err := BuildPoolConfig(rotatedDSN, PoolOptions{ForbidPostgresRole: true}); err != nil {
+		t.Fatalf("expected rotated password allowed, got: %v", err)
+	}
+}

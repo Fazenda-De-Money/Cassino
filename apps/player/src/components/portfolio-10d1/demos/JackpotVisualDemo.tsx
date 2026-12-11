@@ -8,6 +8,7 @@ import {
   type ArcadeHistoryChip,
 } from "@/components/portfolio-10d1/ArcadeBettingHud";
 import { PortfolioGameShell } from "@/components/portfolio-10d1/PortfolioGameShell";
+import { readCsrfToken } from "@/lib/client/api";
 import { useSessionBankroll } from "@/lib/client/session-bankroll";
 import { JACKPOT_GROUPS } from "@/lib/portfolio-10d1/demo-scenarios";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
@@ -97,7 +98,7 @@ export function JackpotVisualDemo() {
     try {
       const res = await fetch("/api/play/arcade", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-csrf-token": readCsrfToken() },
         body: JSON.stringify({ action: "jackpot_spin", stakeMinor: stakeForRun, chosenGroupId }),
       });
       const data = (await res.json()) as {

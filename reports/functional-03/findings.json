@@ -1,0 +1,72 @@
+{
+  "mission": "FUNCTIONAL-03",
+  "base_release": "INTEGRATION-RC-01",
+  "base_head": "f5c91e94637cdd6d29ff5966aaabcda9ed969ec4",
+  "resolved_from_integration": [
+    {
+      "id": "INT-PERF-01",
+      "severity": "HIGH",
+      "status": "FIXED_VERIFIED",
+      "title": "Bailout de SSR por useSearchParams() + imagens concorrentes causavam LCP mobile 4.88s em /catalog (e 3.24s em /, 2.86s em /login)",
+      "after_metrics": {
+        "home_cold_lcp_ms": 1416,
+        "catalog_cold_lcp_ms": 1576,
+        "login_cold_lcp_ms": 1012
+      }
+    },
+    {
+      "id": "F02B-PERF-001",
+      "severity": "HIGH",
+      "status": "FIXED_VERIFIED",
+      "title": "Hero mobile competindo com slides ocultos e fallback Desktop + logos de barra superdimensionadas",
+      "after_metrics": {
+        "home_cold_lcp_ms": 1416
+      }
+    },
+    {
+      "id": "INT-MED-05",
+      "severity": "HIGH",
+      "status": "FIXED_VERIFIED",
+      "title": "6 títulos /jogos/arcade/* abriam iframe 404 para bundles externos não validados",
+      "resolution": "Removidos de PRODUCT_CATALOG_ITEMS (15 ativos); ArcadeGameFrame exibe painel indisponível com useGameReturnHref(); 0 iframes 404."
+    },
+    {
+      "id": "INT-LOW-04",
+      "severity": "MEDIUM",
+      "status": "FIXED_VERIFIED",
+      "title": "Trajetória Crash permanecia no catálogo visível com Banca local e referência ao modo Aviador",
+      "resolution": "Removido de PRODUCT_CATALOG_ITEMS e HeroCarousel Slide 3; /demos/crash renderiza QuarantinedDemoNotice sem Banca/Aviador."
+    }
+  ],
+  "new_findings": [
+    {
+      "id": "F03-OPS-01",
+      "severity": "HIGH",
+      "owner": "Terminal A (SECURITY-02 / PAM)",
+      "status": "OPEN_OUTSIDE_FRONTEND_SCOPE",
+      "title": "Em NODE_ENV=production sem IGC_ALLOW_SYNTHETIC_SEED=true, seedDatabase() é bloqueado e deixa role_permissions vazia",
+      "impact": "Após POST /api/auth/register (201), chamadas autenticadas /api/pam/profile e /api/wallet falham com 403 FORBIDDEN_PERMISSION (pam:self:read / pam:self:write) se não houver migration/bootstrap de role_permissions independente do seed sintético.",
+      "file_refs": [
+        "apps/backoffice/src/db/seed.ts:204-226",
+        "apps/backoffice/src/lib/security/guard.ts:199-215"
+      ],
+      "recommendation": "Separar DDL/bootstrap obrigatório de DEFAULT_ROLE_PERMISSIONS (especialmente PLAYER) da carga de usuários sintéticos de laboratório."
+    },
+    {
+      "id": "F03-MOD-01",
+      "severity": "INFO",
+      "owner": "Terminal B / Produto",
+      "status": "SPECIFIED_NOT_IMPLEMENTED",
+      "title": "CMS (/backoffice/content), Relatórios agregados (/backoffice/reports) e Suporte Tickets (/account/support) operam sem backend persistido",
+      "resolution": "Documentado de forma transparente nas telas; especificações formais entregues em 11-cms-backend-specification.md, 12-analytics-specification.md e 13-support-module-specification.md."
+    },
+    {
+      "id": "F03-UX-01",
+      "severity": "LOW",
+      "owner": "Terminal B / Backoffice",
+      "status": "OPEN_DEFERRED",
+      "title": "Preferência de avatarStyle em ProfileSection e tema/áudio em PreferencesSection permanecem locais ao navegador (LOCAL_PREFERENCE)",
+      "resolution": "Sinalizado explicitamente com badge 'Local (navegador)'; campos PAM (displayName, locale, regionCode, timezone, privacy, limits, MFA, sessions) persistem no servidor."
+    }
+  ]
+}

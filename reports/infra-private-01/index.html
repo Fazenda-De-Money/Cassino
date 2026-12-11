@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CORE_ZERO — Review Hub INFRA-PRIVATE-01</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 920px; padding: 0 1rem; background: #0f172a; color: #e2e8f0; line-height: 1.5; }
+    h1, h2 { color: #34d399; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 1rem; }
+    a { color: #6ee7b7; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { background: #020617; padding: 0.15rem 0.35rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>CORE_ZERO — INFRA-PRIVATE-01 (Review Hub Local)</h1>
+  <p>Hardening local em <code>feat/infra-private-01</code> (<code>REAL_MONEY_ENABLED=false</code>, loopback exclusivo, <strong>NOT_APPROVED_FOR_PRODUCTION</strong>).</p>
+  <div class="grid">
+    <div class="card"><strong>Perímetro Admin mTLS</strong><br /><code>https://127.0.0.1:4423</code> -> <code>:14423</code> (bypass <code>403</code>) — <code>IMPLEMENTED_LOCAL</code></div>
+    <div class="card"><strong>ClamAV 1.5.5 Fila Assíncrona</strong><br /><code>clamscan</code> 0 MB idle / <code>423</code> fail-closed — <code>VERIFIED_LOCAL</code></div>
+    <div class="card"><strong>Soak Estendido k6</strong><br /><code>600 s</code>, <code>6 VUs</code>, <code>20.543</code> reqs, <code>0,00%</code> erro — <code>VERIFIED_LOCAL</code></div>
+    <div class="card"><strong>Criptografia em Repouso</strong><br />MFA AES-256-GCM; SQLite aguarda LUKS2 — <code>OWNER_ACTION_REQUIRED</code></div>
+  </div>
+  <h2>Documentos e Manifestos</h2>
+  <ul>
+    <li><a href="00-executive-summary.md">00-executive-summary.md</a></li>
+    <li><a href="01-host-resource-inventory.md">01-host-resource-inventory.md</a></li>
+    <li><a href="02-private-admin-network.md">02-private-admin-network.md</a></li>
+    <li><a href="03-storage-encryption.md">03-storage-encryption.md</a></li>
+    <li><a href="04-antivirus-runtime.md">04-antivirus-runtime.md</a></li>
+    <li><a href="05-credential-rotation-runbook.md">05-credential-rotation-runbook.md</a></li>
+    <li><a href="06-backup-reconciliation.md">06-backup-reconciliation.md</a></li>
+    <li><a href="07-stability-results.md">07-stability-results.md</a></li>
+    <li><a href="08-owner-required-actions.md">08-owner-required-actions.md</a></li>
+    <li><a href="09-residual-risks.md">09-residual-risks.md</a></li>
+    <li><a href="infrastructure-manifest.json">infrastructure-manifest.json</a></li>
+    <li><a href="test-results.json">test-results.json</a></li>
+    <li><a href="checksums.sha256">checksums.sha256</a></li>
+  </ul>
+</body>
+</html>

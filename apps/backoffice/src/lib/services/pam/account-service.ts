@@ -1,6 +1,7 @@
 import { getDb, runInTransaction } from "@/db";
 import { hashPassword, validatePasswordStrength, verifyPassword } from "@/lib/security/argon2";
 import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
+import { decryptMfaSecret, encryptMfaSecret } from "@/lib/security/mfa-crypto";
 import { assertSafeText } from "@/lib/security/sanitize";
 import { buildOtpAuthUri, generateTotpSecret, verifyTotpCode } from "@/lib/security/totp";
 import { ServiceError } from "@/lib/services/auth-service";
@@ -104,7 +105,7 @@ export function changeOwnPassword(
   if (!user || !verifyPassword(currentPassword, user.password_hash)) {
     throw new ServiceError(401, "INVALID_CURRENT_PASSWORD", "Senha atual incorreta.");
   }
-  const pwErr = validatePasswordStrength(newPassword);
+  const pwErr = validatePasswordStrength(newPassword, [actor.email, actor.displayName, actor.syntheticHandle]);
   if (pwErr) throw new ServiceError(400, "WEAK_PASSWORD", pwErr);
 
   const nextHash = hashPassword(newPassword);
@@ -224,9 +225,10 @@ export function setupMfaSecret(actor: AuthenticatedActor, ipHash: string) {
     );
   }
   const secret = generateTotpSecret();
+  const encryptedSecret = encryptMfaSecret(secret, actor.id);
   const now = new Date().toISOString();
   runInTransaction(db, () => {
-    db.prepare("UPDATE users SET mfa_secret_enc = ?, updated_at = ? WHERE id = ?").run(secret, now, actor.id);
+    db.prepare("UPDATE users SET mfa_secret_enc = ?, updated_at = ? WHERE id = ?").run(encryptedSecret, now, actor.id);
     logAuditEvent(db, {
       actorId: actor.id,
       actorRole: actor.role,
@@ -249,7 +251,8 @@ export function enableMfa(actor: AuthenticatedActor, code: string, ipHash: strin
   if (!row?.mfa_secret_enc) {
     throw new ServiceError(400, "MFA_NOT_INITIALIZED", "Gere o segredo TOTP antes de ativar o MFA.");
   }
-  const check = verifyTotpCode(row.mfa_secret_enc, code, row.mfa_last_step);
+  const { secret: plainSecret } = decryptMfaSecret(row.mfa_secret_enc, actor.id);
+  const check = verifyTotpCode(plainSecret, code, row.mfa_last_step);
   if (!check.valid || check.matchedStep === null) {
     throw new ServiceError(400, "INVALID_MFA_CODE", "Código TOTP inválido.");
   }
@@ -287,7 +290,8 @@ export function disableMfa(actor: AuthenticatedActor, currentPassword: string, c
   if (row.mfa_enabled !== 1 || !row.mfa_secret_enc) {
     throw new ServiceError(400, "MFA_NOT_ACTIVE", "MFA não está ativo.");
   }
-  const check = verifyTotpCode(row.mfa_secret_enc, code, row.mfa_last_step);
+  const { secret: plainSecret } = decryptMfaSecret(row.mfa_secret_enc, actor.id);
+  const check = verifyTotpCode(plainSecret, code, row.mfa_last_step);
   if (!check.valid) {
     throw new ServiceError(401, "INVALID_MFA_CODE", "Código TOTP inválido.");
   }

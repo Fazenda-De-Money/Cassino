@@ -1,0 +1,97 @@
+{
+ "release_candidate": "INTEGRATION-RC-02",
+ "branch": "integration/mission-02-consolidated",
+ "code_head": "d0fcc37fe9d234993400aafe7776321635d5d986",
+ "head_note": "HEAD final = commit dos relatórios (ver resposta final / git log); CODE_HEAD é o último commit de código",
+ "base_head": "f5c91e94637cdd6d29ff5966aaabcda9ed969ec4",
+ "security_head": "02915d79b5d1c8e256712a95e68f6dfc0f5d38e7",
+ "security_code_head": "0faae93a0067561f81c681709b4a1f285236269b",
+ "functional_head": "08a94bfdcab0a9a2a03a40720384727ca7f5db72",
+ "merge_commit": "0af4bf50",
+ "commits_integrated": {
+  "security": 12,
+  "functional": 8
+ },
+ "new_code_commits": [
+  "2be7a398",
+  "63b73639",
+  "3b49185e",
+  "d7abfbd1",
+  "d0fcc37f"
+ ],
+ "conflicts": {
+  "textual": 0,
+  "overlapping_files": 0,
+  "semantic_reviews": 4
+ },
+ "flags": {
+  "GIT_PUSH": false,
+  "MAIN_MERGE": false,
+  "REMOTE_DEPLOYMENT": false,
+  "HISTORY_REWRITE": false,
+  "EXTERNAL_EXPOSURE": false,
+  "REAL_MONEY_ENABLED": false
+ },
+ "status": {
+  "checksum": "VERIFIED",
+  "bootstrap": "FAIL_CLOSED_BASELINE_V1",
+  "f03_ops_01": "RESOLVED_LOCAL",
+  "authentication": "PASS",
+  "admin_isolation": "PASS",
+  "admin_api_privacy": "PASS_SERVER_SIDE_MASKING",
+  "session_isolation": "PASS",
+  "rls": "PASS_12_FORCE_67_POLICIES",
+  "backup": "PASS_EXACT_RESTORE",
+  "supply_chain": "CLEAN_CURRENT_TREE_HISTORICAL_SECRETS_CONTAINED",
+  "player": "PASS",
+  "backoffice": "PASS_WITH_PARTIAL_MODULES",
+  "wallet_read": "VERIFIED_FCRED_SYNTHETIC",
+  "game_availability": "PASS"
+ },
+ "performance_mobile_median": {
+  "home": {
+   "lcp_ms": 1392,
+   "cls": 0.001,
+   "inp_ms": 56,
+   "tbt_ms": 27
+  },
+  "catalog": {
+   "lcp_ms": 1568,
+   "cls": 0.001,
+   "inp_ms": 32,
+   "tbt_ms": 32
+  },
+  "login": {
+   "lcp_ms": 1008,
+   "cls": 0.0005,
+   "inp_ms": 48,
+   "tbt_ms": 32
+  }
+ },
+ "games": {
+  "available": 15,
+  "blocked": 7,
+  "pgsoft_quarantined": 10,
+  "broken_iframes": 0
+ },
+ "modules": {
+  "fully_functional": 10,
+  "partial": 3,
+  "fixture_only": 1,
+  "missing": 0,
+  "blocked": 0
+ },
+ "local_preview_urls": {
+  "player": "http://127.0.0.1:3822",
+  "backoffice": "http://127.0.0.1:3823",
+  "review_hub": "http://127.0.0.1:3824"
+ },
+ "not_executed": [
+  "CodeQL",
+  "OWASP ZAP",
+  "pg_prove",
+  "Squawk"
+ ],
+ "verdict": "READY_FOR_LOCAL_DEVELOPMENT_BASELINE",
+ "production": "NOT_APPROVED_FOR_PRODUCTION"
+}

@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { ApprovalActionType, Permission, Role } from "@/lib/types";
+import type { ApprovalActionType, Permission, Role } from "@/lib/types";
 
 export const ROLE_HIERARCHY: Record<Role, number> = {
   PLAYER: 10,
@@ -11,7 +11,7 @@ export const ROLE_HIERARCHY: Record<Role, number> = {
   SUPER_ADMIN: 60,
 };
 
-export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+const V1_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   PLAYER: ["pam:self:read", "pam:self:write"],
   SUPPORT: [
     "pam:self:read",
@@ -57,6 +57,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "pam:self:write",
     "admin:dashboard:read",
     "admin:users:read",
+    "admin:users:read_pii",
     "admin:users:write",
     "admin:verifications:review",
     "admin:wallets:read",
@@ -81,6 +82,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "pam:self:write",
     "admin:dashboard:read",
     "admin:users:read",
+    "admin:users:read_pii",
     "admin:users:write",
     "admin:users:role",
     "admin:verifications:review",
@@ -108,6 +110,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "pam:self:write",
     "admin:dashboard:read",
     "admin:users:read",
+    "admin:users:read_pii",
     "admin:users:write",
     "admin:users:role",
     "admin:verifications:review",
@@ -131,6 +134,47 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "admin:rewards:grant",
     "admin:rewards:revoke",
   ],
+};
+
+export const V2_ADDED_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+  PLAYER: ["pam:preferences:write", "pam:notifications:read"],
+  SUPPORT: ["admin:support:read", "admin:support:reply"],
+  FINANCIAL_ANALYST: ["admin:analytics:read"],
+  SECURITY_ANALYST: ["admin:analytics:read", "admin:support:read"],
+  COMPLIANCE: ["admin:content:read", "admin:content:publish", "admin:analytics:read", "admin:support:read", "admin:support:close"],
+  ADMIN: [
+    "admin:content:read",
+    "admin:content:write",
+    "admin:content:publish",
+    "admin:content:archive",
+    "admin:analytics:read",
+    "admin:support:read",
+    "admin:support:assign",
+    "admin:support:reply",
+    "admin:support:close",
+  ],
+  SUPER_ADMIN: [
+    "admin:content:read",
+    "admin:content:write",
+    "admin:content:publish",
+    "admin:content:archive",
+    "admin:analytics:read",
+    "admin:analytics:export",
+    "admin:support:read",
+    "admin:support:assign",
+    "admin:support:reply",
+    "admin:support:close",
+  ],
+};
+
+export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+  PLAYER: [...V1_ROLE_PERMISSIONS.PLAYER, ...V2_ADDED_ROLE_PERMISSIONS.PLAYER],
+  SUPPORT: [...V1_ROLE_PERMISSIONS.SUPPORT, ...V2_ADDED_ROLE_PERMISSIONS.SUPPORT],
+  FINANCIAL_ANALYST: [...V1_ROLE_PERMISSIONS.FINANCIAL_ANALYST, ...V2_ADDED_ROLE_PERMISSIONS.FINANCIAL_ANALYST],
+  SECURITY_ANALYST: [...V1_ROLE_PERMISSIONS.SECURITY_ANALYST, ...V2_ADDED_ROLE_PERMISSIONS.SECURITY_ANALYST],
+  COMPLIANCE: [...V1_ROLE_PERMISSIONS.COMPLIANCE, ...V2_ADDED_ROLE_PERMISSIONS.COMPLIANCE],
+  ADMIN: [...V1_ROLE_PERMISSIONS.ADMIN, ...V2_ADDED_ROLE_PERMISSIONS.ADMIN],
+  SUPER_ADMIN: [...V1_ROLE_PERMISSIONS.SUPER_ADMIN, ...V2_ADDED_ROLE_PERMISSIONS.SUPER_ADMIN],
 };
 
 export function getRolePermissions(db: DatabaseSync, role: Role): Permission[] {
@@ -183,4 +227,77 @@ export function canActAsChecker(
     };
   }
   return { allowed: true };
+}
+
+/**
+ * Teto estático de segregação (fonte única para maker-checker e validação do bootstrap).
+ * Retorna a violação ou null; não acessa banco.
+ */
+export function staticPermissionCeiling(
+  role: Role,
+  permission: Permission,
+  grant: boolean,
+): { code: string; message: string } | null {
+  if (grant) {
+    if (role === "PLAYER" && permission.startsWith("admin:")) {
+      return {
+        code: "PLAYER_ADMIN_PERMISSION_FORBIDDEN",
+        message: "Segregação estática: o papel PLAYER não pode receber permissões administrativas.",
+      };
+    }
+    if (permission === "admin:permissions:write" && role !== "SUPER_ADMIN") {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: "Segregação estática: apenas SUPER_ADMIN pode deter admin:permissions:write.",
+      };
+    }
+    if ((permission === "admin:users:role" || permission === "admin:settings:write") && ROLE_HIERARCHY[role] < ROLE_HIERARCHY.ADMIN) {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: `Segregação estática: permissão ${permission} restrita a papéis de nível ADMIN ou superior.`,
+      };
+    }
+    if (
+      (permission === "admin:users:read_pii" ||
+        permission === "admin:content:read" ||
+        permission === "admin:content:publish" ||
+        permission === "admin:analytics:export" ||
+        permission === "admin:support:close") &&
+      ROLE_HIERARCHY[role] < ROLE_HIERARCHY.COMPLIANCE
+    ) {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: `Segregação estática: ${permission} restrita a COMPLIANCE, ADMIN ou SUPER_ADMIN.`,
+      };
+    }
+    if (
+      (permission === "admin:content:write" || permission === "admin:content:archive" || permission === "admin:support:assign") &&
+      ROLE_HIERARCHY[role] < ROLE_HIERARCHY.ADMIN
+    ) {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: `Segregação estática: ${permission} restrita a papéis ADMIN ou SUPER_ADMIN.`,
+      };
+    }
+    // SUPPORT tem o mesmo nível numérico de FINANCIAL_ANALYST; o teto é por função, não só por nível (INTEGRATION-03).
+    if (permission === "admin:analytics:read" && (role === "SUPPORT" || ROLE_HIERARCHY[role] < ROLE_HIERARCHY.FINANCIAL_ANALYST)) {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: "Segregação estática: admin:analytics:read restrita a analistas ou superiores.",
+      };
+    }
+    if ((permission === "admin:support:read" || permission === "admin:support:reply") && ROLE_HIERARCHY[role] < ROLE_HIERARCHY.SUPPORT) {
+      return {
+        code: "PRIVILEGED_PERMISSION_FORBIDDEN",
+        message: `Segregação estática: ${permission} restrita a operadores de suporte ou superiores.`,
+      };
+    }
+  }
+  if (role === "SUPER_ADMIN" && !grant && permission === "admin:permissions:write") {
+    return {
+      code: "SUPER_ADMIN_LOCKOUT_PREVENTED",
+      message: "Não é permitido remover admin:permissions:write do papel SUPER_ADMIN.",
+    };
+  }
+  return null;
 }

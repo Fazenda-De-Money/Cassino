@@ -14,13 +14,17 @@ const ReviewSchema = z
   .strict();
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const auth = authorizeRequest(req, { requireAdmin: true, permission: "admin:verifications:review" });
+  const auth = authorizeRequest(req, {
+    requireAdmin: true,
+    permission: "admin:verifications:review",
+    requireMfaStepUp: true,
+  });
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
   try {
     const body = await parseJsonBody(req, ReviewSchema);
     const verification = reviewUserVerificationAdmin(auth.actor, id, body, getClientIpHash(req));
-    return NextResponse.json({ verification });
+    return NextResponse.json({ verification }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     return handleApiError(err);
   }

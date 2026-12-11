@@ -1,0 +1,179 @@
+{
+  "mission": "SECURITY-02",
+  "branch": "security/mission-02-integrated-hardening",
+  "base_integration_head": "f5c91e94637cdd6d29ff5966aaabcda9ed969ec4",
+  "common_base": "c6b7db0b3414933137c28aac3dc6052730ab8311",
+  "code_head": "0faae93a0067561f81c681709b4a1f285236269b",
+  "summary": {
+    "critical_fixed": 7,
+    "critical_contained": 2,
+    "critical_uncontained": 0,
+    "high_remaining": 0,
+    "new_findings_total": 14,
+    "new_findings_fixed_verified": 8,
+    "new_findings_open_residual": 6
+  },
+  "remediated_in_security_02": [
+    {
+      "id": "SEC02-HIGH-01",
+      "severity": "HIGH",
+      "status": "FIXED_VERIFIED",
+      "commit": "232c7afa",
+      "file": "apps/backoffice/src/lib/services/maker-checker-service.ts",
+      "line": 57,
+      "title": "Possível escalação de privilégio via ROLE_PERMISSION_UPDATE (conceder admin:permissions:write ou aprovar papel igual/superior por ADMIN)",
+      "evidence": "validateRolePermissionChange e executeApprovedPayload agora travam admin:permissions:write em SUPER_ADMIN e exigem checker > targetRole",
+      "regression_test": "apps/backoffice/tests/integration/security-admin-privacy.test.ts"
+    },
+    {
+      "id": "SEC02-HIGH-02",
+      "severity": "HIGH",
+      "status": "FIXED_VERIFIED",
+      "commit": "232c7afa",
+      "file": "apps/backoffice/src/lib/services/admin-service.ts",
+      "line": 188,
+      "title": "Auto-revisão de KYC/risk_score e revisão de usuário/operador superior em PATCH /api/v1/admin/users/[id]/verifications",
+      "evidence": "Bloqueado targetUserId === actor.id (403 SELF_REVIEW_FORBIDDEN), conta CLOSED (409), hierarquia (403 ROLE_HIERARCHY_VIOLATION) + requireMfaStepUp",
+      "regression_test": "apps/backoffice/tests/integration/security-admin-privacy.test.ts"
+    },
+    {
+      "id": "SEC02-HIGH-03",
+      "severity": "HIGH",
+      "status": "FIXED_VERIFIED",
+      "commit": "1eabb16d",
+      "file": "services/financial-core/migrations/rotate.go",
+      "line": 95,
+      "title": "cmd/migrate -action=rotate-passwords aceitava rotação parcial omitindo CZ_FC_MONITOR_PASSWORD",
+      "evidence": "RotateOptions{RequireAllLoginRoles: true} por padrão no CLI; falha fail-closed sem CZ_FC_MONITOR_PASSWORD",
+      "regression_test": "services/financial-core/migrations/migration_hardening_test.go"
+    },
+    {
+      "id": "SEC02-MED-01",
+      "severity": "MEDIUM",
+      "status": "FIXED_VERIFIED",
+      "commits": [
+        "a309153a",
+        "232c7afa",
+        "0faae93a"
+      ],
+      "file": "apps/backoffice/src/lib/services/admin-service.ts",
+      "line": 107,
+      "title": "API administrativa retornava e-mails completos em users, users/[id], wallets, transactions, rounds, sessions, approvals e rewards",
+      "evidence": "maskEmailServer aplicado em todos os 8 caminhos; ?revealEmail=true exige admin:users:read_pii + MFA + audit ADMIN_USER_PII_REVEALED",
+      "regression_test": "apps/backoffice/tests/integration/security-admin-privacy.test.ts"
+    },
+    {
+      "id": "SEC02-MED-02",
+      "severity": "MEDIUM",
+      "status": "FIXED_VERIFIED",
+      "commits": [
+        "49e10ed6"
+      ],
+      "file": "apps/player/next.config.ts",
+      "line": 42,
+      "title": "Rotas técnicas /mobile-shell-preview, /auth-preview, /storybook, /diagnostics (Player) e /auth-preview (Backoffice) acessíveis em build de produção",
+      "evidence": "beforeFiles bloqueia todas com 404 real quando NODE_ENV=production e DESIGN_LAB !== '1'",
+      "regression_test": "apps/player/tests/unit/security-preview-isolation.test.ts"
+    },
+    {
+      "id": "SEC02-MED-03",
+      "severity": "MEDIUM",
+      "status": "FIXED_VERIFIED",
+      "commits": [
+        "655c3b43",
+        "6f174a20",
+        "0faae93a"
+      ],
+      "file": "apps/player/src/app/api/services/health/route.ts",
+      "line": 5,
+      "title": "Diagnósticos públicos, /api/catalog*, /api/fixtures e erros de /api/verify expunham URLs/portas loopback e latências sem sessão",
+      "evidence": "Redação server-side (endpoint='internal', latencyMs=null), remoção de 127.0.0.1:8181/8081 dos erros e Cache-Control: no-store global",
+      "regression_test": "apps/player/tests/unit/security-endpoints-minimization.test.ts"
+    },
+    {
+      "id": "SEC02-MED-04",
+      "severity": "MEDIUM",
+      "status": "FIXED_VERIFIED",
+      "commits": [
+        "6f174a20"
+      ],
+      "file": "apps/player/src/lib/auth/session-query.ts",
+      "line": 122,
+      "title": "resetIdentitySession não descartava queryKey ['history'] e /api/auth/me não passava req para clearPlayerSessionCookies",
+      "evidence": "Adicionado removeQueries(['history']) e clearPlayerSessionCookies(denied, req)",
+      "regression_test": "apps/player/tests/unit/security-endpoints-minimization.test.ts"
+    },
+    {
+      "id": "SEC02-LOW-01",
+      "severity": "LOW",
+      "status": "FIXED_VERIFIED",
+      "commits": [
+        "49e10ed6",
+        "a603d05f",
+        "368a5d14",
+        "6f174a20"
+      ],
+      "file": "apps/backoffice/pnpm-lock.yaml",
+      "line": 1,
+      "title": "Fechamento de INT-LOW-02 (X-Powered-By), INT-LOW-05 (escopo morto ledger:admin), INT-LOW-06 (lockfile + Dockerfile) e doc pgsoft-h5.md:87",
+      "evidence": "poweredByHeader: false; pnpm-lock.yaml rastreado; Trivy 0 misconfigs; Gitleaks diff 0",
+      "regression_test": "apps/backoffice/tests/unit/security-auth-hardening.test.ts"
+    }
+  ],
+  "residual_open_findings": [
+    {
+      "id": "SEC02-RES-01",
+      "severity": "HIGH_OPERATIONAL",
+      "status": "OPEN_PENDING_MAINTENANCE_WINDOW",
+      "file": "services/financial-core/migrations/rotate.go",
+      "line": 15,
+      "title": "Instância PostgreSQL compartilhada :5438 não rotacionada nesta missão por política de isolamento entre terminais",
+      "recommended_fix": "Executar runbook de rotação com todas as 7 variáveis CZ_FC_*_PASSWORD na instância :5438 em janela coordenada"
+    },
+    {
+      "id": "SEC02-RES-02",
+      "severity": "MEDIUM",
+      "status": "CONTAINED_HISTORICAL",
+      "file": "services/pgsoft-h5/server.key",
+      "line": 1,
+      "title": "Segredos históricos em commits anteriores a cd391db6/cd9202c0 preservados no histórico Git (sem filter-repo)",
+      "recommended_fix": "Rotação/revogação pelo responsável autorizado caso qualquer chave histórica tenha equivalente externo"
+    },
+    {
+      "id": "SEC02-RES-03",
+      "severity": "MEDIUM",
+      "status": "OPEN_POST_INTEGRATION",
+      "file": "apps/backoffice/src/lib/services/pam/account-service.ts",
+      "line": 229,
+      "title": "users.mfa_secret_enc armazena segredo TOTP Base32 sem cifragem em repouso e SQLite PAM sem SQLCipher",
+      "recommended_fix": "Cifrar coluna com AES-256-GCM (KMS) e migrar PAM para SQLCipher ou PG17 criptografado"
+    },
+    {
+      "id": "SEC02-RES-04",
+      "severity": "MEDIUM",
+      "status": "OPEN_POST_INTEGRATION",
+      "file": "apps/backoffice/next.config.ts",
+      "line": 1,
+      "title": "Ausência de VPN/Zero Trust, WebAuthn/Passkeys e mTLS BFF->Go antes de exposição externa",
+      "recommended_fix": "Implementar arquitetura Zero Trust + mTLS + WebAuthn conforme 13-admin-isolation.md"
+    },
+    {
+      "id": "SEC02-RES-05",
+      "severity": "LOW",
+      "status": "OPEN_POST_INTEGRATION",
+      "file": "apps/backoffice/src/lib/security/argon2.ts",
+      "line": 3,
+      "title": "Blocklist COMMON_WEAK_PASSWORDS tem apenas 22 entradas (aceitou 'password123456' no teste ao vivo AUTH-02)",
+      "recommended_fix": "Integrar dicionário offline top-10k+ de credenciais comprometidas; não afirmar conformidade NIST integral até então"
+    },
+    {
+      "id": "SEC02-RES-06",
+      "severity": "LOW",
+      "status": "OPEN_POST_INTEGRATION",
+      "file": "apps/backoffice/src/app/api/v1/auth/logout/route.ts",
+      "line": 7,
+      "title": "Logout com access expirado e refresh válido retorna 401 sem revogar família no SQLite (apenas cookies no BFF Player)",
+      "recommended_fix": "Aceitar fallback autenticado por cookie refresh + CSRF/Origin para revogação em /api/v1/auth/logout"
+    }
+  ]
+}

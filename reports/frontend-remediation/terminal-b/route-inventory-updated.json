@@ -1,0 +1,32 @@
+{
+  "generatedAt": "2026-12-09T18:16:00.000Z",
+  "playerBaseUrl": "http://127.0.0.1:3522",
+  "backofficeBaseUrl": "http://127.0.0.1:3523",
+  "canonicalRoutesAddedOrFixed": [
+    { "app": "player", "route": "/", "status": "FUNCTIONAL_CANONICAL", "shell": "CanonicalFrame" },
+    { "app": "player", "route": "/catalog", "status": "FUNCTIONAL_CANONICAL", "shell": "CanonicalFrame" },
+    { "app": "player", "route": "/favorites", "status": "FUNCTIONAL_NEW", "shell": "CanonicalFrame" },
+    { "app": "player", "route": "/recent", "status": "FUNCTIONAL_NEW", "shell": "CanonicalFrame" },
+    { "app": "player", "route": "/wallet/deposit", "status": "FUNCTIONAL_DEMO_ONLY", "shell": "CanonicalFrame" },
+    { "app": "player", "route": "/account", "status": "FIXED_NO_CRASH", "shell": "CanonicalFrame" },
+    { "app": "player", "route": "/account/security", "status": "FIXED_NO_CRASH", "shell": "CanonicalFrame" },
+    { "app": "player", "route": "/account/notifications", "status": "FIXED_NO_CRASH", "shell": "CanonicalFrame" },
+    { "app": "player", "route": "/account/preferences", "status": "FIXED_PAM_LOCALE_SYNC", "shell": "CanonicalFrame" },
+    { "app": "player", "route": "/account/profile", "status": "FIXED_PERSISTENCE_LABELS", "shell": "CanonicalFrame" },
+    { "app": "player", "route": "/account/support", "status": "FIXED_HONEST_UNAVAILABLE", "shell": "CanonicalFrame" },
+    { "app": "player", "route": "/profile", "status": "REDIRECT_TO_CANONICAL", "destination": "/account/profile" },
+    { "app": "player", "route": "/settings", "status": "REDIRECT_TO_CANONICAL", "destination": "/account/preferences" },
+    { "app": "player", "route": "/security", "status": "REDIRECT_TO_CANONICAL", "destination": "/account/security" },
+    { "app": "player", "route": "/history", "status": "REDIRECT_TO_CANONICAL", "destination": "/account/history" },
+    { "app": "player", "route": "/help", "status": "REDIRECT_TO_CANONICAL", "destination": "/account/support" },
+    { "app": "player", "route": "/demos/*", "status": "FIXED_GAME_RETURN", "notes": "resolveGameReturn via useGameReturnHref" },
+    { "app": "player", "route": "/jogos/aviador-esmeralda", "status": "FIXED_GAME_RETURN", "notes": "useGameReturnHref" },
+    { "app": "player", "route": "/jogos/arcade/[slug]", "status": "FIXED_GAME_RETURN_44PX", "notes": "useGameReturnHref + min-h-11" },
+    { "app": "player", "route": "/jogos/pg", "status": "SECURITY_BLOCKED_TERMINAL_A", "notes": "Não reativado e excluído do shell canônico" },
+    { "app": "backoffice", "route": "/not-found", "status": "FIXED_HTTP_404", "notes": "apps/backoffice/src/app/not-found.tsx" },
+    { "app": "backoffice", "route": "/backoffice/users", "status": "FIXED_EMAIL_MASKING", "notes": "maskEmail aplicado na tabela e modal" },
+    { "app": "backoffice", "route": "/backoffice/catalog", "status": "FIXED_CLASSIFIED_READONLY", "notes": "15 AVAILABLE_DEMO, 1 INCOMPLETE, 1 SECURITY/LICENSE_BLOCKED, referral BLOCKED_LEGAL_REVIEW" },
+    { "app": "backoffice", "route": "/backoffice/content", "status": "FIXED_ISOLATED_CMS_PREVIEW", "notes": "8 módulos locais sem links quebrados" },
+    { "app": "backoffice", "route": "/backoffice/reports", "status": "FIXED_SYNTHETIC_ANALYTICS_PREVIEW", "notes": "10 KPIs + filtro de período separados dos probes reais PAM" }
+  ]
+}

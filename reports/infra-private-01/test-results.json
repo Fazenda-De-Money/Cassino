@@ -1,0 +1,78 @@
+{
+  "mission": "INFRA-PRIVATE-01",
+  "generatedAt": "2026-12-10T20:38:00Z",
+  "hostInventory": {
+    "cpuCores": 16,
+    "ramTotalMb": 13759,
+    "ramAvailableInitialMb": 3648,
+    "ramAvailablePostSoakMb": 2767,
+    "swapMb": { "total": 2047, "usedInitial": 2047 },
+    "stackMemoryInitialMb": 560.81,
+    "stackMemoryFinalMb": 1000.03,
+    "preservedStacks": ["4322-4324 (FINAL-ACCEPTANCE-01)", "5173-5174-3001-5432 (patas-de-esperanca)", "5438 (PG compartilhado)"]
+  },
+  "privateAdminPerimeter": {
+    "status": "PRIVATE_ADMIN_OK",
+    "classification": "IMPLEMENTED_LOCAL",
+    "operationalVpnEquivalent": false,
+    "mtlsValidLoginPage": 200,
+    "mtlsAdminMfaUsersApi": 200,
+    "mtlsAdminWebauthnApi": 200,
+    "mtlsNoClientCertRejected": "ERR_SSL_TLSV13_ALERT_CERTIFICATE_REQUIRED",
+    "mtlsRogueCaCertRejected": "ECONNRESET",
+    "mtlsRevokedSerialStatus": 403,
+    "mtlsRevokedSerialCode": "CERT_REVOKED",
+    "directBackendHtmlStatus": 403,
+    "directBackendBackofficeStatus": 403,
+    "directBackendApiStatus": 403,
+    "directBackendSpoofedHeadersStatus": 403,
+    "playerListenerHomeStatus": 200,
+    "playerBffLoginStatus": 200
+  },
+  "clamavOperational": {
+    "status": "CLAMAV_OPS_OK",
+    "operationalProfileSelected": "ASYNC_QUEUE_ON_DEMAND_CLAMSCAN_WITH_CONCURRENCY_1_FAIL_CLOSED",
+    "clamscanOnDemandFull3_64MSigs": { "idleRssMb": 0, "peakTransientRssMb": 1000.7, "durationMs": 7348 },
+    "clamdSlim355_9KSigs": { "idleRssMb": 654.7, "postScanRssMb": 656, "hwmMb": 656 },
+    "queuedUploadStatus": "PENDING_SCAN",
+    "downloadWhilePendingStatus": 423,
+    "financeUnauthorizedQueueStatus": 403,
+    "clamscanQueueDrain": { "processed": 2, "clean": 1, "infected": 1 },
+    "cleanDownloadAfterDrain": 200,
+    "eicarDownloadAfterDrain": 423,
+    "eicarDeletedFromDisk": true,
+    "clamdQueueDrain": { "processed": 1, "clean": 1 },
+    "secondCleanDownloadStatus": 200
+  },
+  "storageEncryption": {
+    "status": "PARTIALLY_VERIFIED",
+    "nodeSqliteCompatibleWithSqlcipher": false,
+    "sqlcipherVersionTested": "4.5.6",
+    "cryptsetupLocalVersion": "2.7.0",
+    "mfaSecretsPrefixEncV1": true,
+    "ownerActionRequired": true
+  },
+  "regressions": {
+    "backofficeVitest": { "testFilesPassed": 30, "testFilesTotal": 30, "testsPassed": 107, "testsSkipped": 3, "testsTotal": 110, "skippedNote": "financial-core-live.test.ts offline" },
+    "backupReconciliation": { "mediaFilesTotal": 11, "storageFilesCount": 9, "cmsAssetFilesCount": 2, "logicalDbObjectsCount": 7, "totalRestoredArtifacts": 18, "consistent": true, "observedRpoSec": 4, "observedRtoMs": 443 },
+    "blockedEndpoints": { "pgLaunch": 410, "arcadeNoCsrf": 403 },
+    "gitleaksHeadChangedFilesExitCode": 0,
+    "gitleaksHistoryNote": "1 falso positivo sintético anterior em a177dd6c:private-admin-perimeter.test.ts:16 substituído em runtime no HEAD 944cf4ae; 125 históricos antigos inalterados sem rewrite"
+  },
+  "extendedSoak600s": {
+    "durationSec": 600,
+    "vus": 6,
+    "abortedSafety": false,
+    "requests": 20543,
+    "rps": 34.22,
+    "playerChecksPassed": 13694,
+    "backofficeMtlsChecksPassed": 6849,
+    "failedRatePct": 0,
+    "latencyMs": { "min": 2.39, "p50": 7.25, "avg": 8.08, "p90": 13.4, "p95": 15.61, "p99": 22.14, "max": 52.15 },
+    "maxPgTotalConns": 5,
+    "maxPgWaitingLocks": 0,
+    "pamWalDeltaBytes": 0,
+    "logsDeltaBytes": 1153338
+  },
+  "codeqlStatus": "NOT_EXECUTED (licença proprietária CLI + consumo 2-4 GB RAM incompatível com margem local)"
+}

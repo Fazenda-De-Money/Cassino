@@ -1,0 +1,29 @@
+{
+  "mission": "PLAYER-SERVICES-01",
+  "backoffice": {
+    "typecheckErrors": 0,
+    "lintErrors": 0,
+    "buildRoutes": 82,
+    "vitest": { "filesPassed": 17, "filesTotal": 17, "testsPassed": 76, "testsSkipped": 3, "testsFailed": 0 }
+  },
+  "player": {
+    "typecheckErrors": 0,
+    "lintErrors": 0,
+    "buildRoutes": 91,
+    "vitest": { "filesPassed": 62, "filesTotal": 62, "testsPassed": 227, "testsSkipped": 0, "testsFailed": 0 }
+  },
+  "playwrightE2e": {
+    "scenariosTotal": 7,
+    "scenariosPassed": 7,
+    "videos": [
+      "videos/01-player-avatar-prefs-support.webm",
+      "videos/02-backoffice-support-mfa.webm",
+      "videos/03-player-notifications-crossuser-recover.webm"
+    ],
+    "screenshotsCount": 9
+  },
+  "axeA11y": {
+    "viewportsTested": 10,
+    "criticalOrSeriousViolations": 0
+  }
+}

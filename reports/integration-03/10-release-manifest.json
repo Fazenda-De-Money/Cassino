@@ -1,0 +1,65 @@
+{
+  "RELEASE_CANDIDATE": "INTEGRATION-RC-03",
+  "BRANCH": "integration/mission-03-complete-platform",
+  "CODE_HEAD": "4769dafaeb701f48bfe13c3811b8e852f717a1b8",
+  "HEAD_NOTE": "HEAD final da branch = último commit de documentação/checksums (ver git log); CODE_HEAD é o último commit executável",
+  "BASE_HEAD": "9c7342fd8f9d815fa58073e83bbac394baa6ac9d",
+  "BASE_CODE_HEAD": "d0fcc37fe9d234993400aafe7776321635d5d986",
+  "INTEGRATED_INPUTS": {
+    "SECURITY-03": "07a6d9d57488d6c7b571e367bd73189ad344ecce",
+    "PLAYER-SERVICES-01": "99eb87d82af63fd8dbed4eaa142afa97b1e99551",
+    "ADMIN-PLATFORM-01": "d223d78efa2ef9c1407a0b47e82f13266fb5f9a5"
+  },
+  "PREVIOUS_AGENT_PROGRESS_RECOVERED": true,
+  "COMMITS_PRESERVED": 35,
+  "WORKTREE_STATUS": "VERIFIED_LOCAL_ONLY",
+  "CHECKSUM_STATUS": "VERIFIED_A_B_C_AND_RC03",
+  "CONFLICTS_RESOLVED": {
+    "textual": 0,
+    "auto_merges": 2,
+    "semantic_reconciliations": 20
+  },
+  "BOOTSTRAP_V2_STATUS": "VERIFIED_39_PERMS_142_GRANTS",
+  "CMS_STATUS": "VERIFIED_PERSISTENT_MAKER_CHECKER_28_OF_28",
+  "ANALYTICS_STATUS": "VERIFIED_CONSENT_K5_EPOCH_7_SERVICES",
+  "SUPPORT_STATUS": "VERIFIED_QUARANTINE_423_RBAC_V2_14_OF_14",
+  "PREFERENCES_STATUS": "VERIFIED_PAM_ISOLATED_MULTI_SESSION_11_OF_11",
+  "AVATAR_STATUS": "VERIFIED_PRIVATE_STORAGE_NO_EXIF",
+  "NOTIFICATIONS_STATUS": "VERIFIED_PERSISTENT_OPT_OUT_9_OF_9",
+  "MFA_ENCRYPTION_STATUS": "VERIFIED_AES256_GCM_0_PLAINTEXT",
+  "PRIVACY_STATUS": "VERIFIED_EXPORT_ANONYMIZE_GPC_DNT",
+  "CSP_STATUS": "VERIFIED_NONCE_NO_UNSAFE_INLINE_0_VIOLATIONS",
+  "RLS_STATUS": "VERIFIED_12_FORCE_RLS_67_POLICIES_BACKUP_600",
+  "FULLSTACK_TEST_STATUS": "PASS_ALL_SUITES_AND_3_LIVE_FC",
+  "PERFORMANCE_STATUS": "PASS_HOME_1084MS_CATALOG_1616MS_LOGIN_912MS_LH_100",
+  "LOCAL_PREVIEW_URLS": {
+    "player": "http://127.0.0.1:4122",
+    "backoffice": "http://127.0.0.1:4123",
+    "review_hub": "http://127.0.0.1:4124"
+  },
+  "RESIDUAL_RISKS": [
+    "RR-01: 125 achados históricos no Git contidos (0 no diff 9c7342fd..HEAD)",
+    "RR-02: PG :5438 compartilhado preservado (rotação deferida para janela autorizada)",
+    "RR-04: WebAuthn/mTLS apenas PoC sem VPN/Zero Trust operacional",
+    "RR-05: SQLite do PAM sem SQLCipher nativo no runtime node:sqlite",
+    "RR-07: Retenção/anonimização LGPD pendente aprovação jurídica",
+    "RR-10: semgrep, codeql-cli, zaproxy, pg_prove e squawk indisponíveis no host",
+    "RR-16: Anexos de suporte em quarentena 423 por ausência de scanner AV local",
+    "RR-17: E-mail de recuperação de senha apenas simulado em simulated_email_outbox"
+  ],
+  "NEXT_MISSIONS": [
+    "HOMOLOGATION-OPS-01",
+    "COMPLIANCE-LEGAL-01",
+    "OBSERVABILITY-RETENTION-01"
+  ],
+  "FLAGS": {
+    "GIT_PUSH": false,
+    "MAIN_MERGE": false,
+    "REMOTE_DEPLOYMENT": false,
+    "HISTORY_REWRITE": false,
+    "EXTERNAL_EXPOSURE": false,
+    "REAL_MONEY_ENABLED": false
+  },
+  "FINAL_VERDICT": "READY_FOR_COMPLETE_LOCAL_HOMOLOGATION",
+  "PRODUCTION_APPROVAL": "NOT_APPROVED_FOR_PRODUCTION"
+}

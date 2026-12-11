@@ -1,0 +1,42 @@
+/** Configuração centralizada da identidade visual e comercial no Backoffice. */
+export const BRAND = {
+  name: "NobreBet",
+  shortName: "Nobre",
+  displayName: "NobreBet",
+  internalTechnicalId: "CORE_ZERO",
+  consoleSubtitle: "Console Administrativo",
+  assets: {
+    logoFull: "/brand/nobrebet/logo-full.webp",
+    logoHorizontal: "/brand/nobrebet/logo-horizontal.webp",
+    symbol: "/brand/nobrebet/logo-symbol.webp",
+    wordmark: "/brand/nobrebet/logo-wordmark.webp",
+    authEmblem: "/brand/nobrebet/logo-symbol.webp",
+    authLogo: "/brand/nobrebet/logo-full.webp",
+    favicon32: "/brand/nobrebet/favicon-32.png",
+    favicon192: "/brand/nobrebet/favicon-192.png",
+  },
+  palette: {
+    background: "#121212",
+    surface: "#1C1E21",
+    card: "#25282C",
+    border: "#34383E",
+    bronzePrimary: "#B88245",
+    bronzeLight: "#E4B779",
+    bronzeDark: "#7A4A1E",
+    metallicSilver: "#B8B8B8",
+    textPrimary: "#F2EDE7",
+    textSecondary: "#B8B8B8",
+    lightBackground: "#F2EDE7",
+    lightSurface: "#FFFFFF",
+    lightBorder: "#DDD5CA",
+    lightText: "#25282C",
+    lightTextSecondary: "#62666B",
+    lightBronze: "#8A5728",
+  },
+  copy: {
+    title: "NobreBet · Console Administrativo",
+    description:
+      "Console administrativo institucional isolado da NobreBet com MFA obrigatório, RBAC e dados de homologação.",
+    stagingDisclosure: "Ambiente administrativo isolado · Dados de homologação",
+  },
+} as const;

@@ -12,6 +12,7 @@ export interface AccessTokenPayload {
   iss: string;
   aud: string;
   iat: number;
+  nbf: number;
   exp: number;
 }
 
@@ -58,7 +59,7 @@ function getContextJwtKey(context: SessionContext): Buffer {
 }
 
 export function signAccessToken(
-  claims: Omit<AccessTokenPayload, "iss" | "aud" | "scope" | "iat" | "exp">,
+  claims: Omit<AccessTokenPayload, "iss" | "aud" | "scope" | "iat" | "nbf" | "exp">,
   ttlSeconds = 900,
   context: SessionContext = "ADMIN",
 ): string {
@@ -71,6 +72,7 @@ export function signAccessToken(
     iss: issuer,
     aud: audience,
     iat: now,
+    nbf: now,
     exp: now + ttlSeconds,
   };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
@@ -116,6 +118,8 @@ export function verifyAccessToken(
       typeof payload.sub !== "string" ||
       typeof payload.sid !== "string" ||
       typeof payload.jti !== "string" ||
+      typeof payload.nbf !== "number" ||
+      payload.nbf > now + 30 ||
       typeof payload.exp !== "number" ||
       payload.exp <= now
     ) {

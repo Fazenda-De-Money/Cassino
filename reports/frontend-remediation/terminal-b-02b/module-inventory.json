@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-09T22:28:00.000Z",
+  "releaseCandidate": "FRONTEND-RC-01",
+  "playerModules": [
+    { "name": "Home & Navegação Canônica", "route": "/", "status": "FULLY_FUNCTIONAL" },
+    { "name": "Catálogo Oficial", "route": "/catalog", "status": "FULLY_FUNCTIONAL" },
+    { "name": "Favoritos", "route": "/favorites", "status": "FULLY_FUNCTIONAL" },
+    { "name": "Recentes", "route": "/recent", "status": "FULLY_FUNCTIONAL" },
+    { "name": "Minha Conta", "route": "/account", "status": "FULLY_FUNCTIONAL" },
+    { "name": "Perfil", "route": "/account/profile", "status": "FULLY_FUNCTIONAL" },
+    { "name": "Segurança & MFA", "route": "/account/security", "status": "PARTIALLY_FUNCTIONAL", "note": "Senha NIST Grupo 04 pendente de INTEGRATION-01" },
+    { "name": "Preferências", "route": "/account/preferences", "status": "PARTIALLY_FUNCTIONAL", "note": "Idioma persiste no PAM; áudio/tema/gráficos locais" },
+    { "name": "Notificações", "route": "/account/notifications", "status": "FULLY_FUNCTIONAL" },
+    { "name": "Suporte / Central de Ajuda", "route": "/account/support", "status": "PARTIALLY_FUNCTIONAL", "note": "FAQ local; abertura de chamados BACKEND_MISSING" },
+    { "name": "Carteira UI (WalletHeader)", "route": "/wallet", "status": "PARTIALLY_FUNCTIONAL", "note": "Contrato FINANCIAL_CORE_PG completo em INTEGRATION-01" },
+    { "name": "Depósito Visual (FCRED Demo)", "route": "/wallet/deposit", "status": "FRONTEND_ONLY" },
+    { "name": "Preloader 3D da Ficha", "route": "/design-lab/preloader", "status": "FULLY_FUNCTIONAL" },
+    { "name": "15 Demonstrações Autorizadas", "route": "/demos/* · /simulation/* · /jogos/aviador-esmeralda", "status": "FULLY_FUNCTIONAL", "note": "3 jogos exigem CSRF Grupo 01-03 pós-SECURITY-RC-01" },
+    { "name": "Admin no Player (/admin, /api/admin/risk)", "route": "/admin", "status": "PENDING_SECURITY_INTEGRATION" },
+    { "name": "PGSoft H5", "route": "/jogos/pg", "status": "SECURITY_BLOCKED" }
+  ],
+  "backofficeModules": [
+    { "name": "Dashboard Operacional", "route": "/backoffice", "status": "FULLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM + loopback probes" },
+    { "name": "Usuários & Contas (email mascarado)", "route": "/backoffice/users", "status": "FULLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM" },
+    { "name": "Permissões & Aprovações Maker-Checker", "route": "/backoffice/permissions", "status": "FULLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM" },
+    { "name": "Alertas de Segurança / Incidentes", "route": "/backoffice/security-alerts", "status": "FULLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM" },
+    { "name": "Sessões Ativas", "route": "/backoffice/sessions", "status": "FULLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM" },
+    { "name": "Auditoria (Hash Chain)", "route": "/backoffice/audit", "status": "FULLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM" },
+    { "name": "Configurações Técnicas", "route": "/backoffice/settings", "status": "FULLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM" },
+    { "name": "Carteiras Virtuais (VCR PAM)", "route": "/backoffice/wallets", "status": "PARTIALLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM" },
+    { "name": "Transações Ledger", "route": "/backoffice/transactions", "status": "PARTIALLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM / FC" },
+    { "name": "Histórico de Rodadas", "route": "/backoffice/rounds", "status": "PARTIALLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM / GE" },
+    { "name": "Reconciliação", "route": "/backoffice/reconciliation", "status": "PARTIALLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM / FC" },
+    { "name": "Rewards (não conversíveis)", "route": "/backoffice/rewards", "status": "PARTIALLY_FUNCTIONAL", "dataOrigin": "SQLITE_PAM" },
+    { "name": "Catálogo Administrativo (Somente Leitura)", "route": "/backoffice/catalog", "status": "PARTIALLY_FUNCTIONAL", "dataOrigin": "STATIC_CLASSIFIED" },
+    { "name": "CMS / Banners / Categorias / Visual", "route": "/backoffice/content", "status": "FIXTURE_ONLY", "backendGap": "BACKEND_MISSING" },
+    { "name": "Relatórios & Indicadores de Acesso", "route": "/backoffice/reports", "status": "PARTIALLY_FUNCTIONAL", "note": "PAM real + 10 KPIs SYNTHETIC_PREVIEW (BACKEND_MISSING para analytics live)" },
+    { "name": "Programa de Indicações / Bônus R$ 10", "route": "/backoffice/catalog", "status": "LEGAL_BLOCKED" }
+  ]
+}

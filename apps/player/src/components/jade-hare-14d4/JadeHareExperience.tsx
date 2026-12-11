@@ -21,9 +21,9 @@ import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
 import type { EventBookV1, RevealResultOp, SlotSymbol } from "@/lib/presentation/event-book-types";
 import { getFixturesForModel } from "@/lib/presentation/fixtures";
 import { detectWebGlSupport } from "@/lib/renderer/pixi-lifecycle";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import { JadeHareInfoModal } from "./JadeHareInfoModal";
 import { JadeHareSvgStage } from "./JadeHareSvgStage";
-import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 
 const LazyPixiCanvas = dynamic(
   () => import("./JadeHarePixiCanvas").then((m) => m.JadeHarePixiCanvas),

@@ -18,6 +18,7 @@ import { POC_INITIAL_CREDITS_MINOR } from "@/lib/poc-13d1/fixture-service";
 import type { EventBookV1, RevealResultOp, SlotSymbol } from "@/lib/presentation/event-book-types";
 import { getFixturesForModel } from "@/lib/presentation/fixtures";
 import { detectWebGlSupport } from "@/lib/renderer/pixi-lifecycle";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import { ObsidianBullInfoModal } from "./ObsidianBullInfoModal";
 import { ObsidianBullSvgStage } from "./ObsidianBullSvgStage";
 
@@ -36,6 +37,7 @@ interface RoundState {
 }
 
 export function ObsidianBullExperience({ spec }: { spec: OriginalFortuneDemoSpec }) {
+  const returnHref = useGameReturnHref();
   const prefs = useDemoPreferences();
   const fixtures = useMemo(() => getFixturesForModel("slots_3x1"), []);
   const [scenarioIdx, setScenarioIdx] = useState(0);
@@ -205,8 +207,8 @@ export function ObsidianBullExperience({ spec }: { spec: OriginalFortuneDemoSpec
 
           {/* Voltar discreto integrado ao canto superior */}
           <Link
-            href="/mobile-shell-preview/game-lab-13d2"
-            aria-label="Voltar ao Laboratório"
+            href={returnHref}
+            aria-label="Voltar"
             className="absolute top-2.5 left-2.5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#c5963e]/70 bg-[#0d1411]/80 text-[#fef3c7] shadow-lg backdrop-blur-sm hover:bg-[#192620]"
           >
             <ArrowLeft aria-hidden="true" className="h-5 w-5" />

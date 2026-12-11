@@ -64,7 +64,7 @@ test.describe("CORE_ZERO 05C — Player Esmeralda, Identidade & Storybook", () =
     await page.getByLabel("Nome", { exact: true }).fill("Participante");
     await page.getByLabel("Sobrenome", { exact: true }).fill(`Teste${suffix}`);
     await page.getByLabel("E-mail", { exact: true }).fill(email);
-    await page.getByLabel("Senha (mínimo 6 caracteres)").fill(pass);
+    await page.getByLabel("Senha (mínimo 12 caracteres)").fill(pass);
     await page.getByLabel("Confirmar senha").fill(pass);
     await page.getByLabel(/Aceito os termos do ambiente experimental/i).check();
     await page.getByRole("button", { name: "Criar conta sintética" }).click();
@@ -168,7 +168,7 @@ test.describe("CORE_ZERO 05C — Player Esmeralda, Identidade & Storybook", () =
     await authPage.getByLabel("Nome", { exact: true }).fill("Visual");
     await authPage.getByLabel("Sobrenome", { exact: true }).fill(`Estudio${s}`);
     await authPage.getByLabel("E-mail", { exact: true }).fill(`v05c_${s}@exemplo.test`);
-    await authPage.getByLabel("Senha (mínimo 6 caracteres)").fill("EsmeraldaVisual#26!");
+    await authPage.getByLabel("Senha (mínimo 12 caracteres)").fill("EsmeraldaVisual#26!");
     await authPage.getByLabel("Confirmar senha").fill("EsmeraldaVisual#26!");
     await authPage.getByLabel(/Aceito os termos do ambiente experimental/i).check();
     await authPage.getByRole("button", { name: "Criar conta sintética" }).click();

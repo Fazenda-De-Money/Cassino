@@ -1,4 +1,5 @@
 import "server-only";
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getPlayerServerConfig } from "./config";
 
@@ -48,7 +49,29 @@ export function getAllowedPlayerHostnames(): Set<string> {
   return allowed;
 }
 
+export function hasValidDoubleSubmitCsrf(req: NextRequest): boolean {
+  const header = req.headers.get("x-csrf-token") ?? "";
+  const cookie = req.cookies.get("cz_player_csrf")?.value ?? "";
+  if (!header || !cookie) return false;
+  let decoded = cookie;
+  try {
+    decoded = decodeURIComponent(cookie);
+  } catch {
+    // mantém valor bruto
+  }
+  const compare = (leftStr: string, rightStr: string): boolean => {
+    const a = Buffer.from(leftStr);
+    const b = Buffer.from(rightStr);
+    return a.length === b.length && timingSafeEqual(a, b);
+  };
+  return compare(header, cookie) || compare(header, decoded);
+}
+
 export function verifyBrowserSameOrigin(req: NextRequest): boolean {
+  const fetchSite = (req.headers.get("sec-fetch-site") || "").trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return false;
+  }
   const host = req.headers.get("host");
   if (!host || !getAllowedPlayerHostnames().has(extractHostname(host).toLowerCase())) {
     return false;
@@ -208,7 +231,10 @@ export async function forwardToPam(
   }
 
   const rawSetCookies = getUpstreamSetCookies(upstream);
-  const res = NextResponse.json(parsed, { status: upstream.status });
+  const res = NextResponse.json(parsed, {
+    status: upstream.status,
+    headers: { "Cache-Control": "no-store" },
+  });
   if (!options?.skipCopySetCookies) {
     copySetCookies(rawSetCookies, res, req);
   }

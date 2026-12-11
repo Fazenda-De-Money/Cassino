@@ -12,15 +12,24 @@ const BLOCKED_PREFIXES = [
   "/register",
   "/recover",
   "/demos",
-  "/simulation",
   "/jogos",
+  "/simulation",
   "/wallet/deposit",
   "/auth-preview",
+  "/design-lab",
   "/mobile-shell-preview",
   "/storybook",
   "/diagnostics",
   "/admin",
 ];
+
+const LEGACY_CANONICAL_MAP: Record<string, string> = {
+  "/profile": "/account/profile",
+  "/settings": "/account/preferences",
+  "/security": "/account/security",
+  "/history": "/account/history",
+  "/help": "/account/support",
+};
 
 export function resolveGameReturn(raw: string | null | undefined, fallback: string = GAME_RETURN_FALLBACK): string {
   if (!raw || raw.length > 512) return fallback;
@@ -38,7 +47,8 @@ export function resolveGameReturn(raw: string | null | undefined, fallback: stri
   if (url.origin !== "http://player.local") return fallback;
   const path = url.pathname.toLowerCase();
   if (BLOCKED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) return fallback;
-  return `${url.pathname}${url.search}`;
+  const canonicalPath = LEGACY_CANONICAL_MAP[path] ?? url.pathname;
+  return `${canonicalPath}${url.search}`;
 }
 
 /** Link do jogo carregando o contexto de origem (categoria, busca e filtros vão na query de `from`). */

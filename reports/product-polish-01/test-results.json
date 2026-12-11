@@ -1,0 +1,143 @@
+{
+  "mission": "PRODUCT-POLISH-01",
+  "generatedAt": "2026-12-10T21:27:32.394Z",
+  "branch": "feat/product-polish-01",
+  "baseHead": "28d86b6869c52bc51c210ade33f78a14377619c8",
+  "codeHead": "00193bf8f735d01d673ea5acfa0e045254f35742",
+  "suites": {
+    "playerTypecheckAndLint": "PASSED (0 errors)",
+    "playerVitestPostBuild": {
+      "filesPassed": 64,
+      "filesTotal": 64,
+      "testsPassed": 237,
+      "testsFailed": 0
+    },
+    "backofficeTypecheckAndLint": "PASSED (0 errors)",
+    "backofficeVitest": {
+      "filesPassed": 30,
+      "filesTotal": 30,
+      "testsPassed": 107,
+      "testsSkippedOfflineFc": 3,
+      "testsTotal": 110,
+      "note": "3 testes Live FC executados em run dedicado contra :18890 abaixo"
+    },
+    "financialCoreLiveTests18890": {
+      "filesPassed": 1,
+      "filesTotal": 1,
+      "testsPassed": 3,
+      "testsSkipped": 0,
+      "target": "http://127.0.0.1:18890"
+    },
+    "gitleaksChangedFilesDelta": {
+      "exitCode": 0,
+      "leaksFound": 0
+    }
+  },
+  "liveSecurityChecks": {
+    "ranAt": "2026-12-10T21:24:16.022Z",
+    "ticketId": "6e9bb885-54eb-443e-b7ba-a9448ef0acd8",
+    "attachmentQuarantinedStatus": 423,
+    "mtlsLoginStatus": 200,
+    "mtlsNoCertRejected": "ERR_SSL_TLSV13_ALERT_CERTIFICATE_REQUIRED",
+    "mtlsRogueRejected": "ECONNRESET",
+    "mtlsRevokedStatus": 403,
+    "directBackend14523Status": 403,
+    "pgBlockedStatus": 410,
+    "arcadeBlockedStatus": 403
+  },
+  "visualAuditComparison": {
+    "before": {
+      "checksCount": 86,
+      "overflowIssues": 0,
+      "smallInputsIssues": 58,
+      "smallTargetsIssues": 9,
+      "axeCriticalOrSeriousTotal": 1,
+      "techTermsExposedPages": 3,
+      "hydrationErrorsCount": 0,
+      "pageErrorsCount": 0
+    },
+    "after": {
+      "checksCount": 86,
+      "overflowIssues": 0,
+      "smallInputsIssues": 0,
+      "smallTargetsIssues": 0,
+      "axeCriticalOrSeriousTotal": 0,
+      "techTermsExposedPages": 0,
+      "hydrationErrorsCount": 0,
+      "pageErrorsCount": 0
+    }
+  },
+  "performanceMobile": {
+    "ranAt": "2026-12-10T21:23:53.114Z",
+    "profile": "390x844 DPR 2, CPU 4x, 150ms RTT (mediana 5 execucoes)",
+    "routes": {
+      "/": {
+        "route": "/",
+        "lcpMsMedian": 1408,
+        "clsMedian": 0.001,
+        "tbtMsMedian": 59,
+        "inpMsMedian": 8,
+        "samplesLcp": [
+          1392,
+          1388,
+          1432,
+          1420,
+          1408
+        ]
+      },
+      "/catalog": {
+        "route": "/catalog",
+        "lcpMsMedian": 1576,
+        "clsMedian": 0.001,
+        "tbtMsMedian": 68,
+        "inpMsMedian": 7,
+        "samplesLcp": [
+          1576,
+          1580,
+          1576,
+          1564,
+          1564
+        ]
+      },
+      "/login": {
+        "route": "/login",
+        "lcpMsMedian": 988,
+        "clsMedian": 0.0005,
+        "tbtMsMedian": 110,
+        "inpMsMedian": 7,
+        "samplesLcp": [
+          988,
+          976,
+          1000,
+          996,
+          988
+        ]
+      }
+    },
+    "ssrChecks": {
+      "/": {
+        "status": 200,
+        "hasH1InSsrHtml": true,
+        "hasNonceCsp": true,
+        "scriptSrcUnsafeInline": false,
+        "scriptSrcUnsafeEval": false
+      },
+      "/catalog": {
+        "status": 200,
+        "hasH1InSsrHtml": true,
+        "hasNonceCsp": true,
+        "scriptSrcUnsafeInline": false,
+        "scriptSrcUnsafeEval": false
+      },
+      "/login": {
+        "status": 200,
+        "hasH1InSsrHtml": true,
+        "hasNonceCsp": true,
+        "scriptSrcUnsafeInline": false,
+        "scriptSrcUnsafeEval": false
+      }
+    },
+    "adminChunkHitsCount": 0,
+    "targetsMet": true
+  }
+}

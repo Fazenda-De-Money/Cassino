@@ -1,0 +1,98 @@
+{
+  "generatedAt": "2026-12-10T18:45:29.467Z",
+  "gitleaksDelta": {
+    "status": "PASS",
+    "exitCode": 0,
+    "output": "\u001b[90m3:33PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1m1 commits scanned.\u001b[0m\n\u001b[90m3:33PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mscanned ~370 bytes (370 bytes) in 130ms\u001b[0m\n\u001b[90m3:33PM\u001b[0m \u001b[32mINF\u001b[0m \u001b[1mno leaks found\u001b[0m",
+    "historicalFindingsPreservedCount": 125,
+    "sharedPg5438Untouched": true
+  },
+  "gitleaksHistorical": {
+    "totalFindings": 125,
+    "uniqueFingerprints": 83,
+    "duplicateOccurrences": 42,
+    "status": "PRESERVED_WITHOUT_HISTORY_REWRITE"
+  },
+  "squawk": {
+    "status": "EXECUTED",
+    "exitCode": 1,
+    "upSummary": "Found 94 issues in 7 files (checked 10 source files)",
+    "allSummary": "Find detailed examples and solutions for each rule at https://squawkhq.com/docs/rules\nFound 156 issues in 15 files (checked 20 source files)"
+  },
+  "pgProve": {
+    "status": "EXECUTED_TAP_SQL_WITHOUT_PGTAP_EXT",
+    "exitCode": 0
+  },
+  "owaspZap": {
+    "tool": "OWASP ZAP 2.17.1 Core (spider + scanner passivo em loopback)",
+    "playerExitCode": 0,
+    "backofficeExitCode": 0,
+    "player": {
+      "executed": true,
+      "urlsCrawled": 131,
+      "uniqueAlertRules": 2,
+      "byRisk": {
+        "Medium": 1,
+        "Informational": 1
+      },
+      "alerts": [
+        {
+          "alert": "CSP: style-src unsafe-inline",
+          "risk": "Medium",
+          "confidence": "High",
+          "cweid": "693",
+          "count": 28,
+          "sampleUrl": "http://127.0.0.1:4322/sitemap.xml"
+        },
+        {
+          "alert": "Modern Web Application",
+          "risk": "Informational",
+          "confidence": "Medium",
+          "cweid": "-1",
+          "count": 6,
+          "sampleUrl": "http://127.0.0.1:4322/login?next=/account/support"
+        }
+      ]
+    },
+    "backoffice": {
+      "executed": true,
+      "urlsCrawled": 2,
+      "uniqueAlertRules": 2,
+      "byRisk": {
+        "Medium": 1,
+        "Informational": 1
+      },
+      "alerts": [
+        {
+          "alert": "CSP: style-src unsafe-inline",
+          "risk": "Medium",
+          "confidence": "High",
+          "cweid": "693",
+          "count": 3,
+          "sampleUrl": "http://127.0.0.1:4323/login"
+        },
+        {
+          "alert": "Modern Web Application",
+          "risk": "Informational",
+          "confidence": "Medium",
+          "cweid": "-1",
+          "count": 3,
+          "sampleUrl": "http://127.0.0.1:4323/login"
+        }
+      ]
+    }
+  },
+  "codeql": {
+    "tool": "CodeQL",
+    "status": "NOT_EXECUTED",
+    "reason": "Licença proprietária do CLI GitHub CodeQL (GitHub CodeQL Terms) e requisito típico de 2-4 GB de RAM incompatível com o orçamento restante do host preservando stacks.",
+    "missingCoverage": "Análise SAST interprocedural de fluxo de contaminação (taint/dataflow) em TypeScript e Go."
+  },
+  "a11yFixedInMission": {
+    "route": "/backoffice/rewards",
+    "rule": "select-name",
+    "before": "critical (3 nodes)",
+    "after": "0 violations",
+    "commit": "c6bcecb2a7802b9675998ec777a00d1e89acea56"
+  }
+}

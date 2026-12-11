@@ -80,10 +80,10 @@ type BatchExecuteFunc func(ctx context.Context, reqs []TransferRequest) []BatchT
 type SingleTransferFallback func(ctx context.Context, req TransferRequest) (IdempotentResult[TransactionDTO], error)
 
 type batchEnvelope struct {
-	req       TransferRequest
-	enqueued  time.Time
-	state     atomic.Int32
-	done      chan BatchTransferOutcome
+	req      TransferRequest
+	enqueued time.Time
+	state    atomic.Int32
+	done     chan BatchTransferOutcome
 }
 
 func (e *batchEnvelope) tryClaim() bool {

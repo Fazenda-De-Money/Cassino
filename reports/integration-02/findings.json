@@ -1,0 +1,92 @@
+{
+ "head": "d0fcc37f",
+ "findings": [
+  {
+   "id": "I2-01",
+   "title": "F03-OPS-01: RBAC vazio em produção sem seed sintético",
+   "severity": "HIGH",
+   "origin": "B (reportado) / código pré-existente",
+   "status": "FIXED",
+   "commits": [
+    "2be7a398",
+    "63b73639"
+   ]
+  },
+  {
+   "id": "I2-02",
+   "title": "/api/auth/me sem sessão deixava requisição pendente (corpo não lido)",
+   "severity": "LOW",
+   "origin": "pré-existente",
+   "status": "FIXED",
+   "commits": [
+    "3b49185e"
+   ]
+  },
+  {
+   "id": "I2-03",
+   "title": "Preferências privadas (favoritos/recentes/notificações/avatar) vazavam entre contas no mesmo navegador",
+   "severity": "MEDIUM",
+   "origin": "pré-existente",
+   "status": "FIXED",
+   "commits": [
+    "d7abfbd1",
+    "d0fcc37f"
+   ]
+  },
+  {
+   "id": "I2-04",
+   "title": "React #418 introduzido pela 1ª versão de I2-03",
+   "severity": "MEDIUM",
+   "origin": "INTEGRATION-02",
+   "status": "FIXED",
+   "commits": [
+    "d0fcc37f"
+   ]
+  },
+  {
+   "id": "I2-05",
+   "title": "pnpm seed não executava com Node puro (aliases @/ e imports de tipo)",
+   "severity": "LOW",
+   "origin": "pré-existente",
+   "status": "FIXED",
+   "commits": [
+    "63b73639",
+    "2be7a398"
+   ]
+  },
+  {
+   "id": "I2-06",
+   "title": "Dump de backup herda umask do operador (0664)",
+   "severity": "LOW",
+   "origin": "runbook",
+   "status": "DOCUMENTED",
+   "action": "fixar umask 077 no runbook"
+  },
+  {
+   "id": "I2-07",
+   "title": "Aumento 806→1071 KB na Home era artefato da janela de medição",
+   "severity": "INFO",
+   "status": "NOT_A_DEFECT"
+  },
+  {
+   "id": "I2-08",
+   "title": "mfa_secret_enc sem cifra em repouso (também no provisionamento novo)",
+   "severity": "HIGH",
+   "origin": "A (backlog)",
+   "status": "RESIDUAL"
+  },
+  {
+   "id": "I2-09",
+   "title": "Bootstrap v1 único: novas permissões exigem passo versionado",
+   "severity": "MEDIUM",
+   "status": "RESIDUAL",
+   "ref": "13-next-missions-dependency-map.md"
+  },
+  {
+   "id": "I2-10",
+   "title": "Preferências pessoais só locais (sem persistência no PAM)",
+   "severity": "LOW",
+   "status": "RESIDUAL"
+  }
+ ]
+}

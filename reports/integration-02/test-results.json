@@ -1,0 +1,189 @@
+{
+ "head": "d0fcc37f",
+ "skippedCountedAsPassed": false,
+ "suites": [
+  {
+   "suite": "player-typecheck",
+   "status": "PASS"
+  },
+  {
+   "suite": "player-lint",
+   "status": "PASS",
+   "errors": 0
+  },
+  {
+   "suite": "player-build",
+   "status": "PASS"
+  },
+  {
+   "suite": "player-vitest",
+   "passed": 223,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "suite": "backoffice-typecheck",
+   "status": "PASS"
+  },
+  {
+   "suite": "backoffice-lint",
+   "status": "PASS",
+   "errors": 0,
+   "warnings": 11
+  },
+  {
+   "suite": "backoffice-build",
+   "status": "PASS"
+  },
+  {
+   "suite": "backoffice-vitest",
+   "passed": 74,
+   "failed": 0,
+   "skipped": 3,
+   "note": "3 ignorados = live FC, executados em backoffice-fc-live"
+  },
+  {
+   "suite": "backoffice-fc-live",
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "suite": "financial-core-go-race",
+   "passed": 157,
+   "failed": 0,
+   "skipped": 0,
+   "vet": "PASS"
+  },
+  {
+   "suite": "game-engine-go-race",
+   "passed": 175,
+   "failed": 0,
+   "skipped": 0,
+   "vet": "PASS"
+  },
+  {
+   "suite": "http-security",
+   "passed": 52,
+   "failed": 0
+  },
+  {
+   "suite": "f03-ops-01-live",
+   "passed": 6,
+   "failed": 0
+  },
+  {
+   "suite": "backoffice-modules-live",
+   "passed": 31,
+   "failed": 0
+  },
+  {
+   "suite": "playwright-e2e",
+   "passed": 28,
+   "failed": 0,
+   "videos": 5
+  },
+  {
+   "suite": "axe-viewports",
+   "passed": 60,
+   "failed": 0,
+   "viewports": 10
+  },
+  {
+   "suite": "wallet-ui-states",
+   "passed": 12,
+   "failed": 0
+  },
+  {
+   "suite": "games-available",
+   "passed": 15,
+   "failed": 0
+  },
+  {
+   "suite": "games-blocked-routes",
+   "passed": 14,
+   "failed": 0
+  },
+  {
+   "suite": "ssr",
+   "passed": 8,
+   "failed": 0
+  },
+  {
+   "suite": "lighthouse",
+   "home": {
+    "perf": 99,
+    "a11y": 100,
+    "bp": 96
+   },
+   "catalog": {
+    "perf": 100,
+    "a11y": 100,
+    "bp": 96
+   },
+   "login": {
+    "perf": 100,
+    "a11y": 100,
+    "bp": 100
+   }
+  },
+  {
+   "suite": "mobile-performance",
+   "home": {
+    "lcpMs": 1392,
+    "cls": 0.001,
+    "inpMs": 56,
+    "tbtMs": 27
+   },
+   "catalog": {
+    "lcpMs": 1568,
+    "cls": 0.001,
+    "inpMs": 32,
+    "tbtMs": 32
+   },
+   "login": {
+    "lcpMs": 1008,
+    "cls": 0.0005,
+    "inpMs": 48,
+    "tbtMs": 32
+   }
+  },
+  {
+   "suite": "pg-baseline",
+   "tables": 13,
+   "enableForceRls": 12,
+   "policies": 67,
+   "roles": 8,
+   "overPrivilegedRuntimeRoles": 0
+  },
+  {
+   "suite": "backup-restore",
+   "status": "EXACT_MATCH",
+   "diffLines": 0
+  },
+  {
+   "suite": "supply-chain",
+   "gitleaksNewCommits": 0,
+   "gitleaksTracked": 23,
+   "gitleaksHistory": 125,
+   "osv": 0,
+   "grype": 0,
+   "trivyHighCritical": 0,
+   "govulncheck": 0,
+   "npmAuditHigh": 0,
+   "pnpmAuditHigh": 0,
+   "semgrep": 9,
+   "gosecFc": 7,
+   "sbomComponents": 799
+  },
+  {
+   "suite": "not-executed",
+   "tools": [
+    "CodeQL",
+    "OWASP ZAP",
+    "pg_prove",
+    "Squawk"
+   ]
+  }
+ ]
+}

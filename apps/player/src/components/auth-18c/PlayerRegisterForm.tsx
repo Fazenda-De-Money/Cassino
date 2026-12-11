@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, CheckCircle2, Lock, Mail, User } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { resetIdentitySession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import {
   evaluatePasswordRules,
@@ -23,10 +24,10 @@ interface PlayerRegisterFormProps {
   onRegistered: (email: string) => void;
 }
 
-const RULE_CHIP_LABELS: Record<"minLength" | "uppercase" | "lowercase", string> = {
-  minLength: "6+ caracteres",
-  uppercase: "1 maiúscula",
-  lowercase: "1 minúscula",
+const RULE_CHIP_LABELS: Record<"minLength" | "distinct" | "notCommon", string> = {
+  minLength: "12+ caracteres",
+  distinct: "4+ distintos",
+  notCommon: "Sem sequência/comum",
 };
 
 export function PlayerRegisterForm({
@@ -103,7 +104,7 @@ export function PlayerRegisterForm({
           password: regPassword,
         }),
       });
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      await resetIdentitySession(queryClient);
       emitSignal("confirmed");
       onRegistered(regEmail.trim());
     } catch (err) {
@@ -176,7 +177,7 @@ export function PlayerRegisterForm({
 
       <div className="space-y-1.5">
         <EsmeraldaPillInput
-          label="Senha (mínimo 6 caracteres)"
+          label="Senha (mínimo 12 caracteres)"
           icon={<Lock className="h-4 w-4" />}
           isPassword
           autoComplete="new-password"
@@ -194,7 +195,7 @@ export function PlayerRegisterForm({
             syncRegField("password", next);
             if (touched.confirmPassword || regConfirm.length > 0) syncRegField("confirmPassword", next, true);
           }}
-          placeholder="Senha (mín. 6 caracteres)"
+          placeholder="Senha (mín. 12 caracteres)"
         />
         <ul aria-label="Requisitos de senha" className="flex flex-wrap gap-1.5 px-1">
           {passwordCheck.rules.map((r) => (
@@ -202,8 +203,8 @@ export function PlayerRegisterForm({
               key={r.id}
               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors duration-150 ${
                 r.ok
-                  ? "border-[#10c27a]/65 bg-[#10c27a]/18 text-[#74f5be]"
-                  : "border-[#2a4a3d] bg-[#081510]/80 text-[#9fc1b2]"
+                  ? "border-[#b88245]/65 bg-[#b88245]/18 text-[#e4b779]"
+                  : "border-[#2a4a3d] bg-[#1c1e21]/80 text-[#9fc1b2]"
               }`}
             >
               {r.ok ? <CheckCircle2 aria-hidden="true" className="h-3 w-3" /> : null}
@@ -244,13 +245,13 @@ export function PlayerRegisterForm({
                 setTerms(v);
                 syncRegField("termsAccepted", { ...regValues, termsAccepted: v }, true);
               }}
-              className="peer h-5 w-5 cursor-pointer appearance-none rounded border border-[#2d5846] bg-[#081510] checked:border-[#10c27a] checked:bg-[#10c27a]"
+              className="peer h-5 w-5 cursor-pointer appearance-none rounded border border-[#34383e] bg-[#1c1e21] checked:border-[#b88245] checked:bg-[#b88245]"
             />
-            <Check aria-hidden="true" className="pointer-events-none absolute h-3.5 w-3.5 text-[#03190f] opacity-0 peer-checked:opacity-100" />
+            <Check aria-hidden="true" className="pointer-events-none absolute h-3.5 w-3.5 text-[#121212] opacity-0 peer-checked:opacity-100" />
           </span>
           <span>
-            Li e aceito os <span className="font-medium text-[#d9b56a]">Termos de Uso</span> e a{" "}
-            <span className="font-medium text-[#d9b56a]">Política de Privacidade</span>
+            Li e aceito os <span className="font-medium text-[#e4b779]">Termos de Uso</span> e a{" "}
+            <span className="font-medium text-[#e4b779]">Política de Privacidade</span>
           </span>
         </label>
         {regErrors.termsAccepted ? (

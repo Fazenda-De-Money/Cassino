@@ -7,7 +7,7 @@ import { changeOwnPassword } from "@/lib/services/pam-service";
 const ChangePwSchema = z
   .object({
     currentPassword: z.string().min(1).max(128),
-    newPassword: z.string().min(6).max(128),
+    newPassword: z.string().min(12).max(128),
   })
   .strict();
 

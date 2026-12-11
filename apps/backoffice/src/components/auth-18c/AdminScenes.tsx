@@ -49,33 +49,29 @@ export function AdminAuthScene({ proposal }: { proposal: AdminProposalId }) {
     signal === "error"
       ? "rgba(200, 35, 51, 0.28)"
       : signal === "mfa" || signal === "focus-identity"
-        ? "rgba(217, 181, 106, 0.22)"
-        : "rgba(16, 194, 122, 0.16)";
+        ? "rgba(228, 183, 121, 0.22)"
+        : "rgba(184, 130, 69, 0.18)";
 
   return (
     <div
       data-admin-auth-proposal={proposal}
       data-auth-static={staticFallback ? "true" : "false"}
-      className="relative flex min-h-screen items-center justify-center overflow-x-clip bg-[#0b1411] px-4 py-8 text-[#f5f7f4] sm:px-6 lg:px-10"
+      className="relative flex min-h-screen items-center justify-center overflow-x-clip bg-[#121212] px-4 py-8 text-[#f2ede7] sm:px-6 lg:px-10"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <img
-          src={meta.backdrop}
-          alt=""
-          className={`adm18-anim-drift h-full w-full object-cover object-center ${meta.mobileBackdrop ? "hidden sm:block" : ""}`}
-        />
-        {meta.mobileBackdrop ? (
-          <img
-            src={meta.mobileBackdrop}
-            alt=""
-            className="adm18-anim-drift block h-full w-full object-cover object-center sm:hidden"
-          />
-        ) : null}
         <div
           className="absolute inset-0 transition-opacity duration-300"
           style={{
-            background: `radial-gradient(circle 480px at 50% 48%, ${glow}, rgba(6, 13, 10, 0.50) 68%, rgba(6, 13, 10, 0.80) 100%)`,
+            background: `radial-gradient(circle 480px at 50% 42%, ${glow}, rgba(28, 30, 33, 0.85) 56%, #121212 100%)`,
           }}
+        />
+        <div
+          className="adm18-anim-drift absolute -left-24 top-1/4 h-72 w-72 rounded-full opacity-50 blur-2xl"
+          style={{ background: "radial-gradient(circle at 35% 35%, #e4b779 0%, #b88245 45%, #3d2410 100%)" }}
+        />
+        <div
+          className="adm18-anim-drift absolute -right-20 bottom-1/5 h-80 w-80 rounded-full opacity-40 blur-2xl"
+          style={{ background: "radial-gradient(circle at 35% 35%, #b88245 0%, #7a4a1e 52%, #1c1e21 100%)" }}
         />
       </div>
 
@@ -86,7 +82,7 @@ export function AdminAuthScene({ proposal }: { proposal: AdminProposalId }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
           >
-            <Suspense fallback={<div className="min-h-[420px] rounded-[28px] border border-[#223930] bg-[#0b1411]" />}>
+            <Suspense fallback={<div className="min-h-[420px] rounded-[24px] border border-[#34383e] bg-[#1c1e21]" />}>
               <AdminAuthEngine
                 staticFallback={staticFallback}
                 onSceneSignal={setSignal}
@@ -105,14 +101,14 @@ export function AdminAuthScene({ proposal }: { proposal: AdminProposalId }) {
               <img src="/art/auth-18c/hare/hare-head.webp" alt="Lebre de Jade" className="h-24 w-24 object-contain opacity-90" />
             </div>
             <div className="space-y-2 border-t border-[#223930] pt-4 text-center">
-              <h2 className="adm18-heading-modern text-xl font-bold text-[#f5f7f4]">Tríade de Custódia Operacional</h2>
-              <p className="text-xs leading-relaxed text-[#b7cfc3]">
+              <h2 className="adm18-heading-modern text-xl font-bold text-[#f2ede7]">Tríade de Custódia Operacional</h2>
+              <p className="text-xs leading-relaxed text-[#b8b8b8]">
                 Autenticação restrita ao Backoffice com MFA TOTP obrigatório, cookies host-only e cadastro público desabilitado.
               </p>
             </div>
           </section>
           <div className="mx-auto w-full max-w-[406px] lg:col-span-6">
-            <Suspense fallback={<div className="min-h-[420px] rounded-[28px] border border-[#223930] bg-[#0b1411]" />}>
+            <Suspense fallback={<div className="min-h-[420px] rounded-[24px] border border-[#34383e] bg-[#1c1e21]" />}>
               <AdminAuthEngine
                 staticFallback={staticFallback}
                 onSceneSignal={setSignal}

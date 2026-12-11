@@ -5,6 +5,7 @@ import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
 import { ROLE_HIERARCHY, canActAsChecker } from "@/lib/security/rbac";
 import { assertSafeText } from "@/lib/security/sanitize";
 import { ServiceError } from "@/lib/services/auth-service";
+import { staticPermissionCeiling } from "@/lib/security/rbac";
 import type { ApprovalActionType, AuthenticatedActor, Permission, Role, UserStatus } from "@/lib/types";
 
 export function validateEnvSettingValue(key: string, value: string): void {
@@ -47,20 +48,8 @@ export function validateEnvSettingValue(key: string, value: string): void {
 }
 
 export function validateRolePermissionChange(role: Role, permission: Permission, grant: boolean): void {
-  if (role === "PLAYER" && grant && permission.startsWith("admin:")) {
-    throw new ServiceError(
-      403,
-      "PLAYER_ADMIN_PERMISSION_FORBIDDEN",
-      "Segregação estática: o papel PLAYER não pode receber permissões administrativas.",
-    );
-  }
-  if (role === "SUPER_ADMIN" && !grant && permission === "admin:permissions:write") {
-    throw new ServiceError(
-      403,
-      "SUPER_ADMIN_LOCKOUT_PREVENTED",
-      "Não é permitido remover admin:permissions:write do papel SUPER_ADMIN.",
-    );
-  }
+  const violation = staticPermissionCeiling(role, permission, grant);
+  if (violation) throw new ServiceError(403, violation.code, violation.message);
 }
 
 export function insertApprovalRequestTx(
@@ -223,6 +212,13 @@ function executeApprovedPayload(
       const role = reqRow.target_resource_id as Role;
       const permission = payload.permission as Permission;
       const grant = Boolean(payload.grant);
+      if (checker.role !== "SUPER_ADMIN" && ROLE_HIERARCHY[checker.role] <= ROLE_HIERARCHY[role]) {
+        throw new ServiceError(
+          403,
+          "ROLE_HIERARCHY_VIOLATION",
+          "Apenas SUPER_ADMIN ou operador de hierarquia estritamente superior pode aprovar alteração de permissão neste papel.",
+        );
+      }
       validateRolePermissionChange(role, permission, grant);
       if (grant) {
         db.prepare(

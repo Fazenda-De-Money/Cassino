@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { AvatarUploader } from "@/components/account/AvatarUploader";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Avatar, type AvatarStyle } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -13,6 +14,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input, Select } from "@/components/ui/FormFields";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { humanizeAccountAction } from "@/lib/account/notifications";
+import { fetchAvatarMeta, patchPreferences, PLAYER_SERVICES_KEYS } from "@/lib/account/player-services-client";
+import { AUTH_QUERY_KEYS, invalidateAuthSession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
 import { formatDateTimePtBr } from "@/lib/format/fcred";
@@ -64,6 +67,16 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
     retry: false,
   });
 
+  const avatarMetaQuery = useQuery({
+    queryKey: PLAYER_SERVICES_KEYS.avatarMeta(profileQuery.data?.profile?.id),
+    queryFn: fetchAvatarMeta,
+    enabled: Boolean(profileQuery.data?.profile?.id),
+    retry: false,
+  });
+  const avatarSrc = avatarMetaQuery.data?.avatar?.hasAvatar
+    ? `/api/pam/avatar?v=${avatarMetaQuery.data.avatar.version}`
+    : null;
+
   const [draft, setDraft] = useState<{
     displayName?: string;
     locale?: string;
@@ -105,8 +118,8 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
       });
       setDraft({});
       setSavedNotice(true);
-      await queryClient.invalidateQueries({ queryKey: ["pam", "profile"] });
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      await queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEYS.pamProfile });
+      await invalidateAuthSession(queryClient);
       pushToast({ kind: "success", title: "Perfil atualizado com sucesso" });
     } catch (err) {
       setSaveError(err instanceof ApiClientError ? err.message : "Erro ao salvar perfil.");
@@ -127,7 +140,7 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
         action={
           <Link
             href={`/login?next=${encodeURIComponent(nextPath)}`}
-            className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[#07190f]"
+            className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[var(--primary-foreground)]"
           >
             Entrar na conta
           </Link>
@@ -141,10 +154,22 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
       <Card id="dados-pessoais">
         <CardHeader
           title="Meu perfil e dados pessoais"
-          subtitle={`Usuário @${profile.synthetic_handle}`}
-          action={hasUnsavedChanges ? <Badge tone="warning">Alterações pendentes</Badge> : undefined}
+          subtitle={`Identificador @${profile.synthetic_handle}`}
+          action={
+            hasUnsavedChanges ? (
+              <Badge tone="warning">Alterações pendentes</Badge>
+            ) : (
+              <Badge tone="success">Conta PAM</Badge>
+            )
+          }
         />
 
+        <AvatarUploader actorId={profile.id} displayName={profile.display_name} avatarStyle={avatarStyle} />
+
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-[var(--muted-foreground)]">Estilo do selo fallback</span>
+          <Badge tone="neutral">Sincronizado na conta</Badge>
+        </div>
         <div className="mb-5 flex flex-wrap gap-2.5" role="group" aria-label="Estilo de avatar">
           {AVATAR_OPTIONS.map((opt) => {
             const selected = avatarStyle === opt.id;
@@ -153,7 +178,10 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
                 key={opt.id}
                 type="button"
                 aria-pressed={selected}
-                onClick={() => setAvatarStyle(opt.id)}
+                onClick={() => {
+                  setAvatarStyle(opt.id);
+                  void patchPreferences({ avatarStyle: opt.id }).catch(() => {});
+                }}
                 className={cn(
                   "inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors duration-150",
                   selected
@@ -161,7 +189,7 @@ export function ProfileSection({ nextPath = "/account/profile" }: { nextPath?: s
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
                 )}
               >
-                <Avatar name={profile.display_name} size="sm" variant={opt.id} />
+                <Avatar name={profile.display_name} src={avatarSrc} size="sm" variant={opt.id} />
                 <span>{opt.label}</span>
               </button>
             );

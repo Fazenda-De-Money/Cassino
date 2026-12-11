@@ -52,7 +52,7 @@ function HomeB() {
       <section className="pb-hero" aria-labelledby="pb-hero-t">
         <picture>
           <source media="(max-width: 1023px)" srcSet="/art/editorial/home/hero-mobile-768.webp 768w, /art/editorial/home/hero-mobile-1080.webp 1080w" sizes="100vw" />
-          <img src="/art/editorial/home/hero-desktop-2560.webp" srcSet="/art/editorial/home/hero-desktop-1280.webp 1280w, /art/editorial/home/hero-desktop-2560.webp 2560w" sizes="100vw" alt="Touro, Lince e Lebre, guardiões da Esmeralda Bet, sob os arcos de um templo de jade" width={2560} height={744} fetchPriority="high" data-enter />
+          <img src="/art/editorial/home/hero-desktop-2560.webp" srcSet="/art/editorial/home/hero-desktop-1280.webp 1280w, /art/editorial/home/hero-desktop-2560.webp 2560w" sizes="100vw" alt="Touro, Lince e Lebre, guardiões da NobreBet, sob os arcos de um templo de jade" width={2560} height={744} fetchPriority="high" data-enter />
         </picture>
         <div className="pb-hero-copy">
           <h1 id="pb-hero-t">O templo de jade abriu as portas</h1>
@@ -167,7 +167,7 @@ function AuthB() {
         <p className="pb-auth-quote">Um templo de jade, três guardiões e créditos que nunca são dinheiro real.</p>
       </div>
       <div className="pb-auth-panel">
-        <img src="/brand/esmeralda-logo.webp" alt="Esmeralda Bet" width={157} height={52} />
+        <img src="/brand/nobrebet/logo-horizontal.webp" alt="NobreBet" width={157} height={52} />
         <AuthFlow />
         <AuthStepSwitcher />
       </div>

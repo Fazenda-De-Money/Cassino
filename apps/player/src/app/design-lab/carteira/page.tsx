@@ -28,7 +28,7 @@ export default function WalletPreview() {
           <section key={r.id} className="wpv-row" aria-label={r.id}>
             <p className="wpv-tag">{r.id}</p>
             <div className="pa-header wpv-header">
-              <img src="/brand/esmeralda-simbolo.webp" alt="" width={36} height={36} />
+              <img src="/brand/nobrebet/symbol-nav.webp" alt="" width={36} height={36} />
               <div className="pa-actions">
                 <WalletHeader preview={r.state} previewHidden={r.hidden} />
                 <span className="lab-avatar" aria-hidden>VD</span>

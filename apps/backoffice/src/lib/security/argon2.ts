@@ -1,14 +1,5 @@
 import crypto from "node:crypto";
-
-const COMMON_WEAK_PASSWORDS = new Set([
-  "password123!",
-  "admin12345!",
-  "qwerty1234!",
-  "1234567890!",
-  "igaming123!",
-  "letmein123!",
-  "welcome123!",
-]);
+import { findBlockedPasswordReason } from "./password-blocklist";
 
 function getArgonParams() {
   return {
@@ -19,20 +10,20 @@ function getArgonParams() {
   };
 }
 
-export function validatePasswordStrength(password: string): string | null {
-  if (password.length < 6 || password.length > 128) {
-    return "A senha deve ter entre 6 e 128 caracteres.";
+// Política alinhada à NIST SP 800-63-4 / OWASP ASVS: comprimento (12..128), frases-passe/Unicode
+// e blocklist offline abrangente com normalização contra variações previsíveis.
+export function validatePasswordStrength(password: string, contextTerms: string[] = []): string | null {
+  if (password.length < 12 || password.length > 128) {
+    return "A senha deve ter entre 12 e 128 caracteres.";
   }
-  if (!/[a-z]/.test(password)) {
-    return "A senha deve conter ao menos uma letra minúscula.";
+  const normalized = password.trim().toLowerCase().replace(/\s+/g, "");
+  if (normalized.length < 12 && new Set([...password]).size < 4) {
+    return "A senha não pode ser composta apenas por espaços repetidos.";
   }
-  if (!/[A-Z]/.test(password)) {
-    return "A senha deve conter ao menos uma letra maiúscula.";
+  if (new Set([...password]).size < 4) {
+    return "A senha deve conter ao menos 4 caracteres distintos.";
   }
-  if (COMMON_WEAK_PASSWORDS.has(password.toLowerCase())) {
-    return "Senha encontrada em lista de credenciais fracas conhecidas.";
-  }
-  return null;
+  return findBlockedPasswordReason(password, contextTerms);
 }
 
 export function hashPassword(plain: string): string {

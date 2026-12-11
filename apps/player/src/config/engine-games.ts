@@ -20,7 +20,7 @@ export const ENGINE_GAMES: readonly EngineGameEntry[] = [
     imageSrc: `${AVIADOR_COVER}/480.webp`,
     avifSrcSet: "",
     webpSrcSet: `${AVIADOR_COVER}/240.webp 240w, ${AVIADOR_COVER}/480.webp 480w, ${AVIADOR_COVER}/768.webp 768w`,
-    imageAlt: "Capa do Aviador Esmeralda: avião verde e dourado sobre nuvens noturnas, com o logo Esmeralda Bet",
+    imageAlt: "Capa do Aviador Esmeralda: avião verde e dourado sobre nuvens noturnas, com o logo NobreBet",
     searchKeywords: "Aviador Esmeralda crash aviao aviaozinho cash-out multiplicador voo game engine provably fair",
     availability: "available",
     embeddedTitle: true,

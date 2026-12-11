@@ -33,7 +33,7 @@ test.describe("Player Frontend CORE_ZERO — E2E Loopback", () => {
     await page.getByLabel("Nome", { exact: true }).fill("Participante");
     await page.getByLabel("Sobrenome", { exact: true }).fill("EndToEnd");
     await page.getByLabel("E-mail", { exact: true }).fill(email);
-    await page.getByLabel("Senha (mínimo 6 caracteres)").fill(pass);
+    await page.getByLabel("Senha (mínimo 12 caracteres)").fill(pass);
     await page.getByRole("button", { name: "Criar conta sintética" }).click();
 
     await page.waitForURL("**/wallet");

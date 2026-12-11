@@ -1,7 +1,23 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextRequest } from "next/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/server/auth-session", () => ({
+  requirePlayerGameAccess: vi.fn(async () => ({
+    ok: true,
+    actor: {
+      id: "usr_synth_poc_test",
+      email: "player@lab.igaming.test",
+      syntheticHandle: "syn_test",
+      displayName: "Player Test",
+      role: "PLAYER",
+      status: "ACTIVE",
+      sessionId: "sess_test",
+    },
+  })),
+}));
+
 import { POST as postDemoRound } from "@/app/api/poc-13d1/demo-round/route";
 import { GET as getSession } from "@/app/api/poc-13d1/session/route";
 import { AnimatedFcredCounter, formatFcredMinor } from "@/components/poc-13d1/AnimatedFcredCounter";
@@ -30,7 +46,7 @@ describe("Mission 13D.1 PoC Full-Stack Fixtures, API, Counter & Overlay", () => 
   });
 
   it("rotas /api/poc-13d1/session e demo-round respondem 200 e rejeitam 400 fail-closed", async () => {
-    const resSess = await getSession();
+    const resSess = await getSession(new NextRequest("http://127.0.0.1:3304/api/poc-13d1/session"));
     expect(resSess.status).toBe(200);
     const sJson = await resSess.json();
     expect(sJson.data_source).toBe("LOCAL_FIXTURE_BACKEND_13D1");

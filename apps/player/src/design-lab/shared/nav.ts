@@ -32,8 +32,6 @@ export const NAV_CATEGORIES: readonly LabNavItem[] = [
   { id: "slots", label: "Slots", path: "catalogo?cat=slots", icon: Layers },
   { id: "classicos", label: "Mesa e clássicos", path: "catalogo?cat=classicos", icon: Dices },
   { id: "outros", label: "Outros formatos", path: "catalogo?cat=outros", icon: Shapes },
-  // rota absoluta: o lobby PG Soft só existe no Player oficial
-  { id: "pgsoft", label: "PG Soft", path: "/jogos/pg", icon: Gamepad2 },
 ];
 
 export const NAV_ACCOUNT: readonly LabNavItem[] = [
@@ -68,7 +66,6 @@ const CANONICAL_ACCOUNT: Record<string, string> = {
 };
 
 export function href(base: string, path: string) {
-  if (path.startsWith("/")) return path;
   if (base) return path ? `${base}/${path}` : base;
   const [p, qs] = path.split("?");
   if (p === "conta" && qs?.startsWith("secao=")) return CANONICAL_ACCOUNT[qs.slice(6)] ?? "/account";

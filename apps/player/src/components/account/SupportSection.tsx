@@ -3,6 +3,7 @@
 import { ChevronDown, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { SupportTicketsPanel } from "@/components/account/SupportTicketsPanel";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Card, CardHeader } from "@/components/ui/Card";
 
@@ -19,9 +20,9 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: "faq-access",
     category: "Acesso à conta",
-    question: "Como crio ou acesso minha conta na Esmeralda Bet?",
+    question: "Como crio ou acesso minha conta na NobreBet?",
     answer:
-      "Utilize a página de cadastro ou login com um e-mail sintético de homologação. Após entrar, o gerenciamento completo fica em Minha Conta.",
+      "Utilize a página de cadastro ou login com um e-mail válido de testes. Após entrar, o gerenciamento completo fica em Minha Conta.",
     href: "/login",
     hrefLabel: "Ir para login",
   },
@@ -82,9 +83,11 @@ export function SupportSection() {
     <div className="space-y-6">
       <AlertBanner
         kind="info"
-        title="Ambiente de homologação Esmeralda Bet"
-        detail="Dúvidas e operações abaixo aplicam-se exclusivamente ao ambiente demonstrativo sem transações financeiras reais."
+        title="Ambiente de homologação NobreBet"
+        detail="Dúvidas e chamados de suporte aplicam-se exclusivamente ao ambiente demonstrativo sem transações financeiras reais."
       />
+
+      <SupportTicketsPanel />
 
       <Card>
         <CardHeader
@@ -100,7 +103,7 @@ export function SupportSection() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar na Central de Ajuda..."
             aria-label="Buscar perguntas frequentes"
-            className="h-full w-full bg-transparent text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none"
+            className="h-full w-full bg-transparent text-base text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none"
           />
         </label>
 
@@ -183,6 +186,12 @@ export function SupportSection() {
             Privacidade e dados
           </Link>
         </div>
+        <p className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs text-[var(--muted-foreground)]">
+          Precisa falar com o time operacional?{" "}
+          <Link href="/account/support/new" className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)] hover:underline">
+            Abrir novo chamado de suporte
+          </Link>
+        </p>
       </Card>
     </div>
   );

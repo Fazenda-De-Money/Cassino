@@ -1,7 +1,23 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { NextRequest } from "next/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/server/auth-session", () => ({
+  requirePlayerGameAccess: vi.fn(async () => ({
+    ok: true,
+    actor: {
+      id: "usr_synth_lab_test",
+      email: "player@lab.igaming.test",
+      syntheticHandle: "syn_test",
+      displayName: "Player Test",
+      role: "PLAYER",
+      status: "ACTIVE",
+      sessionId: "sess_test",
+    },
+  })),
+}));
+
 import { GET as getLabCatalog } from "@/app/api/game-lab-13d2/catalog/route";
 import { POST as postLabDemoRound } from "@/app/api/game-lab-13d2/demo-round/route";
 import { GET as getLabSession } from "@/app/api/game-lab-13d2/session/route";
@@ -37,7 +53,7 @@ describe("Mission 13D.2 Multi-Provider Game Lab, 40 Titles & Shared Components",
   });
 
   it("rotas /api/game-lab-13d2/{catalog,session,demo-round} operam fail-closed sem ledger/dinheiro", async () => {
-    const resCat = await getLabCatalog();
+    const resCat = await getLabCatalog(new NextRequest("http://127.0.0.1:3304/api/game-lab-13d2/catalog"));
     expect(resCat.status).toBe(200);
     const catJson = await resCat.json();
     expect(catJson.total_audited_titles).toBe(40);

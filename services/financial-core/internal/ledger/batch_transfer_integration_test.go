@@ -66,6 +66,7 @@ func TestBatchTransfer_ACIDAndReconciliation(t *testing.T) {
 					Amount:         100,
 					ReferenceID:    fmt.Sprintf("bet-batch-%d", idx),
 					IdempotencyKey: idemKeys[idx],
+					Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 				})
 				switch {
 				case trErr == nil:
@@ -94,6 +95,7 @@ func TestBatchTransfer_ACIDAndReconciliation(t *testing.T) {
 			Amount:         100,
 			ReferenceID:    "bet-batch-1",
 			IdempotencyKey: idemKeys[1],
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		})
 		if err != nil || !replayRes.Replayed {
 			t.Fatalf("expected idempotent replay, got replayed=%v err=%v", replayRes.Replayed, err)
@@ -104,6 +106,7 @@ func TestBatchTransfer_ACIDAndReconciliation(t *testing.T) {
 			Amount:         101,
 			ReferenceID:    "bet-batch-1",
 			IdempotencyKey: idemKeys[1],
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		}); !errors.Is(err, domain.ErrIdempotencyConflict) {
 			t.Fatalf("expected ErrIdempotencyConflict, got %v", err)
 		}
@@ -149,6 +152,7 @@ func TestBatchTransfer_ACIDAndReconciliation(t *testing.T) {
 			Amount:         200,
 			ReferenceID:    "rb-ref",
 			IdempotencyKey: "rb-idem-1",
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		})
 		if !errors.Is(trErr, injectedErr) {
 			t.Fatalf("expected injected rollback err, got %v", trErr)
@@ -166,6 +170,7 @@ func TestBatchTransfer_ACIDAndReconciliation(t *testing.T) {
 			Amount:         200,
 			ReferenceID:    "rb-ref",
 			IdempotencyKey: "rb-idem-1",
+			Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 		})
 		if err != nil || res.Replayed {
 			t.Fatalf("expected fresh commit after previous rollback, got replayed=%v err=%v", res.Replayed, err)

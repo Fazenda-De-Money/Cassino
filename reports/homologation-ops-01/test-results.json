@@ -1,0 +1,34 @@
+{
+  "generatedAt": "2026-12-10T17:38:00Z",
+  "codeHead": "6db564fae81fc8fdbcb5d048ebfa8a3f6f246d28",
+  "suites": {
+    "backoffice": { "passedSuites": 56, "failedSuites": 0, "passedTests": 108, "failedTests": 0, "liveFcAssertionsPassed": 3, "typecheck": "PASS", "lintErrors": 0 },
+    "player": { "passedSuites": 133, "failedSuites": 0, "passedTests": 237, "failedTests": 0, "typecheck": "PASS", "lintErrors": 0 },
+    "goRace": { "root": "PASS", "financialCore": "PASS" }
+  },
+  "operationalDrills": {
+    "pgRotationDisposable15680": { "rolesTested": 7, "rotatedLoginOk": 7, "oldRejected": 7, "rollbackOk": 7, "readyzAfter": 200, "port5438Touched": false },
+    "backupDisasterRecovery": { "checksumsOk": true, "sqliteIntegrityOk": true, "pgParityOk": true, "filesOriginal": 8, "filesRestored": 8, "parityOk": true, "permissionsOk": true, "rpoSnapshotAgeSeconds": 0, "rtoObservedMs": 386 }
+  },
+  "e2e": {
+    "opsFeatures": { "passwordRecoverySmtp": true, "attachmentAntivirus": true, "webauthnCdp": true, "cmsCompletion": true, "observability": true },
+    "controlsInventory": { "FUNCTIONAL": 31, "BLOCKED": 4, "NOT_IMPLEMENTED": 1, "BROKEN": 0 },
+    "multidevice": { "passedScenarios": 7, "totalScenarios": 7 },
+    "resilience": { "dependenciesTested": 8, "allRecoveredHealthy": true },
+    "privacyAndCatalog": { "lgpdExportOk": true, "gpcDntRespected": true, "authorizedDemos": 15, "blockedChecks": 15, "distinctCspNonces": true, "adminModulesInPlayerBundle": 0 }
+  },
+  "loadK6": {
+    "maxConcurrencyTested": 30,
+    "httpReqsTotal": 11550,
+    "throughputRps": 164.17,
+    "errorRate": 0,
+    "latencyMs": { "avg": 343.75, "p50": 299.31, "p95": 822.77, "p99": 903.18, "max": 948.53 },
+    "pgWaitingLocks": 0
+  },
+  "performanceMobile": {
+    "profile": "390x844 DPR2, CPU 4x, 150ms RTT, 1.6Mbps/750Kbps",
+    "home": { "lcpMs": 1100, "cls": 0.001, "tbtMs": 67, "inpMs": 64, "ttfbMs": 151, "transferKB": 968 },
+    "catalog": { "lcpMs": 1632, "cls": 0.001, "tbtMs": 71, "inpMs": 48, "ttfbMs": 151, "transferKB": 650 },
+    "login": { "lcpMs": 916, "cls": 0.0005, "tbtMs": 104, "inpMs": 48, "ttfbMs": 151, "transferKB": 467 }
+  }
+}

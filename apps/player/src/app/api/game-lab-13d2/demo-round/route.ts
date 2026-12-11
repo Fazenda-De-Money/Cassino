@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requirePlayerGameAccess } from "@/lib/server/auth-session";
 import { FixtureProvider } from "@/lib/game-lab-13d2/fixture-provider";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
+  const access = await requirePlayerGameAccess(request, { mutating: true });
+  if (!access.ok) return access.response;
+
   let body: unknown;
   try {
     body = await request.json();

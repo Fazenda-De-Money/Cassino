@@ -16,7 +16,10 @@ import { ALL_SYNTHETIC_FIXTURES } from "@/lib/presentation/fixtures";
 import { createBrowserStructuralValidator, validateEventBookV1 } from "@/lib/presentation/sdk-bridge";
 
 const DEV_ROOT = path.resolve(process.cwd(), "../../..");
-const T2_CONTRACTS_DIR = path.join(DEV_ROOT, "core-zero-t02-game-engine/contracts");
+const LOCAL_CONTRACTS_DIR = path.resolve(process.cwd(), "../../contracts");
+const T2_CONTRACTS_DIR = existsSync(LOCAL_CONTRACTS_DIR)
+  ? LOCAL_CONTRACTS_DIR
+  : path.join(DEV_ROOT, "core-zero-t02-game-engine/contracts");
 const AJV_2020_PATH = path.join(
   DEV_ROOT,
   "core-zero/node_modules/.pnpm/ajv@8.20.0/node_modules/ajv/dist/2020.js",

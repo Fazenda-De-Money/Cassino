@@ -76,7 +76,7 @@ export function AccountLayoutShell({
                       className={cn(
                         "flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors duration-[var(--motion-instant,120ms)]",
                         active
-                          ? "bg-[var(--primary)] font-bold text-[#07190f]"
+                          ? "bg-[var(--primary)] font-bold text-[var(--primary-foreground)]"
                           : "text-[var(--muted-foreground)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]",
                       )}
                     >
@@ -91,6 +91,31 @@ export function AccountLayoutShell({
         </aside>
 
         <div className="min-w-0 space-y-4">
+          <nav
+            aria-label="Seções da conta"
+            className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [overscroll-behavior-x:contain] [touch-action:pan-x] lg:hidden"
+          >
+            {ACCOUNT_NAV_ITEMS.map(({ key, href, label, Icon }) => {
+              const active = activeSection === key;
+              return (
+                <Link
+                  key={key}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
+                    active
+                      ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
+                      : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
+                  )}
+                >
+                  <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  <span className="whitespace-nowrap">{label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
           {activeSection !== "overview" ? (
             <div className="lg:hidden">
               <Link

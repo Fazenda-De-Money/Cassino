@@ -18,7 +18,7 @@ export default async function DesignLabHub({ searchParams }: { searchParams: Pro
     <div className="hub">
       <header className="hub-head">
         <p className="hub-env">Homologação privada · protótipos com dados sintéticos · nenhuma proposta substitui o frontend oficial</p>
-        <h1>Design Lab — Esmeralda Bet</h1>
+        <h1>Design Lab — NobreBet</h1>
         <p className="hub-lead">Três direções navegáveis para avaliação do proprietário. Status: aguardando aprovação.</p>
       </header>
       <ul className="hub-cards">

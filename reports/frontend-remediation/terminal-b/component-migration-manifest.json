@@ -1,0 +1,21 @@
+{
+  "generatedAt": "2026-12-09T18:16:00.000Z",
+  "sourceBaseline": "origin/main (c6b7db0b) + Cassino-design-lab (7510dbc4)",
+  "targetBranch": "fix/mission-frontend-02-consolidation (c7be81c6)",
+  "components": [
+    { "component": "AUTH_QUERY_KEYS / session-query", "source": "frontend-02", "commit": "2714521e", "target": "apps/player/src/lib/auth/session-query.ts", "status": "CONSOLIDATED" },
+    { "component": "Avatar", "source": "frontend-02", "commit": "2714521e", "target": "apps/player/src/components/ui/Avatar.tsx", "status": "CONSOLIDATED" },
+    { "component": "BRAND + .webp Logos", "source": "7510dbc4 + frontend-02", "commit": "4715d69b", "target": "apps/{player,backoffice}/src/config/brand.ts", "status": "CONSOLIDATED" },
+    { "component": "ChipPreloader", "source": "7510dbc4", "commit": "110b53cc", "target": "apps/player/src/components/ui/ChipPreloader.tsx", "status": "CONSOLIDATED" },
+    { "component": "resolveGameReturn", "source": "7510dbc4 + hardening", "commit": "110b53cc", "target": "apps/player/src/lib/navigation/game-return.ts", "status": "CONSOLIDATED" },
+    { "component": "WalletHeader", "source": "7510dbc4", "commit": "fd983924", "target": "apps/player/src/components/layout/canonical/WalletHeader.tsx", "status": "CONSOLIDATED" },
+    { "component": "DepositPanel + /wallet/deposit", "source": "7510dbc4", "commit": "0e5d640c", "target": "apps/player/src/app/wallet/deposit/page.tsx", "status": "CONSOLIDATED" },
+    { "component": "CanonicalFrame + design-lab", "source": "7510dbc4 + frontend-02", "commit": "92f9ae44", "target": "apps/player/src/components/layout/canonical/CanonicalFrame.tsx", "status": "CONSOLIDATED" },
+    { "component": "PlayerShell + /favorites + /recent + next.config.ts", "source": "7510dbc4 + c6b7db0b", "commit": "d087f624", "target": "apps/player/src/components/layout/PlayerShell.tsx", "status": "CONSOLIDATED" },
+    { "component": "CatalogPage", "source": "7510dbc4", "commit": "cc2e1404", "target": "apps/player/src/app/catalog/page.tsx", "status": "CONSOLIDATED" },
+    { "component": "Legacy Shell & Duplicate Pages", "source": "removed", "commits": ["0cfa553d", "a7f05cc0", "6f61b60b", "b0f504f5", "ecfcbd5f"], "target": "deleted", "status": "REMOVED" },
+    { "component": "Game Return Wiring (9 games)", "source": "7510dbc4 + frontend-02", "commit": "34ca2a18", "target": "apps/player/src/components/**", "status": "CONSOLIDATED" },
+    { "component": "WOFF2 Fonts + Axe GameCard + 44px", "source": "frontend-02", "commit": "5546e795", "target": "apps/{player,backoffice}/src/app/layout.tsx", "status": "CONSOLIDATED" },
+    { "component": "Backoffice 404/Users/Catalog/CMS/Reports", "source": "frontend-02", "commits": ["7a9eedd4", "0718dd07", "44112648", "c7be81c6"], "target": "apps/backoffice/src/app/**", "status": "IMPLEMENTED" }
+  ]
+}

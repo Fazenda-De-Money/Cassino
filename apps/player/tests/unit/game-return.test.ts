@@ -18,14 +18,20 @@ describe("resolveGameReturn", () => {
     ["/login?next=/x"],
     ["/api/wallet"],
     ["/demos/mines"],
-    ["/simulation/dice"],
     ["/jogos/aviador-esmeralda"],
-    ["/jogos/arcade/x"],
+    ["/simulation/dice"],
+    ["/design-lab"],
     ["/mobile-shell-preview/game-lab-13d2"],
     ["/auth-preview"],
     ["/favorites\u0000x"],
   ])("recusa %j e volta ao catálogo", (raw) => {
     expect(resolveGameReturn(raw)).toBe(GAME_RETURN_FALLBACK);
+  });
+
+  it("resolve rotas legadas para seus destinos canônicos equivalentes", () => {
+    expect(resolveGameReturn("/profile")).toBe("/account/profile");
+    expect(resolveGameReturn("/settings")).toBe("/account/preferences");
+    expect(resolveGameReturn("/history?page=2")).toBe("/account/history?page=2");
   });
 });
 

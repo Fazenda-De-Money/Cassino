@@ -20,8 +20,11 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
     return jsonPlayerError(403, "BOLA_DENIED", "Acesso negado à rodada de outro participante.");
   }
 
-  return NextResponse.json({
-    dataOrigin: "LIVE_SERVICE",
-    round: result.round,
-  });
+  return NextResponse.json(
+    {
+      dataOrigin: "LIVE_SERVICE",
+      round: result.round,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

@@ -1,0 +1,9 @@
+{
+  "owner": "Terminal C — ADMIN-PLATFORM-01",
+  "note": "Rotas já existentes na navegação compartilhada (AppShell). Apenas o rótulo deve mudar ao integrar; não editamos AppShell para não sobrescrever o trabalho de outros terminais.",
+  "routes": [
+    { "href": "/backoffice/content", "currentLabel": "Conteúdo (Leitura)", "proposedLabel": "Conteúdo (CMS)", "navPermissionTarget": "admin:content:read", "navPermissionInterim": "admin:settings:read" },
+    { "href": "/backoffice/reports", "currentLabel": "Relatórios (Leitura)", "proposedLabel": "Analytics e relatórios", "navPermissionTarget": "admin:analytics:read", "navPermissionInterim": "admin:dashboard:read" }
+  ],
+  "playerRoutes": [ { "href": "/ajuda", "public": true, "source": "CMS publicado com fallback estático" } ]
+}

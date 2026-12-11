@@ -165,14 +165,14 @@ func TestHardenedPoolContextIsolationAndRollback(t *testing.T) {
 
 	svc := ledger.NewService(env.RuntimePool, nil, nil)
 	_ = svc.SeedSystemAccounts(ctx)
-	wA, _ := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "pool-a", IdempotencyKey: "pl-a"})
-	wB, _ := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "pool-b", IdempotencyKey: "pl-b"})
+	wA, _ := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "pool-a", IdempotencyKey: "pl-a", Actor: ledger.Actor{Type: "service", ID: "test-suite"}})
+	wB, _ := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "pool-b", IdempotencyKey: "pl-b", Actor: ledger.Actor{Type: "service", ID: "test-suite"}})
 
 	// Alternância concorrente em pool restrito (MaxConns=1) + rollback via PreCommitHook
 	svc.SetPreCommitHook(func(ctx context.Context, op string) error {
 		return errors.New("forced rollback")
 	})
-	_, _ = svc.GrantCredits(ctx, ledger.GrantCreditsRequest{WalletID: wA.Value.ID, Amount: 100, ReferenceID: "rb-1", IdempotencyKey: "rb-1"})
+	_, _ = svc.GrantCredits(ctx, ledger.GrantCreditsRequest{WalletID: wA.Value.ID, Amount: 100, ReferenceID: "rb-1", IdempotencyKey: "rb-1", Actor: ledger.Actor{Type: "service", ID: "test-suite"}})
 	svc.SetPreCommitHook(nil)
 
 	var wg sync.WaitGroup
@@ -237,8 +237,8 @@ func TestHardenedMigrationRollbackAndBackupRestore(t *testing.T) {
 
 	svc := ledger.NewService(env.RuntimePool, nil, nil)
 	_ = svc.SeedSystemAccounts(ctx)
-	wA, _ := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "bkp-a", IdempotencyKey: "bkp-a"})
-	_, _ = svc.GrantCredits(ctx, ledger.GrantCreditsRequest{WalletID: wA.Value.ID, Amount: 4200, ReferenceID: "bkp-g", IdempotencyKey: "bkp-g"})
+	wA, _ := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "bkp-a", IdempotencyKey: "bkp-a", Actor: ledger.Actor{Type: "service", ID: "test-suite"}})
+	_, _ = svc.GrantCredits(ctx, ledger.GrantCreditsRequest{WalletID: wA.Value.ID, Amount: 4200, ReferenceID: "bkp-g", IdempotencyKey: "bkp-g", Actor: ledger.Actor{Type: "service", ID: "test-suite"}})
 
 	// 1. Backup e Restore preservando FORCE RLS + saldos sob cz_fc_runtime
 	restoredPool, err := env.BackupAndRestore(ctx, "corezero_restored")

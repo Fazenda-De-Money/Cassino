@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ChevronLeft, ChevronRight, Coins, HeartHandshake, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ACCOUNT_SECTIONS, FEATURED_GAMES, LAB_CATEGORIES, filterGames, gameById, parseLabCategory, type LabGame } from "../data";
 import { AccountSectionBody, AuthFlow, AuthStepSwitcher, NotificationsList, SignOutButton, SupportTopics } from "../shared/screens";
@@ -10,10 +10,24 @@ import { EmptyState, GameCard } from "../shared/ui";
 import { useLab } from "../state";
 import { href } from "../shared/nav";
 import { HeroCarousel } from "./HeroCarousel";
+import { BRAND } from "@/config/brand";
+import type { CmsCategoryKey, CmsCover, PlayerCmsContent } from "@/lib/cms/types";
 
-const GRID_SIZES = "(max-width: 767px) 31vw, (max-width: 1279px) 20vw, 180px";
+const GRID_SIZES = "(max-width: 767px) 28vw, (max-width: 1279px) 20vw, 180px";
 
-function Shelf({ title, games, moreHref, priority }: { title: string; games: LabGame[]; moreHref?: string; priority?: boolean }) {
+function Shelf({
+  title,
+  games,
+  moreHref,
+  priority,
+  covers,
+}: {
+  title: string;
+  games: LabGame[];
+  moreHref?: string;
+  priority?: boolean;
+  covers?: Record<string, CmsCover>;
+}) {
   const track = useRef<HTMLUListElement>(null);
   const [edge, setEdge] = useState({ start: true, end: true });
   const sync = useCallback(() => {
@@ -40,59 +54,82 @@ function Shelf({ title, games, moreHref, priority }: { title: string; games: Lab
         </div>
       </div>
       <ul className="pa-shelf-track" ref={track} onScroll={sync}>
-        {games.map((g, i) => <li key={g.id}><GameCard game={g} sizes="(max-width: 767px) 34vw, 176px" priority={priority && i < 4} /></li>)}
+        {games.map((g, i) => <li key={g.id}><GameCard game={g} sizes="(max-width: 767px) 34vw, 176px" priority={priority && i < 4} coverOverride={covers?.[g.href]} /></li>)}
       </ul>
     </section>
   );
 }
 
-function Chips({ active }: { active: string }) {
+function Chips({ active, categories }: { active: string; categories?: PlayerCmsContent["categories"] }) {
   const { base } = useLab();
   return (
     <nav className="pa-chips" aria-label="Categorias">
-      {LAB_CATEGORIES.map((c) => (
-        <Link key={c.key} href={c.key === "todos" ? href(base, "catalogo") : href(base, `catalogo?cat=${c.key}`)} aria-current={active === c.key ? "page" : undefined} scroll={false}>
-          {c.short}
-        </Link>
-      ))}
+      {LAB_CATEGORIES.map((c) => {
+        const cmsLabel = c.key !== "todos" ? categories?.[c.key as CmsCategoryKey]?.label : undefined;
+        return (
+          <Link key={c.key} href={c.key === "todos" ? href(base, "catalogo") : href(base, `catalogo?cat=${c.key}`)} aria-current={active === c.key ? "page" : undefined} scroll={false}>
+            {cmsLabel ?? c.short}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
 
-function HomeA() {
+function HomeA({ cms }: { cms?: PlayerCmsContent }) {
   const { base, recents } = useLab();
   const recent = recents.map(gameById).filter((g): g is LabGame => !!g);
+  const catLabel = (k: CmsCategoryKey, fallback: string) => cms?.categories?.[k]?.label ?? fallback;
   return (
     <div className="pa-page">
-      <HeroCarousel />
-      <Chips active="" />
-      {recent.length ? <Shelf title="Continue de onde parou" games={recent} /> : null}
-      <Shelf title="Destaques" games={FEATURED_GAMES} moreHref={href(base, "catalogo?cat=destaques")} />
-      <Shelf title="Slots" games={filterGames("slots")} moreHref={href(base, "catalogo?cat=slots")} />
-      <Shelf title="Mesa e clássicos" games={filterGames("classicos")} moreHref={href(base, "catalogo?cat=classicos")} />
-      <Shelf title="Outros formatos" games={filterGames("outros")} moreHref={href(base, "catalogo?cat=outros")} />
+      {cms?.notices.map((n) => (
+        <p key={n.id} role={n.tone === "warning" ? "alert" : "status"} className="pa-cms-notice" data-tone={n.tone}>
+          {n.text}{n.href ? <> <Link href={n.href}>Saiba mais</Link></> : null}
+        </p>
+      ))}
+      <HeroCarousel banners={cms?.banners} />
+      {cms?.brand ? (
+        <p className="pa-cms-notice" data-tone="info" data-cms-brand={cms.brand.tradeName}>
+          {cms.brand.tradeName} — {cms.brand.tagline}
+        </p>
+      ) : null}
+      <Chips active="" categories={cms?.categories} />
+      {recent.length ? <Shelf title="Continue de onde parou" games={recent} covers={cms?.covers} /> : null}
+      <Shelf title={catLabel("destaques", "Destaques")} games={FEATURED_GAMES} moreHref={href(base, "catalogo?cat=destaques")} covers={cms?.covers} />
+      <Shelf title={catLabel("slots", "Slots")} games={filterGames("slots")} moreHref={href(base, "catalogo?cat=slots")} covers={cms?.covers} />
+      <Shelf title={catLabel("classicos", "Mesa e clássicos")} games={filterGames("classicos")} moreHref={href(base, "catalogo?cat=classicos")} covers={cms?.covers} />
+      <Shelf title={catLabel("outros", "Outros formatos")} games={filterGames("outros")} moreHref={href(base, "catalogo?cat=outros")} covers={cms?.covers} />
+      {cms?.footer ? (
+        <footer className="pa-cms-footer">
+          <p>{cms.footer.text}</p>
+          <nav aria-label="Links institucionais">{cms.footer.links.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}</nav>
+        </footer>
+      ) : null}
     </div>
   );
 }
 
-function CatalogA() {
-  const params = useSearchParams();
-  const cat = parseLabCategory(params.get("cat"));
+function CatalogA({ initialCat = null, cms }: { initialCat?: string | null; cms?: PlayerCmsContent }) {
+  const { activeCat } = useLab();
+  const cat = parseLabCategory(activeCat ?? initialCat);
   const [q, setQ] = useState("");
   const games = filterGames(cat, q);
-  const label = LAB_CATEGORIES.find((c) => c.key === cat)!.label;
+  const fallbackLabel = LAB_CATEGORIES.find((c) => c.key === cat)!.label;
+  const cmsCat = cat !== "todos" ? cms?.categories?.[cat as CmsCategoryKey] : undefined;
+  const label = cmsCat?.label ?? fallbackLabel;
   return (
     <div className="pa-page">
       <div className="pa-page-head">
         <h1>{cat === "todos" ? "Catálogo" : label}</h1>
         <p className="pa-count" aria-live="polite">{games.length} {games.length === 1 ? "título" : "títulos"}</p>
       </div>
+      {cmsCat?.description ? <p className="pa-count">{cmsCat.description}</p> : null}
       <div className="pa-toolbar">
-        <Chips active={cat} />
+        <Chips active={cat} categories={cms?.categories} />
         <input className="pa-filter" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar nesta lista" aria-label="Filtrar jogos nesta lista" />
       </div>
       {games.length ? (
-        <ul className="pa-grid">{games.map((g, i) => <li key={g.id}><GameCard game={g} sizes={GRID_SIZES} priority={i < 6} /></li>)}</ul>
+        <ul className="pa-grid">{games.map((g, i) => <li key={g.id}><GameCard game={g} sizes={GRID_SIZES} priority={i < 3} eager={i < 9} coverOverride={cms?.covers?.[g.href]} /></li>)}</ul>
       ) : (
         <EmptyState title="Nenhum jogo encontrado" text="Tente outro termo ou limpe o filtro." action={<button type="button" className="lab-btn lab-btn-quiet" onClick={() => setQ("")}>Limpar filtro</button>} />
       )}
@@ -116,10 +153,8 @@ function ListPage({ title, ids, empty }: { title: string; ids: string[]; empty: 
 }
 
 function AccountA() {
-  const params = useSearchParams();
   const router = useRouter();
-  const { base } = useLab();
-  const current = params.get("secao");
+  const { base, activeSection: current } = useLab();
   const section = ACCOUNT_SECTIONS.find((s) => s.key === current);
   return (
     <div className="pa-page">
@@ -165,7 +200,7 @@ function AuthA() {
       <div className="pa-auth-art">
         <div className="pa-auth-art-bg" aria-hidden />
         <div className="pa-auth-art-copy">
-          <span className="pa-slide-kicker">Esmeralda Bet · homologação</span>
+          <span className="pa-slide-kicker">{BRAND.name} · homologação</span>
           <p className="pa-auth-headline">Um catálogo inteiro para explorar, sem dinheiro real.</p>
           <ul className="pa-auth-perks">
             {AUTH_PERKS.map(({ icon: Icon, t, d }) => (
@@ -177,7 +212,7 @@ function AuthA() {
       <div className="pa-auth-panel">
         <Link href={base} className="pa-auth-back"><ArrowLeft aria-hidden size={16} /> Voltar para o início</Link>
         <div className="pa-auth-card">
-          <img className="pa-auth-logo" src="/brand/esmeralda-logo.webp" alt="Esmeralda Bet" width={163} height={54} />
+          <img className="pa-auth-logo" src={BRAND.assets.logoHorizontal} alt={BRAND.name} width={188} height={40} />
           <AuthFlow rich />
           <AuthStepSwitcher />
         </div>
@@ -186,11 +221,11 @@ function AuthA() {
   );
 }
 
-export function ScreenA({ screen }: { screen: string }) {
+export function ScreenA({ screen, initialCat = null, cms }: { screen: string; initialCat?: string | null; cms?: PlayerCmsContent }) {
   const { favorites, recents } = useLab();
   switch (screen) {
-    case "": return <HomeA />;
-    case "catalogo": return <CatalogA />;
+    case "": return <HomeA cms={cms} />;
+    case "catalogo": return <CatalogA initialCat={initialCat} cms={cms} />;
     case "favoritos": return <ListPage title="Favoritos" ids={favorites} empty={["Você ainda não tem favoritos", "Toque no coração de uma capa para guardá-la aqui."]} />;
     case "recentes": return <ListPage title="Recentes" ids={recents} empty={["Nada por aqui ainda", "As fichas que você abrir aparecem nesta lista."]} />;
     case "conta": return <AccountA />;

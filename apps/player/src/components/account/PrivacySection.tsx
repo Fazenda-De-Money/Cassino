@@ -42,6 +42,8 @@ export function PrivacySection({ nextPath = "/account/privacy" }: { nextPath?: s
         body: JSON.stringify({ [field]: nextValue }),
       });
       await queryClient.invalidateQueries({ queryKey: ["pam", "privacy"] });
+      // A telemetria opcional reavalia o consentimento no servidor e descarta a fila se ele mudou.
+      window.dispatchEvent(new Event("cz:analytics-consent"));
       pushToast({ kind: "success", title: "Preferência de privacidade salva" });
     } catch (err) {
       pushToast({
@@ -57,7 +59,7 @@ export function PrivacySection({ nextPath = "/account/privacy" }: { nextPath?: s
       <Card>
         <CardHeader
           title="Tratamento de dados e segurança"
-          subtitle="Transparência sobre como suas informações são protegidas na Esmeralda Bet."
+          subtitle="Transparência sobre como suas informações são protegidas na NobreBet."
         />
         <div className="space-y-2.5 text-sm leading-relaxed text-[var(--muted-foreground)]">
           <p>
@@ -94,7 +96,7 @@ export function PrivacySection({ nextPath = "/account/privacy" }: { nextPath?: s
           action={
             <Link
               href={`/login?next=${encodeURIComponent(nextPath)}`}
-              className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[#07190f]"
+              className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-[var(--primary-foreground)]"
             >
               Entrar na conta
             </Link>
@@ -114,8 +116,8 @@ export function PrivacySection({ nextPath = "/account/privacy" }: { nextPath?: s
               onChange={(next) => void togglePrivacy("sessionAnomalyAlerts", next)}
             />
             <Switch
-              label="Métricas anônimas de desempenho"
-              description="Dados agregados para diagnóstico de qualidade da interface."
+              label="Telemetria opcional de uso e desempenho"
+              description="Páginas e demonstrações abertas, erros e tempo de carregamento, só em agregados e sem dados pessoais. Desligada por padrão; GPC/Do Not Track também desligam."
               checked={Boolean(privacy.analytics_opt_in)}
               onChange={(next) => void togglePrivacy("analyticsOptIn", next)}
             />

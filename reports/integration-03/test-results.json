@@ -1,0 +1,59 @@
+{
+  "mission": "INTEGRATION-03",
+  "releaseCandidate": "INTEGRATION-RC-03",
+  "codeHead": "4769dafaeb701f48bfe13c3811b8e852f717a1b8",
+  "codeSuites": {
+    "backofficeTypecheck": { "result": "PASS", "errors": 0 },
+    "backofficeLint": { "result": "PASS", "errors": 0, "warnings": 10 },
+    "backofficeVitest": { "filesPassed": 24, "filesTotal": 24, "passed": 99, "skipped": 3, "failed": 0 },
+    "backofficeLiveFinancialCore": { "command": "RUN_LIVE_FC_TESTS=1", "passed": 3, "skipped": 0, "failed": 0 },
+    "backofficeAuditProd": { "vulnerabilities": 0 },
+    "playerTypecheck": { "result": "PASS", "errors": 0 },
+    "playerLint": { "result": "PASS", "errors": 0, "warnings": 48 },
+    "playerVitest": { "filesPassed": 64, "filesTotal": 64, "passed": 236, "skipped": 0, "failed": 0 },
+    "playerAuditProd": { "vulnerabilities": 0 },
+    "goRootRace": { "packagesPassed": 14, "failed": 0 },
+    "goFinancialCoreRace": { "packagesPassed": 8, "failed": 0 }
+  },
+  "e2eSuites": {
+    "01-cms": { "passed": 28, "total": 28, "failed": 0 },
+    "02-support": { "passed": 14, "total": 14, "failed": 0 },
+    "03-preferences": { "passed": 11, "total": 11, "failed": 0 },
+    "04-notifications": { "passed": 9, "total": 9, "failed": 0 },
+    "05-analytics-consent": { "passed": 10, "total": 10, "failed": 0 },
+    "06-mfa-permissions": { "passed": 43, "total": 43, "failed": 0 },
+    "07-dashboard-reports": { "passed": 13, "total": 13, "failed": 0 },
+    "a11y-viewports": { "combinationsPassed": 140, "combinationsTotal": 140, "issues": 0, "invisibleFocus": 0 },
+    "verify-csp-ssr-games": { "cspFailures": 0, "ssrFailures": 0, "bundleLeaks": 0, "authorizedDemosOk": 15, "blockedChecksOk": 15, "auditValid": true }
+  },
+  "postgresDisposable15670": {
+    "tables": 13,
+    "forceRls": 12,
+    "policies": 67,
+    "roles": 8,
+    "privilegedRoles": 0,
+    "runtimeDumpDenied": true,
+    "backupMode": "600",
+    "walletsOriginal": 7,
+    "walletsRestored": 7,
+    "restoreExactMatch": true
+  },
+  "performanceMobile": {
+    "home": { "lcpMs": 1084, "cls": 0.001, "ttfbMs": 151, "inpMs": 56, "transferKB": 940, "lighthouse": { "perf": 100, "a11y": 100, "bp": 96, "tbtMs": 33 } },
+    "catalog": { "lcpMs": 1616, "cls": 0.001, "ttfbMs": 151, "inpMs": 56, "transferKB": 650, "lighthouse": { "perf": 100, "a11y": 100, "bp": 96, "tbtMs": 26 } },
+    "login": { "lcpMs": 912, "cls": 0.0005, "ttfbMs": 151, "inpMs": 48, "transferKB": 467, "lighthouse": { "perf": 100, "a11y": 100, "bp": 100, "tbtMs": 32 } }
+  },
+  "scanners": {
+    "gitleaksBranchDiff": 0,
+    "syftComponents": 858,
+    "grypeMatches": 0,
+    "trivyVulns": 0,
+    "trivyMisconf": 0,
+    "osvScannerPackages": 829,
+    "osvScannerIssues": 0,
+    "gosecRootIssues": 7,
+    "gosecFinancialCoreIssues": 7,
+    "govulncheckVulns": 0,
+    "unavailableTools": ["semgrep", "codeql-cli", "zaproxy", "pg_prove", "squawk"]
+  }
+}

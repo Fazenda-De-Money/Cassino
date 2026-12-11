@@ -35,6 +35,12 @@ reports/stats/*.jsonl
 reports/stats/summary_all.json
 reports/stats/go_engine_validation.json
 
+# Chaves privadas e certificados locais nunca devem entrar no controle de versão
+*.key
+*.pem
+server.key
+server.crt
+
 # Node / Ambiente e IDE
 node_modules/
 .env
@@ -51,6 +57,7 @@ data/
 backups/
 coverage/
 pnpm-lock.yaml
+!apps/backoffice/pnpm-lock.yaml
 sbom/bom.cdx.json
 reports/*.json
 .local-recovery/

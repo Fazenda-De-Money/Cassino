@@ -20,7 +20,18 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
     expect(validatePasswordStrength("abcdef")).not.toBeNull();
     expect(validatePasswordStrength("ABCDEF")).not.toBeNull();
     expect(validatePasswordStrength("Password123!")).not.toBeNull();
-    expect(validatePasswordStrength("Abcdef")).toBeNull();
+    expect(validatePasswordStrength("Abcdef")).not.toBeNull();
+    expect(validatePasswordStrength("aaaaaaaaaaaa")).not.toBeNull();
+    expect(validatePasswordStrength("123456789012")).not.toBeNull();
+    expect(validatePasswordStrength("esmeralda2026")).not.toBeNull();
+    expect(validatePasswordStrength("password123456")).not.toBeNull();
+    expect(validatePasswordStrength("P@ssw0rd2026!")).not.toBeNull();
+    expect(validatePasswordStrength("iloveyou1234!")).not.toBeNull();
+    expect(validatePasswordStrength("abcabcabcabc")).not.toBeNull();
+    expect(validatePasswordStrength("operador2026!", ["operador@lab.test", "Operador Teste"])).not.toBeNull();
+    expect(validatePasswordStrength("café serra azul 2026!")).toBeNull();
+    expect(validatePasswordStrength("coruja verde navega tranquilo")).toBeNull();
+    expect(validatePasswordStrength("Abcdefghijk#1")).toBeNull();
     expect(validatePasswordStrength("LabZero#2026!")).toBeNull();
 
     const hash = hashPassword("LabZero#2026!");
@@ -104,7 +115,7 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
       {
         email: "joao.silva1@exemplo.test",
         displayName: "João Silva",
-        password: "TesteA",
+        password: "TesteForte#2026",
         declaredBirthYear: 1998,
         regionCode: "BR-LAB",
       },
@@ -114,7 +125,7 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
       {
         email: "joao.silva2@exemplo.test",
         displayName: "João Silva",
-        password: "TesteA",
+        password: "TesteForte#2026",
         declaredBirthYear: 1999,
         regionCode: "BR-LAB",
       },
@@ -139,7 +150,7 @@ describe("Primitivas de Segurança (Argon2id, JWT, TOTP, Audit, Sanitização)",
       {
         email: "primeiro.acesso@exemplo.test",
         displayName: "Maria Costa",
-        password: "TesteA",
+        password: "TesteForte#2026",
       },
       meta,
     );

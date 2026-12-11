@@ -51,16 +51,16 @@ describe("Arcade Round Engine + WinCelebrationOverlay (10 jogos)", () => {
     ]);
 
     // Mines: start não expõe mineIndices e calcula multiplicador crescente
-    const minesStart = startMinesRound({ stakeMinor: 1000, mineCount: 3 });
+    const minesStart = startMinesRound({ ownerId: "unit-test-player", stakeMinor: 1000, mineCount: 3 });
     expect("mineIndices" in minesStart).toBe(false);
     expect(computeMinesMultiplierX100(3, 1)).toBeGreaterThan(100);
 
     // Tenta abrir casas até sacar ou explodir
     let settled = false;
     for (let idx = 0; idx < 25 && !settled; idx += 1) {
-      const pick = pickMinesTile({ gameId: minesStart.gameId, tileIndex: idx });
+      const pick = pickMinesTile({ ownerId: "unit-test-player", gameId: minesStart.gameId, tileIndex: idx });
       if (pick.status === "safe") {
-        const out = cashoutMinesRound({ gameId: minesStart.gameId });
+        const out = cashoutMinesRound({ ownerId: "unit-test-player", gameId: minesStart.gameId });
         expect(out.status).toBe("cashed_out");
         expect(out.payoutMinor).toBeGreaterThan(1000);
         expect(out.mineIndices).toHaveLength(3);
@@ -72,14 +72,9 @@ describe("Arcade Round Engine + WinCelebrationOverlay (10 jogos)", () => {
     }
     expect(settled).toBe(true);
 
-    // Crash: start e settle (crash sem saque e saque quando crashPointX100 > 101)
-    const crashRun = startCrashRound({ stakeMinor: 500 });
-    expect(crashRun.crashPointX100).toBeGreaterThanOrEqual(100);
-    const crashSettled = settleCrashRound({
-      gameId: crashRun.gameId,
-      cashedOutAtX100: crashRun.crashPointX100 >= 105 ? 105 : null,
-    });
-    expect(crashSettled.won).toBe(crashRun.crashPointX100 >= 105);
+    // Crash isolado fail-closed (AUDIT-A-CRIT-008): nunca vaza crashPointX100 nem aceita settle
+    expect(() => startCrashRound({ stakeMinor: 500 })).toThrow(/isolada/i);
+    expect(() => settleCrashRound({ gameId: "crash-any", cashedOutAtX100: 150 })).toThrow(/isolada/i);
 
     // Wheel e Jackpot
     const wheelRes = spinWheelRound({ stakeMinor: 500, risk: "GOLD" });
@@ -90,7 +85,7 @@ describe("Arcade Round Engine + WinCelebrationOverlay (10 jogos)", () => {
     expect(["esmeralda", "ouro", "jade", "ambar", "onix"]).toContain(jackpotRes.winningGroupId);
 
     const afterSnap = getAdminRiskSnapshot();
-    expect(afterSnap.totals.rounds).toBeGreaterThanOrEqual(4);
+    expect(afterSnap.totals.rounds).toBeGreaterThanOrEqual(3);
   });
 
   it("renderiza WinCelebrationOverlay com valor formatado quando ganha", () => {

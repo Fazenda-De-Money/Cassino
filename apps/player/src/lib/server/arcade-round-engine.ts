@@ -19,8 +19,8 @@ import { JACKPOT_GROUPS } from "@/lib/portfolio-10d1/demo-scenarios";
 import { evaluateRiskBeforeRound, recordArcadeRound } from "@/lib/server/admin-risk-store";
 
 export class ArcadeValidationError extends Error {
-  status: 400 | 409;
-  constructor(message: string, status: 400 | 409 = 400) {
+  status: 400 | 401 | 403 | 409 | 410;
+  constructor(message: string, status: 400 | 401 | 403 | 409 | 410 = 400) {
     super(message);
     this.name = "ArcadeValidationError";
     this.status = status;
@@ -67,6 +67,7 @@ const JACKPOT_MULTIPLIER_X100: Record<string, number> = {
 
 interface ActiveMinesSession {
   gameId: string;
+  ownerId: string;
   stakeMinor: number;
   mineCount: number;
   mineIndices: number[];
@@ -76,18 +77,7 @@ interface ActiveMinesSession {
   createdAt: number;
 }
 
-interface ActiveCrashSession {
-  gameId: string;
-  stakeMinor: number;
-  crashPointX100: number;
-  roll: number;
-  settled: boolean;
-  integrityCommit: string;
-  createdAt: number;
-}
-
 const minesSessions = new Map<string, ActiveMinesSession>();
-const crashSessions = new Map<string, ActiveCrashSession>();
 
 function pruneOldSessions<T extends { createdAt: number; settled: boolean }>(store: Map<string, T>) {
   if (store.size <= 150) return;
@@ -110,7 +100,16 @@ export function computeMinesMultiplierX100(mineCount: number, safeOpened: number
   return Math.max(101, Math.floor(96 * probRatio));
 }
 
-export function startMinesRound(input: { stakeMinor: number; mineCount: number }) {
+function requireMinesOwner(ownerId: string): string {
+  const normalized = ownerId.trim();
+  if (!normalized) {
+    throw new ArcadeValidationError("Identidade do participante obrigatória para partida de Minas.", 401);
+  }
+  return normalized;
+}
+
+export function startMinesRound(input: { ownerId: string; stakeMinor: number; mineCount: number }) {
+  const ownerId = requireMinesOwner(input.ownerId);
   if (![1, 3, 5, 10, 15].includes(input.mineCount)) {
     throw new ArcadeValidationError("Quantidade de minas permitida: 1, 3, 5, 10 ou 15.");
   }
@@ -137,6 +136,7 @@ export function startMinesRound(input: { stakeMinor: number; mineCount: number }
   pruneOldSessions(minesSessions);
   minesSessions.set(gameId, {
     gameId,
+    ownerId,
     stakeMinor: input.stakeMinor,
     mineCount: input.mineCount,
     mineIndices,
@@ -155,12 +155,19 @@ export function startMinesRound(input: { stakeMinor: number; mineCount: number }
   };
 }
 
-export function pickMinesTile(input: { gameId: string; tileIndex: number }) {
+export function pickMinesTile(input: { ownerId: string; gameId: string; tileIndex: number }) {
+  const ownerId = requireMinesOwner(input.ownerId);
   if (!Number.isInteger(input.tileIndex) || input.tileIndex < 0 || input.tileIndex > 24) {
     throw new ArcadeValidationError("Casa do tabuleiro inválida (0..24).");
   }
   const session = minesSessions.get(input.gameId);
-  if (!session || session.settled) {
+  if (!session) {
+    throw new ArcadeValidationError("Partida de Minas não encontrada ou já encerrada.", 409);
+  }
+  if (session.ownerId !== ownerId) {
+    throw new ArcadeValidationError("Partida de Minas pertence a outra identidade autenticada.", 403);
+  }
+  if (session.settled) {
     throw new ArcadeValidationError("Partida de Minas não encontrada ou já encerrada.", 409);
   }
   if (session.openedSafe.includes(input.tileIndex)) {
@@ -229,9 +236,16 @@ export function pickMinesTile(input: { gameId: string; tileIndex: number }) {
   };
 }
 
-export function cashoutMinesRound(input: { gameId: string }) {
+export function cashoutMinesRound(input: { ownerId: string; gameId: string }) {
+  const ownerId = requireMinesOwner(input.ownerId);
   const session = minesSessions.get(input.gameId);
-  if (!session || session.settled) {
+  if (!session) {
+    throw new ArcadeValidationError("Partida de Minas não encontrada ou já encerrada.", 409);
+  }
+  if (session.ownerId !== ownerId) {
+    throw new ArcadeValidationError("Partida de Minas pertence a outra identidade autenticada.", 403);
+  }
+  if (session.settled) {
     throw new ArcadeValidationError("Partida de Minas não encontrada ou já encerrada.", 409);
   }
   if (session.openedSafe.length === 0) {
@@ -262,74 +276,18 @@ export function cashoutMinesRound(input: { gameId: string }) {
   };
 }
 
-export function startCrashRound(input: { stakeMinor: number }) {
-  const risk = evaluateRiskBeforeRound({
-    modelId: "crash",
-    mode: "CLASSIC",
-    stakeMinor: input.stakeMinor,
-  });
-  if (!risk.allowed) {
-    throw new ArcadeValidationError(risk.reason, risk.status);
-  }
-
-  const roll = randomInt(0, 10000);
-  const crashPointX100 = roll < 9600 ? Math.min(10000, Math.max(101, Math.floor(960000 / (roll + 1)))) : 100;
-  const gameId = `crash-${randomUUID().slice(0, 10)}`;
-  const integrityCommit = makeHash(`${gameId}:${roll}:${crashPointX100}:${input.stakeMinor}`);
-
-  pruneOldSessions(crashSessions);
-  crashSessions.set(gameId, {
-    gameId,
-    stakeMinor: input.stakeMinor,
-    crashPointX100,
-    roll,
-    settled: false,
-    integrityCommit,
-    createdAt: Date.now(),
-  });
-
-  return {
-    gameId,
-    stakeMinor: input.stakeMinor,
-    crashPointX100,
-    integrityCommit,
-  };
+export function startCrashRound(_input: { stakeMinor: number }): never {
+  throw new ArcadeValidationError(
+    "Demonstração Crash isolada por revisão de segurança (AUDIT-A-CRIT-008); utilize o modo Aviador autoritativo do Game Engine.",
+    410,
+  );
 }
 
-export function settleCrashRound(input: { gameId: string; cashedOutAtX100: number | null }) {
-  const session = crashSessions.get(input.gameId);
-  if (!session || session.settled) {
-    throw new ArcadeValidationError("Rodada de Crash inválida ou já liquidada.", 409);
-  }
-
-  session.settled = true;
-  const claimed = input.cashedOutAtX100;
-  const won =
-    claimed !== null &&
-    Number.isInteger(claimed) &&
-    claimed >= 101 &&
-    claimed <= session.crashPointX100;
-  const settledMultX100 = won ? claimed : 0;
-  const payoutMinor = won ? Math.round((session.stakeMinor * settledMultX100) / 100) : 0;
-
-  recordArcadeRound({
-    roundId: session.gameId,
-    modelId: "crash",
-    mode: won ? `SACOU_${(settledMultX100 / 100).toFixed(2)}X` : `CRASH_${(session.crashPointX100 / 100).toFixed(2)}X`,
-    stakeMinor: session.stakeMinor,
-    payoutMinor,
-    won,
-    multiplierLabel: `${(settledMultX100 / 100).toFixed(2).replace(".", ",")}×`,
-    integrityHash: session.integrityCommit,
-  });
-
-  return {
-    gameId: session.gameId,
-    won,
-    payoutMinor,
-    settledMultiplierX100: settledMultX100,
-    crashPointX100: session.crashPointX100,
-  };
+export function settleCrashRound(_input: Record<string, unknown>): never {
+  throw new ArcadeValidationError(
+    "Demonstração Crash isolada por revisão de segurança (AUDIT-A-CRIT-008); utilize o modo Aviador autoritativo do Game Engine.",
+    410,
+  );
 }
 
 export function spinWheelRound(input: { stakeMinor: number; risk: WheelRiskProfile }) {

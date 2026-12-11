@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useGameReturnHref } from "@/lib/navigation/use-game-return";
+import { readCsrfToken, sessionErrorMessage } from "@/lib/client/api";
 import Link from "next/link";
 import { Moon, PlusCircle, Sun, Volume2, VolumeX, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -367,7 +368,7 @@ function EmeraldStageSession({
     try {
       const response = await fetch("/api/play/round", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-csrf-token": readCsrfToken() },
         body: JSON.stringify({
           modelId,
           mode: paramInput.mode,
@@ -379,7 +380,7 @@ function EmeraldStageSession({
       const json = (await response.json()) as { book?: EventBookV1; error?: string };
       if (!response.ok || !json.book) {
         updateBalance((prev) => prev + debitMinor);
-        setRoundError(json.error ?? "Não foi possível sortear a rodada.");
+        setRoundError(sessionErrorMessage(response.status) ?? json.error ?? "Não foi possível sortear a rodada.");
         return;
       }
 

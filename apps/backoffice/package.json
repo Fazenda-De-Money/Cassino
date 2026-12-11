@@ -10,7 +10,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "seed": "node --experimental-strip-types src/db/seed-cli.ts"
+    "seed": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs src/db/seed-cli.ts",
+    "provision:admin": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs src/db/provision-admin-cli.ts",
+    "mfa:migrate": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs src/db/mfa-crypto-cli.ts migrate",
+    "mfa:rotate": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs src/db/mfa-crypto-cli.ts rotate"
   },
   "dependencies": {
     "lucide-react": "^1.0.1",
@@ -19,7 +22,8 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "server-only": "^0.0.1",
-    "zod": "^3.24.4"
+    "sharp": "0.35.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.52.0",

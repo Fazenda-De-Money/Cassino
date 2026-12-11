@@ -75,7 +75,8 @@ func (r *OutboxRelay) DispatchOnce(ctx context.Context) (published int, failed i
 	leaseExpiresAt := time.Now().UTC().Add(r.leaseDuration)
 
 	var claimed []db.OutboxEvent
-	err = r.svc.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+	relayCtx := WithDBActor(ctx, Actor{Type: "service", ID: "outbox-relay"})
+	err = r.svc.withTx(relayCtx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
 		batch, qErr := q.ClaimOutboxBatchWithLease(ctx, db.ClaimOutboxBatchWithLeaseParams{
 			Limit:          r.batchSize,
 			ClaimID:        &claimID,
@@ -109,7 +110,7 @@ func (r *OutboxRelay) DispatchOnce(ctx context.Context) (published int, failed i
 	}
 
 	var retried, deadLettered, fenced int64
-	err = r.svc.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+	err = r.svc.withTx(relayCtx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
 		published, failed, retried, deadLettered, fenced = 0, 0, 0, 0, 0
 		for _, out := range outcomes {
 			if out.pubErr == nil {

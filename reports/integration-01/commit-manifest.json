@@ -1,0 +1,48 @@
+{
+ "branch": "integration/mission-01-security-frontend",
+ "head": "ca5ecf7ccec0344d6e7db8aa46f4b4448af71f86",
+ "baselines": {"common_base": "c6b7db0b3414933137c28aac3dc6052730ab8311", "security_head": "b66d913a0ceb0678e7ae94f10c86a3d499374b82", "security_code_head": "00865dcc", "frontend_head": "e13471340640a5134dbfa0fd7c4551008504bd00", "frontend_code_head": "c7be81c6119b53900f6ead2ae0f0cf1b1a2fe179", "origin_main_excluded": "82436a1bda4f53d0a3a48de274c94b8b98b30fa0"},
+ "merge_commits": [
+  {"sha": "7ca9dc88", "subject": "merge(integration): incorpora FRONTEND-RC-01 (e1347134) sobre SECURITY-RC-01 (b66d913a)", "merge": true, "files": 160, "insertions": 3699, "deletions": 3094, "lines": 6793}
+ ],
+ "integration_commits": [
+  {"sha": "ca5ecf7c", "subject": "fix(financial-core): rotate-passwords cobre cz_fc_monitor", "merge": false, "files": 2, "insertions": 13, "deletions": 8, "lines": 21},
+  {"sha": "cd9202c0", "subject": "docs(security): remove valores de DB_PASSWORD e API_SECRET do doc PG Soft", "merge": false, "files": 1, "insertions": 2, "deletions": 2, "lines": 4},
+  {"sha": "872b7494", "subject": "fix(a11y): nome acessível do saldo e do avatar contém o texto visível", "merge": false, "files": 2, "insertions": 5, "deletions": 3, "lines": 8},
+  {"sha": "b8ee671c", "subject": "test(backoffice): fixture live do Financial Core segue contrato endurecido", "merge": false, "files": 1, "insertions": 4, "deletions": 3, "lines": 7},
+  {"sha": "fc7051f8", "subject": "fix(integration): logout recusado por CSRF/Origin não apaga cookies", "merge": false, "files": 2, "insertions": 35, "deletions": 1, "lines": 36},
+  {"sha": "b0feef0c", "subject": "fix(integration): /design-lab responde 404 real no build de produção", "merge": false, "files": 2, "insertions": 15, "deletions": 4, "lines": 19},
+  {"sha": "80307d2c", "subject": "fix(integration): logout repassa req para cookies Secure simétricos atrás de proxy HTTPS", "merge": false, "files": 1, "insertions": 1, "deletions": 1, "lines": 2},
+  {"sha": "2e56bed8", "subject": "fix(integration): política de senha igual ao PAM e cache isolado por identidade (patch 4 + sessão)", "merge": false, "files": 13, "insertions": 127, "deletions": 63, "lines": 190},
+  {"sha": "658b1b34", "subject": "fix(integration): envia x-csrf-token nas rodadas do Tigre, Touro/Coelho e Estágio (patches 1-3)", "merge": false, "files": 4, "insertions": 16, "deletions": 6, "lines": 22}
+ ],
+ "note": "Commit de merge 7ca9dc88 excede 500 linhas por natureza (incorpora 25 commits de B já revisados por B); cada commit próprio ≤ 500 linhas.",
+ "merged_terminal_b_commits": [
+  "e1347134 docs(frontend-02b): adiciona manifestos JSON e checksums SHA256 de FRONTEND-RC-01",
+  "0493f93d docs(frontend-02b): adiciona relatorios de aceitacao e handoff FRONTEND-RC-01",
+  "f138538f docs(remediation): adiciona inventarios JSON atualizados do Terminal B",
+  "da45dfbb docs(remediation): adiciona relatorios de remediacao Terminal B (00-16 e contrato)",
+  "c7be81c6 fix(backoffice): alinha rotas do inventario de catalogo as rotas reais do Player",
+  "5546e795 fix(ui): corrige axe GameCard, garante alvos >=44px e migra fontes para WOFF2",
+  "44112648 feat(backoffice): adiciona preview analitico agregado com filtros de periodo em /reports",
+  "0718dd07 feat(backoffice): substitui referencias quebradas em /content por preview CMS local",
+  "7a9eedd4 feat(backoffice): adiciona 404 real, mascara emails em /users e classifica catalogo",
+  "9120c755 feat(player): sincroniza idioma com PAM, sinaliza persistencia e limpa copia tecnica",
+  "34ca2a18 fix(player): elimina navegacao legada de jogos usando useGameReturnHref",
+  "ecfcbd5f refactor(player): remove EmeraldHomeShowcase legado substituido pelo shell canonico",
+  "b0f504f5 refactor(player): remove NotificationBell e EmeraldHeroBanner legados",
+  "6f61b60b refactor(player): remove header, footer e branding antigos substituidos",
+  "a7f05cc0 refactor(player): remove AppShell e InformativeBanner legados",
+  "0cfa553d refactor(player): remove rotas legadas e alinha testes unitarios ao shell canonico",
+  "cc2e1404 refactor(player): consolida /catalog no template canonico CatalogPage",
+  "d087f624 feat(player): ativa PlayerShell canonico, rotas favorites/recent e redirects legados",
+  "92f9ae44 feat(player): integra CanonicalFrame, session canonica e delta do design-lab",
+  "0e5d640c feat(player): consolida DepositPanel e rota /wallet/deposit em modo demonstrativo",
+  "fd983924 feat(player): consolida WalletHeader responsivo com estados FCRED reais",
+  "110b53cc feat(player): consolida ChipPreloader 3D, loading e contrato resolveGameReturn",
+  "4715d69b feat(brand): centraliza identidade tipada BRAND e consolida os 3 logos oficiais",
+  "d42af235 fix(player): unifica consumidores da conta em session-query e sanitiza mensagens de erro",
+  "2714521e fix(player): centraliza contrato de sessão AUTH_QUERY_KEYS e endurece Avatar"
+ ],
+ "excluded": {"origin_main": "82436a1b feat(player): design aprovado vira o Player oficial (#64)", "reason": "MAIN_MERGE=FALSE e PR #64 fora do escopo"}
+}

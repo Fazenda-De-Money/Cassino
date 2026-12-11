@@ -1,0 +1,131 @@
+{
+  "scenarios": [
+    {
+      "id": "avatar-upload-reload",
+      "pass": true
+    },
+    {
+      "id": "preferences-server-sync",
+      "pass": true
+    },
+    {
+      "id": "player-support-create-and-attachment",
+      "pass": true,
+      "ticketId": "6e03719b-987e-4831-b79b-945b175c4f71"
+    },
+    {
+      "id": "backoffice-mfa-support-reply-internal-note",
+      "pass": true
+    },
+    {
+      "id": "player-notifications-and-ticket-lifecycle",
+      "pass": true
+    },
+    {
+      "id": "cross-user-ownership-isolation",
+      "pass": true
+    },
+    {
+      "id": "password-recovery-review",
+      "pass": true
+    }
+  ],
+  "axeAudit": [
+    {
+      "viewport": "desktop-1280x800",
+      "url": "http://127.0.0.1:3922/account/support",
+      "totalViolations": 1,
+      "criticalOrSerious": []
+    },
+    {
+      "viewport": "desktop-1440x900",
+      "url": "http://127.0.0.1:3922/account/notifications",
+      "totalViolations": 1,
+      "criticalOrSerious": []
+    },
+    {
+      "viewport": "tablet-768x1024",
+      "url": "http://127.0.0.1:3922/account/profile",
+      "totalViolations": 1,
+      "criticalOrSerious": []
+    },
+    {
+      "viewport": "mobile-390x844-support",
+      "url": "http://127.0.0.1:3922/account/support",
+      "totalViolations": 1,
+      "criticalOrSerious": []
+    },
+    {
+      "viewport": "mobile-360x800-new",
+      "url": "http://127.0.0.1:3922/account/support/new",
+      "totalViolations": 1,
+      "criticalOrSerious": []
+    },
+    {
+      "viewport": "mobile-430x932-prefs",
+      "url": "http://127.0.0.1:3922/account/preferences",
+      "totalViolations": 1,
+      "criticalOrSerious": []
+    },
+    {
+      "viewport": "mobile-320x568-notif",
+      "url": "http://127.0.0.1:3922/account/notifications",
+      "totalViolations": 1,
+      "criticalOrSerious": []
+    },
+    {
+      "viewport": "desktop-support-new",
+      "url": "http://127.0.0.1:3922/account/support/new",
+      "totalViolations": 1,
+      "criticalOrSerious": []
+    },
+    {
+      "viewport": "mobile-390x844-bo-support",
+      "url": "http://127.0.0.1:3923/backoffice/support",
+      "totalViolations": 1,
+      "criticalOrSerious": []
+    },
+    {
+      "viewport": "desktop-1440x900-bo-support",
+      "url": "http://127.0.0.1:3923/backoffice/support",
+      "totalViolations": 1,
+      "criticalOrSerious": []
+    }
+  ],
+  "performance": {
+    "condition": "mobile-390x844-4xCPU-Fast3G",
+    "routes": {
+      "/": {
+        "samplesMs": [
+          1264,
+          1356,
+          1416,
+          1352,
+          1412
+        ],
+        "medianMs": 1356
+      },
+      "/catalog": {
+        "samplesMs": [
+          1576,
+          1560,
+          1564,
+          1572,
+          1564
+        ],
+        "medianMs": 1564
+      },
+      "/login": {
+        "samplesMs": [
+          936,
+          904,
+          1240,
+          1240,
+          1240
+        ],
+        "medianMs": 1240
+      }
+    }
+  },
+  "ticketId": "6e03719b-987e-4831-b79b-945b175c4f71"
+}

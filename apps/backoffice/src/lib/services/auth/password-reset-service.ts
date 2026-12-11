@@ -5,14 +5,26 @@ import { logAuditEvent } from "@/lib/security/audit";
 import { randomTokenHex, type SessionContext, sha256Hex } from "@/lib/security/jwt";
 import { checkRateLimit, recordRateLimitFailure } from "@/lib/security/rate-limit";
 import { isAdminRole } from "@/lib/security/rbac";
+import { resolveLocalSmtpConfig, sendLocalSmtpMail } from "@/lib/services/auth/smtp-client";
 import { ServiceError } from "@/lib/services/auth/session-tokens";
 import type { Role, UserStatus } from "@/lib/types";
 
-export function requestPasswordReset(
+const testResetTokensByEmail = new Map<string, string>();
+
+/** Disponível apenas em NODE_ENV=test para recuperar token gerado sem armazená-lo em claro no banco. */
+export function consumeLastResetTokenForTest(email: string): string | null {
+  if (process.env.NODE_ENV !== "test") return null;
+  const key = email.trim().toLowerCase();
+  const tok = testResetTokensByEmail.get(key) ?? null;
+  testResetTokensByEmail.delete(key);
+  return tok;
+}
+
+function issuePasswordResetInternal(
   emailInput: string,
   ipHash: string,
   context: SessionContext = "ADMIN",
-): { accepted: true } {
+): { accepted: true; recipientEmail?: string; rawToken?: string; userId?: string } {
   const db = getDb();
   const email = emailInput.trim().toLowerCase();
   const bucketKey = `pwreset:${ipHash}`;
@@ -54,6 +66,12 @@ export function requestPasswordReset(
     const expiresAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
 
     runInTransaction(db, () => {
+      // Revoga tokens pendentes anteriores do mesmo titular antes de emitir um novo.
+      db.prepare("UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL").run(
+        now.toISOString(),
+        user.id,
+      );
+
       db.prepare(
         `INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, created_at, requested_ip_hash)
          VALUES (?, ?, ?, ?, ?, ?)`,
@@ -62,7 +80,11 @@ export function requestPasswordReset(
       db.prepare(
         `INSERT INTO simulated_email_outbox (id, user_id, recipient_email, purpose, token_preview_ref, created_at)
          VALUES (?, ?, ?, 'PASSWORD_RESET', ?, ?)`,
-      ).run(`eml_${crypto.randomUUID()}`, user.id, user.email, rawToken, now.toISOString());
+      ).run(`eml_${crypto.randomUUID()}`, user.id, user.email, `redacted:${tokenHash.slice(0, 12)}`, now.toISOString());
+
+      if (process.env.NODE_ENV === "test") {
+        testResetTokensByEmail.set(user.email, rawToken);
+      }
 
       logAuditEvent(db, {
         actorId: user.id,
@@ -73,9 +95,90 @@ export function requestPasswordReset(
         ipHash,
       });
     });
+
+    return { accepted: true, recipientEmail: user.email, rawToken, userId: user.id };
   }
 
   return { accepted: true };
+}
+
+export function requestPasswordReset(
+  emailInput: string,
+  ipHash: string,
+  context: SessionContext = "ADMIN",
+): { accepted: true } {
+  issuePasswordResetInternal(emailInput, ipHash, context);
+  return { accepted: true };
+}
+
+export async function requestPasswordResetWithSmtp(
+  emailInput: string,
+  ipHash: string,
+  context: SessionContext = "ADMIN",
+  originBase?: string,
+): Promise<{ accepted: true; delivery: "SIMULATED_OUTBOX" | "LOCAL_SMTP" | "LOCAL_SMTP_FAILED" | "IGNORED" }> {
+  const issued = issuePasswordResetInternal(emailInput, ipHash, context);
+  if (!issued.rawToken || !issued.recipientEmail || !issued.userId) {
+    return { accepted: true, delivery: "IGNORED" };
+  }
+  const smtpCfg = resolveLocalSmtpConfig();
+  if (!smtpCfg) {
+    return { accepted: true, delivery: "SIMULATED_OUTBOX" };
+  }
+  const base = (
+    originBase ||
+    (context === "PLAYER" ? process.env.PLAYER_FRONTEND_BASE_URL : process.env.BACKOFFICE_BASE_URL) ||
+    "http://127.0.0.1:4222"
+  ).replace(/\/+$/, "");
+  const resetUrl = `${base}/recover?token=${encodeURIComponent(issued.rawToken)}`;
+  try {
+    await sendLocalSmtpMail(smtpCfg, {
+      to: issued.recipientEmail,
+      subject: "[NobreBet Homologação] Redefinição de senha (ambiente local)",
+      text: [
+        "Você solicitou a redefinição de senha no ambiente demonstrativo local da NobreBet.",
+        "",
+        `Acesse o link válido por 15 minutos (uso único): ${resetUrl}`,
+        "",
+        "Se você não solicitou, ignore esta mensagem. Nenhuma operação com dinheiro real é realizada aqui.",
+      ].join("\n"),
+    });
+    return { accepted: true, delivery: "LOCAL_SMTP" };
+  } catch (err) {
+    // Falha de transporte nunca vaza token nem enumera contas na resposta HTTP.
+    const db = getDb();
+    logAuditEvent(db, {
+      actorId: issued.userId,
+      action: "PASSWORD_RESET_DELIVERY_FAILED",
+      resourceType: "user",
+      resourceId: issued.userId,
+      outcome: "ERROR",
+      ipHash,
+      after: { reason: err instanceof Error ? err.message.slice(0, 80) : "SMTP_ERROR" },
+    });
+    return { accepted: true, delivery: "LOCAL_SMTP_FAILED" };
+  }
+}
+
+export function revokePendingPasswordResetTokens(userId: string, actorId: string, ipHash: string): number {
+  const db = getDb();
+  const now = new Date().toISOString();
+  return runInTransaction(db, () => {
+    const res = db
+      .prepare("UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL")
+      .run(now, userId);
+    const revoked = Number(res.changes);
+    logAuditEvent(db, {
+      actorId,
+      action: "PASSWORD_RESET_REVOKED",
+      resourceType: "user",
+      resourceId: userId,
+      outcome: "SUCCESS",
+      ipHash,
+      after: { revokedCount: revoked },
+    });
+    return revoked;
+  });
 }
 
 export function confirmPasswordReset(rawToken: string, newPassword: string, ipHash: string): void {

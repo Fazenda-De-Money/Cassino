@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useToast } from "@/components/providers/ToastProvider";
+import { WebAuthnSecurityPanel } from "@/components/settings/WebAuthnSecurityPanel";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
 import { DataTable } from "@/components/ui/DataTable";
 import { Button, Input, SectionPanel } from "@/components/ui/primitives";
@@ -57,10 +58,11 @@ function SettingsContent({ actor }: { actor: AuthenticatedActor }) {
   }
 
   return (
-    <SectionPanel
-      title="Configurações do Ambiente Experimental"
-      subtitle="Parâmetros de sessão, força bruta e políticas de laboratório (alteração via Maker-Checker)"
-    >
+    <div className="space-y-6">
+      <SectionPanel
+        title="Configurações do Ambiente Experimental"
+        subtitle="Parâmetros de sessão, força bruta e políticas de laboratório (alteração via Maker-Checker)"
+      >
       <DataTable
         loading={loading}
         rows={rows}
@@ -93,14 +95,16 @@ function SettingsContent({ actor }: { actor: AuthenticatedActor }) {
         ]}
       />
 
-      <ConfirmActionModal
-        open={pendingKey !== null}
-        title={`Alterar configuração: ${pendingKey}`}
-        description={`Novo valor proposto: ${pendingKey ? drafts[pendingKey] : ""}. Requer aprovação de um 2º operador.`}
-        onCancel={() => setPendingKey(null)}
-        onConfirm={submitChange}
-      />
-    </SectionPanel>
+        <ConfirmActionModal
+          open={pendingKey !== null}
+          title={`Alterar configuração: ${pendingKey}`}
+          description={`Novo valor proposto: ${pendingKey ? drafts[pendingKey] : ""}. Requer aprovação de um 2º operador.`}
+          onCancel={() => setPendingKey(null)}
+          onConfirm={submitChange}
+        />
+      </SectionPanel>
+      <WebAuthnSecurityPanel />
+    </div>
   );
 }
 

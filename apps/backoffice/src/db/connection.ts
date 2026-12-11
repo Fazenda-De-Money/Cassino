@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { bootstrapSecurityBaseline, SecurityBaselineError, validateSecurityBaseline } from "./bootstrap";
 import { SCHEMA_SQL } from "./schema";
 
 type SqliteModule = typeof import("node:sqlite");
@@ -26,9 +27,27 @@ export function resolveDbPath(): string {
   if (raw === ":memory:") return raw;
   const dir = path.dirname(raw);
   if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  }
+  try {
+    fs.chmodSync(dir, 0o700);
+  } catch {
+    // ignore chmod restrictions on virtual filesystems
   }
   return raw;
+}
+
+function tightenSqlitePermissions(targetPath: string): void {
+  if (targetPath === ":memory:") return;
+  for (const candidate of [targetPath, `${targetPath}-wal`, `${targetPath}-shm`]) {
+    if (fs.existsSync(candidate)) {
+      try {
+        fs.chmodSync(candidate, 0o600);
+      } catch {
+        // ignore chmod errors on read-only mounts
+      }
+    }
+  }
 }
 
 export function getDb(): DatabaseSync {
@@ -59,17 +78,37 @@ export function getDb(): DatabaseSync {
     db.exec("ALTER TABLE sessions ADD COLUMN session_scope TEXT NOT NULL DEFAULT 'ADMIN';");
   }
 
+  tightenSqlitePermissions(targetPath);
+
+  try {
+    // 1) bootstrap estrutural obrigatório (independe do seed); 2) seed sintético só quando permitido;
+    // 3) validação: estrutura incompleta ou inconsistente falha fechado e o banco não fica em cache.
+    bootstrapSecurityBaseline(db);
+    if (seedFn && syntheticSeedAllowed()) {
+      const countRow = db.prepare("SELECT COUNT(*) as total FROM users").get() as { total: number } | undefined;
+      if (!countRow || countRow.total === 0) {
+        seedFn(db);
+      }
+    }
+    const problems = validateSecurityBaseline(db);
+    if (problems.length > 0) throw new SecurityBaselineError(problems);
+  } catch (err) {
+    try {
+      db.close();
+    } catch {
+      // ignore close errors on failed bootstrap
+    }
+    throw err;
+  }
+  tightenSqlitePermissions(targetPath);
+
   cachedDb = db;
   cachedPath = targetPath;
-
-  if (seedFn) {
-    const countRow = db.prepare("SELECT COUNT(*) as total FROM users").get() as { total: number } | undefined;
-    if (!countRow || countRow.total === 0) {
-      seedFn(db);
-    }
-  }
-
   return db;
+}
+
+export function syntheticSeedAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.NODE_ENV !== "production" || env.IGC_ALLOW_SYNTHETIC_SEED === "true";
 }
 
 export function resetDbForTests(newPath?: string): void {

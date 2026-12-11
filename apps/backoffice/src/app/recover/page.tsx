@@ -51,7 +51,7 @@ export default function RecoverPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-mono text-xs font-semibold tracking-wider text-[var(--muted-foreground)]">
-            Esmeralda Bet · Administração
+            NobreBet · Administração
           </p>
           <h1 className="mt-1 text-2xl font-semibold">Recuperação Controlada de Senha</h1>
         </div>

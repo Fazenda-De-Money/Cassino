@@ -72,6 +72,17 @@ func (s *Service) withRawTx(
 	extraRetryable func(error) bool,
 	fn func(ctx context.Context, tx pgx.Tx, q *db.Queries) error,
 ) error {
+	dbActor, ok := dbActorFromContext(ctx)
+	if !ok {
+		return fmt.Errorf("%w: missing explicit DB RLS actor in context", domain.ErrUnauthorizedOwnership)
+	}
+	if _, roleOK := normalizeDBRole(dbActor.Type); !roleOK {
+		return fmt.Errorf("%w: invalid DB RLS actor role %q", domain.ErrUnauthorizedOwnership, dbActor.Type)
+	}
+	if _, idOK := sanitizeDBActorID(dbActor.ID); !idOK {
+		return fmt.Errorf("%w: missing DB RLS actor id", domain.ErrUnauthorizedOwnership)
+	}
+
 	var lastErr error
 	for attempt := 0; attempt <= maxTxRetries; attempt++ {
 		if ctx.Err() != nil {
@@ -83,7 +94,12 @@ func (s *Service) withRawTx(
 			return err
 		}
 
-		if ctxErr := applyTxRLSContext(ctx, tx, dbActorFromContext(ctx)); ctxErr != nil {
+		dbActor, ok := dbActorFromContext(ctx)
+		if !ok {
+			_ = tx.Rollback(ctx)
+			return fmt.Errorf("%w: missing explicit DB RLS actor in context", domain.ErrUnauthorizedOwnership)
+		}
+		if ctxErr := applyTxRLSContext(ctx, tx, dbActor); ctxErr != nil {
 			_ = tx.Rollback(ctx)
 			return mapPgError(ctxErr)
 		}

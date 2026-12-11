@@ -310,7 +310,7 @@ export async function verifyRoundIndependently(payload: IndependentVerificationR
       status: 503,
       code: "SIM_REPORT_UNAVAILABLE",
       studioDataSource: "UNAVAILABLE",
-      message: "SIM_REPORT_BASE_URL não configurada (127.0.0.1:8181). Verificação matemática independente exige serviço ativo.",
+      message: "Serviço de verificação matemática não configurado neste ambiente.",
     };
   }
   try {
@@ -347,7 +347,7 @@ export async function verifyRoundIndependently(payload: IndependentVerificationR
       status: 503,
       code: "SIM_REPORT_OFFLINE",
       studioDataSource: "UNAVAILABLE",
-      message: "Simulation Report Service (127.0.0.1:8181) offline. Não foi possível recomputar draws sem o verificador remoto.",
+      message: "Simulation Report Service offline. Não foi possível recomputar draws sem o verificador remoto.",
     };
   }
 }
@@ -362,7 +362,7 @@ export async function fetchSanitizedPlayerRoundView(roundId: string): Promise<
       ok: false,
       status: 503,
       code: "GAME_ENGINE_UNAVAILABLE",
-      message: "GAME_ENGINE_BASE_URL não configurada (127.0.0.1:8081). Visão de rodada ao vivo indisponível.",
+      message: "Serviço de jogo ao vivo não configurado neste ambiente. Visão de rodada indisponível.",
     };
   }
   try {

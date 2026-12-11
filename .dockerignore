@@ -23,6 +23,7 @@ sim/
 consumer-lab/
 reports/
 node_modules/
+services/pgsoft-h5/
 deploy/
 Makefile
 AGENTS.md

@@ -4,6 +4,7 @@ import { ChevronDown, Eye, EyeOff, History, Plus, RotateCw, Wallet, X } from "lu
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { useSessionActor } from "./session";
 import { useBalanceHidden, useWalletState, type WalletState } from "./wallet";
 import "./wallet-header.css";
 
@@ -27,7 +28,8 @@ function Amount({ state, hidden }: { state: WalletState; hidden: boolean }) {
  * `preview` força um estado com fixture explícita (somente na rota de homologação da carteira).
  */
 export function WalletHeader({ preview, previewHidden }: { preview?: WalletState; previewHidden?: boolean }) {
-  const real = useWalletState(!preview);
+  const actor = useSessionActor(!preview);
+  const real = useWalletState(!preview, actor?.id ?? null);
   const state = preview ?? real.state;
   const [hiddenPref, setHidden] = useBalanceHidden();
   const hidden = previewHidden ?? hiddenPref;
@@ -69,10 +71,11 @@ export function WalletHeader({ preview, previewHidden }: { preview?: WalletState
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? menuId : undefined}
-          aria-label={`Carteira demonstrativa${state.kind === "WALLET_AVAILABLE" && !hidden ? `, saldo ${state.label}` : ""}`}
           onClick={() => setOpen((v) => !v)}
         >
           <Wallet aria-hidden size={18} strokeWidth={1.75} className="wh-ic" />
+          {/* Nome acessível = prefixo + texto visível do saldo (WCAG 2.5.3 Label in Name). */}
+          <span className="sr-only">Carteira demonstrativa, saldo </span>
           <Amount state={state} hidden={hidden} />
           <ChevronDown aria-hidden size={16} strokeWidth={1.75} className="wh-chev" />
         </button>

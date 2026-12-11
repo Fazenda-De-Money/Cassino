@@ -53,7 +53,6 @@ export type ShellNavHref =
   | "/simulation/coinflip"
   | "/simulation/plinko"
   | "/simulation/limbo"
-  | "/jogos/pg"
   | "/verification";
 
 export interface ShellNavItem {

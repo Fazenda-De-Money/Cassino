@@ -1,15 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
+import { BRAND } from "@/config/brand";
 import "./globals.css";
 import "@/components/auth-18c/auth-18c.css";
 
 const adminSans = localFont({
-  src: [
-    { path: "./fonts/LiberationSans-Regular.ttf", weight: "400", style: "normal" },
-    { path: "./fonts/LiberationSans-Bold.ttf", weight: "700", style: "normal" },
-  ],
+  src: [{ path: "./fonts/UbuntuSans-Variable.woff2", weight: "100 800", style: "normal" }],
   variable: "--font-admin-sans",
   display: "swap",
   preload: false,
@@ -17,20 +16,8 @@ const adminSans = localFont({
   adjustFontFallback: "Arial",
 });
 
-const adminMono = localFont({
-  src: [{ path: "./fonts/LiberationMono-Regular.ttf", weight: "400", style: "normal" }],
-  variable: "--font-admin-mono",
-  display: "swap",
-  preload: false,
-  fallback: ["ui-monospace", "monospace"],
-  adjustFontFallback: false,
-});
-
 const editorialDisplay = localFont({
-  src: [
-    { path: "./fonts/NotoSerifDisplay-Regular.ttf", weight: "400", style: "normal" },
-    { path: "./fonts/NotoSerifDisplay-Bold.ttf", weight: "700", style: "normal" },
-  ],
+  src: [{ path: "./fonts/NotoSerifDisplay-Bold.woff2", weight: "700", style: "normal" }],
   variable: "--font-editorial-display",
   display: "swap",
   preload: false,
@@ -39,23 +26,43 @@ const editorialDisplay = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Esmeralda Bet · Console Administrativo",
-  description:
-    "Console administrativo institucional isolado com MFA obrigatório, RBAC e dados exclusivamente sintéticos de homologação.",
+  title: BRAND.copy.title,
+  description: BRAND.copy.description,
+  applicationName: BRAND.name,
+  icons: {
+    icon: [
+      { url: BRAND.assets.favicon32, sizes: "32x32", type: "image/png" },
+      { url: BRAND.assets.favicon192, sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/brand/nobrebet/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    title: BRAND.copy.title,
+    description: BRAND.copy.description,
+    siteName: BRAND.name,
+    locale: "pt_BR",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#121212" },
+    { media: "(prefers-color-scheme: light)", color: "#F2EDE7" },
+  ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const hdrs = await headers();
+  void hdrs.get("x-nonce");
   return (
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={`${adminSans.variable} ${adminMono.variable} ${editorialDisplay.variable}`}
+      className={`${adminSans.variable} ${editorialDisplay.variable}`}
     >
       <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
         <ThemeProvider>

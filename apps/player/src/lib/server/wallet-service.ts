@@ -70,6 +70,26 @@ export function extractRequestedOwnerId(req: NextRequest): string | undefined {
   return sp.get("userId") || sp.get("owner_id") || sp.get("ownerId") || undefined;
 }
 
+function sanitizeUpstreamWalletDetail(status: string, detail: string): { detail: string; correlationId?: string } {
+  if (status === "CONNECTED" || status === "DEGRADED") {
+    return { detail: "Saldo demonstrativo consultado com sucesso." };
+  }
+  const hasSensitiveInfraLeak =
+    /FINANCIAL_CORE|TOKEN_SECRET|HS256|JWT|BFF|127\.0\.0\.1|localhost|:\d{2,5}|SQL|ECONN/i.test(detail);
+  const correlationId = `wlt_${Date.now().toString(36)}`;
+  if (hasSensitiveInfraLeak) {
+    console.error(`[wallet-service:${correlationId}] status=${status} upstream_redacted=true`);
+    return {
+      detail: "Serviço de saldo temporariamente indisponível na homologação.",
+      correlationId,
+    };
+  }
+  return {
+    detail: "Não foi possível consultar o saldo demonstrativo no momento.",
+    correlationId,
+  };
+}
+
 export async function getAuthenticatedPlayerWallet(req: NextRequest): Promise<NextResponse> {
   const requestedOwnerId = extractRequestedOwnerId(req);
   const auth = await requireAuthenticatedPlayer(req, { requestedOwnerId });
@@ -83,7 +103,7 @@ export async function getAuthenticatedPlayerWallet(req: NextRequest): Promise<Ne
 
   const parsed = WalletEnvelopeSchema.safeParse(pamRes.data);
   if (!parsed.success) {
-    return jsonPlayerError(502, "UPSTREAM_INVALID_RESPONSE", "Resposta financeira do PAM inválida.");
+    return jsonPlayerError(502, "UPSTREAM_INVALID_RESPONSE", "Resposta financeira do serviço inválida.");
   }
 
   const fc = parsed.data.financialCore;
@@ -91,17 +111,22 @@ export async function getAuthenticatedPlayerWallet(req: NextRequest): Promise<Ne
     return jsonPlayerError(403, "BOLA_DENIED", "Carteira retornada não pertence ao participante autenticado.");
   }
 
-  return NextResponse.json({
-    currency: "FCRED",
-    actorId: auth.actor.id,
-    status: fc.status,
-    dataOrigin: fc.dataOrigin,
-    walletProvisioned: fc.walletProvisioned ?? Boolean(fc.wallet),
-    wallet: fc.wallet,
-    detail: fc.detail,
-    errorCode: fc.errorCode ?? null,
-    checkedAt: new Date().toISOString(),
-  });
+  const safeInfo = sanitizeUpstreamWalletDetail(fc.status, fc.detail);
+  return NextResponse.json(
+    {
+      currency: "FCRED",
+      actorId: auth.actor.id,
+      status: fc.status,
+      dataOrigin: fc.dataOrigin,
+      walletProvisioned: fc.walletProvisioned ?? Boolean(fc.wallet),
+      wallet: fc.wallet,
+      detail: safeInfo.detail,
+      correlationId: safeInfo.correlationId ?? null,
+      errorCode: fc.status === "CONNECTED" || fc.status === "DEGRADED" ? null : "WALLET_UNAVAILABLE",
+      checkedAt: new Date().toISOString(),
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function getAuthenticatedPlayerHistory(req: NextRequest): Promise<NextResponse> {
@@ -141,12 +166,15 @@ export async function getAuthenticatedPlayerHistory(req: NextRequest): Promise<N
     }
   }
 
-  return NextResponse.json({
-    currency: "FCRED",
-    actorId: auth.actor.id,
-    ledger: parsedTx.data.financialCore,
-    roundsStatus,
-    rounds,
-    checkedAt: new Date().toISOString(),
-  });
+  return NextResponse.json(
+    {
+      currency: "FCRED",
+      actorId: auth.actor.id,
+      ledger: parsedTx.data.financialCore,
+      roundsStatus,
+      rounds,
+      checkedAt: new Date().toISOString(),
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

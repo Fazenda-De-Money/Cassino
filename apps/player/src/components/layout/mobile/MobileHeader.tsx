@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { BRAND } from "@/config/brand";
 import { HamburgerButton } from "./HamburgerButton";
 import type { MobileHeaderProps } from "./types";
 
@@ -12,7 +13,7 @@ import type { MobileHeaderProps } from "./types";
  */
 export function MobileHeader({
   brandHref = "#main-content",
-  brandTitle = "Esmeralda Bet",
+  brandTitle = BRAND.name,
   drawerOpen,
   drawerId,
   onToggleDrawer,
@@ -42,7 +43,7 @@ export function MobileHeader({
           className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-1 text-[var(--foreground)] hover:opacity-95"
         >
           <img
-            src="/brand/esmeralda-simbolo.webp"
+            src={BRAND.assets.symbolNav}
             alt=""
             width={28}
             height={28}

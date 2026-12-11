@@ -4,10 +4,11 @@ import { registerSeedHandler, runInTransaction } from "@/db/connection";
 import { hashPassword } from "@/lib/security/argon2";
 import { emitSecurityAlert, logAuditEvent } from "@/lib/security/audit";
 import { deriveLabAdminTotpSecret } from "@/lib/security/lab-totp-seed";
-import { DEFAULT_ROLE_PERMISSIONS } from "@/lib/security/rbac";
+import { encryptMfaSecret } from "@/lib/security/mfa-crypto";
 import type { Role, UserStatus } from "@/lib/types";
 
-export const LAB_DEFAULT_PASSWORD = process.env.IGC_LAB_DEFAULT_PASSWORD || "LabZero#2026!";
+export const LAB_DEFAULT_PASSWORD =
+  process.env.IGC_LAB_DEFAULT_PASSWORD || (process.env.NODE_ENV === "production" ? "" : "LabZero#2026!");
 
 interface SyntheticUserSeed {
   id: string;
@@ -201,6 +202,12 @@ const SYNTHETIC_USERS: SyntheticUserSeed[] = [
 ];
 
 export function seedDatabase(db: DatabaseSync): void {
+  if (process.env.NODE_ENV === "production" && process.env.IGC_ALLOW_SYNTHETIC_SEED !== "true") {
+    throw new Error("SYNTHETIC_SEED_FORBIDDEN_IN_PRODUCTION");
+  }
+  if (!LAB_DEFAULT_PASSWORD) {
+    throw new Error("IGC_LAB_DEFAULT_PASSWORD_REQUIRED");
+  }
   const existing = db.prepare("SELECT COUNT(*) as total FROM users").get() as { total: number } | undefined;
   if (existing && existing.total > 0) return;
 
@@ -208,31 +215,11 @@ export function seedDatabase(db: DatabaseSync): void {
   const baseMs = Date.now();
 
   runInTransaction(db, () => {
-    // 1. Permissões RBAC padrão
-    const insertPerm = db.prepare(
-      "INSERT OR IGNORE INTO role_permissions (role, permission, granted_by, updated_at) VALUES (?, ?, 'SYSTEM_SEED', ?)",
-    );
-    for (const [role, perms] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
-      for (const perm of perms) {
-        insertPerm.run(role, perm, now);
-      }
-    }
-
-    // 2. Configurações experimentais do ambiente
-    const settings: Array<[string, string, string]> = [
-      ["session_idle_minutes", "30", "Timeout ocioso de sessão em minutos"],
-      ["session_max_hours", "12", "Duração máxima absoluta de sessão em horas"],
-      ["brute_force_max_attempts", "5", "Tentativas falhas antes de bloqueio temporário"],
-      ["brute_force_lockout_minutes", "15", "Duração do bloqueio de força bruta em minutos"],
-      ["admin_require_mfa", "true", "Exigir MFA ativo para operadores administrativos"],
-      ["lab_banner_enabled", "true", "Exibir faixa permanente de ambiente experimental sintético"],
-    ];
-    const insertSetting = db.prepare(
-      "INSERT OR IGNORE INTO env_settings (key, value, description, updated_by, updated_at) VALUES (?, ?, ?, 'SYSTEM_SEED', ?)",
-    );
-    for (const [k, v, d] of settings) {
-      insertSetting.run(k, v, d, now);
-    }
+    // RBAC padrão e parâmetros de segurança vêm do bootstrap estrutural (src/db/bootstrap.ts).
+    // Aqui só o que é exclusivo do ambiente sintético.
+    db.prepare(
+      "INSERT OR IGNORE INTO env_settings (key, value, description, updated_by, updated_at) VALUES ('lab_banner_enabled', 'true', 'Exibir faixa permanente de ambiente experimental sintético', 'SYSTEM_SEED', ?)",
+    ).run(now);
 
     // 3. Usuários sintéticos, privacidade, limites, verificações e carteiras
     for (let i = 0; i < SYNTHETIC_USERS.length; i++) {
@@ -242,7 +229,7 @@ export function seedDatabase(db: DatabaseSync): void {
         u.status === "SELF_EXCLUDED" ? new Date(baseMs + 90 * 24 * 3600 * 1000).toISOString() : null;
 
       const isOperator = u.role !== "PLAYER";
-      const mfaSecret = isOperator ? deriveLabAdminTotpSecret(u.id) : null;
+      const mfaSecret = isOperator ? encryptMfaSecret(deriveLabAdminTotpSecret(u.id), u.id) : null;
       db.prepare(
         `INSERT INTO users (
           id, email, synthetic_handle, display_name, password_hash, role, status,
@@ -269,7 +256,7 @@ export function seedDatabase(db: DatabaseSync): void {
       db.prepare(
         `INSERT INTO user_privacy_settings (
           user_id, marketing_opt_in, analytics_opt_in, personalized_offers_opt_in, session_anomaly_alerts, updated_at
-        ) VALUES (?, 0, 1, 0, 1, ?)`,
+        ) VALUES (?, 0, 0, 0, 1, ?)`, // telemetria opcional exige opt-in explícito, inclusive no seed sintético
       ).run(u.id, now);
 
       db.prepare(

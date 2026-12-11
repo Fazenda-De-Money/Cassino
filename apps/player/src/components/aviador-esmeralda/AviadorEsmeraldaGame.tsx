@@ -2,7 +2,6 @@
 
 import { ArrowLeft, Hand, LogIn, Minus, Plane, Plus, RefreshCw, Settings, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
-import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AviadorRoundView } from "@/lib/aviador/contracts";
 import {
@@ -17,6 +16,7 @@ import { useAviadorGame } from "@/lib/aviador/use-aviador-game";
 import { cn } from "@/lib/cn";
 import { formatFcredMinor } from "@/lib/format/fcred";
 import { startBackgroundSafeLoop } from "@/lib/motion/background-safe-loop";
+import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
 import { AviadorScene, type SceneStatus } from "./AviadorScene";
 import { AviadorSettingsSheet } from "./AviadorSettingsSheet";
@@ -253,7 +253,7 @@ export function AviadorEsmeraldaGame() {
       <DecorCrystal side="right" />
       <div className={styles.shell}>
         <header className={styles.header}>
-          <Link href={returnHref} className={styles.circleBtn} aria-label="Voltar ao lobby" data-testid="aviador-back">
+          <Link href={returnHref} className={styles.circleBtn} aria-label="Voltar" data-testid="aviador-back">
             <ArrowLeft aria-hidden="true" className="h-5 w-5" />
           </Link>
           <div className={styles.logo}>

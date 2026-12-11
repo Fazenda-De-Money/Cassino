@@ -1,10 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { requirePlayerGameAccess } from "@/lib/server/auth-session";
 import { ORIGINAL_FORTUNE_DEMOS } from "@/lib/game-lab-13d2/fixture-provider";
 import { AUDITED_PORTFOLIO_40 } from "@/lib/game-lab-13d2/portfolio-registry";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const access = await requirePlayerGameAccess(request, { mutating: false });
+  if (!access.ok) return access.response;
+
   return NextResponse.json(
     {
       data_source: "LOCAL_GAME_LAB_FIXTURES_13D2",

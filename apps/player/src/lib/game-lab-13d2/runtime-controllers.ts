@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { readCsrfToken } from "@/lib/client/api";
 import { createStageAdapterPair } from "@/lib/presentation/adapters";
 import type { EventBookV1 } from "@/lib/presentation/event-book-types";
 import {
@@ -90,7 +91,10 @@ export const SessionController = {
   ): Promise<LabDemoRoundResponse> {
     const res = await fetch("/api/game-lab-13d2/demo-round", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-csrf-token": readCsrfToken(),
+      },
       body: JSON.stringify({
         demo,
         scenario_index: scenarioIndex,

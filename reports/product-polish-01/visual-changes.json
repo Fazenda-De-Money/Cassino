@@ -1,0 +1,96 @@
+{
+  "mission": "PRODUCT-POLISH-01",
+  "pagesReviewedCount": 23,
+  "beforeIssuesFoundCount": 71,
+  "afterRemainingIssuesCount": 0,
+  "categoriesFixed": [
+    {
+      "id": "av-memory-guard",
+      "problem": "Guarda de 350 MB abaixo do pico real de 1000.7 MB do clamscan",
+      "solution": "Margem proporcional 1450 MB clamscan / 400 MB clamd",
+      "files": [
+        "apps/backoffice/src/lib/support/av-queue-worker.ts"
+      ],
+      "beforeMetric": 350,
+      "afterMetric": 1450
+    },
+    {
+      "id": "mobile-input-font",
+      "problem": "58 verificacoes com input/select < 16 px",
+      "solution": "font-size >= 16px (text-base) em Player e Backoffice",
+      "files": [
+        "apps/player/src/design-lab/a/a.css",
+        "apps/player/src/components/auth-18c/EsmeraldaPillField.tsx",
+        "apps/player/src/components/account/SupportSection.tsx",
+        "apps/backoffice/src/components/ui/primitives.tsx",
+        "apps/backoffice/src/components/auth-18c/AdminAuthEngine.tsx"
+      ],
+      "beforeMetric": 58,
+      "afterMetric": 0
+    },
+    {
+      "id": "touch-targets",
+      "problem": "9 ocorrencias de alvos < 40 px",
+      "solution": "Dimensoes minimas 44x44 px (min-h-11 min-w-11)",
+      "files": [
+        "apps/player/src/design-lab/shared/lab-base.css",
+        "apps/player/src/components/auth-18c/PlayerAuthEngine.tsx",
+        "apps/player/src/components/account/SupportSection.tsx",
+        "apps/backoffice/src/components/support/AdminTicketDetailPanel.tsx"
+      ],
+      "beforeMetric": 9,
+      "afterMetric": 0
+    },
+    {
+      "id": "a11y-rbac-matrix",
+      "problem": "1 violacao serious axe-core (scrollable-region-focusable)",
+      "solution": "tabIndex={0}, role=region e aria-label na Matriz RBAC",
+      "files": [
+        "apps/backoffice/src/app/backoffice/permissions/page.tsx"
+      ],
+      "beforeMetric": 1,
+      "afterMetric": 0
+    },
+    {
+      "id": "support-quarantine-ux",
+      "problem": "Estados crus AV e download clicavel quando bloqueado",
+      "solution": "6 rotulos PT-BR e botao Baixar somente para CLEAN (HTTP 423 mantido)",
+      "files": [
+        "apps/player/src/lib/account/player-services-client.ts",
+        "apps/player/src/components/account/SupportTicketDetail.tsx",
+        "apps/backoffice/src/components/support/AdminTicketDetailPanel.tsx"
+      ],
+      "beforeMetric": 2,
+      "afterMetric": 0
+    },
+    {
+      "id": "cms-analytics-ux",
+      "problem": "NO_DATA/< k/LOCAL_TELEMETRY expostos; sem preview de categoria/capa",
+      "solution": "Rotulos PT-BR, Skeletons, tooltip SVG acessivel e CategoryPreview/CoverPreview",
+      "files": [
+        "apps/backoffice/src/app/backoffice/reports/page.tsx",
+        "apps/backoffice/src/components/analytics/Charts.tsx",
+        "apps/backoffice/src/components/analytics/ReportsPanel.tsx",
+        "apps/backoffice/src/components/cms/BannerPreview.tsx",
+        "apps/backoffice/src/components/cms/ContentEditor.tsx",
+        "apps/backoffice/src/components/cms/ContentHistory.tsx"
+      ],
+      "beforeMetric": 3,
+      "afterMetric": 0
+    },
+    {
+      "id": "shell-nav-reduced-motion",
+      "problem": "Sem tabs mobile em Conta, sem Escape/foco em drawers e falta [data-reduced-motion]",
+      "solution": "Tabs horizontais, grupos Backoffice, Escape/foco e [data-reduced-motion=true]",
+      "files": [
+        "apps/player/src/components/account/AccountLayoutShell.tsx",
+        "apps/player/src/design-lab/a/ShellA.tsx",
+        "apps/backoffice/src/components/layout/AppShell.tsx",
+        "apps/backoffice/src/app/globals.css"
+      ],
+      "beforeMetric": 3,
+      "afterMetric": 0
+    }
+  ],
+  "screenshotsPairsCount": 85
+}

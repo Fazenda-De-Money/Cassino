@@ -3,6 +3,7 @@ import { z } from "zod";
 import { handleApiError, parseJsonBody } from "@/lib/http";
 import { resolveRequestContext, setAuthCookies, verifySameOriginHeaders } from "@/lib/security/csrf";
 import { getClientIpHash, getUserAgentInfo, jsonError } from "@/lib/security/guard";
+import { requirePrivateAdminPerimeter } from "@/lib/security/private-admin-perimeter";
 import { loginUser } from "@/lib/services/auth-service";
 
 const LoginSchema = z
@@ -18,6 +19,10 @@ export async function POST(req: NextRequest) {
     return jsonError(403, "CSRF_VALIDATION_FAILED", "Origem inválida para autenticação.");
   }
   const context = resolveRequestContext(req);
+  if (context === "ADMIN") {
+    const perimeterBlock = requirePrivateAdminPerimeter(req);
+    if (perimeterBlock) return perimeterBlock;
+  }
   try {
     const body = await parseJsonBody(req, LoginSchema);
     const ua = getUserAgentInfo(req);

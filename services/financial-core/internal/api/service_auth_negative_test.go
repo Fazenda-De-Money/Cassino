@@ -52,16 +52,17 @@ func TestServiceAuth_PayoutLeastPrivilege(t *testing.T) {
 	t.Cleanup(ts.Close)
 
 	// Cria dois jogadores e garante saldo na house usando admin key.
-	p1Res, err := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "auth-neg-p1", IdempotencyKey: "cw-an-p1"})
+	p1Res, err := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "auth-neg-p1", IdempotencyKey: "cw-an-p1", Actor: ledger.Actor{Type: "service", ID: "test-suite"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	p2Res, err := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "auth-neg-p2", IdempotencyKey: "cw-an-p2"})
+	p2Res, err := svc.CreateWallet(ctx, ledger.CreateWalletRequest{OwnerID: "auth-neg-p2", IdempotencyKey: "cw-an-p2", Actor: ledger.Actor{Type: "service", ID: "test-suite"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.GrantCredits(ctx, ledger.GrantCreditsRequest{
 		WalletID: p1Res.Value.ID, Amount: 1000, ReferenceID: "seed-p1", IdempotencyKey: "gr-an-p1",
+		Actor: ledger.Actor{Type: "service", ID: "test-suite"},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -75,6 +76,7 @@ func TestServiceAuth_PayoutLeastPrivilege(t *testing.T) {
 	}
 	if _, err := svc.GrantCredits(ctx, ledger.GrantCreditsRequest{
 		WalletID: house.ID, Amount: 5000, ReferenceID: "seed-house", IdempotencyKey: "gr-an-house",
+		Actor: ledger.Actor{Type: "service", ID: "test-suite"},
 	}); err != nil {
 		t.Fatal(err)
 	}

@@ -1,0 +1,17 @@
+{
+  "generatedAt": "2026-12-09T22:28:00.000Z",
+  "releaseCandidate": "FRONTEND-RC-01",
+  "verdict": "VERIFIED_PENDING_SECURITY_INTEGRATION",
+  "findings": [
+    { "id": "F02B-SEC-001", "severity": "CRITICAL", "status": "PENDING_SECURITY_INTEGRATION", "area": "/admin & /api/admin/risk on Player branch B", "action": "Integrar SECURITY-RC-01 (removidos no TA)" },
+    { "id": "F02B-SEC-002", "severity": "CRITICAL", "status": "PENDING_SECURITY_INTEGRATION", "area": "services/pgsoft-h5 & server.key in branch B", "action": "Integrar SECURITY-RC-01 (removido no TA)" },
+    { "id": "F02B-INT-001", "severity": "HIGH", "status": "REQUIRES_PATCH_IN_INTEGRATION_01", "area": "Grupos 01-03 CSRF (ImperialTiger, ObsidianBull, EmeraldStageWorkspace)", "action": "Adicionar x-csrf-token via readCsrfToken()" },
+    { "id": "F02B-INT-002", "severity": "HIGH", "status": "REQUIRES_PATCH_IN_INTEGRATION_01", "area": "Grupo 04 Senha NIST 12 chars (register-validation.ts, PlayerRegisterForm, SecuritySection, PlayerAuthEngine)", "action": "Alinhar ao argon2.ts do PAM" },
+    { "id": "F02B-INT-003", "severity": "HIGH", "status": "REQUIRES_MANUAL_RESOLUTION", "area": "apps/player/next.config.ts & origin/main PR #64", "action": "3-way merge sem --ours/--theirs a partir de c6b7db0b" },
+    { "id": "F02B-PERF-001", "severity": "MEDIUM", "status": "OPEN_WARNING", "area": "Mobile 4x CPU + Fast 3G LCP median 3216ms (1.11 MB)", "action": "Comprimir/priorizar hero images pós-INTEGRATION-01" },
+    { "id": "F02B-QA-001", "severity": "MEDIUM", "status": "BLOCKED_TOOL_UNAVAILABLE", "area": "OWASP ZAP DAST", "action": "Executar em staging privado após INTEGRATION-01" },
+    { "id": "F02B-QA-002", "severity": "MEDIUM", "status": "SKIPPED_EXTERNAL_DEP", "area": "3 testes em financial-core-live.test.ts", "action": "Rodar com stack Go/PG/Redis na INTEGRATION-01" },
+    { "id": "F02B-SAST-001", "severity": "LOW", "status": "PRE_EXISTING_IN_AVIADOR", "area": "apps/player/src/lib/aviador/use-aviador-game.ts:312", "action": "Avaliar timingSafeEqual/WebCrypto após INTEGRATION-01" },
+    { "id": "F02B-PROD-001", "severity": "INFO", "status": "LEGAL_BLOCKED", "area": "Indicações / Bônus R$ 10", "action": "Manter BLOCKED_LEGAL_REVIEW até parecer jurídico" }
+  ]
+}

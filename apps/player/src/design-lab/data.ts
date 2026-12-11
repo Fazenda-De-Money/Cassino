@@ -139,7 +139,7 @@ export const SYNTHETIC_SESSIONS = [
 ] as const;
 
 export const SUPPORT_TOPICS = [
-  { q: "O que é o ambiente de homologação?", a: "É uma versão privada da Esmeralda Bet para avaliação. Os créditos são demonstrativos (FCRED) e não há dinheiro real, depósitos ou saques." },
+  { q: "O que é o ambiente de homologação?", a: "É uma versão privada da NobreBet para avaliação. Os créditos são demonstrativos (FCRED) e não há dinheiro real, depósitos ou saques." },
   { q: "Como favoritar um jogo?", a: "Toque no coração da capa. Seus favoritos ficam salvos neste navegador e aparecem em Favoritos." },
   { q: "Como ativo a verificação em duas etapas?", a: "Em Minha conta › Segurança, escolha Ativar verificação e siga as instruções do aplicativo autenticador." },
   { q: "Como defino um lembrete de pausa?", a: "Em Minha conta › Uso responsável, escolha o intervalo do lembrete. Ele aparece mesmo durante uma demonstração." },

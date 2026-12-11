@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { PlayerShell } from "@/components/layout/PlayerShell";
+import { useSessionActor } from "@/components/layout/canonical/session";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -32,8 +33,9 @@ interface WalletPayload {
 }
 
 export default function WalletPage() {
+  const actor = useSessionActor();
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["wallet"],
+    queryKey: ["wallet", actor?.id ?? null],
     queryFn: () => playerFetch<WalletPayload>("/api/wallet"),
     retry: false,
   });
@@ -146,7 +148,7 @@ export default function WalletPage() {
                   </button>
                   <Link
                     href="/account/history"
-                    className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-bold text-[#07190f]"
+                    className="inline-flex min-h-11 items-center rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-bold text-[var(--primary-foreground)]"
                   >
                     Ver histórico FCRED
                   </Link>

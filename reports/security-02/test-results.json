@@ -1,0 +1,103 @@
+{
+  "mission": "SECURITY-02",
+  "branch": "security/mission-02-integrated-hardening",
+  "code_head": "0faae93a0067561f81c681709b4a1f285236269b",
+  "go_suite_head": "6f174a20fef45d1554d5d6d17aa17f4d05a6b3cf",
+  "note_on_go_head": "Nenhum arquivo .go ou go.mod foi alterado no Commit 8 (0faae93a); suites Go -race, govulncheck, gosec e prova PG17 são idênticas em código.",
+  "static_and_unit": {
+    "backoffice_tsc": "0 errors",
+    "backoffice_eslint": "0 errors, 11 pre-existing warnings",
+    "backoffice_build": "PASS (75/75 routes)",
+    "backoffice_vitest": "15/15 files (65 passed, 3 skipped live tests run separately below)",
+    "backoffice_live_fc": "3/3 PASS (266ms against 127.0.0.1:19080)",
+    "backoffice_pnpm_audit": "0 high/critical vulnerabilities",
+    "player_tsc": "0 errors",
+    "player_eslint": "0 errors, 51 pre-existing warnings",
+    "player_build": "PASS",
+    "player_vitest": "58/58 files (214/214 passed)",
+    "player_npm_audit": "0 vulnerabilities",
+    "financial_core_go_test_race": "PASS (all packages incl. migrations and security-lab/tests, 0 races)",
+    "financial_core_go_vet": "PASS (0 issues)",
+    "financial_core_govulncheck": "0 vulnerabilities",
+    "financial_core_gosec": "7 known false positives (G101 env map / scope const; G204 internal/testutil)",
+    "root_go_test_race": "PASS (all packages, 0 races)",
+    "root_go_vet": "PASS (0 issues)",
+    "root_go_govulncheck": "0 vulnerabilities",
+    "root_go_gosec": "0 issues across 50 files"
+  },
+  "security_scanners": {
+    "osv_scanner_2_7_1": "0 vulnerabilities across 1285 packages (4 manifests)",
+    "syft_1_57_2": "CycloneDX SBOM generated (799 components, compacted, 0 host paths)",
+    "grype_0_122_1": "0 vulnerabilities (--only-fixed on Syft SBOM)",
+    "trivy_0_77_0_config": "0 HIGH/CRITICAL misconfigurations across 6 Dockerfiles",
+    "trivy_0_77_0_fs": "0 HIGH/CRITICAL vulnerabilities or misconfigurations",
+    "semgrep_1_188_0_offline": "43 custom rules over 2162 tracked files -> 24 findings (0 crash leak, 0 pgsoft rigging)",
+    "gitleaks_8_30_1": {
+      "diff_f5c91e94_to_0faae93a": 0,
+      "diff_b66d913a_to_0faae93a": 0,
+      "tracked_files": 23,
+      "build_artifacts_player_next": 19,
+      "build_artifacts_backoffice_next": 8,
+      "working_tree": 42,
+      "all_authorized_refs": 125
+    }
+  },
+  "postgresql_17_12_disposable": {
+    "port": 19438,
+    "pg_version": "17.12",
+    "tables_total": 13,
+    "force_rls_tables": 12,
+    "non_rls_table": "public.schema_migrations",
+    "runtime_schema_migrations_select": false,
+    "policies_total": 67,
+    "roles_count": 8,
+    "priv_esc_roles": 0,
+    "owner_canlogin": false,
+    "rotation_fail_closed_without_monitor_exit": 1,
+    "login_roles_rotated_and_old_rejected": 7,
+    "backup_restore_under_force_rls": "EXACT_MATCH (diff -u empty across 13 counts, 194 constraints, 39 indexes, 3 sequences, 7 functions, 9 triggers, 67 policies, 13 grants, 4 SHA-256 digests)"
+  },
+  "fullstack_loopback_19xxx": {
+    "ports_used": [
+      19080,
+      19081,
+      19181,
+      19300,
+      19302,
+      19379,
+      19439
+    ],
+    "teardown_post_check": "ZERO_19XXX_PORTS_OPEN",
+    "http_security": {
+      "passed": 70,
+      "total": 70
+    },
+    "playwright_e2e_security_and_csp": {
+      "passed": 12,
+      "total": 12
+    },
+    "chrome_headless_csp_violations": 0
+  },
+  "tools_not_executed": [
+    {
+      "tool": "codeql",
+      "reason": "Binário/pacote CodeQL não instalado no ambiente isolado"
+    },
+    {
+      "tool": "zaproxy",
+      "reason": "OWASP ZAP não instalado no ambiente isolado"
+    },
+    {
+      "tool": "pg_prove",
+      "reason": "Cliente pgTAP CLI não instalado (cobertura SQL/RLS validada via go test ./migrations ./security-lab/tests e PG17 direto)"
+    },
+    {
+      "tool": "squawk",
+      "reason": "Linter SQL squawk não instalado"
+    },
+    {
+      "tool": "semgrep_online_owasp",
+      "reason": "Execução estritamente offline com 43 regras locais sem pull de p/owasp-top-ten"
+    }
+  ]
+}

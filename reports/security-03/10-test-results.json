@@ -1,0 +1,39 @@
+{
+  "mission": "SECURITY-03",
+  "codeHead": "055904b72756ea14f81f5a49546db1c09ff82a64",
+  "baseHead": "9c7342fd8f9d815fa58073e83bbac394baa6ac9d",
+  "allSuitesVerifiedOnCodeHead": true,
+  "suites": {
+    "backofficeTypecheck": { "command": "pnpm typecheck", "result": "PASS", "errors": 0 },
+    "backofficeLint": { "command": "pnpm lint", "result": "PASS", "errors": 0, "warnings": 11 },
+    "backofficeVitest": { "command": "pnpm test", "result": "PASS", "files": 20, "passed": 82, "skipped": 3, "note": "3 skipped sem FINANCIAL_CORE_BASE_URL (executados no live :19080)" },
+    "backofficeBuild": { "command": "pnpm build", "result": "PASS", "routes": 83 },
+    "backofficeAudit": { "command": "pnpm audit --prod", "result": "PASS", "vulnerabilities": 0 },
+    "playerTypecheck": { "command": "npx tsc --noEmit", "result": "PASS", "errors": 0 },
+    "playerLint": { "command": "npm run lint", "result": "PASS", "errors": 0, "warnings": 48 },
+    "playerBuild": { "command": "npm run build", "result": "PASS", "routes": 85 },
+    "playerAudit": { "command": "npm audit --omit=dev", "result": "PASS", "vulnerabilities": 0 },
+    "goRootRace": { "command": "go vet ./... && go test -race ./...", "result": "PASS", "packagesPassed": 14 },
+    "goFinancialCoreRace": { "command": "go vet ./... && go test -race ./...", "result": "PASS", "packagesPassed": 8 },
+    "govulncheck": { "command": "govulncheck ./...", "result": "PASS", "modules": [".", "./services/financial-core"], "vulnerabilities": 0 },
+    "gosec": { "command": "gosec -quiet ./...", "result": "PASS_BASELINE", "issues": 7, "newIssues": 0 },
+    "pgDisposable19438": { "migrationsApplied": 10, "rotatedRoles": 7, "czFcMonitorRotated": true, "umask077Mode": "600", "backupRestoreMatch": true },
+    "financialCoreLive19080": { "command": "RUN_LIVE_FC_TESTS=1 pnpm test tests/integration/financial-core-live.test.ts", "result": "PASS", "passed": 3 },
+    "chromeCdpWebAuthn": { "origin": "http://localhost:19300", "protocol": "ctap2", "regStatus": 201, "authStatus": 200, "authVerified": true, "totpPreserved": true, "signCount": 2 },
+    "chromeCdpCsp": { "backofficeRoutes": ["/login", "/backoffice"], "playerRoutes": ["/", "/catalog", "/account", "/login"], "cspViolations": 0, "pageErrors": 0 },
+    "mtlsLocalPoc": { "validCertStatus": 200, "noCert": "ERR_SSL_TLSV13_ALERT_CERTIFICATE_REQUIRED", "rogueCa": "ECONNRESET" },
+    "sqlcipherPocV4_21_0": { "scenariosPassed": 11, "scenariosTotal": 11, "runtimeStatus": "POC_VERIFIED_DISPOSABLE_ONLY" },
+    "scanners": {
+      "gitleaksBranchDiff": 0,
+      "gitleaksDirArtifacts": 42,
+      "gitleaksGitHistory": 125,
+      "syftComponents": 799,
+      "grypeMatches": 0,
+      "trivyVulns": 0,
+      "trivyMisconf": 0,
+      "osvScannerPackages": 1285,
+      "osvScannerIssues": 0,
+      "unavailableTools": ["codeql-cli", "zaproxy", "pg_prove", "squawk"]
+    }
+  }
+}

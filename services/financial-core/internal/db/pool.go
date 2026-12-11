@@ -6,6 +6,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -19,29 +20,29 @@ import (
 
 // PoolOptions configura limites, TLS, timeouts e hardening do pool PostgreSQL.
 type PoolOptions struct {
-	MaxConns              int32
-	MinConns              int32
-	MaxConnLifetime       time.Duration
-	MaxConnIdleTime       time.Duration
-	HealthCheckPeriod     time.Duration
-	ConnectTimeout        time.Duration
-	StatementTimeoutMS    int
-	LockTimeoutMS         int
-	IdleInTxTimeoutMS     int
-	QueryExecMode         string
-	RequireTLS            bool
-	SSLRootCert           string
-	ForbidPostgresRole    bool
-	StartupPingRetries    int
+	MaxConns               int32
+	MinConns               int32
+	MaxConnLifetime        time.Duration
+	MaxConnIdleTime        time.Duration
+	HealthCheckPeriod      time.Duration
+	ConnectTimeout         time.Duration
+	StatementTimeoutMS     int
+	LockTimeoutMS          int
+	IdleInTxTimeoutMS      int
+	QueryExecMode          string
+	RequireTLS             bool
+	SSLRootCert            string
+	ForbidPostgresRole     bool
+	StartupPingRetries     int
 	StartupPingBaseBackoff time.Duration
-	ApplicationName       string
+	ApplicationName        string
 }
 
 // PoolOptionsFromEnv lê parâmetros de pool do ambiente preservando os padrões locais seguros.
 func PoolOptionsFromEnv() PoolOptions {
 	opts := PoolOptions{
-		MaxConns:               int32(envIntBounded("DB_MAX_CONNS", 64, 1, 512)),
-		MinConns:               int32(envIntBounded("DB_MIN_CONNS", 4, 0, 512)),
+		MaxConns:               envInt32Bounded("DB_MAX_CONNS", 64, 1, 512),
+		MinConns:               envInt32Bounded("DB_MIN_CONNS", 4, 0, 512),
 		MaxConnLifetime:        envDuration("DB_MAX_CONN_LIFETIME", 30*time.Minute),
 		MaxConnIdleTime:        envDuration("DB_MAX_CONN_IDLE_TIME", 5*time.Minute),
 		HealthCheckPeriod:      envDuration("DB_HEALTH_CHECK_PERIOD", 30*time.Second),
@@ -86,6 +87,11 @@ func BuildPoolConfig(dsn string, opts PoolOptions) (*pgxpool.Config, error) {
 	if opts.ForbidPostgresRole {
 		if forbidden, base := isForbiddenRuntimeUsername(cfg.ConnConfig.User); forbidden {
 			return nil, fmt.Errorf("managed admin role %q is forbidden for runtime application connections", base)
+		}
+	}
+	if opts.ForbidPostgresRole || opts.RequireTLS {
+		if strings.HasPrefix(cfg.ConnConfig.Password, "cz-fc-") && strings.HasSuffix(cfg.ConnConfig.Password, "-local-scram") {
+			return nil, fmt.Errorf("static migration default password must be rotated before hardened runtime connections")
 		}
 	}
 
@@ -309,6 +315,14 @@ func envIntBounded(key string, def, minVal, maxVal int) int {
 		return maxVal
 	}
 	return v
+}
+
+func envInt32Bounded(key string, def, minVal, maxVal int32) int32 {
+	v := envIntBounded(key, int(def), int(minVal), int(maxVal))
+	if v < 0 || v > math.MaxInt32 {
+		return def
+	}
+	return int32(v)
 }
 
 func envDuration(key string, def time.Duration) time.Duration {

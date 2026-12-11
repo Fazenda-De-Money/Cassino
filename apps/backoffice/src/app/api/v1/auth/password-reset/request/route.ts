@@ -3,7 +3,7 @@ import { z } from "zod";
 import { handleApiError, parseJsonBody } from "@/lib/http";
 import { resolveRequestContext, verifySameOriginHeaders } from "@/lib/security/csrf";
 import { getClientIpHash, jsonError } from "@/lib/security/guard";
-import { requestPasswordReset } from "@/lib/services/auth-service";
+import { requestPasswordResetWithSmtp } from "@/lib/services/auth/password-reset-service";
 
 const RequestSchema = z.object({ email: z.string().email().max(120) }).strict();
 
@@ -14,10 +14,12 @@ export async function POST(req: NextRequest) {
   const context = resolveRequestContext(req);
   try {
     const body = await parseJsonBody(req, RequestSchema);
-    requestPasswordReset(body.email, getClientIpHash(req), context);
+    const originBase =
+      context === "PLAYER" ? process.env.PLAYER_FRONTEND_BASE_URL || req.nextUrl.origin : req.nextUrl.origin;
+    await requestPasswordResetWithSmtp(body.email, getClientIpHash(req), context, originBase);
     return NextResponse.json({
       accepted: true,
-      message: "Se a conta existir no ambiente experimental, o token de redefinição foi registrado no outbox simulado.",
+      message: "Se a conta existir no ambiente local, as instruções de redefinição foram enviadas.",
     });
   } catch (err) {
     return handleApiError(err);

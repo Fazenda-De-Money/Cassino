@@ -23,7 +23,15 @@ function collectFiles(dir: string, exts: readonly string[]): string[] {
 describe("Integridade CSP P0, SDK 0.2.0 e invariantes de domínio (07D)", () => {
   it("garante next.config.ts sem 'unsafe-eval' e zero eval/Function no T4 e em pixi.js/unsafe-eval", () => {
     const nextConfig = readFileSync(path.join(PLAYER_ROOT, "next.config.ts"), "utf8");
-    expect(nextConfig).not.toContain("unsafe-eval");
+    // 'unsafe-eval' só é aceito no script-src do dev server (react-refresh); produção segue sem.
+    const configCode = nextConfig
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("//"))
+      .join("\n");
+    expect(configCode.split("unsafe-eval")).toHaveLength(2);
+    expect(configCode).toMatch(
+      /NODE_ENV === "development"\s*\? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"\s*: "script-src 'self' 'unsafe-inline'"/,
+    );
 
     const t4Files = [
       ...collectFiles(path.join(PLAYER_ROOT, "src/lib/presentation"), [".ts", ".tsx"]),

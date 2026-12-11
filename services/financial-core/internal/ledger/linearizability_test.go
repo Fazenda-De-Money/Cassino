@@ -103,6 +103,7 @@ func runLinearizabilityScenario(t *testing.T, enableBatcher bool) {
 					Amount:         30,
 					ReferenceID:    fmt.Sprintf("lin-%d-%d", clientID, r),
 					IdempotencyKey: fmt.Sprintf("lin-k-%v-%d-%d", enableBatcher, clientID, r),
+					Actor:          ledger.Actor{Type: "service", ID: "test-suite"},
 				})
 				retTS := time.Since(start).Nanoseconds()
 				out := linOpOutput{ok: trErr == nil}
@@ -178,6 +179,7 @@ func TestBatchConsistency_EdgeCases(t *testing.T) {
 				_, trErr := svc.Transfer(ctx, ledger.TransferRequest{
 					FromWalletID: p1.ID, ToWalletID: house.ID, Amount: 100,
 					ReferenceID: fmt.Sprintf("ds-%d", idx), IdempotencyKey: fmt.Sprintf("ds-k-%d-%s", idx, uuid.NewString()),
+					Actor: ledger.Actor{Type: "service", ID: "test-suite"},
 				})
 				switch {
 				case trErr == nil:
@@ -205,6 +207,7 @@ func TestBatchConsistency_EdgeCases(t *testing.T) {
 				_, trErr := svc.Transfer(ctx, ledger.TransferRequest{
 					FromWalletID: p2.ID, ToWalletID: house.ID, Amount: a,
 					ReferenceID: "conflict-ref", IdempotencyKey: sharedKey,
+					Actor: ledger.Actor{Type: "service", ID: "test-suite"},
 				})
 				if trErr == nil {
 					cOK.Add(1)
@@ -255,6 +258,7 @@ func TestBatchConsistency_EdgeCases(t *testing.T) {
 		_, trErr := svc.Transfer(shortCtx, ledger.TransferRequest{
 			FromWalletID: p1.ID, ToWalletID: house.ID, Amount: 120,
 			ReferenceID: "pc-ref", IdempotencyKey: idemKey,
+			Actor: ledger.Actor{Type: "service", ID: "test-suite"},
 		})
 		if !errors.Is(trErr, context.DeadlineExceeded) {
 			t.Fatalf("expected DeadlineExceeded on caller side, got %v", trErr)
@@ -266,6 +270,7 @@ func TestBatchConsistency_EdgeCases(t *testing.T) {
 		replay, err := svc.Transfer(ctx, ledger.TransferRequest{
 			FromWalletID: p1.ID, ToWalletID: house.ID, Amount: 120,
 			ReferenceID: "pc-ref", IdempotencyKey: idemKey,
+			Actor: ledger.Actor{Type: "service", ID: "test-suite"},
 		})
 		if err != nil || !replay.Replayed {
 			t.Fatalf("expected idempotent replay after post-commit caller timeout, got replayed=%v err=%v", replay.Replayed, err)
@@ -312,6 +317,7 @@ func TestGoleak_HotBatcherAndRelay(t *testing.T) {
 		if _, err := svc.Transfer(ctx, ledger.TransferRequest{
 			FromWalletID: p1.ID, ToWalletID: house.ID, Amount: 10,
 			ReferenceID: fmt.Sprintf("gl-%d", i), IdempotencyKey: "gl-k-" + uuid.NewString(),
+			Actor: ledger.Actor{Type: "service", ID: "test-suite"},
 		}); err != nil {
 			t.Fatal(err)
 		}

@@ -19,6 +19,9 @@ const scriptSrc =
     ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
     : "script-src 'self' 'unsafe-inline'";
 
+const baseCsp =
+  `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self' ${pgSoftFrameOrigin}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`;
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -27,10 +30,9 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=()",
   },
-  {
-    key: "Content-Security-Policy",
-    value: `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self' ${pgSoftFrameOrigin}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`,
-  },
+  ...(process.env.NODE_ENV === "production"
+    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
+    : []),
 ];
 
 const arcadeHeaders = [
@@ -48,6 +50,14 @@ const arcadeHeaders = [
   },
 ];
 
+const PREVIEW_ONLY_PREFIXES = [
+  "/design-lab",
+  "/mobile-shell-preview",
+  "/auth-preview",
+  "/storybook",
+  "/diagnostics",
+] as const;
+
 // Origens extras aceitas pelo dev server (túneis do Colab pro PC do dono).
 // Sem elas o websocket do HMR vem 502 e o runtime dev briga com a página.
 const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS ?? "")
@@ -56,6 +66,7 @@ const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS ?? "")
   .filter(Boolean);
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // shortcut: indicador de dev oculto só no laboratório para screenshots limpos.
   ...(process.env.DESIGN_LAB === "1" ? { devIndicators: false as const } : {}),
   // No Next 16 `allowedDevOrigins` é raiz do config (no 15 vivia em `experimental`).
@@ -66,14 +77,6 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: currentDir,
   },
-  async rewrites() {
-    return [
-      { source: "/arcade/:slug", destination: "/arcade/:slug/index.html" },
-      { source: "/arcade/:slug/", destination: "/arcade/:slug/index.html" },
-    ];
-  },
-  // Rotas legadas do Player antigo → rotas canônicas do design aprovado (temporário até
-  // confirmar que nenhum link externo depende delas; depois trocar para permanent: true).
   async redirects() {
     const pages: Array<[string, string]> = [
       ["/profile", "/account/profile"],
@@ -95,18 +98,43 @@ const nextConfig: NextConfig = {
       ...categories.map(([value, destination]) => ({
         source: "/catalog",
         has: [{ type: "query" as const, key: "category", value }],
-        // a query de origem é repassada ao destino; sem este filtro, /catalog?cat=x&category=x entraria em loop
+        // Evita loop quando /catalog?cat=x&category=x já possui parâmetro canônico.
         missing: [{ type: "query" as const, key: "cat" }],
         destination,
         permanent: false,
       })),
     ];
   },
+  async rewrites() {
+    // Prévias técnicas/laboratório existem só em dev ou com DESIGN_LAB=1; no build de produção respondem 404 real.
+    const hideTechnicalPreviews = process.env.NODE_ENV === "production" && process.env.DESIGN_LAB !== "1";
+    const previewBlocks = hideTechnicalPreviews
+      ? PREVIEW_ONLY_PREFIXES.flatMap((prefix) => [
+          { source: `${prefix}/:path*`, destination: "/__preview-indisponivel" },
+          { source: prefix, destination: "/__preview-indisponivel" },
+        ])
+      : [];
+    return {
+      beforeFiles: previewBlocks,
+      afterFiles: [
+        { source: "/arcade/:slug", destination: "/arcade/:slug/index.html" },
+        { source: "/arcade/:slug/", destination: "/arcade/:slug/index.html" },
+      ],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/api/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+          { key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" },
+        ],
       },
       {
         source: "/arcade/:path*",
@@ -118,7 +146,7 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           {
             key: "Content-Security-Policy",
-            value: securityHeaders[4].value.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
+            value: baseCsp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
           },
         ],
       },
@@ -131,7 +159,7 @@ const nextConfig: NextConfig = {
                 { key: "X-Frame-Options", value: "SAMEORIGIN" },
                 {
                   key: "Content-Security-Policy",
-                  value: securityHeaders[4].value.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
+                  value: baseCsp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
                 },
               ],
             },

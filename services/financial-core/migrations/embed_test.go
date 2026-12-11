@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -23,8 +24,8 @@ func TestEmbeddedMigrationsDeterministicSHA256(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadEmbeddedUpMigrations (2): %v", err)
 	}
-	if len(first) != 9 || len(first) != len(second) {
-		t.Fatalf("expected 9 embedded up migrations, got %d / %d", len(first), len(second))
+	if len(first) != 10 || len(first) != len(second) {
+		t.Fatalf("expected 10 embedded up migrations, got %d / %d", len(first), len(second))
 	}
 	for i := range first {
 		if first[i].Name != second[i].Name || first[i].Checksum != second[i].Checksum || len(first[i].Checksum) != 64 {
@@ -47,7 +48,7 @@ func TestPlanPendingApplyAndVerifyChecksums(t *testing.T) {
 	pool := startTempPGPool(t, ctx)
 
 	pending, err := PlanPending(ctx, pool)
-	if err != nil || len(pending) != 9 {
+	if err != nil || len(pending) != 10 {
 		t.Fatalf("PlanPending before Apply: len=%d err=%v", len(pending), err)
 	}
 
@@ -64,7 +65,7 @@ func TestPlanPendingApplyAndVerifyChecksums(t *testing.T) {
 	}
 
 	reports, err := VerifyChecksums(ctx, pool)
-	if err != nil || len(reports) != 9 {
+	if err != nil || len(reports) != 10 {
 		t.Fatalf("VerifyChecksums: len=%d err=%v", len(reports), err)
 	}
 	for _, r := range reports {
@@ -81,8 +82,8 @@ func TestPlanPendingApplyAndVerifyChecksums(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='presentation' AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity`).Scan(&presForce); err != nil || presForce != 2 {
 		t.Fatalf("expected 2 presentation tables with FORCE RLS, got %d err=%v", presForce, err)
 	}
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_policies WHERE schemaname='presentation'`).Scan(&presPolicies); err != nil || presPolicies != 8 {
-		t.Fatalf("expected 8 presentation policies, got %d err=%v", presPolicies, err)
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_policies WHERE schemaname='presentation'`).Scan(&presPolicies); err != nil || presPolicies != 10 {
+		t.Fatalf("expected 10 presentation policies (8 from 000008 + 2 backup policies from 000010), got %d err=%v", presPolicies, err)
 	}
 
 	// Backfill de checksum vazio + detecção de drift
@@ -106,7 +107,11 @@ func TestPlanPendingApplyAndVerifyChecksums(t *testing.T) {
 
 func startTempPGPool(t *testing.T, ctx context.Context) *pgxpool.Pool {
 	t.Helper()
-	tmpDir := t.TempDir()
+	tmpDir, err := os.MkdirTemp("/tmp", "cz-mig-*")
+	if err != nil {
+		t.Fatalf("MkdirTemp: %v", err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(tmpDir) })
 	pgData, pgSock := filepath.Join(tmpDir, "pgdata"), filepath.Join(tmpDir, "sock")
 	if out, err := exec.CommandContext(ctx, "mkdir", "-p", pgSock).CombinedOutput(); err != nil {
 		t.Fatalf("mkdir sock: %v (%s)", err, string(out))

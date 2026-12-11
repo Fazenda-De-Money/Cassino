@@ -15,7 +15,7 @@ export function Button({
   return (
     <button
       {...props}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-opacity duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-[opacity,transform] duration-150 ease-out active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
     />
   );
 }
@@ -24,7 +24,7 @@ export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInpu
   return (
     <input
       {...props}
-      className={`min-h-11 w-full rounded-md border bg-[var(--card)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] ${className}`}
+      className={`min-h-11 w-full rounded-md border bg-[var(--card)] px-3 py-2 text-base text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] ${className}`}
     />
   );
 }
@@ -33,7 +33,7 @@ export function Select({ className = "", ...props }: SelectHTMLAttributes<HTMLSe
   return (
     <select
       {...props}
-      className={`min-h-11 w-full rounded-md border bg-[var(--card)] px-3 py-2 text-sm text-[var(--foreground)] ${className}`}
+      className={`min-h-11 w-full rounded-md border bg-[var(--card)] px-3 py-2 text-base text-[var(--foreground)] ${className}`}
     />
   );
 }
@@ -42,7 +42,7 @@ export function Textarea({ className = "", ...props }: TextareaHTMLAttributes<HT
   return (
     <textarea
       {...props}
-      className={`min-h-24 w-full rounded-md border bg-[var(--card)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] ${className}`}
+      className={`min-h-24 w-full rounded-md border bg-[var(--card)] px-3 py-2 text-base text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] ${className}`}
     />
   );
 }
@@ -81,7 +81,7 @@ export function SectionPanel({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-lg border bg-[var(--card)] p-4 sm:p-6">
+    <section className="min-w-0 rounded-lg border bg-[var(--card)] p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b pb-3">
         <div>
           <h2 className="text-base font-semibold">{title}</h2>
@@ -106,7 +106,7 @@ export function KpiCard({
   return (
     <div className="rounded-lg border bg-[var(--card)] p-4">
       <p className="text-xs font-medium text-[var(--muted-foreground)]">{label}</p>
-      <p className="mt-1 font-mono text-2xl font-semibold tracking-tight">{value}</p>
+      <p className="mt-1 font-mono text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
       {hint ? <p className="mt-1 text-xs text-[var(--muted-foreground)]">{hint}</p> : null}
     </div>
   );

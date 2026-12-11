@@ -21,21 +21,22 @@ type Actor struct {
 }
 
 func normalizeActor(a Actor) Actor {
-	if a.Type == "" {
-		a.Type = "api"
+	return Actor{
+		Type: strings.TrimSpace(a.Type),
+		ID:   strings.TrimSpace(a.ID),
 	}
-	if a.ID == "" {
-		a.ID = "system"
-	}
-	return a
 }
 
 func authorizeOwner(actor Actor, ownerID string) error {
-	switch actor.Type {
-	case "admin", "service", "api", "system":
+	actorID := strings.TrimSpace(actor.ID)
+	if actorID == "" {
+		return domain.ErrUnauthorizedOwnership
+	}
+	switch strings.TrimSpace(actor.Type) {
+	case "admin", "service", "payout_service", "system":
 		return nil
 	case "player":
-		if strings.TrimSpace(actor.ID) == "" || strings.TrimSpace(actor.ID) != strings.TrimSpace(ownerID) {
+		if actorID != strings.TrimSpace(ownerID) {
 			return domain.ErrUnauthorizedOwnership
 		}
 		return nil

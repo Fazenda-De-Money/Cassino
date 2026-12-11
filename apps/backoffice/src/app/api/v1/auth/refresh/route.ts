@@ -8,6 +8,7 @@ import {
   verifySameOriginHeaders,
 } from "@/lib/security/csrf";
 import { getClientIpHash, jsonError } from "@/lib/security/guard";
+import { requirePrivateAdminPerimeter } from "@/lib/security/private-admin-perimeter";
 import { refreshSession } from "@/lib/services/auth-service";
 
 export async function POST(req: NextRequest) {
@@ -15,6 +16,10 @@ export async function POST(req: NextRequest) {
     return jsonError(403, "CSRF_VALIDATION_FAILED", "Origem inválida para rotação de sessão.");
   }
   const context = resolveRequestContext(req);
+  if (context === "ADMIN") {
+    const perimeterBlock = requirePrivateAdminPerimeter(req);
+    if (perimeterBlock) return perimeterBlock;
+  }
   const rawRefresh = req.cookies.get(getCookiesForContext(context).refresh)?.value;
   if (!rawRefresh) {
     return jsonError(401, "NO_REFRESH_TOKEN", "Refresh token ausente.");

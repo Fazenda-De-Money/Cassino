@@ -213,7 +213,7 @@ func (s *Service) SeedSystemAccounts(ctx context.Context) error {
 		{SystemFeesOwnerID, "System Platform Fees", domain.AccountRevenue, false, SystemFeesOwnerID},
 	}
 
-	return s.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+	return s.withTx(WithDBActor(ctx, Actor{Type: "system", ID: "seed-system-accounts"}), pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
 		for _, sp := range specs {
 			_, err := q.GetAccountByCode(ctx, sp.code)
 			if err == nil {
@@ -287,7 +287,13 @@ func (s *Service) CreateWallet(ctx context.Context, req CreateWalletRequest) (Id
 		Metadata map[string]any `json:"metadata"`
 	}{ownerID, currency, meta}
 
-	res, err := executeIdempotent(ctx, s, "create_wallet", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (WalletDTO, uuid.UUID, error) {
+	writeActor, err := writeActorForLedgerMutation(actor, "create_wallet")
+	if err != nil {
+		retErr = err
+		return IdempotentResult[WalletDTO]{}, retErr
+	}
+
+	res, err := executeIdempotent(WithDBActor(ctx, writeActor), s, "create_wallet", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (WalletDTO, uuid.UUID, error) {
 		metaBytes, err := marshalJSONStrict(meta)
 		if err != nil {
 			return WalletDTO{}, uuid.Nil, err
@@ -386,6 +392,12 @@ func (s *Service) GrantCredits(ctx context.Context, req GrantCreditsRequest) (Id
 		Metadata    map[string]any `json:"metadata"`
 	}{req.WalletID, req.Amount, strings.TrimSpace(req.ReferenceID), strings.TrimSpace(req.Description), meta}
 
+	writeActor, err := writeActorForLedgerMutation(actor, "grant_credits")
+	if err != nil {
+		retErr = err
+		return IdempotentResult[TransactionDTO]{}, retErr
+	}
+
 	releaseLock, lockErr := s.locks.Acquire(ctx, req.WalletID)
 	if lockErr != nil {
 		retErr = lockErr
@@ -393,7 +405,7 @@ func (s *Service) GrantCredits(ctx context.Context, req GrantCreditsRequest) (Id
 	}
 	defer releaseLock()
 
-	res, err := executeIdempotent(ctx, s, "grant_credits", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
+	res, err := executeIdempotent(WithDBActor(ctx, writeActor), s, "grant_credits", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
 		mintID, err := s.getMintWalletID(ctx, q, domain.DefaultCurrency)
 		if err != nil {
 			target, tErr := q.GetWalletWithAccountByID(ctx, req.WalletID)
@@ -500,13 +512,18 @@ func (s *Service) transferSingleWithCheck(ctx context.Context, req TransferReque
 		Metadata     map[string]any `json:"metadata"`
 	}{req.FromWalletID, req.ToWalletID, req.Amount, currency, strings.TrimSpace(req.ReferenceID), strings.TrimSpace(req.Description), meta}
 
+	writeActor, err := writeActorForLedgerMutation(actor, "transfer")
+	if err != nil {
+		return IdempotentResult[TransactionDTO]{}, err
+	}
+
 	releaseLock, lockErr := s.locks.Acquire(ctx, req.FromWalletID, req.ToWalletID)
 	if lockErr != nil {
 		return IdempotentResult[TransactionDTO]{}, lockErr
 	}
 	defer releaseLock()
 
-	return executeIdempotentWithPreCheck(ctx, s, "transfer", req.IdempotencyKey, canonical, 201, preCheck, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
+	return executeIdempotentWithPreCheck(WithDBActor(ctx, writeActor), s, "transfer", req.IdempotencyKey, canonical, 201, preCheck, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
 		dto, err := postDoubleEntry(ctx, q, doubleEntryInput{
 			TransactionType:  "TRANSFER",
 			ExpectedCurrency: currency,
@@ -571,6 +588,12 @@ func (s *Service) Reserve(ctx context.Context, req ReserveRequest) (IdempotentRe
 		Metadata            map[string]any `json:"metadata"`
 	}{req.SourceWalletID, req.DestinationWalletID, req.Amount, currency, strings.TrimSpace(req.ReferenceID), ttl, meta}
 
+	writeActor, err := writeActorForLedgerMutation(actor, "reserve")
+	if err != nil {
+		retErr = err
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
+
 	releaseLock, lockErr := s.locks.Acquire(ctx, req.SourceWalletID, req.DestinationWalletID)
 	if lockErr != nil {
 		retErr = lockErr
@@ -578,7 +601,7 @@ func (s *Service) Reserve(ctx context.Context, req ReserveRequest) (IdempotentRe
 	}
 	defer releaseLock()
 
-	res, err := executeIdempotentWithPreCheck(ctx, s, "reserve", req.IdempotencyKey, canonical, 201, preCheck, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
+	res, err := executeIdempotentWithPreCheck(WithDBActor(ctx, writeActor), s, "reserve", req.IdempotencyKey, canonical, 201, preCheck, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
 		wallets, err := lockWalletsMap(ctx, q, []uuid.UUID{req.SourceWalletID, req.DestinationWalletID})
 		if err != nil {
 			return ReservationDTO{}, uuid.Nil, err
@@ -697,6 +720,10 @@ func (s *Service) CaptureReservation(ctx context.Context, req CaptureReservation
 
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
+	if actor.Type == "player" {
+		retErr = domain.ErrUnauthorizedOwnership
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
 	if err := s.authorizeReservationSource(ctx, req.ReservationID, actor); err != nil {
 		retErr = err
 		return IdempotentResult[ReservationDTO]{}, retErr
@@ -708,7 +735,13 @@ func (s *Service) CaptureReservation(ctx context.Context, req CaptureReservation
 		Metadata      map[string]any `json:"metadata"`
 	}{req.ReservationID, req.Amount, strings.TrimSpace(req.Description), meta}
 
-	res, err := executeIdempotent(ctx, s, "capture_reservation", req.IdempotencyKey, canonical, 200, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
+	writeActor, err := writeActorForLedgerMutation(actor, "capture_reservation")
+	if err != nil {
+		retErr = err
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
+
+	res, err := executeIdempotent(WithDBActor(ctx, writeActor), s, "capture_reservation", req.IdempotencyKey, canonical, 200, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
 		rRow, err := q.LockWalletReservationByID(ctx, req.ReservationID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -901,6 +934,10 @@ func (s *Service) ReleaseReservation(ctx context.Context, req ReleaseReservation
 
 	meta := normalizeMetadata(req.Metadata)
 	actor := normalizeActor(req.Actor)
+	if actor.Type == "player" {
+		retErr = domain.ErrUnauthorizedOwnership
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
 	if err := s.authorizeReservationSource(ctx, req.ReservationID, actor); err != nil {
 		retErr = err
 		return IdempotentResult[ReservationDTO]{}, retErr
@@ -911,7 +948,13 @@ func (s *Service) ReleaseReservation(ctx context.Context, req ReleaseReservation
 		Metadata      map[string]any `json:"metadata"`
 	}{req.ReservationID, strings.TrimSpace(req.Reason), meta}
 
-	res, err := executeIdempotent(ctx, s, "release_reservation", req.IdempotencyKey, canonical, 200, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
+	writeActor, err := writeActorForLedgerMutation(actor, "release_reservation")
+	if err != nil {
+		retErr = err
+		return IdempotentResult[ReservationDTO]{}, retErr
+	}
+
+	res, err := executeIdempotent(WithDBActor(ctx, writeActor), s, "release_reservation", req.IdempotencyKey, canonical, 200, func(ctx context.Context, q *db.Queries) (ReservationDTO, uuid.UUID, error) {
 		rRow, err := q.LockWalletReservationByID(ctx, req.ReservationID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -998,7 +1041,7 @@ func (s *Service) ExpireReservations(ctx context.Context, limit int32) (int, err
 	}
 
 	var count int
-	retErr = s.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+	retErr = s.withTx(WithDBActor(ctx, Actor{Type: "service", ID: "reservation-expiry"}), pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
 		expiredRows, err := q.LockExpiredPendingReservations(ctx, limit)
 		if err != nil {
 			return err
@@ -1070,7 +1113,11 @@ func (s *Service) ExpireReservations(ctx context.Context, limit int32) (int, err
 }
 
 func (s *Service) expireReservationByID(ctx context.Context, reservationID uuid.UUID, actor Actor) error {
-	return s.withTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
+	writeActor, err := writeActorForLedgerMutation(actor, "expire_reservation")
+	if err != nil {
+		return err
+	}
+	return s.withTx(WithDBActor(ctx, writeActor), pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(ctx context.Context, q *db.Queries) error {
 		rRow, err := q.LockWalletReservationByID(ctx, reservationID)
 		if err != nil {
 			return err
@@ -1159,7 +1206,13 @@ func (s *Service) ReverseTransaction(ctx context.Context, req ReverseTransaction
 		Metadata      map[string]any `json:"metadata"`
 	}{req.TransactionID, strings.TrimSpace(req.Reason), meta}
 
-	res, err := executeIdempotent(ctx, s, "reverse_transaction", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
+	writeActor, err := writeActorForLedgerMutation(actor, "reverse_transaction")
+	if err != nil {
+		retErr = err
+		return IdempotentResult[TransactionDTO]{}, retErr
+	}
+
+	res, err := executeIdempotent(WithDBActor(ctx, writeActor), s, "reverse_transaction", req.IdempotencyKey, canonical, 201, func(ctx context.Context, q *db.Queries) (TransactionDTO, uuid.UUID, error) {
 		origTx, err := q.GetLedgerTransactionByID(ctx, req.TransactionID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {

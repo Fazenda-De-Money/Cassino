@@ -14,7 +14,7 @@ export default function PreloaderLab() {
     setBusy(true);
     setDone(false);
     try {
-      const res = await fetch(`/art/auth-18c/backdrops/sanctuary-guardians-emerald.webp?t=${Date.now()}`, { cache: "no-store" });
+      const res = await fetch(`/brand/nobrebet/logo-symbol.webp?t=${Date.now()}`, { cache: "no-store" });
       await res.blob();
     } finally {
       setDone(true);
@@ -26,9 +26,12 @@ export default function PreloaderLab() {
     <div className="hub">
       <header className="hub-head">
         <p className="hub-env">Experimento · aguardando aprovação visual</p>
-        <h1>Preloader da ficha</h1>
+        <h1>Preloader NobreBet</h1>
         <p className="hub-lead">
-          Conteúdo de exemplo por trás do preloader. <Link href="/design-lab">Voltar ao Design Lab</Link>
+          Conteúdo de exemplo por trás do preloader.{" "}
+          <Link href="/design-lab" style={{ textDecoration: "underline", textUnderlineOffset: "3px" }}>
+            Voltar ao Design Lab
+          </Link>
         </p>
       </header>
       <div className="chip-lab-tools" role="group" aria-label="Controles do preloader">

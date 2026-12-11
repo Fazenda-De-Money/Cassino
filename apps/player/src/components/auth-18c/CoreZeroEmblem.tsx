@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { BRAND } from "@/config/brand";
 import type { SceneSignal } from "./types";
 
 interface CoreZeroEmblemProps {
@@ -16,8 +17,8 @@ export function CoreZeroEmblem({ signal, staticFallback, subtitle }: CoreZeroEmb
   return (
     <div className="flex flex-col items-center text-center">
       <motion.img
-        src="/art/auth-18c/brand/esmeralda-bet-emblem.webp"
-        alt="Esmeralda Bet"
+        src={BRAND.assets.authEmblem}
+        alt={BRAND.name}
         width={68}
         height={68}
         className={`h-16 w-16 object-contain ${staticFallback ? "" : "auth18-emblem-pulse"}`}
@@ -37,13 +38,13 @@ export function CoreZeroEmblem({ signal, staticFallback, subtitle }: CoreZeroEmb
         }
       />
       <img
-        src="/brand/esmeralda-wordmark.webp"
+        src={BRAND.assets.wordmark}
         alt=""
         width={132}
         height={36}
         className="mt-2 h-9 w-auto object-contain"
       />
-      {subtitle ? <p className="mt-1.5 text-xs font-medium text-[#d9b56a]">{subtitle}</p> : null}
+      {subtitle ? <p className="mt-1.5 text-xs font-medium text-[#e4b779]">{subtitle}</p> : null}
     </div>
   );
 }

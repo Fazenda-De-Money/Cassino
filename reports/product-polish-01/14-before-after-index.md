@@ -1,0 +1,13 @@
+# 14 — Índice Consolidado de Melhorias (`ANTES / DEPOIS`)
+
+Todas as mudanças possuem evidência fotográfica correspondente em [screenshots/before/](screenshots/before/) vs [screenshots/after/](screenshots/after/) e visualização lado a lado no Review Hub ([index.html](index.html)).
+
+| Área | Problema Identificado ANTES | Solução Aplicada DEPOIS | Arquivo(s) Modificado(s) | Verificação Executada |
+|---|---|---|---|---|
+| Guarda Memória AV | Margem `350 MB` inferior ao pico real `1.000,7 MB` do `clamscan` | Cálculo proporcional (`1.450 MB` `clamscan` / `400 MB` `clamd`) + reason explícito | `apps/backoffice/src/lib/support/av-queue-worker.ts` | `av-queue-worker.test.ts` + `tsc` (`passed`) |
+| Inputs Mobile `< 16 px` | `58` verificações com `14–15 px` (risco de autozoom iOS) | Padronizado `16 px` / `text-base` no Player e Backoffice | `a.css`, `EsmeraldaPillField.tsx`, `SupportSection.tsx`, `primitives.tsx`, `AdminAuthEngine.tsx` | `visual-audit.mjs` (`58 -> 0`) |
+| Alvos Táteis `< 40 px` | `9` ocorrências (`Entrar` 35 px, link suporte 30 px, `Baixar` 26 px) | Dimensões mínimas `44×44 px` (`min-h-11 min-w-11`) e contraste no rodapé CMS | `lab-base.css`, `PlayerAuthEngine.tsx`, `SupportSection.tsx`, `SupportTicketDetail.tsx`, `AdminTicketDetailPanel.tsx` | `visual-audit.mjs` (`9 -> 0`) |
+| A11y Matriz RBAC | Violação `axe-core` `serious`: `scrollable-region-focusable` (`390×844`) | Adicionado `tabIndex={0}`, `role="region"` e `aria-label` | `apps/backoffice/src/app/backoffice/permissions/page.tsx` | `axe-core` (`1 -> 0`) |
+| Navegação Mobile & Reduced Motion | Sem tabs diretas em Conta mobile; falta `Escape` no menu/drawer e `[data-reduced-motion="true"]` no CSS | Tabs horizontais em Conta, grupos no Backoffice, `Escape` + foco e CSS para `[data-reduced-motion="true"]` | `AccountLayoutShell.tsx`, `ShellA.tsx`, `a.css`, `lab-base.css`, `AppShell.tsx`, `globals.css` | `vitest` Player `64/64` + Chrome real |
+| Quarentena AV & Trilha | Códigos crus (`CLEAN`/`INFECTED`/`PENDING_SCAN`) e link `Baixar` clicável em anexo bloqueado | 6 estados PT-BR (`Aguardando análise`, `Disponível`, `Bloqueado`, etc.) e download só quando `CLEAN` (`423` no backend) | `player-services-client.ts`, `SupportTicketDetail.tsx`, `AdminTicketDetailPanel.tsx` | `live-checks.mjs` (`423`) + `visual-audit` |
+| CMS & Analytics UX | `NO_DATA`/`LOCAL_TELEMETRY`/`< k` expostos; sem preview de `category`/`cover` e sem tooltip acessível | Labels PT-BR distinguindo zero/sem dados/suprimido, `CategoryPreview`/`CoverPreview` e toggle desktop/mobile | `BannerPreview.tsx`, `ContentEditor.tsx`, `ContentHistory.tsx`, `Charts.tsx`, `ReportsPanel.tsx`, `reports/page.tsx` | `visual-audit` (`3 -> 0`) + `vitest` BO `30/30` + `3/3` FC Live |

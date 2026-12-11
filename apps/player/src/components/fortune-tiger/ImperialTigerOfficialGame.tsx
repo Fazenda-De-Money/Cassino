@@ -35,6 +35,7 @@ import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
 import { formatFcredMinor } from "@/lib/presentation/validate-event-book";
 import { ImperialTigerSvgFallback } from "./ImperialTigerSvgFallback";
 import { useGameReturnHref } from "@/lib/navigation/use-game-return";
+import { readCsrfToken, sessionErrorMessage } from "@/lib/client/api";
 
 const LazyTigerPixiCanvas = dynamic(
   () => import("./ImperialTigerPixiCanvas").then((m) => m.ImperialTigerPixiCanvas),
@@ -190,7 +191,7 @@ export function ImperialTigerOfficialGame() {
     try {
       const res = await fetch("/api/play/arcade", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-csrf-token": readCsrfToken() },
         body: JSON.stringify({ action: "imperial_tiger_spin", stakeMinor: currentStake }),
       });
       const data = (await res.json()) as {
@@ -210,7 +211,7 @@ export function ImperialTigerOfficialGame() {
 
       if (!res.ok || !data.roundId || !data.columns) {
         bankroll.credit(currentStake);
-        setErrorMsg(data.error ?? "Erro ao processar giro no Tigre Imperial 3×3.");
+        setErrorMsg(sessionErrorMessage(res.status) ?? data.error ?? "Erro ao processar giro no Tigre Imperial 3×3.");
         stopAutoSpin();
         return;
       }

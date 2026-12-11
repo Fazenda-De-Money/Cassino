@@ -58,7 +58,7 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
       data-auth-static={staticFallback ? "true" : "false"}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setParallax({ x: 0, y: 0 })}
-      className="relative flex min-h-screen items-center overflow-x-clip bg-[#0b1411] px-4 py-8 sm:px-6 lg:px-10"
+      className="relative flex min-h-screen items-center overflow-x-clip bg-[#121212] px-4 py-8 sm:px-6 lg:px-10"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <img
@@ -76,7 +76,7 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
 
       <main className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-6 lg:grid-cols-12 lg:gap-10">
         <section
-          aria-label="Guardiões Esmeralda Bet"
+          aria-label="Guardiões NobreBet"
           className="eb-glass-card relative overflow-hidden p-5 lg:col-span-6 lg:min-h-[540px]"
         >
           <img
@@ -99,8 +99,8 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
                 onClick={() => setFocus(id)}
                 className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors duration-150 ${
                   focus === id
-                    ? "border-[#10c27a] bg-[#10c27a] text-[#03190f]"
-                    : "border-[#284b3c] bg-[#081611]/85 text-[#cfe3da] hover:border-[#d9b56a] hover:text-[#f5f7f4]"
+                    ? "border-[#b88245] bg-[#b88245] text-[#121212]"
+                    : "border-[#34383e] bg-[#1c1e21]/85 text-[#d6d2cc] hover:border-[#e4b779] hover:text-[#f2ede7]"
                 }`}
               >
                 {GUARDIAN_LABELS[id]}
@@ -119,7 +119,7 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
                 <img src="/art/auth-18c/lynx/lynx-arm-paw.webp" alt="" className="absolute bottom-4 left-0 h-20 w-14 object-contain" />
                 <div className="auth18-anim-head absolute top-1 left-4 h-24 w-20 sm:h-28 sm:w-24">
                   <img src="/art/auth-18c/lynx/lynx-head.webp" alt="" className="h-full w-full object-contain" />
-                  <span className="auth18-anim-blink absolute top-[44%] left-[28%] h-1.5 w-[42%] rounded-full bg-[#0b1411]" />
+                  <span className="auth18-anim-blink absolute top-[44%] left-[28%] h-1.5 w-[42%] rounded-full bg-[#121212]" />
                 </div>
               </div>
             ) : null}
@@ -154,7 +154,7 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
                   <img src="/art/auth-18c/hare/hare-ear-left.webp" alt="" className="auth18-anim-ear absolute -top-7 left-2 h-12 w-7 object-contain" />
                   <img src="/art/auth-18c/hare/hare-ear-right.webp" alt="" className="auth18-anim-ear absolute -top-7 right-2 h-12 w-7 object-contain" style={{ animationDelay: "0.7s" }} />
                   <img src="/art/auth-18c/hare/hare-head.webp" alt="" className="h-full w-full object-contain" />
-                  <span className="auth18-anim-blink absolute top-[46%] left-[30%] h-1.5 w-[40%] rounded-full bg-[#0b1411]" />
+                  <span className="auth18-anim-blink absolute top-[46%] left-[30%] h-1.5 w-[40%] rounded-full bg-[#121212]" />
                 </div>
               </div>
             ) : null}

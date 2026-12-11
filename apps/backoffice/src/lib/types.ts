@@ -25,6 +25,7 @@ export const PERMISSIONS = [
   "pam:self:write",
   "admin:dashboard:read",
   "admin:users:read",
+  "admin:users:read_pii",
   "admin:users:write",
   "admin:users:role",
   "admin:verifications:review",
@@ -47,6 +48,19 @@ export const PERMISSIONS = [
   "admin:rewards:write",
   "admin:rewards:grant",
   "admin:rewards:revoke",
+  // v2 — módulos B/C (preferências, notificações, CMS, analytics, suporte)
+  "pam:preferences:write",
+  "pam:notifications:read",
+  "admin:content:read",
+  "admin:content:write",
+  "admin:content:publish",
+  "admin:content:archive",
+  "admin:analytics:read",
+  "admin:analytics:export",
+  "admin:support:read",
+  "admin:support:assign",
+  "admin:support:reply",
+  "admin:support:close",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

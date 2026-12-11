@@ -1,0 +1,5 @@
+# 02 — Inventário de Regressão (Rotas & Controles)
+
+- **Player (17 grupos de rotas funcionais):** `/`, `/catalog`, `/login`, `/register`, `/recover`, `/favorites`, `/recent`, `/wallet`, `/account`, `/account/profile`, `/account/security`, `/account/preferences`, `/account/notifications`, `/account/privacy`, `/account/responsible-use`, `/account/history`, `/account/support`.
+- **Controles testados:** navegação sidebar/header/bottom-nav/drawer, busca em tempo real, chips de categoria (`?cat=`), favoritos e recentes, abertura de ficha (`GameSheet`), login/cadastro/validação de senha NIST (12–128 chars), modal de ano de nascimento, `WalletHeader` (saldo indisponível, erro, valor longo 320/390px, ocultar saldo, bottom sheet), edição de perfil/idioma no PAM, logout e troca de identidade.
+- **Rotas bloqueadas/quarentenadas validadas:** `/admin` (`404`), `/api/admin/risk` (`404`), `/design-lab` (`404` em produção), `/api/pg/launch` (`410`), `/jogos/pg` (`0` iframes), `/demos/crash` (quarentena sem `Banca`/`Aviador`), `/jogos/arcade/*` (`0` iframes).

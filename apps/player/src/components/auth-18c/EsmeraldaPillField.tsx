@@ -57,7 +57,7 @@ export function EsmeraldaPillInput({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            "min-h-12 w-full bg-transparent py-2 text-sm text-[#f5f7f4] placeholder:text-[#9ec2b2] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55",
+            "min-h-12 w-full bg-transparent py-2 text-base text-[#f2ede7] placeholder:text-[#b8b8b8] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55",
             isPassword || validMessage ? "pr-11" : "pr-1",
             className,
           )}
@@ -66,7 +66,7 @@ export function EsmeraldaPillInput({
         {!isPassword && !error && validMessage ? (
           <CheckCircle2
             aria-hidden="true"
-            className="pointer-events-none absolute right-3.5 h-4 w-4 shrink-0 text-[#10c27a]"
+            className="pointer-events-none absolute right-3.5 h-4 w-4 shrink-0 text-[#b88245]"
           />
         ) : null}
         {isPassword ? (
@@ -80,7 +80,7 @@ export function EsmeraldaPillInput({
               setVisible(next);
               onVisibilityChange?.(next);
             }}
-            className="absolute right-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-[#b4d0c3] transition-transform duration-150 active:scale-95 hover:text-[#f5f7f4]"
+            className="absolute right-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-[#b8b8b8] transition-transform duration-150 active:scale-95 hover:text-[#f2ede7]"
           >
             {visible ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
           </button>

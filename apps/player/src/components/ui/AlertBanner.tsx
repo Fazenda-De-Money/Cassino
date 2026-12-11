@@ -4,10 +4,10 @@ import { cn } from "@/lib/cn";
 export type BannerKind = "info" | "success" | "warning" | "error";
 
 const STYLES: Record<BannerKind, string> = {
-  info: "border-[var(--primary)]/40 bg-[var(--primary)]/10 text-[var(--foreground)]",
-  success: "border-[var(--success)]/45 bg-[var(--success)]/10 text-[var(--foreground)]",
-  warning: "border-[var(--warning)]/45 bg-[var(--warning)]/10 text-[var(--foreground)]",
-  error: "border-[var(--destructive)]/50 bg-[var(--destructive)]/12 text-[var(--foreground)]",
+  info: "border-[var(--primary)]/40 bg-[color-mix(in_srgb,var(--primary)_10%,var(--card))] text-[var(--foreground)]",
+  success: "border-[var(--success)]/45 bg-[color-mix(in_srgb,var(--success)_10%,var(--card))] text-[var(--foreground)]",
+  warning: "border-[var(--warning)]/45 bg-[color-mix(in_srgb,var(--warning)_10%,var(--card))] text-[var(--foreground)]",
+  error: "border-[var(--destructive)]/50 bg-[color-mix(in_srgb,var(--destructive)_12%,var(--card))] text-[var(--foreground)]",
 };
 
 export function AlertBanner({

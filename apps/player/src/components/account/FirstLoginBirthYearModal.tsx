@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Calendar, CheckCircle2, LogOut } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { AUTH_QUERY_KEYS, invalidateAuthSession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import { validateDeclaredBirthYear } from "@/lib/validation/register-validation";
 import { useUiStore } from "@/stores/ui-store";
@@ -60,8 +61,8 @@ export function FirstLoginBirthYearModal({ open, onLogout }: FirstLoginBirthYear
         body: JSON.stringify({ declaredBirthYear: Number.parseInt(birthYear, 10) }),
       });
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["auth", "me"] }),
-        queryClient.invalidateQueries({ queryKey: ["pam", "profile"] }),
+        invalidateAuthSession(queryClient),
+        queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEYS.pamProfile }),
       ]);
       pushToast({ kind: "success", title: "Ano de nascimento confirmado" });
       setBirthYear("");

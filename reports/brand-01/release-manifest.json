@@ -1,0 +1,30 @@
+{
+  "releaseCandidate": "NOBREBET-BRAND-RC-01",
+  "branch": "feat/brand-01-nobrebet",
+  "baseHead": "d65ece18e992ed828ad513c5bbb4d165a059a4ca",
+  "codeHead": "7b4bae23ee248cd5842fd6ac9c36556b345581ad",
+  "codeCommits": [
+    "7b4bae23 fix(a11y): ajustar contraste do filtro ativo em notificacoes no tema escuro",
+    "d6d7f9aa fix(a11y): corrigir contraste AA bronze-grafite e bottom-nav no tema claro",
+    "4e7b7755 test(brand): alinhar assercoes de marca e fallback estatico NobreBet",
+    "2ff16708 brand(backoffice): aplicar identidade NobreBet dark e light no Backoffice e Auth",
+    "ab6e7e2f brand(preloader): atualizar ChipPreloader 3D metalico com emblema NobreBet",
+    "48ea2092 brand(player-css): aplicar tokens grafite e bronze dark e light no Player",
+    "af6e19b1 brand(ui): migrar referencias comerciais ativas de Esmeralda Bet para NobreBet",
+    "78559339 brand(config): centralizar identidade NobreBet, metadata, CMS e SMTP local",
+    "c1e4a3e9 brand(assets): adicionar masters e derivados oficiais NobreBet"
+  ],
+  "brand": "NobreBet",
+  "visualDirection": "GRAPHITE_AND_BRONZE",
+  "previewUrls": {
+    "player": "http://127.0.0.1:4622",
+    "backofficeMtls": "https://127.0.0.1:4623",
+    "reviewHub": "http://127.0.0.1:4624"
+  },
+  "status": {
+    "verdict": "READY_FOR_OWNER_VISUAL_APPROVAL",
+    "productionStatus": "NOT_APPROVED_FOR_PRODUCTION",
+    "realMoneyEnabled": false,
+    "gitPush": false
+  }
+}

@@ -6,8 +6,9 @@ import { ArrowLeft, ArrowRight, Lock, Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { resetIdentitySession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
-import { validatePassword } from "@/lib/validation/register-validation";
+import { evaluatePasswordRules, validatePassword } from "@/lib/validation/register-validation";
 import { useUiStore } from "@/stores/ui-store";
 import { CoreZeroEmblem } from "./CoreZeroEmblem";
 import { EsmeraldaPillInput } from "./EsmeraldaPillField";
@@ -26,7 +27,7 @@ interface PlayerAuthEngineProps {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const TAB_COPY: Record<AuthPanelTab, { heading: string; sub: string }> = {
-  login: { heading: "Entrar na sua conta", sub: "Acesse a Esmeralda Bet" },
+  login: { heading: "Entrar na sua conta", sub: "Acesse a NobreBet" },
   register: { heading: "Criar sua conta", sub: "É rápido, seguro e gratuito" },
   recover: { heading: "Recuperar acesso", sub: "Informe o e-mail da conta" },
 };
@@ -100,7 +101,7 @@ export function PlayerAuthEngine({
           method: "POST",
           body: JSON.stringify({ mfaChallengeToken, totpCode: totpCode.trim() }),
         });
-        await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+        await resetIdentitySession(queryClient);
         emitSignal("confirmed");
         pushToast({ kind: "success", title: "Sessão autenticada com MFA" });
         router.replace(nextPath);
@@ -135,7 +136,7 @@ export function PlayerAuthEngine({
         emitSignal("mfa");
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      await resetIdentitySession(queryClient);
       emitSignal("confirmed");
       pushToast({ kind: "success", title: "Sessão autenticada" });
       router.replace(nextPath);
@@ -235,21 +236,21 @@ export function PlayerAuthEngine({
 
   return (
     <section
-      aria-label="Autenticação Esmeralda Bet"
-      className="eb-glass-card w-full p-6 text-[#f5f7f4] sm:p-8"
+      aria-label="Autenticação NobreBet"
+      className="eb-glass-card w-full p-6 text-[#f2ede7] sm:p-8"
     >
       <div className="mb-5 flex flex-col items-center text-center">
         <CoreZeroEmblem signal={activeSignal} staticFallback={staticFallback} />
-        <h1 className="eb-heading-modern mt-4 text-xl font-bold text-[#f5f7f4] sm:text-2xl">
+        <h1 className="eb-heading-modern mt-4 text-xl font-bold text-[#f2ede7] sm:text-2xl">
           {mfaChallengeToken ? "Verificação em duas etapas" : confirmedEmail ? "Conta criada" : activeCopy.heading}
         </h1>
-        <p className="mt-1 text-xs text-[#b7cfc3] sm:text-sm">
+        <p className="mt-1 text-xs text-[#b8b8b8] sm:text-sm">
           {mfaChallengeToken ? "Informe o código TOTP de 6 dígitos" : activeCopy.sub}
         </p>
       </div>
 
       {sessionExpired && !bannerError ? (
-        <div role="status" className="mb-4 rounded-2xl border border-[#d9b56a]/45 bg-[#d9b56a]/12 px-4 py-2.5 text-xs text-[#f6de9d]">
+        <div role="status" className="mb-4 rounded-2xl border border-[#e4b779]/45 bg-[#e4b779]/12 px-4 py-2.5 text-xs text-[#f2ede7]">
           Sua sessão expirou. Autentique-se novamente.
         </div>
       ) : null}
@@ -268,8 +269,8 @@ export function PlayerAuthEngine({
       <AnimatePresence mode="wait" initial={false}>
         {confirmedEmail ? (
           <motion.div key="confirmed" {...slideMotion} className="space-y-4">
-            <div className="rounded-2xl border border-[#10c27a]/55 bg-[#0a5b3f]/40 px-4 py-3 text-center text-xs text-[#bafce0]">
-              Cadastro de <strong>{confirmedEmail}</strong> concluído na Esmeralda Bet.
+            <div className="rounded-2xl border border-[#b88245]/55 bg-[#7a4a1e]/35 px-4 py-3 text-center text-xs text-[#f2ede7]">
+              Cadastro de <strong>{confirmedEmail}</strong> concluído na NobreBet.
             </div>
             <Link href={nextPath} className="eb-pill-cta inline-flex w-full items-center justify-center gap-2 px-6 text-sm">
               <span>Continuar</span>
@@ -294,13 +295,14 @@ export function PlayerAuthEngine({
               <button
                 type="button"
                 onClick={() => switchTab("login")}
-                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-[#2c5342] bg-[#071611] px-4 text-sm font-semibold text-[#f5f7f4]"
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-[#34383e] bg-[#1c1e21] px-4 text-sm font-semibold text-[#f2ede7]"
               >
                 <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Voltar
               </button>
               <button
                 type="submit"
                 disabled={busy}
+                aria-busy={busy}
                 className="eb-pill-cta inline-flex flex-1 items-center justify-center gap-2 px-6 text-sm disabled:opacity-55"
               >
                 <span>{busy ? "Verificando..." : "Confirmar MFA"}</span>
@@ -348,7 +350,7 @@ export function PlayerAuthEngine({
                 <button
                   type="button"
                   onClick={() => switchTab("recover")}
-                  className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[#d9b56a] hover:underline"
+                  className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[#e4b779] hover:underline"
                 >
                   Esqueceu sua senha?
                 </button>
@@ -357,6 +359,7 @@ export function PlayerAuthEngine({
             <button
               type="submit"
               disabled={busy}
+              aria-busy={busy}
               className="eb-pill-cta inline-flex w-full items-center justify-center gap-2 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-55"
             >
               <span>{busy ? "Entrando..." : "Entrar"}</span>
@@ -367,7 +370,7 @@ export function PlayerAuthEngine({
               <button
                 type="button"
                 onClick={() => switchTab("register")}
-                className="inline-flex min-h-11 items-center font-semibold text-[#d9b56a] hover:underline"
+                className="inline-flex min-h-11 items-center font-semibold text-[#e4b779] hover:underline"
               >
                 Cadastre-se
               </button>
@@ -387,7 +390,7 @@ export function PlayerAuthEngine({
               <button
                 type="button"
                 onClick={() => switchTab("login")}
-                className="inline-flex min-h-11 items-center font-semibold text-[#d9b56a] hover:underline"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-semibold text-[#e4b779] hover:underline"
               >
                 Entrar
               </button>
@@ -396,7 +399,7 @@ export function PlayerAuthEngine({
         ) : (
           <motion.form key="recover" onSubmit={handleRecoverSubmit} noValidate {...slideMotion} className="space-y-4">
             {recoverTokenInfo ? (
-              <div className="rounded-2xl border border-[#10c27a]/50 bg-[#0a5b3f]/35 px-4 py-3 text-xs text-[#bafce0]">
+              <div className="rounded-2xl border border-[#b88245]/50 bg-[#7a4a1e]/35 px-4 py-3 text-xs text-[#f2ede7]">
                 {recoverTokenInfo}
               </div>
             ) : null}
@@ -434,8 +437,22 @@ export function PlayerAuthEngine({
                   value={resetPassword}
                   onFocus={() => emitSignal("focus-password")}
                   onChange={(e) => setResetPassword(e.target.value)}
-                  placeholder="Nova senha (mín. 6 caracteres)"
+                  placeholder="Nova senha (mín. 12 caracteres)"
                 />
+                <ul aria-label="Requisitos da nova senha" className="flex flex-wrap gap-1.5 px-1">
+                  {evaluatePasswordRules(resetPassword).rules.map((r) => (
+                    <li
+                      key={r.id}
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                        r.ok
+                          ? "border-[#b88245]/65 bg-[#b88245]/18 text-[#e4b779]"
+                          : "border-[#2a4a3d] bg-[#1c1e21]/80 text-[#9fc1b2]"
+                      }`}
+                    >
+                      {r.id === "minLength" ? "12+ caracteres" : r.id === "distinct" ? "4+ distintos" : "Sem sequência/comum"}
+                    </li>
+                  ))}
+                </ul>
                 <EsmeraldaPillInput
                   label="Confirmar nova senha"
                   icon={<Lock className="h-4 w-4" />}
@@ -453,6 +470,7 @@ export function PlayerAuthEngine({
               <button
                 type="submit"
                 disabled={busy}
+                aria-busy={busy}
                 className="eb-pill-cta inline-flex w-full items-center justify-center gap-2 px-6 text-sm disabled:opacity-55"
               >
                 <span>
@@ -473,14 +491,14 @@ export function PlayerAuthEngine({
                   setResetCompleted(false);
                   setBannerError(null);
                 }}
-                className="inline-flex min-h-11 items-center font-medium text-[#d9b56a] hover:underline"
+                className="inline-flex min-h-11 items-center font-medium text-[#e4b779] hover:underline"
               >
                 {recoverConfirmMode ? "Solicitar novo código" : "Já tenho um código"}
               </button>
               <button
                 type="button"
                 onClick={() => switchTab("login")}
-                className="inline-flex min-h-11 items-center font-semibold text-[#d9b56a] hover:underline"
+                className="inline-flex min-h-11 items-center font-semibold text-[#e4b779] hover:underline"
               >
                 Voltar para Entrar
               </button>

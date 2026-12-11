@@ -6,9 +6,10 @@ import { Check, Heart, Play, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { BRAND } from "@/config/brand";
 import type { LabGame } from "../data";
 import { useLab } from "../state";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { gameHref, rememberScroll } from "@/lib/navigation/game-return";
 
 const REDUCED = () =>
@@ -42,30 +43,41 @@ export function FavButton({ game, className }: { game: LabGame; className?: stri
   );
 }
 
+export interface CoverOverride {
+  src: string;
+  srcSet?: string | null;
+  alt?: string;
+  licenseRef?: string;
+}
+
 /** Capa 4:5 padronizada (nunca esticada: object-fit cover + aspect-ratio reservado = CLS 0). */
 export function Cover({
   game,
   sizes,
   priority = false,
+  eager = false,
   className,
+  coverOverride,
 }: {
   game: LabGame;
   sizes: string;
   priority?: boolean;
+  eager?: boolean;
   className?: string;
+  coverOverride?: CoverOverride;
 }) {
   return (
-    <span className={cn("lab-cover", className)}>
+    <span className={cn("lab-cover", className)} data-cms-cover={coverOverride ? "1" : undefined}>
       <img
-        src={game.imageSrc}
-        srcSet={game.webpSrcSet || undefined}
+        src={coverOverride?.src ?? game.imageSrc}
+        srcSet={coverOverride ? coverOverride.srcSet || undefined : game.webpSrcSet || undefined}
         sizes={sizes}
         width={480}
         height={600}
         alt=""
-        loading={priority ? "eager" : "lazy"}
+        loading={priority || eager ? "eager" : "lazy"}
         decoding="async"
-        fetchPriority={priority ? "high" : "low"}
+        fetchPriority={priority ? "high" : "auto"}
       />
     </span>
   );
@@ -76,25 +88,31 @@ export function GameCard({
   game,
   sizes,
   priority,
+  eager,
   className,
   meta = true,
+  coverOverride,
 }: {
   game: LabGame;
   sizes: string;
   priority?: boolean;
+  eager?: boolean;
   className?: string;
   meta?: boolean;
+  coverOverride?: CoverOverride;
 }) {
   const { openGame } = useLab();
   return (
     <div className={cn("lab-card", className)}>
-      <button type="button" className="lab-card-hit" onClick={() => openGame(game)} aria-label={`${game.title} — abrir ficha`}>
-        <Cover game={game} sizes={sizes} priority={priority} />
-        <span className="lab-card-caption" aria-hidden>
-          {/* Se o nome já está na arte, a legenda mostra o formato para não duplicar o título. */}
+      <button type="button" className="lab-card-hit" onClick={() => openGame(game)}>
+        <Cover game={game} sizes={sizes} priority={priority} eager={eager} coverOverride={coverOverride} />
+        {game.embeddedTitle ? <span className="sr-only">{game.title} — </span> : null}
+        <span className="lab-card-caption">
+          {/* Se o nome já está na arte, a legenda mostra o formato para não duplicar o título visivelmente. */}
           {game.embeddedTitle ? null : <span className="lab-card-title">{game.title}</span>}
           {meta || game.embeddedTitle ? <span className="lab-card-meta">{game.categoryLabel}</span> : null}
         </span>
+        <span className="sr-only"> — abrir ficha</span>
       </button>
       <FavButton game={game} />
     </div>
@@ -138,9 +156,8 @@ export function Dialog({
 }
 
 export function GameSheet() {
-  const { selected, closeGame } = useLab();
+  const { selected, closeGame, queryString: qs } = useLab();
   const pathname = usePathname();
-  const qs = useSearchParams().toString();
   const from = qs ? `${pathname}?${qs}` : pathname;
   return (
     <Dialog open={!!selected} onClose={closeGame} label={selected ? `Ficha de ${selected.title}` : "Ficha"} className="lab-sheet">
@@ -187,7 +204,7 @@ export function LabStrip() {
   if (canonical) {
     return (
       <div className="lab-strip" role="note">
-        <span className="lab-strip-long">Homologação Esmeralda Bet · créditos FCRED · sem dinheiro real</span>
+        <span className="lab-strip-long">Homologação {BRAND.name} · créditos FCRED · sem dinheiro real</span>
         <span className="lab-strip-short">Homologação · FCRED · sem dinheiro real</span>
       </div>
     );

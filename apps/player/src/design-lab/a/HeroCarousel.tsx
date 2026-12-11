@@ -7,6 +7,7 @@ import { gameById, type LabGame } from "../data";
 import { Cover } from "../shared/ui";
 import { useLab } from "../state";
 import { href } from "../shared/nav";
+import type { CmsBanner } from "@/lib/cms/types";
 
 const INTERVAL_MS = 6000;
 
@@ -18,16 +19,23 @@ type Slide = {
   bg: string;
   bgPos?: string;
   bgMobile?: string;
+  alt?: string;
   covers: string[];
-  primary: { label: string; game?: string; href?: string };
-  secondary: { label: string; href: string };
+  primary: { label: string; game?: string; href?: string; to?: string } | null;
+  secondary: { label: string; href: string } | null;
 };
 
-const SLIDES: Slide[] = [
+/** Banner publicado no CMS → slide. Texto puro e caminhos internos já validados no servidor. */
+const fromCms = (b: CmsBanner): Slide => ({
+  id: `cms-${b.id}`, kicker: b.kicker, title: b.headline, text: b.text, bg: b.desktop, bgMobile: b.mobileSrcSet ?? undefined, alt: b.alt, covers: [],
+  primary: b.cta ? { label: b.cta.label, to: b.cta.href } : null, secondary: null,
+});
+
+const STATIC_SLIDES: Slide[] = [
   {
     id: "guardioes", kicker: "Nova coleção", title: "Os guardiões chegaram ao catálogo",
     text: "Touro Obsidiana, Lebre de Jade e Guardião Lynx: três grades 3-4-3, três mecânicas.",
-    bg: "/art/editorial/home/hero-desktop-1280.webp", bgMobile: "/art/editorial/home/hero-mobile-768.webp", bgPos: "70% 40%", covers: [],
+    bg: "/art/editorial/home/hero-desktop-1280.webp", bgMobile: "/art/editorial/home/hero-mobile-390.webp 390w, /art/editorial/home/hero-mobile-768.webp 768w", bgPos: "70% 40%", covers: [],
     primary: { label: "Conhecer o Touro", game: "obsidian-bull" }, secondary: { label: "Ver slots", href: "catalogo?cat=slots" },
   },
   {
@@ -43,16 +51,17 @@ const SLIDES: Slide[] = [
     primary: { label: "Abrir Coelho Lunar", game: "lunar-rabbit" }, secondary: { label: "Todos os destaques", href: "catalogo?cat=destaques" },
   },
   {
-    id: "rapidos", kicker: "Formatos rápidos", title: "Mines, Crash e Plinko",
+    id: "rapidos", kicker: "Formatos rápidos", title: "Mines, Roda e Pirâmide",
     text: "Leitura imediata, do tabuleiro ao multiplicador. Ideal para testar a interface.",
-    bg: "/art/auth-18c/backdrops/sanctuary-guardians-emerald.webp", bgPos: "center 30%", covers: ["mines", "crash", "plinko"],
+    bg: "/art/auth-18c/backdrops/sanctuary-guardians-emerald.webp", bgPos: "center 30%", covers: ["mines", "wheel", "plinko"],
     primary: { label: "Abrir Mines", game: "mines" }, secondary: { label: "Outros formatos", href: "catalogo?cat=outros" },
   },
 ];
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function HeroCarousel() {
+export function HeroCarousel({ banners = [] }: { banners?: CmsBanner[] }) {
+  const SLIDES = [...banners.map(fromCms), ...STATIC_SLIDES];
   const { base, openGame } = useLab();
   const [index, setIndex] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
@@ -88,6 +97,8 @@ export function HeroCarousel() {
   };
 
   const primary = (s: Slide) => {
+    if (!s.primary) return null;
+    if (s.primary.to) return <Link href={s.primary.to} className="lab-btn lab-btn-primary pa-shine">{s.primary.label}</Link>;
     const g = s.primary.game ? gameById(s.primary.game) : undefined;
     return g ? (
       <button type="button" className="lab-btn lab-btn-primary pa-shine" onClick={() => openGame(g)}>{s.primary.label}</button>
@@ -121,7 +132,8 @@ export function HeroCarousel() {
       <div className="pa-hero-track" aria-live={paused ? "polite" : "off"}>
         {SLIDES.map((s, i) => {
           const state = i === index ? (prev !== null ? "entering" : "active") : i === prev ? "leaving" : "idle";
-          const covers = s.covers.map(gameById).filter((g): g is LabGame => !!g);
+          const loadMedia = state !== "idle";
+          const covers = loadMedia ? s.covers.map(gameById).filter((g): g is LabGame => !!g) : [];
           return (
             <article
               key={s.id}
@@ -133,17 +145,31 @@ export function HeroCarousel() {
               inert={i !== index}
               onAnimationEnd={(e) => { if (e.target === e.currentTarget && state === "leaving") setPrev(null); }}
             >
-              <picture>
-                {s.bgMobile ? <source media="(max-width: 767px)" srcSet={s.bgMobile} /> : null}
-                <img className="pa-slide-bg" src={s.bg} alt="" style={{ objectPosition: s.bgPos } as CSSProperties} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "low"} />
-              </picture>
+              {loadMedia ? (
+                <picture>
+                  {s.bgMobile ? <source media="(max-width: 767px)" srcSet={s.bgMobile} sizes="100vw" /> : null}
+                  <img
+                    className="pa-slide-bg"
+                    src={s.bg}
+                    alt={s.alt ?? ""}
+                    width={1280}
+                    height={372}
+                    style={{ objectPosition: s.bgPos } as CSSProperties}
+                    loading="eager"
+                    decoding={i === 0 ? "sync" : "async"}
+                    fetchPriority={i === 0 ? "high" : "low"}
+                  />
+                </picture>
+              ) : (
+                <div className="pa-slide-bg" aria-hidden="true" />
+              )}
               <div className="pa-slide-copy">
                 <span className="pa-slide-kicker">{s.kicker}</span>
                 {i === 0 ? <h1>{s.title}</h1> : <h2>{s.title}</h2>}
                 <p>{s.text}</p>
                 <div className="pa-slide-actions">
                   {primary(s)}
-                  <Link href={href(base, s.secondary.href)} className="lab-btn lab-btn-ghost">{s.secondary.label}</Link>
+                  {s.secondary ? <Link href={href(base, s.secondary.href)} className="lab-btn lab-btn-ghost">{s.secondary.label}</Link> : null}
                 </div>
               </div>
               {covers.length ? (

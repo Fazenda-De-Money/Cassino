@@ -10,7 +10,6 @@ import {
   recordCompletedRound,
   resetAdminRiskStats,
   updateGameRiskConfig,
-  verifyAdminPin,
 } from "@/lib/server/admin-risk-store";
 import { playLiveRound } from "@/lib/server/live-round-engine";
 
@@ -52,9 +51,6 @@ describe("Admin Risk Store e Game Audio Engine", () => {
     // Reset limpa estatísticas do modelo
     const resetSnap = resetAdminRiskStats("plinko");
     expect(resetSnap.games.find((g) => g.modelId === "plinko")!.stats.rounds).toBe(0);
-
-    expect(verifyAdminPin("COREZERO-ADMIN")).toBe(true);
-    expect(verifyAdminPin("PIN-ERRADO")).toBe(false);
   });
 
   it("executa createGameAudioEngine em todos os 6 modelos sem erro mesmo sem AudioContext", () => {

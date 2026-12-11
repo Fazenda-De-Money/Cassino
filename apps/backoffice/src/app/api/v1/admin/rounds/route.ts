@@ -8,5 +8,6 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   return NextResponse.json(
     listRoundsAdmin(Number(sp.get("page") || 1), Number(sp.get("pageSize") || 20), sp.get("outcome") || ""),
+    { headers: { "Cache-Control": "no-store" } },
   );
 }

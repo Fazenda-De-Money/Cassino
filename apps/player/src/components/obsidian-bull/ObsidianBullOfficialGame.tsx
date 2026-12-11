@@ -32,6 +32,7 @@ import {
 import type { BullGameVisualPhase } from "./ObsidianBullOfficialPixiCanvas";
 import { ObsidianBullOfficialSvgFallback } from "./ObsidianBullOfficialSvgFallback";
 import { useGameReturnHref } from "@/lib/navigation/use-game-return";
+import { readCsrfToken, sessionErrorMessage } from "@/lib/client/api";
 
 const LazyPixiCanvas = dynamic(
   () => import("./ObsidianBullOfficialPixiCanvas").then((m) => m.ObsidianBullOfficialPixiCanvas),
@@ -168,7 +169,7 @@ export function ObsidianBullOfficialGame({ themeId = "obsidian-bull" }: Obsidian
     try {
       const res = await fetch("/api/play/arcade", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-csrf-token": readCsrfToken() },
         body: JSON.stringify({ action: theme.apiAction, stakeMinor: currentStake }),
       });
       const data = (await res.json()) as {
@@ -186,7 +187,7 @@ export function ObsidianBullOfficialGame({ themeId = "obsidian-bull" }: Obsidian
 
       if (!res.ok || !data.roundId || !data.columns) {
         bankroll.credit(currentStake);
-        setErrorMsg(data.error ?? theme.copy.spinErrorText);
+        setErrorMsg(sessionErrorMessage(res.status) ?? data.error ?? theme.copy.spinErrorText);
         stopAutoSpin();
         return;
       }

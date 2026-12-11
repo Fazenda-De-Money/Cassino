@@ -1,0 +1,245 @@
+{
+  "generatedAt": "2026-12-10T18:45:29.467Z",
+  "taxonomy": [
+    "FULLY_VERIFIED_LOCAL",
+    "PARTIALLY_VERIFIED",
+    "EMULATOR_ONLY",
+    "POC_ONLY",
+    "NOT_IMPLEMENTED",
+    "NOT_TESTED",
+    "SECURITY_BLOCKED",
+    "LICENSE_BLOCKED",
+    "LEGAL_BLOCKED",
+    "EXTERNAL_DEPENDENCY"
+  ],
+  "summary": {
+    "MODULES_FULLY_VERIFIED": 10,
+    "MODULES_PARTIAL": 2,
+    "MODULES_EMULATED": 0,
+    "MODULES_BLOCKED": 4
+  },
+  "modules": [
+    {
+      "name": "pam-auth-sessions",
+      "status": "FULLY_VERIFIED_LOCAL",
+      "backend": "Next.js Backoffice BFF/PAM + Argon2id + MFA AES-256-GCM",
+      "persistence": "pam.db (node:sqlite)",
+      "permissions": "pam:self:read, pam:self:write",
+      "dependencies": [
+        "Redis :16690 (rate-limit/revogação)"
+      ],
+      "tests": "108 Vitest + 237 Player",
+      "limitations": "SQLite ativo em claro (RR-02)",
+      "evidence": "fullstack-regression.json",
+      "residualRisk": "RR-02"
+    },
+    {
+      "name": "password-recovery-smtp",
+      "status": "FULLY_VERIFIED_LOCAL",
+      "backend": "PAM /api/v1/auth/password-reset/* + Mailpit SMTP",
+      "persistence": "pam.db (password_reset_tokens) + mailpit.db",
+      "permissions": "Público + CSRF + Rate Limit",
+      "dependencies": [
+        "Mailpit v1.34.1 (127.0.0.1:18695)"
+      ],
+      "tests": "verify-real-smtp.mjs (8/8 checks)",
+      "limitations": "Somente loopback local (sem SMTP externo)",
+      "evidence": "real-smtp.json",
+      "residualRisk": "RR-06"
+    },
+    {
+      "name": "support-attachments-av",
+      "status": "FULLY_VERIFIED_LOCAL",
+      "backend": "PAM support-service + av-scanner.ts TCP INSTREAM",
+      "persistence": "pam.db + storage/",
+      "permissions": "pam:self:*, admin:support:*",
+      "dependencies": [
+        "ClamAV 1.5.5 clamd (127.0.0.1:18697)"
+      ],
+      "tests": "verify-real-av.mjs + support-av-scanning.test.ts",
+      "limitations": "clamd desligado fora da janela AV por RAM -> fail-closed 423",
+      "evidence": "real-av.json",
+      "residualRisk": "RR-04"
+    },
+    {
+      "name": "rbac-maker-checker",
+      "status": "FULLY_VERIFIED_LOCAL",
+      "backend": "rbac.ts + bootstrap.ts v2 + approval_requests",
+      "persistence": "pam.db (role_permissions)",
+      "permissions": "39 permissões / 142 grants em 7 roles",
+      "dependencies": [],
+      "tests": "verify-rbac-reconciliation.mjs",
+      "limitations": "Nenhuma perda V1; static ceiling mantido",
+      "evidence": "rbac-reconciliation.json",
+      "residualRisk": "Baixo"
+    },
+    {
+      "name": "financial-core-demo",
+      "status": "FULLY_VERIFIED_LOCAL",
+      "backend": "Go core-zero :18690 (ledger double-entry)",
+      "persistence": "PostgreSQL 17 (:15690, 10 tabelas com RLS)",
+      "permissions": "cz_fc_runtime (não superusuário) + JWT JTI",
+      "dependencies": [
+        "PostgreSQL :15690",
+        "Redis :16690"
+      ],
+      "tests": "Live FC tests + pg_prove 6/6 + Squawk",
+      "limitations": "Sem dinheiro real; 94 warnings Squawk em .up.sql históricas",
+      "evidence": "fullstack-regression.json, pending-scanners.json",
+      "residualRisk": "RR-01"
+    },
+    {
+      "name": "game-engine-demos",
+      "status": "FULLY_VERIFIED_LOCAL",
+      "backend": "Go game-engine-server :18691 + Sim Report :18692",
+      "persistence": "ge-data/ EventBook",
+      "permissions": "pam:self:read + JWT Game Engine",
+      "dependencies": [
+        "Financial Core :18690"
+      ],
+      "tests": "15/15 demos HTTP 200",
+      "limitations": "Créditos sintéticos FCRED",
+      "evidence": "fullstack-regression.json",
+      "residualRisk": "RR-06"
+    },
+    {
+      "name": "cms-banners-brand",
+      "status": "FULLY_VERIFIED_LOCAL",
+      "backend": "CMS API /api/v1/admin/content/* + Sharp",
+      "persistence": "pam.db + cms-assets/",
+      "permissions": "admin:content:read|write|publish|archive",
+      "dependencies": [
+        "Player revalidate hook"
+      ],
+      "tests": "Upload 201 + auditoria visual Player/BO",
+      "limitations": "Arquivos WebP em claro com chmod 0600",
+      "evidence": "real-av.json, visual-acceptance.json",
+      "residualRisk": "RR-02"
+    },
+    {
+      "name": "analytics-monitoring-reports",
+      "status": "FULLY_VERIFIED_LOCAL",
+      "backend": "Analytics SQLite + 8 relatórios CSV + 7 serviços",
+      "persistence": "analytics.db",
+      "permissions": "admin:analytics:read|export",
+      "dependencies": [
+        "Todos os 7 serviços locais"
+      ],
+      "tests": "k6 soak + Redis failover + UI Backoffice",
+      "limitations": "Sem coletor Prometheus/OTel externo",
+      "evidence": "soak-stability.json, visual-acceptance.json",
+      "residualRisk": "RR-02"
+    },
+    {
+      "name": "preferences-notifications-privacy",
+      "status": "FULLY_VERIFIED_LOCAL",
+      "backend": "PAM privacy/preferences/notifications + LGPD export",
+      "persistence": "pam.db",
+      "permissions": "pam:preferences:write, pam:notifications:read",
+      "dependencies": [],
+      "tests": "Vitest + GPC/DNT + k-anonymity >=5",
+      "limitations": "Expurgo irreversível mantido manual",
+      "evidence": "fullstack-regression.json",
+      "residualRisk": "Baixo"
+    },
+    {
+      "name": "backup-disaster-recovery",
+      "status": "FULLY_VERIFIED_LOCAL",
+      "backend": "scripts/ops/backup-restore.sh (AES-256-GCM)",
+      "persistence": "evidence/backup-pkg/backup.tar.gz.enc",
+      "permissions": "Operação local chmod 600",
+      "dependencies": [
+        "pg_dump/pg_restore",
+        "node:sqlite VACUUM INTO"
+      ],
+      "tests": "11 arquivos, parity=true, RTO=443ms, RPO=4s",
+      "limitations": "Não inclui ge-data/, mailpit.db ou redis",
+      "evidence": "backup-rpo-rto.json",
+      "residualRisk": "Baixo"
+    },
+    {
+      "name": "storage-encryption-at-rest",
+      "status": "PARTIALLY_VERIFIED",
+      "backend": "AES-256-GCM em mfa_secret_enc + PoC SQLCipher 4.5.6",
+      "persistence": "pam.db / analytics.db em SQLite format 3",
+      "permissions": "Chave via env IGC_MFA_ENCRYPTION_KEYS",
+      "dependencies": [
+        "Driver SQLCipher nativo ou LUKS no host"
+      ],
+      "tests": "verify-storage-encryption.sh",
+      "limitations": "node:sqlite sem SQLCipher em runtime",
+      "evidence": "storage-encryption.json",
+      "residualRisk": "RR-02"
+    },
+    {
+      "name": "security-scanners-suite",
+      "status": "PARTIALLY_VERIFIED",
+      "backend": "Squawk 2.75.0, OWASP ZAP 2.17.1, pg_prove 3.36, Gitleaks",
+      "persistence": "N/A",
+      "permissions": "N/A",
+      "dependencies": [
+        "CodeQL CLI + 2-4GB RAM (ausentes)"
+      ],
+      "tests": "pending-scanners.json",
+      "limitations": "CodeQL NOT_EXECUTED; pg_prove sem extensão C pgtap",
+      "evidence": "pending-scanners.json",
+      "residualRisk": "RR-05"
+    },
+    {
+      "name": "admin-private-network-access",
+      "status": "NOT_IMPLEMENTED",
+      "backend": "Gateway privado VPN / Zero Trust / mTLS",
+      "persistence": "N/A",
+      "permissions": "Acesso administrativo em rede",
+      "dependencies": [
+        "Cloudflare/CAIS/DNS/VPN"
+      ],
+      "tests": "Não implementado neste ambiente local",
+      "limitations": "Exclusão explícita de infra remota",
+      "evidence": "02-missing-functionality.md",
+      "residualRisk": "RR-03"
+    },
+    {
+      "name": "pgsoft-h5-quarantine",
+      "status": "LICENSE_BLOCKED",
+      "backend": "Bloqueado HTTP 410 em /api/pg/launch",
+      "persistence": "Removido",
+      "permissions": "Bloqueado",
+      "dependencies": [
+        "Licenciamento terceiro"
+      ],
+      "tests": "15/15 block checks",
+      "limitations": "10 títulos em quarentena permanente",
+      "evidence": "fullstack-regression.json",
+      "residualRisk": "RR-06"
+    },
+    {
+      "name": "arcade-crash-and-unlicensed",
+      "status": "SECURITY_BLOCKED",
+      "backend": "Bloqueado HTTP 410 em /api/play/arcade",
+      "persistence": "Removido",
+      "permissions": "Bloqueado",
+      "dependencies": [
+        "Licenciamento / segurança"
+      ],
+      "tests": "15/15 block checks (0 iframes)",
+      "limitations": "7 títulos bloqueados",
+      "evidence": "fullstack-regression.json",
+      "residualRisk": "RR-06"
+    },
+    {
+      "name": "real-money-operations",
+      "status": "LEGAL_BLOCKED",
+      "backend": "REAL_MONEY_ENABLED=false",
+      "persistence": "Sem transações reais",
+      "permissions": "Desativado",
+      "dependencies": [
+        "Autorização regulatória / PSP"
+      ],
+      "tests": "/wallet/deposit bloqueado",
+      "limitations": "Ambiente exclusivamente demonstrativo",
+      "evidence": "control-inventory.json",
+      "residualRisk": "RR-06"
+    }
+  ]
+}

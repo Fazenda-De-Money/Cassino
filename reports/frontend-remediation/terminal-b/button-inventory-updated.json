@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-12-09T18:16:00.000Z",
+  "verifiedControls": [
+    { "surface": "Player Header", "control": "WalletHeader (.wh-balance)", "status": "FUNCTIONAL", "testedIn": "desktop & mobile 390x844", "notes": "Exibe Indisponível sem falso R$ 0,00" },
+    { "surface": "Player Header", "control": "Depositar (/wallet/deposit)", "status": "FUNCTIONAL_DEMO_ONLY", "testedIn": "desktop", "notes": "Aviso explícito sem dinheiro real" },
+    { "surface": "Game Return", "control": "Voltar (/demos/jade-hare)", "status": "FUNCTIONAL", "testedIn": "Playwright real click", "notes": "Navega para /catalog?cat=slots sem cair em /mobile-shell-preview" },
+    { "surface": "Game Return", "control": "Voltar (/demos/obsidian-bull)", "status": "FUNCTIONAL", "testedIn": "Playwright open-redirect & goBack", "notes": "Rejeita https://evil.example/ e volta para /catalog" },
+    { "surface": "Game Return", "control": "Voltar (/demos/imperial-tiger)", "status": "FUNCTIONAL", "testedIn": "Playwright reload + href", "notes": "Preserva /favorites após reload" },
+    { "surface": "Game Return", "control": "Voltar (/demos/guardian-lynx)", "status": "FUNCTIONAL", "testedIn": "Playwright href", "notes": "Preserva /recent" },
+    { "surface": "Game Return", "control": "Voltar (/jogos/aviador-esmeralda)", "status": "FUNCTIONAL", "testedIn": "Playwright href", "notes": "Usa useGameReturnHref" },
+    { "surface": "Game Return", "control": "Voltar (/simulation/coinflip & /demos/mines)", "status": "FUNCTIONAL", "testedIn": "Playwright href", "notes": "Preserva origem canônica" },
+    { "surface": "Account Preferences", "control": "Select Idioma da interface", "status": "FUNCTIONAL_PERSISTED_PAM", "testedIn": "Playwright PATCH /api/pam/profile + reload", "notes": "Persiste en-US/pt-BR no banco PAM" },
+    { "surface": "GameCard", "control": ".lab-card-hit button", "status": "FUNCTIONAL_AXE_PASS", "testedIn": "AxeBuilder 10 viewports", "notes": "0 violações label-content-name-mismatch" },
+    { "surface": "Backoffice Login", "control": "Formulário Email+Senha+TOTP", "status": "FUNCTIONAL", "testedIn": "Playwright real MFA", "notes": "Autenticação admin real no SQLite" },
+    { "surface": "Backoffice Content", "control": "Tabs 8 módulos + Restaurar fixture padrão", "status": "ISOLATED_PREVIEW_ONLY", "testedIn": "Playwright render", "notes": "Somente estado local de navegador" },
+    { "surface": "Backoffice Reports", "control": "Filtros Hoje / 7d / 30d / Personalizado", "status": "ISOLATED_PREVIEW_ONLY", "testedIn": "Playwright click 30d", "notes": "Alterna 10 KPIs sintéticos sem tocar banco PAM" }
+  ]
+}

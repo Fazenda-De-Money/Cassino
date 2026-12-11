@@ -1,0 +1,11 @@
+# 09 — Riscos Residuais Abertos (`INFRA-PRIVATE-01`)
+
+| ID | Severidade | Status | Descrição Real e Fechamento Necessário |
+|---|---|---|---|
+| **RR-01** | **ALTA** | **Aberto (`OWNER_ACTION_REQUIRED`)** | Instância compartilhada PostgreSQL `:5438` permanece intocada e `125` achados antigos permanecem no histórico Git anterior (`83` fingerprints únicos; `HISTORY_REWRITE=FALSE`). Executar o runbook `05-credential-rotation-runbook.md` em janela autorizada. (Delta no `HEAD` atual desta missão = `0` vazamentos). |
+| **RR-02** | **ALTA** | **Parcial (`OWNER_ACTION_REQUIRED`)** | Apenas `mfa_secrets` usa AES-256-GCM (`enc:v1:`). Comprovado que `node:sqlite` rejeita `SQLCipher 4.5.6`; `pam.db`, `analytics.db`, `mailpit.db`, WAL, `storage/` e `cms-assets/` seguem em claro até o proprietário provisionar volume **LUKS2 / `dm-crypt`**. |
+| **RR-03** | **MÉDIA** | **Mitigado localmente (`OWNER_ACTION_REQUIRED`)** | Perímetro privado mTLS local implementado e verificado (`127.0.0.1:4423 -> :14423` bloqueando bypass com `403`), porém acesso remoto real requer VPN (WireGuard) ou Zero Trust (Cloudflare Access) provisionado pelo proprietário. |
+| **RR-04** | **MÉDIA** | **Mitigado (`IMPLEMENTED_LOCAL`)** | Fila assíncrona fail-closed `423` + `clamscan` sob demanda elimina `~655 MB` RSS ociosos mantendo detecção real (`1.000,7 MB` transiente durante varredura com trava `MemAvailable >= 350 MB`). |
+| **RR-05** | **MÉDIA** | **`NOT_EXECUTED` (CodeQL)** | **CodeQL não foi executado** nesta máquina devido à licença proprietária do CLI GitHub CodeQL, à política de não instalar ferramentas pesadas globalmente e ao consumo típico (`2–4 GB` RAM), incompatível com a margem do host preservando os stacks ativos (`2.135–3.578 MB` disponíveis). Análise SAST interprocedural fica para pipeline CI/CD dedicada (`OA-04`). |
+| **RR-06** | **BAIXA** | **Observação de runtime** | RSS do processo `player` (`next start :4422`) atingiu `464,63 MB` ao fim do soak de `600 s` sem queda (`0%` erro), devendo operar com cap `--max-old-space-size=512` e política de restart supervisionada no manifesto. |
+| **RR-07** | **INFORMATIVO** | **Por design** | Ambiente estritamente demonstrativo (`REAL_MONEY_ENABLED=false`), `PGSoft` (`410`) e `Arcade Crash` (`403`) mantidos bloqueados (`NOT_APPROVED_FOR_PRODUCTION`). |

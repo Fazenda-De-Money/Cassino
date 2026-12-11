@@ -2,9 +2,9 @@
 
 // PROPOSTA A — COMPACT PRO: sidebar recolhível (232 ↔ 72px), header 56px com busca
 // integrada; no mobile, header 52px + bottom nav de 5 itens + drawer complementar.
+import { useQuery } from "@tanstack/react-query";
 import { Bell, ChevronDown, ChevronRight, Gamepad2, Heart, House, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, Search, User, X } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SYNTHETIC_NOTIFICATIONS, SYNTHETIC_PROFILE, filterGames } from "../data";
 import { NAV_ACCOUNT, NAV_CATEGORIES, NAV_EXPLORE, href, isActive, type LabNavItem } from "../shared/nav";
@@ -12,13 +12,18 @@ import { NotificationsList, SignOutButton } from "../shared/screens";
 import { Cover, GameSheet, LabStrip, Toast } from "../shared/ui";
 import { useLab } from "../state";
 import { WalletHeader } from "@/components/layout/canonical/WalletHeader";
+import { BRAND } from "@/config/brand";
 import { initialsOf, useSessionActor } from "@/components/layout/canonical/session";
+import {
+  fetchAvatarMeta,
+  fetchNotifications,
+  PLAYER_SERVICES_KEYS,
+} from "@/lib/account/player-services-client";
 
 const UNREAD = SYNTHETIC_NOTIFICATIONS.filter((n) => n.unread).length;
 
 function NavLink({ item, compact }: { item: LabNavItem; compact?: boolean }) {
-  const { base, screen } = useLab();
-  const cat = useSearchParams().get("cat");
+  const { base, screen, activeCat: cat } = useLab();
   const active = isActive(item, screen, cat);
   const Icon = item.icon;
   return (
@@ -31,12 +36,20 @@ function NavLink({ item, compact }: { item: LabNavItem; compact?: boolean }) {
 
 /** Menu mobile: folha inferior com perfil, atalhos em grade, categorias com capas e conta. */
 function MobileMenu({ onClose }: { onClose: () => void }) {
-  const { base, screen, canonical } = useLab();
+  useEffect(() => {
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      prevFocus?.focus?.();
+    };
+  }, [onClose]);
+  const { base, screen, canonical, activeCat: cat } = useLab();
   const actor = useSessionActor(canonical);
   const who = canonical
     ? actor ? { initials: initialsOf(actor.displayName), name: actor.displayName, email: actor.email } : null
     : { initials: SYNTHETIC_PROFILE.initials, name: SYNTHETIC_PROFILE.displayName, email: SYNTHETIC_PROFILE.email };
-  const cat = useSearchParams().get("cat");
   const cats = NAV_CATEGORIES.map((c) => ({ ...c, games: filterGames(c.id as "slots").filter((g) => !g.embeddedTitle).slice(0, 2), n: filterGames(c.id as "slots").length }));
   const account = [...NAV_ACCOUNT.slice(0, 2), { id: "notificacoes", label: "Notificações", path: "notificacoes", icon: Bell }, NAV_ACCOUNT[2]];
   return (
@@ -172,8 +185,27 @@ function Popover({ id, label, children }: { id: string; label: string; children:
 function HeaderActions() {
   const { overlay, toggleOverlay, base, canonical } = useLab();
   const actor = useSessionActor(canonical);
+  const authedId = canonical && actor ? actor.id : null;
   const ref = useRef<HTMLDivElement>(null);
   const { setOverlay } = useLab();
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+
+  const avatarMetaQuery = useQuery({
+    queryKey: PLAYER_SERVICES_KEYS.avatarMeta(authedId),
+    queryFn: fetchAvatarMeta,
+    enabled: Boolean(authedId),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const notifBadgeQuery = useQuery({
+    queryKey: PLAYER_SERVICES_KEYS.notificationBadge(authedId),
+    queryFn: () => fetchNotifications({ page: 1, pageSize: 1 }),
+    enabled: Boolean(authedId),
+    staleTime: 20_000,
+    retry: false,
+  });
+
   useEffect(() => {
     if (overlay !== "notifications" && overlay !== "profile") return;
     const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOverlay(null); };
@@ -192,12 +224,23 @@ function HeaderActions() {
   const who = canonical && actor
     ? { initials: initialsOf(actor.displayName), name: actor.displayName, note: actor.email }
     : { initials: SYNTHETIC_PROFILE.initials, name: SYNTHETIC_PROFILE.displayName, note: "Sessão de demonstração" };
+  const candidateAvatarSrc =
+    canonical && avatarMetaQuery.data?.avatar?.hasAvatar
+      ? `/api/pam/avatar?v=${avatarMetaQuery.data.avatar.version}`
+      : null;
+  const avatarSrc = candidateAvatarSrc && failedSrc !== candidateAvatarSrc ? candidateAvatarSrc : null;
+  const realUnread = canonical ? (notifBadgeQuery.data?.unreadCount ?? 0) : UNREAD;
   return (
     <div className="pa-actions" ref={ref}>
       {canonical ? <WalletHeader /> : null}
       {canonical ? (
-        <Link href={href(base, "notificacoes")} className="lab-icon-btn pa-hide-sm" aria-label="Notificações">
+        <Link
+          href={href(base, "notificacoes")}
+          className="lab-icon-btn pa-badge-host pa-hide-sm"
+          aria-label={realUnread > 0 ? `Notificações, ${realUnread} não lidas` : "Notificações"}
+        >
           <Bell aria-hidden size={20} strokeWidth={1.75} />
+          {realUnread > 0 ? <span className="pa-badge" aria-hidden>{realUnread > 99 ? "99+" : realUnread}</span> : null}
         </Link>
       ) : (
       <button type="button" className="lab-icon-btn pa-badge-host" aria-label={`Notificações, ${UNREAD} não lidas`} aria-expanded={overlay === "notifications"} aria-controls="pa-notif" onClick={() => toggleOverlay("notifications")}>
@@ -205,8 +248,16 @@ function HeaderActions() {
         <span className="pa-badge" aria-hidden>{UNREAD}</span>
       </button>
       )}
-      <button type="button" className="pa-avatar-btn" aria-label="Menu do perfil" aria-expanded={overlay === "profile"} aria-controls="pa-profile" onClick={() => toggleOverlay("profile")}>
-        <span className="lab-avatar" aria-hidden>{who.initials}</span>
+      <button type="button" className="pa-avatar-btn" aria-expanded={overlay === "profile"} aria-controls="pa-profile" onClick={() => toggleOverlay("profile")}>
+        <span className="lab-avatar">
+          {avatarSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarSrc} alt="" className="h-full w-full rounded-full object-cover" onError={() => setFailedSrc(avatarSrc)} />
+          ) : (
+            who.initials
+          )}
+        </span>
+        <span className="sr-only"> — menu do perfil</span>
         <ChevronDown aria-hidden size={16} strokeWidth={1.75} className="pa-hide-sm" />
       </button>
       {overlay === "notifications" ? (
@@ -218,7 +269,14 @@ function HeaderActions() {
       {overlay === "profile" ? (
         <Popover id="pa-profile" label="Perfil">
           <div className="pa-pop-profile">
-            <span className="lab-avatar" aria-hidden>{who.initials}</span>
+            <span className="lab-avatar" aria-hidden>
+              {avatarSrc ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarSrc} alt="" className="h-full w-full rounded-full object-cover" />
+              ) : (
+                who.initials
+              )}
+            </span>
             <div><strong>{who.name}</strong><small>{who.note}</small></div>
           </div>
           <ul className="pa-pop-menu">
@@ -268,6 +326,16 @@ function BottomNav() {
 export function ShellA({ children }: { children: ReactNode }) {
   const { collapsed, setCollapsed, overlay, setOverlay, base, screen, toggleOverlay, canonical } = useLab();
   const bare = screen === "acesso";
+  useEffect(() => {
+    if (overlay !== "search") return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOverlay(null); };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      prevFocus?.focus?.();
+    };
+  }, [overlay, setOverlay]);
   return (
     <div className={canonical ? "lab-root pa pa-canon" : "lab-root pa"} data-collapsed={collapsed ? "true" : "false"}>
       <a className="pa-skip" href="#conteudo">Pular para o conteúdo</a>
@@ -276,9 +344,9 @@ export function ShellA({ children }: { children: ReactNode }) {
         <div className="pa-frame">
           <aside className="pa-side" aria-label="Menu lateral">
             <div className="pa-side-top">
-              <Link href={href(base, "")} className="pa-logo" aria-label="Esmeralda Bet — início">
-                <img src="/brand/esmeralda-simbolo.webp" alt="" width={36} height={36} />
-                <img src="/brand/esmeralda-logo.webp" alt="" width={124} height={41} className="pa-logo-word" />
+              <Link href={href(base, "")} className="pa-logo" aria-label={`${BRAND.name} — início`}>
+                <img src={BRAND.assets.symbolNav} alt="" width={36} height={36} />
+                <img src={BRAND.assets.logoNav} alt="" width={160} height={34} className="pa-logo-word" />
               </Link>
             </div>
             <NavTree compact={collapsed} />
@@ -292,9 +360,9 @@ export function ShellA({ children }: { children: ReactNode }) {
               <button type="button" className="lab-icon-btn pa-mobile-only" aria-label="Abrir menu" aria-expanded={overlay === "drawer"} onClick={() => toggleOverlay("drawer")}>
                 <Menu aria-hidden size={22} strokeWidth={1.75} />
               </button>
-              <Link href={href(base, "")} className="pa-logo pa-mobile-only" aria-label="Esmeralda Bet — início">
-                <img src="/brand/esmeralda-logo.webp" alt="" width={109} height={36} className="pa-logo-m-full" />
-                <img src="/brand/esmeralda-simbolo.webp" alt="" width={36} height={36} className="pa-logo-m-sym" />
+              <Link href={href(base, "")} className="pa-logo pa-mobile-only" aria-label={`${BRAND.name} — início`}>
+                <img src={BRAND.assets.logoNav} alt="" width={141} height={30} className="pa-logo-m-full" />
+                <img src={BRAND.assets.symbolNav} alt="" width={36} height={36} className="pa-logo-m-sym" />
               </Link>
               <div className="pa-desktop-only pa-search-wrap"><HeaderSearch /></div>
               <HeaderActions />

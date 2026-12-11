@@ -1,0 +1,32 @@
+{
+  "generatedAt": "2026-12-10T17:38:00Z",
+  "scanners": {
+    "gitleaksDiff": { "status": "PASSED", "range": "45dca8e6..HEAD", "findings": 0 },
+    "gitleaksHistory": {
+      "status": "CLASSIFIED_NO_REWRITE",
+      "totalFindings": 125,
+      "uniqueFingerprints": 83,
+      "duplicateOccurrences": 42,
+      "categories": { "quarantinedPgsoftH5Removed": 72, "fixturesAndTests": 49, "removedLocalLabs": 4, "confirmedActiveExternal": 0 }
+    },
+    "syft": { "status": "PASSED", "format": "cyclonedx-json", "components": 858, "file": "sbom-syft.cdx.json" },
+    "grype": { "status": "PASSED", "matches": 0 },
+    "trivy": { "status": "PASSED", "vulns": 0, "misconfigs": 0 },
+    "osvScanner": { "status": "PASSED", "packageVulns": 0 },
+    "govulncheck": { "status": "PASSED", "rootOsvs": 0, "financialCoreOsvs": 0 },
+    "npmPnpmAudit": { "status": "PASSED", "backofficeProd": 0, "playerProd": 0 },
+    "gosec": {
+      "status": "PREEXISTING_FINDINGS",
+      "totalIssues": 7,
+      "issues": [
+        { "rule": "G101", "severity": "HIGH", "location": "services/financial-core/migrations/rotate.go:15-24", "note": "Falso positivo em nomes de variáveis/prefixos de ambiente" },
+        { "rule": "G101", "severity": "HIGH", "location": "services/financial-core/internal/auth/scopes.go:29", "note": "Falso positivo em prefixo de scope/token" },
+        { "rule": "G204", "severity": "MEDIUM", "location": "services/financial-core/internal/testutil/env.go:118-177", "note": "5 ocorrências de subprocesso apenas em utilitário de teste" }
+      ]
+    },
+    "owaspZap": { "status": "NOT_EXECUTED", "reason": "Binário zaproxy/zap.sh ausente no host" },
+    "codeql": { "status": "NOT_EXECUTED", "reason": "Binário codeql ausente no host" },
+    "pgProve": { "status": "NOT_EXECUTED", "reason": "Binário pg_prove ausente no host" },
+    "squawk": { "status": "NOT_EXECUTED", "reason": "Binário squawk ausente no host" }
+  }
+}

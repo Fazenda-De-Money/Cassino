@@ -1,0 +1,394 @@
+{
+  "generatedAt": "2026-12-10T18:45:29.467Z",
+  "summary": {
+    "totalControls": 1012,
+    "FUNCTIONAL": 971,
+    "PARTIAL": 0,
+    "NOT_IMPLEMENTED": 1,
+    "BLOCKED": 4,
+    "BROKEN": 0,
+    "REMOVED_BY_DESIGN": 36,
+    "liveDomControls": 975,
+    "surfacesScanned": 35,
+    "baseline426Total": 426,
+    "baseline426Reconciliation": {
+      "FUNCTIONAL_FROM_START": 313,
+      "REMEDIATED_TO_FUNCTIONAL": 73,
+      "REMOVED_BY_DESIGN": 36,
+      "BLOCKED": 4,
+      "STILL_PARTIAL_OR_PENDING": 0
+    },
+    "homologationOps36Total": 36,
+    "granularityDifferenceNote": "A auditoria inicial contou 426 nós DOM em 16 rotas; a HOMOLOGATION-OPS-01 agrupou por 36 fluxos funcionais; este aceite unifica os dois inventários em todas as 23 superfícies exigidas."
+  },
+  "missingFunctionality": {
+    "id": "MISSING-01",
+    "name": "Acesso administrativo privado em rede (VPN / Zero Trust / mTLS operacional)",
+    "route": "/admin/network",
+    "component": "Infraestrutura de rede administrativa externa ao Next.js (Zero Trust / Cloudflare Access / WireGuard / CA mTLS)",
+    "backendRequired": "Gateway reverso com terminação TLS mútua, política de rede privada/Zero Trust e revogação de certificados",
+    "dependencies": [
+      "Cloudflare/CAIS",
+      "DNS externo",
+      "PKI / rotação de certificados mTLS",
+      "túnel privado"
+    ],
+    "absenceReason": "Bloqueio explícito de escopo local (sem alteração de Cloudflare, CAIS, DNS ou infraestrutura remota); mTLS existe apenas como PoC isolado em script.",
+    "complexity": "ALTA",
+    "risk": "ALTO em produção se exposto na internet pública; BAIXO no ambiente local restrito a 127.0.0.1.",
+    "acceptanceTest": "Requisição admin sem certificado cliente válido rejeitada no edge (HTTP 403/495) e acesso permitido somente via VPN/Zero Trust + mTLS + TOTP/WebAuthn.",
+    "status": "NOT_IMPLEMENTED"
+  },
+  "surfacesSummary": [
+    {
+      "app": "player",
+      "surface": "Home",
+      "route": "/",
+      "httpStatus": 200,
+      "controlCount": 83,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Catalogo",
+      "route": "/catalog",
+      "httpStatus": 200,
+      "controlCount": 55,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Login",
+      "route": "/login",
+      "httpStatus": 200,
+      "controlCount": 6,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Cadastro",
+      "route": "/register",
+      "httpStatus": 200,
+      "controlCount": 10,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Recuperacao",
+      "route": "/recover",
+      "httpStatus": 200,
+      "controlCount": 4,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Minha conta",
+      "route": "/account",
+      "httpStatus": 200,
+      "controlCount": 37,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Perfil",
+      "route": "/account/profile",
+      "httpStatus": 200,
+      "controlCount": 39,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Preferencias",
+      "route": "/account/preferences",
+      "httpStatus": 200,
+      "controlCount": 44,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Seguranca",
+      "route": "/account/security",
+      "httpStatus": 200,
+      "controlCount": 39,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Notificacoes",
+      "route": "/account/notifications",
+      "httpStatus": 200,
+      "controlCount": 33,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Suporte",
+      "route": "/account/support",
+      "httpStatus": 200,
+      "controlCount": 43,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Suporte novo",
+      "route": "/account/support/new",
+      "httpStatus": 200,
+      "controlCount": 35,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Ajuda",
+      "route": "/ajuda",
+      "httpStatus": 200,
+      "controlCount": 18,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Favoritos",
+      "route": "/favorites",
+      "httpStatus": 200,
+      "controlCount": 20,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Recentes",
+      "route": "/recent",
+      "httpStatus": 200,
+      "controlCount": 20,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Carteira demonstrativa",
+      "route": "/wallet",
+      "httpStatus": 200,
+      "controlCount": 21,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Carteira deposito bloqueada",
+      "route": "/wallet/deposit",
+      "httpStatus": 200,
+      "controlCount": 26,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "Arcade Crash bloqueado",
+      "route": "/demos/crash",
+      "httpStatus": 200,
+      "controlCount": 1,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "player",
+      "surface": "PGSoft bloqueado",
+      "route": "/jogos/pg",
+      "httpStatus": 200,
+      "controlCount": 1,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Backoffice",
+      "route": "/backoffice",
+      "httpStatus": 200,
+      "controlCount": 20,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "CMS e Banners",
+      "route": "/backoffice/content",
+      "httpStatus": 200,
+      "controlCount": 21,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Analytics, Relatorios e Monitoramento",
+      "route": "/backoffice/reports",
+      "httpStatus": 200,
+      "controlCount": 27,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Relatorios Reconciliacao",
+      "route": "/backoffice/reconciliation",
+      "httpStatus": 200,
+      "controlCount": 19,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Usuarios",
+      "route": "/backoffice/users",
+      "httpStatus": 200,
+      "controlCount": 65,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Permissoes",
+      "route": "/backoffice/permissions",
+      "httpStatus": 200,
+      "controlCount": 21,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Auditoria",
+      "route": "/backoffice/audit",
+      "httpStatus": 200,
+      "controlCount": 25,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Alertas Seguranca",
+      "route": "/backoffice/security-alerts",
+      "httpStatus": 200,
+      "controlCount": 22,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Configuracoes e WebAuthn",
+      "route": "/backoffice/settings",
+      "httpStatus": 200,
+      "controlCount": 34,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Suporte Admin",
+      "route": "/backoffice/support",
+      "httpStatus": 200,
+      "controlCount": 27,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Catalogo Admin",
+      "route": "/backoffice/catalog",
+      "httpStatus": 200,
+      "controlCount": 19,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Transacoes Admin",
+      "route": "/backoffice/transactions",
+      "httpStatus": 200,
+      "controlCount": 24,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Carteiras Admin",
+      "route": "/backoffice/wallets",
+      "httpStatus": 200,
+      "controlCount": 23,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Rodadas Admin",
+      "route": "/backoffice/rounds",
+      "httpStatus": 200,
+      "controlCount": 20,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Sessoes Admin",
+      "route": "/backoffice/sessions",
+      "httpStatus": 200,
+      "controlCount": 40,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    },
+    {
+      "app": "backoffice",
+      "surface": "Recompensas Admin",
+      "route": "/backoffice/rewards",
+      "httpStatus": 200,
+      "controlCount": 33,
+      "overflowMobile": false,
+      "axeCriticalSerious": 0,
+      "hydrationErrors": 0
+    }
+  ]
+}

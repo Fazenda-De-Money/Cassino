@@ -32,7 +32,7 @@ export function EmeraldMotionScene({ initialReason, initialMode }: EmeraldMotion
     <div
       data-auth-proposal="emerald-motion"
       data-auth-static={staticFallback ? "true" : "false"}
-      className="relative flex min-h-screen items-center justify-center overflow-x-clip bg-[#0b1411] px-4 py-8 sm:px-6"
+      className="relative flex min-h-screen items-center justify-center overflow-x-clip bg-[#121212] px-4 py-8 sm:px-6"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <img
