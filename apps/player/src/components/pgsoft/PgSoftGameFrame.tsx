@@ -58,7 +58,9 @@ export function PgSoftGameFrame({ gameCode, name }: PgSoftGameFrameProps) {
       src={launchUrl}
       title={name}
       allow="autoplay; fullscreen"
-      className="h-[70vh] w-full rounded-md border border-zinc-800 bg-black"
+      // Retrato e estreito de propósito: o canvas WebGL do H5 rasteriza por
+      // pixel, e em navegador sem GPU a área do iframe é o que trava a aba.
+      className="mx-auto h-[70vh] w-full max-w-[430px] rounded-md border border-zinc-800 bg-black"
     />
   );
 }
