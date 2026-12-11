@@ -39,6 +39,7 @@
       "redis": "^4.6.13",
       "request": "^2.88.2",
       "request-promise-native": "^1.0.9",
+      "socket.io": "^4.7.4",
       "socketio": "^1.0.0",
       "uuid": "^9.0.1"
    },
