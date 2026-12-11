@@ -126,6 +126,16 @@ app.use(cors())
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 app.use("/", express.static(path.join(__dirname, "public")))
+// Callbacks do agente (mesmas rotas da entrada de dev, `src/index.ts`): o
+// `callbackgame` e os controllers de spin chamam o próprio serviço por
+// `callbackurl` — sem elas, a entrada de produção responde 404.
+app.post("/gold_api/user_balance", (req: Request, res: Response) => {
+   res.send({ msg: "OK", user_code: req.body?.user_code })
+})
+
+app.post("/gold_api/game_callback", (req: Request, res: Response) => {
+   res.send({ status: 1 })
+})
 app.use(
    helmet.contentSecurityPolicy({
       useDefaults: false,
