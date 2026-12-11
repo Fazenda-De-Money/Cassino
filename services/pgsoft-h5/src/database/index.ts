@@ -14,7 +14,7 @@ const base: PoolOptions = process.env.DATABASE_URL
         database: process.env.DB_NAME,
     }
 
-const access: PoolOptions = {
+const access = {
     ...base,
     // MySQL 8 usa caching_sha2_password; por TCP sem TLS o mysql2 exige a
     // chave pública do servidor para autenticar (erro

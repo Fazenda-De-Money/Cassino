@@ -144,10 +144,10 @@ Os dez títulos ficam jogáveis na máquina do dono por dois apps no cais
 | `esmeralda-player`| `base_directory=apps/player` (`git_ref=main`)       | `esmeralda-player.apps.in100tiva.com` |
 
 - **Imagem do serviço:** `services/pgsoft-h5/Dockerfile` (multi-stage, sem root).
-  O `tsc` não copia `src/public` (builds H5) nem `src/jsons` (tabelas de spin)
-  para o `dist/`; o Dockerfile copia os dois após o build. O puppeteer não é
-  usado em runtime (`PUPPETEER_SKIP_DOWNLOAD=1`); o bcrypt compila de fonte no
-  node 24 — toolchain só na etapa de build.
+  O `tsc` compila os módulos `.ts` de `src/jsons` (tabelas de spin), mas não
+  copia `src/public` (builds H5); o Dockerfile copia o public após o build. O
+  puppeteer não é usado em runtime (`PUPPETEER_SKIP_DOWNLOAD=1`); o bcrypt
+  compila de fonte no node 24 — toolchain só na etapa de build.
 - **Banco:** MySQL gerenciado do cais (`cais-db-pgsoft`, usuário `app`,
   MySQL 8.4). O esquema vem do `apidb.sql` (versão MySQL 8) e o agente demo do
   `seed.sql` (`demo-token`/`demo-secret`), aplicados pelo `query_database` do
