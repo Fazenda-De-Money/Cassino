@@ -18,10 +18,11 @@ import type { FortuneTigerOutcome } from "@/lib/fortune-tiger-outcomes";
 // (public/126/...) já recortados em public/art/imperial-tiger/.
 const SYMBOL_DIR = "/art/imperial-tiger/symbols";
 const ART = "/art/imperial-tiger";
-const AUDIO = "/126/assets/resources/native";
-const BGM = `${AUDIO}/f6/f6949b0c-b6d6-461d-b817-e3f1b5a41a2b.20f4f.mp3`;
-const SFX_WIN = `${AUDIO}/a0/a03e8a93-ea9d-4b03-8b7f-253dc6f68ce9.c8565.mp3`;
-const SFX_BIG = `${AUDIO}/5a/5a0cd089-4bf5-4bad-9016-c678a9f85750.f7a43.mp3`;
+// Trilha e efeitos copiados do build H5 pro lugar versionado (public/126 não
+// entra no git; public/audio entra).
+const BGM = "/audio/fortune-tiger/bgm.mp3";
+const SFX_WIN = "/audio/fortune-tiger/win.mp3";
+const SFX_BIG = "/audio/fortune-tiger/bigwin.mp3";
 
 const BETS = [1, 2, 5, 10] as const;
 const GRID_CELLS = 9;
