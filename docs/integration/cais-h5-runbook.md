@@ -265,7 +265,42 @@ O que isso destrava e o que não destrava:
 - O `socat` que encaminha 8090 → porta do gateway morre com a VM: refaça na
   sessão nova (receita no §3.B).
 
-## 8. GitHub App e o gatilho do deploy (11/dez/2026)
+## 8. O shell H5 trava a aba — a réplica nativa é o caminho (11/dez/2026)
+
+Armadilha 9, a que contradiz a 8: com a main atual, **perfil novo não completa mais o
+boot do H5**. O shell baixa ~48 arquivos em 2 s e entra em loop no carregador de
+módulos (`/shared/f72f5b9e6e/index.js` com caminho sem domínio), antes de pedir a
+sessão; a rota de launch remove `or`/`api` da URL e sem eles o build cai nesse caminho
+relativo. Sintoma no owner: a aba congela (nem o DevTools abre) enquanto as outras
+abas normais. Medido: a sonda de fps fica >14 min presa na perna `/jogos/pg/126`.
+
+Medição de fps por rota (Chrome headless da VM, software rasterization):
+
+| Rota | fps | canvas |
+| --- | --- | --- |
+| `/catalog`, `/demos/mines` | 60 | nenhum |
+| `/demos/imperial-tiger?renderer=pixi`, `/demos/obsidian-bull` | 34-37 | WebGL 432×936 |
+| `/demos/imperial-tiger` (nativo) | **60** | nenhum |
+
+Por isso o Fortune Tiger foi recriado em **DOM/CSS puro**
+(`apps/player/src/components/fortune-tiger/ImperialTigerNativeGame.tsx`, commits
+`eec8a91f` + `37d606e8`), usando os assets do próprio build H5: símbolos e backdrop
+(`public/art/imperial-tiger/`), poses do tigre (idle/gesture/golden), trilha e efeitos
+(`public/audio/fortune-tiger/*.mp3`, copiados de `services/pgsoft-h5/src/public/126/`) e a
+matemática dos 483 desfechos extraídos de `linhaganhotiger.ts`
+(`src/lib/fortune-tiger-outcomes.ts` + `fortune-tiger-math.ts`). O Pixi antigo continua
+em `?renderer=pixi`. Provas: `tigre-nativo-funcionando.png`, sonda com 0 erros de
+console, prêmio e free spins vindo do Spin do serviço.
+
+Duas lições que custaram:
+
+- `apps/player/public/126/` **não está no git** (só no disco da VM): os mp3 davam 404 no
+  deploy. Asset do jogo nativo vai pra `public/` versionado, não pra cópia do H5.
+- O CSP do player (`connect-src 'self'`) barrava o fetch do `verifySession`/Spin pro host
+  do jogo; `connect-src` agora inclui a origem do pgsoft-h5 no `proxy.ts` **e** no
+  `next.config.ts` (os dois montam o header).
+
+## 9. GitHub App e o gatilho do deploy (11/dez/2026)
 
 Os apps `pgsoft-h5` (7) e `esmeralda-player` (6) estão bindados no GitHub App
 **`cais-in100tiva`** (Configurações → Geral & Build → "Integrações, Previews &
@@ -292,7 +327,7 @@ kh run --env CAIS_TOKEN=cais -- sh -c \
   'curl -s -H "Authorization: Bearer $CAIS_TOKEN" https://cais.in100tiva.com/api/apps/7/logs'
 ```
 
-## 9. Última verificação completa (11/dez/2026)
+## 10. Última verificação completa (11/dez/2026)
 
 Passos 1-6 do §5 todos verdes, medidos: `/status` operational em 1,2 s;
 `game_launch` status 1 com `&t=` em 1,0 s; `verifySession` `dt.st=1` + `atk`;
