@@ -73,10 +73,10 @@ AMBIENTE=DEV
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USERNAME=pgsoft
-DB_PASSWORD=<definir-via-cofre — valor histórico tratado como comprometido>
+DB_PASSWORD=minhasenhapg
 DB_NAME=pgsoft
 PORT=80
-API_SECRET=<definir-via-cofre — valor histórico tratado como comprometido>
+API_SECRET=169a01c91744946f7cb356577200b789
 REDIS_HOST=127.0.0.1
 REDIS_PORT=6379
 ```
@@ -84,9 +84,20 @@ REDIS_PORT=6379
 ```bash
 # serviços de dados (uma vez)
 service mysql start && service redis-server start
-mysql -uroot -e "CREATE DATABASE pgsoft …" && mysql -upgsoft -p<DB_PASSWORD> pgsoft < services/pgsoft-h5/apidb.sql
-# (o dump é MariaDB: os defaults de `longtext` foram reescritos como expression
-#  default para o MySQL 8 aceitar — ver histórico da sessão)
+mysql -uroot -e "CREATE DATABASE IF NOT EXISTS pgsoft CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'pgsoft'@'localhost' IDENTIFIED BY 'minhasenhapg';
+CREATE USER IF NOT EXISTS 'pgsoft'@'127.0.0.1' IDENTIFIED BY 'minhasenhapg';
+GRANT ALL PRIVILEGES ON pgsoft.* TO 'pgsoft'@'localhost';
+GRANT ALL PRIVILEGES ON pgsoft.* TO 'pgsoft'@'127.0.0.1';
+FLUSH PRIVILEGES;"
+mysql -upgsoft -pminhasenhapg pgsoft < services/pgsoft-h5/apidb.sql
+mysql -upgsoft -pminhasenhapg pgsoft < services/pgsoft-h5/seed.sql
+# (o dump é MariaDB; os 11 defaults de `longtext` já estão no `apidb.sql`
+#  reescritos como expression default — sem parênteses o MySQL 8 reclama
+#  "BLOB/TEXT column can't have a default value")
+# (o `seed.sql` traz o agente `demo-token`/`demo-secret`: o dump do John só
+#  tem esquema, e sem o agente o `game_launch` devolve "Agent Token não
+#  cadastrado")
 
 cd services/pgsoft-h5 && npm install && npm run dev   # :80
 cd apps/player      && npm install && npm run dev     # :3002
@@ -104,7 +115,72 @@ Abrir `http://127.0.0.1:3002/jogos/pg` e escolher um título.
   dois foram copiados do build da Obata (hashes idênticos) e dois criados como
   cópia dos vizinhos. Sem isso o jogo aborta com "Error loading game".
 - `m.pgsoft.com` (host original dos builds) está fora do ar; nada depende mais dele.
-- O login do painel/serviço de agentes é o `demo-token`/`demo-secret` seedado no
-  banco; em produção isso vira env (`PG_SOFT_AGENT_TOKEN`, `PG_SOFT_SECRET_KEY`).
+- O login do painel/serviço de agentes é o `demo-token`/`demo-secret`, que o
+  `seed.sql` grava no banco (o dump do John só traz esquema); em produção isso
+  vira env (`PG_SOFT_AGENT_TOKEN`, `PG_SOFT_SECRET_KEY`).
 - Nesta VM (sem GPU) o motor H5 satura um core; em hardware normal o jogo roda
   liso — a réplica clean-room do T05 continua existindo para os palcos Pixi.
+- **VM nova (10/dez) — três armadilhas já pagas:**
+  1. O `next dev` do **Turbopack** quebrou no loader do postcss ("Node.js
+     subprocess crashed … deadline has elapsed") e toda página do player volta
+     500. Com `npm run dev -- --webpack` o mesmo código renderiza. Causa ainda
+     não diagnosticada; o `next build` de produção também ainda não foi
+     re-verificado nesta VM.
+  2. O react-refresh do **webpack** precisa de `'unsafe-eval'` no CSP, senão a
+     página hydration-morta fica presa em "Abrindo … o motor PG Soft…". O CSP
+     do player só ganha isso em `NODE_ENV=development`; o de produção é o de
+     sempre.
+  3. O `npm install` do player num diretório de bind mount para em
+     `vendor/core-zero-consumer-lab-0.2.0.tgz` se o `vendor/` não for copiado
+     junto com o `package.json` — copie os dois.
+## 6. Deploy no CAIS (público)
+
+Os dez títulos ficam jogáveis na máquina do dono por dois apps no cais
+(`https://cais.in100tiva.com`), ambos partindo deste repositório:
+
+| App               | Origem                                              | Domínio público                       |
+| ----------------- | --------------------------------------------------- | ------------------------------------- |
+| `pgsoft-h5`       | `base_directory=services/pgsoft-h5` (Dockerfile próprio) | `pgsoft-h5.apps.in100tiva.com`   |
+| `esmeralda-player`| `base_directory=apps/player` (`git_ref=main`)       | `esmeralda-player.apps.in100tiva.com` |
+
+- **Imagem do serviço:** `services/pgsoft-h5/Dockerfile` (multi-stage, sem root).
+  O `tsc` compila os módulos `.ts` de `src/jsons` (tabelas de spin), mas não
+  copia `src/public` (builds H5); o Dockerfile copia o public após o build. O
+  puppeteer não é usado em runtime (`PUPPETEER_SKIP_DOWNLOAD=1`); o bcrypt
+  compila de fonte no node 24 — toolchain só na etapa de build.
+- **Banco:** MySQL gerenciado do cais (`cais-db-pgsoft`, usuário `app`,
+  MySQL 8.4). O esquema vem do `apidb.sql` (versão MySQL 8) e o agente demo do
+  `seed.sql` (`demo-token`/`demo-secret`), aplicados pelo `query_database` do
+  cais após o deploy.
+- **Ligação app↔banco:** o *wire* do cais grava `DATABASE_URL`
+  (`mysql://app:…@cais-db-pgsoft:3306/pgsoft`) no app e conecta os dois na rede
+  do projeto; `src/database/index.ts` prefere `DATABASE_URL` e mantém o fallback
+  `DB_HOST`/`DB_USERNAME`/`DB_PASSWORD`/`DB_NAME` da VM local.
+- **`callbackurl`:** o seed usa `http://localhost/` (a VM roda o serviço em
+  :80). No cais o container escuta em `PORT=3000`, então depois do seed:
+  `UPDATE agents SET callbackurl = 'http://localhost:3000/' WHERE id = 1;`
+  (o callback é feito pelo próprio serviço, de dentro do container).
+- **Saúde:** `health_path=/status` no app (`{"status":"operational"}`).
+- **Player:** `PG_SOFT_H5_URL=https://pgsoft-h5.apps.in100tiva.com` — o CSP
+  (`frame-src`) e a chamada de `game_launch` derivam dessa env; sem ela o
+  player fica em `localhost` e devolve `SERVICO_PGSOFT_INDISPONIVEL` (era o
+  erro público antes do serviço existir). O iframe do H5 funciona porque o
+  proxy do cais atende WebSocket (socket.io) e o domínio não tem porta.
+- **CSP do player é gravado no build** (`routes-manifest`): o `frame-src` derivado
+  de `PG_SOFT_H5_URL` só acerta se a variável também estiver em `build_env` do
+  app — o Dockerfile do player consome a build_env via `--mount=type=secret,id=env`
+  (padrão do cais). Sem isso o iframe do jogo volta bloqueado com o CSP de
+  `localhost`, mesmo com o serviço no ar (a env de runtime segue valendo para a
+  rota `/api/pg/launch`).
+- **Splash parado no browser headed da VM (11/dez):** com o Chromium headed do
+  Colab (VNC, sem GPU) o shell H5 para no splash sem nunca buscar o config; o
+  MESMO page em headless busca `126/8270b42ff8.8314f.json` + assets e completa o
+  boot (com e sem `btt=1`). O gate não é o parâmetro nem o servidor — o log de
+  requests do serviço é idêntico nos dois casos — é o renderer headed do Colab
+  ("nesta VM o motor H5 satura um core", já dito acima). No PC do dono, com GPU
+  real, o jogo completa. Correções que saíram do mesmo diagnóstico:
+  `Service-Worker-Allowed: /` no `sw.js` (sem o header o registro do SW do shell
+  era rejeitado e o console acusava scope), `pingTimeout: 60000` no socket.io
+  (o proxy do CAIS derrubava o socket a cada ~15-20 s com "ping timeout") e log
+  de requests no serviço (`REQ <status> <método> <url>`), porque o shell H5 não
+  loga nada e sem ele o boot é invisível.

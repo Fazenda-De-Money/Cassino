@@ -4,8 +4,23 @@ import type { NextConfig } from "next";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
+// A origem do serviço pgsoft-h5 entra no frame-src derivada do env: fora
+// desta máquina (túnel público, PC do dono) o H5 não vive em localhost.
+// Sem PG_SOFT_H5_URL o valor é http://localhost, como sempre foi.
+const pgSoftFrameOrigin = new URL(
+  process.env.PG_SOFT_H5_URL ?? "http://localhost",
+).origin;
+
+// No dev o react-refresh do webpack avalia código em runtime; sem
+// 'unsafe-eval' o CSP o derruba e a página hydration-morta fica presa no
+// estado de carregamento. Em produção o CSP fica igual ao de sempre.
+const scriptSrc =
+  process.env.NODE_ENV === "development"
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    : "script-src 'self' 'unsafe-inline'";
+
 const baseCsp =
-  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+  `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self' ${pgSoftFrameOrigin}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`;
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -43,10 +58,19 @@ const PREVIEW_ONLY_PREFIXES = [
   "/diagnostics",
 ] as const;
 
+// Origens extras aceitas pelo dev server (túneis do Colab pro PC do dono).
+// Sem elas o websocket do HMR vem 502 e o runtime dev briga com a página.
+const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // shortcut: indicador de dev oculto só no laboratório para screenshots limpos.
   ...(process.env.DESIGN_LAB === "1" ? { devIndicators: false as const } : {}),
+  // No Next 16 `allowedDevOrigins` é raiz do config (no 15 vivia em `experimental`).
+  allowedDevOrigins,
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },

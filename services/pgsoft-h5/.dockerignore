@@ -1,0 +1,6 @@
+node_modules
+dist
+nm-velho
+notas
+.env*
+*.log

@@ -27,7 +27,13 @@ RUN NODE_ENV=development npm ci --include=dev --no-audit --no-fund
 
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build && npm prune --omit=dev
+# O CSP do player é gravado no build (routes-manifest): o `frame-src` derivado
+# de `PG_SOFT_H5_URL` só acerta com a variável presente aqui — o cais entrega a
+# build_env via secret id=env (mesmo padrão do Dockerfile gerado).
+ARG CAIS_DEPLOY
+RUN --mount=type=secret,id=env \
+    if [ -f /run/secrets/env ]; then while IFS= read -r l || [ -n "$l" ]; do case "$l" in *=*) export "$l";; esac; done < /run/secrets/env; fi; \
+    npm run build && npm prune --omit=dev
 
 FROM docker.io/library/node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS runtime
 WORKDIR /app

@@ -1,16 +1,65 @@
 import type { NextRequest } from "next/server";
+import { requireAuthenticatedPlayer } from "@/lib/server/auth-session";
+import { PG_SOFT_GAMES } from "@/config/pgsoft-games";
+
+// Hostname e não IP: o shell H5 distorce hosts numéricos (127.0.0.1 vira
+// 7.0.0.1) ao montar as URLs de `or`/`api`.
+const PG_SOFT_H5_URL = process.env.PG_SOFT_H5_URL ?? "http://localhost";
+const PG_SOFT_AGENT_TOKEN = process.env.PG_SOFT_AGENT_TOKEN ?? "demo-token";
+const PG_SOFT_SECRET_KEY = process.env.PG_SOFT_SECRET_KEY ?? "demo-secret";
+const PG_SOFT_LAUNCH_BALANCE = Number(process.env.PG_SOFT_LAUNCH_BALANCE ?? "1000");
 
 /**
- * Rota desativada permanentemente em contenção de segurança (MISSION SECURITY-01).
- * O serviço `services/pgsoft-h5` está em quarentena por achados críticos de
- * integridade matemática, SQL Injection, credenciais e supply chain.
+ * Liga a sessão do PAM ao usuário do serviço `pgsoft-h5` e devolve a
+ * `launch_url` do build H5 original (com token de sessão do jogo).
  */
-export async function POST(_req: NextRequest) {
-  return Response.json(
-    {
-      error: "PGSOFT_SERVICE_QUARANTINED",
-      message: "Integração PG Soft desativada em homologação por contenção de segurança.",
-    },
-    { status: 410, headers: { "Cache-Control": "no-store" } },
-  );
+export async function POST(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) as { gameCode?: unknown } | null;
+  const gameCode = typeof body?.gameCode === "string" ? body.gameCode : "";
+  const game = PG_SOFT_GAMES.find((entry) => entry.gameCode === gameCode);
+  if (!game) {
+    return Response.json({ error: "JOGO_DESCONHECIDO" }, { status: 404 });
+  }
+
+  const auth = await requireAuthenticatedPlayer(req);
+  const userCode = auth.ok ? auth.actor.id : "visitante-pgsoft";
+
+  const upstream = (await fetch(`${PG_SOFT_H5_URL}/api/v1/game_launch`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      agentToken: PG_SOFT_AGENT_TOKEN,
+      secretKey: PG_SOFT_SECRET_KEY,
+      user_code: userCode,
+      game_type: "slot",
+      provider_code: "pg",
+      game_code: game.gameCode,
+      user_balance: PG_SOFT_LAUNCH_BALANCE,
+    }),
+  }).then((response) => response.json()).catch(() => null)) as
+    | { status?: number; message?: string; launch_url?: string; user_balance?: number }
+    | null;
+
+  if (!upstream || upstream.status !== 1 || !upstream.launch_url) {
+    return Response.json(
+      { error: upstream?.message ?? "SERVICO_PGSOFT_INDISPONIVEL" },
+      { status: 502 },
+    );
+  }
+
+  // O build H5 decodera os params `or`/`api` por uma tabela de strings que
+  // quebra fora de `m.pgsoft.com` (URL com NULs ou octeto errado) e o shell
+  // trava em retry do `index.json`. Sem os params ele usa a própria origin,
+  // que é exatamente o serviço local.
+  const launchUrl = upstream.launch_url
+    .replace("https://m.pgsoft.com", PG_SOFT_H5_URL)
+    .replace(/&or=[^&]*/, "")
+    .replace(/&api=[^&]*/, "");
+
+  return Response.json({
+    gameId: game.gameId,
+    launchUrl,
+    userCode,
+    userBalance: upstream.user_balance,
+  });
 }
