@@ -123,6 +123,11 @@ io.on("connection", async (socket: Socket) => {
 app.use(cors({ credentials: true }))
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
+// Paridade com indexprod: o service worker do shell precisa de scope "/".
+app.use((req: Request, res: Response, next) => {
+   if (req.originalUrl.startsWith("/shared/service-worker/")) res.setHeader("Service-Worker-Allowed", "/")
+   next()
+})
 app.use("/", express.static(path.join(__dirname, "public")))
 
 app.post("/gold_api/user_balance", (req: Request, res: Response) => {

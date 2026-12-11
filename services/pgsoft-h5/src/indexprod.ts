@@ -27,6 +27,13 @@ app.use((req: Request, res: Response, next) => {
    res.on("finish", () => console.log("REQ", res.statusCode, req.method, req.originalUrl.slice(0, 110)))
    next()
 })
+// O shell registra o service worker de /shared/service-worker/ com scope "/":
+// sem o header, o navegador rejeita o registro e o boot do jogo (register().
+// then(buscar config)) para no splash.
+app.use((req: Request, res: Response, next) => {
+   if (req.originalUrl.startsWith("/shared/service-worker/")) res.setHeader("Service-Worker-Allowed", "/")
+   next()
+})
 const httpServer = http.createServer(app)
 // Grazas de ping maiores: pelo proxy do CAIS o socket.io caía a cada ~15-20 s
 // ("ping timeout" + reconexão no log); 60 s de tolerância segura o keep-alive.
