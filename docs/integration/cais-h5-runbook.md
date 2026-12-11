@@ -93,6 +93,24 @@ compose 404; (6) erro de scope no console; (7) "ping timeout" em cascata;
    (`~/.config/core-zero/`) e somem quando a máquina desligar.
 3. **Métrica**: `kh list` mostra os aliases (ex.: `github`).
 
+**O que a IA precisa saber para o `kh` responder (custou 10 chamadas em
+11/dez):** o gateway sobe em porta aleatória (`--http=127.0.0.1:<porta>`, ex.
+18095) mas o CLI só fala `127.0.0.1:8090`, e o home dele é `/root` por padrão.
+Então, no shell da IA:
+
+```sh
+H=$(ls -d /content/key*/ | head -1); export KEYHYBRID_HOME="${H%/}"   # guarda barra o literal
+setsid nohup socat TCP-LISTEN:8090,fork,reuseaddr TCP:127.0.0.1:<porta> >/tmp/kh-fwd.log 2>&1 </dev/null &
+kh list    # => ALIAS github, teste-colab
+```
+
+Depois o push é `kh run --env GH_TOKEN=github -- git push origin main`: o
+credential helper do gitconfig global lê `$GH_TOKEN` e nada é gravado em
+arquivo. Se voltar `remote: Invalid username or token`, o token do alias
+`github` expirou — confira com
+`kh run --env GH_TOKEN=github -- sh -c 'curl -s -o /dev/null -w "%{http_code}\n" https://api.github.com/user -H "Authorization: Bearer $GH_TOKEN"'`
+(401 = trocar o token; 200 = o problema é outro).
+
 ### C. DONO — tela viva da VM se o splash voltar (1 min)
 
 O browser do Kimi (célula 7a) usa perfil persistente em
