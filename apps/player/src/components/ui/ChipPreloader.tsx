@@ -14,8 +14,8 @@ interface ChipPreloaderProps {
 }
 
 /**
- * Preloader da Esmeralda Bet: a ficha oficial girando 360° no eixo Y com perspectiva,
- * espessura lateral e reflexo dourado. Sem atraso artificial: some assim que `done` vira true.
+ * Preloader da NobreBet: emblema oficial em medalha grafite e bronze girando 360° no eixo Y
+ * com perspectiva e espessura 3D pura em CSS. Sem atraso artificial: some assim que `done` vira true.
  */
 export function ChipPreloader({ done, label = "Carregando" }: ChipPreloaderProps) {
   const [hidden, setHidden] = useState(false);
