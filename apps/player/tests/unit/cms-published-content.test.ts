@@ -35,9 +35,13 @@ describe("conteúdo publicado no Player", () => {
   it("cai no fallback quando o CMS está fora ou sem segredo interno", async () => {
     vi.stubEnv("PAM_INTERNAL_BFF_SECRET", "s".repeat(40));
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("ECONNREFUSED")));
-    expect((await getPublishedContent()).source).toBe("fallback");
+    const fallbackErr = await getPublishedContent();
+    expect(fallbackErr.source).toBe("fallback");
+    expect(fallbackErr.brand).toBeNull();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("x", { status: 503 })));
-    expect((await getPublishedContent()).source).toBe("fallback");
+    const fallback503 = await getPublishedContent();
+    expect(fallback503.source).toBe("fallback");
+    expect(fallback503.brand).toBeNull();
     vi.stubEnv("PAM_INTERNAL_BFF_SECRET", "");
     expect((await getPublishedContent()).banners).toEqual([]);
   });
@@ -61,14 +65,14 @@ describe("conteúdo publicado no Player", () => {
             type: "brand",
             version: 1,
             position: 0,
-            payload: { tradeName: "Outra Marca", primaryLogo: "logoFull", symbol: "symbol", wordmark: "wordmark", favicon: "logoFull", primaryColor: "#10c27a", accentColor: "#d9b56a", tagline: "X" },
+            payload: { tradeName: "Outra Marca", primaryLogo: "logoFull", symbol: "symbol", wordmark: "wordmark", favicon: "logoFull", primaryColor: "#B88245", accentColor: "#E4B779", tagline: "X" },
           },
           {
             id: "b_ok",
             type: "brand",
             version: 1,
             position: 1,
-            payload: { tradeName: "Esmeralda Bet", primaryLogo: "logoFull", symbol: "symbol", wordmark: "wordmark", favicon: "logoFull", primaryColor: "#10c27a", accentColor: "#d9b56a", tagline: "Homologação institucional transparente." },
+            payload: { tradeName: "NobreBet", primaryLogo: "logoFull", symbol: "symbol", wordmark: "wordmark", favicon: "logoFull", primaryColor: "#B88245", accentColor: "#E4B779", tagline: "Homologação institucional transparente." },
           },
         ],
         coverAssets,
@@ -78,7 +82,7 @@ describe("conteúdo publicado no Player", () => {
     expect(out.categories.slots).toBeUndefined();
     expect(Object.keys(out.covers)).toEqual(["/demos/obsidian-bull"]);
     expect(out.covers["/demos/obsidian-bull"].src).toBe(`/api/cms/asset/${A("d")}?w=480`);
-    expect(out.brand).toMatchObject({ tradeName: "Esmeralda Bet", primaryLogo: "/brand/esmeralda-logo.webp", primaryColor: "#10c27a" });
+    expect(out.brand).toMatchObject({ tradeName: "NobreBet", primaryLogo: "/brand/nobrebet/logo-full.webp", primaryColor: "#B88245" });
     expect(JSON.stringify(out)).not.toMatch(/crash|fortune-tiger/i);
   });
 });

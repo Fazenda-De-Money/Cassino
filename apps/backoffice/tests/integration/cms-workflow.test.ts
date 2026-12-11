@@ -174,7 +174,7 @@ describe("CMS persistente — fluxo editorial, maker-checker, auditoria e consum
     expect(await bad({ text: "Aviso institucional", tone: "info", href: "//evil.example" })).toBe(400);
     expect(await bad({ text: "Aviso institucional", tone: "info", href: "javascript:alert(1)" })).toBe(400);
     expect(await bad({ text: "Aviso institucional", tone: "info", extra: "x" })).toBe(400);
-    const brand = { tradeName: "Esmeralda Bet", primaryLogo: "wordmark", symbol: "symbol", wordmark: "wordmark", favicon: "symbol", primaryColor: "#10c27a", accentColor: "#d9b56a", tagline: "Demonstrações em créditos de laboratório" };
+    const brand = { tradeName: "NobreBet", primaryLogo: "wordmark", symbol: "symbol", wordmark: "wordmark", favicon: "symbol", primaryColor: "#B88245", accentColor: "#E4B779", tagline: "Demonstrações em créditos de laboratório" };
     expect(await bad({ ...brand, tradeName: "Outra Marca" }, "brand")).toBe(400);
     expect(await bad({ ...brand, primaryColor: "#ff0000" }, "brand")).toBe(400);
     expect(await bad({ ...brand, tagline: "x</style><style>body{display:none}" }, "brand")).toBe(400);
