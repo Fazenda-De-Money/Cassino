@@ -58,9 +58,10 @@ const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS ?? "")
 const nextConfig: NextConfig = {
   // shortcut: indicador de dev oculto só no laboratório para screenshots limpos.
   ...(process.env.DESIGN_LAB === "1" ? { devIndicators: false as const } : {}),
+  // No Next 16 `allowedDevOrigins` é raiz do config (no 15 vivia em `experimental`).
+  allowedDevOrigins,
   experimental: {
     optimizePackageImports: ["lucide-react"],
-    allowedDevOrigins,
   },
   turbopack: {
     root: currentDir,
