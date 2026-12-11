@@ -159,6 +159,18 @@ app.use((req: Request, res: Response, next) => {
    })
 })
 
+// O shell H5 pede o diretório do bundle (`/<jogo>/assets/resources`) como se
+// fosse um arquivo; sem isto o express.static responde 404 e o loader trava em
+// retry. Servimos o config.*.json do bundle nesse caminho.
+app.use((req: Request, res: Response, next) => {
+   const m = /^\/(\d+)\/assets\/(resources|main)\/?$/.exec(req.path)
+   if (!m) return next()
+   const dir = path.join(__dirname, "public", m[1], "assets", m[2])
+   const cfg = fs.readdirSync(dir).find((f) => /^config\..*\.json$/.test(f))
+   if (!cfg) return next()
+   res.type("json").send(fs.readFileSync(path.join(dir, cfg), "utf8"))
+})
+
 app.use("/", express.static(path.join(__dirname, "public")))
 // Callbacks do agente (mesmas rotas da entrada de dev, `src/index.ts`): o
 // `callbackgame` e os controllers de spin chamam o próprio serviço por
