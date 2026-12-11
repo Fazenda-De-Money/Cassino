@@ -8,6 +8,12 @@ function generateNonce(): string {
   return btoa(binary);
 }
 
+// Mesmo cálculo do next.config.ts: fora desta máquina o H5 não vive em
+// localhost, e o middleware sobrescreve o header do config em runtime.
+const pgSoftFrameOrigin = new URL(
+  process.env.PG_SOFT_H5_URL ?? "http://localhost",
+).origin;
+
 export function proxy(req: NextRequest) {
   const nonce = generateNonce();
   const evalPolicy = process.env.NODE_ENV !== "production" ? " 'unsafe-eval'" : "";
@@ -18,7 +24,7 @@ export function proxy(req: NextRequest) {
     "img-src 'self' data:",
     "font-src 'self'",
     "connect-src 'self'",
-    "frame-src 'self'",
+    `frame-src 'self' ${pgSoftFrameOrigin}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
