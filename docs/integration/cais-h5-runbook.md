@@ -122,6 +122,12 @@ O browser do Kimi (célula 7a) usa perfil persistente em
 
 ### D. IA — verificar/reezer o stack de pé (comandos e métricas)
 
+**Sem o token do cais em mão:** o painel `https://cais.in100tiva.com` aceita
+login com GitHub ("Continue with GitHub") e a sessão do browser lê deploys,
+logs do container e configurações pela UI — foi por aí que se leu o deploy #51
+em 11/dez. O `curl` abaixo só funciona com o token (`~/.config/core-zero/` ou
+um alias `cais` no cofre).
+
 ```sh
 T=$(cat ~/.config/core-zero/cais.token)          # token admin do cais
 # 1. saúde do serviço de jogos
