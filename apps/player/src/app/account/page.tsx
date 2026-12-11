@@ -8,7 +8,7 @@ export default function AccountPage() {
     <AccountLayoutShell
       activeSection="overview"
       title="Minha Conta"
-      subtitle="Gerencie perfil, segurança, preferências, histórico e suporte na Esmeralda Bet."
+      subtitle="Gerencie perfil, segurança, preferências, histórico e suporte na NobreBet."
     >
       <AccountOverviewView />
     </AccountLayoutShell>

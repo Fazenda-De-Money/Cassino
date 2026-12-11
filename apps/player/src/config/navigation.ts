@@ -86,7 +86,7 @@ export const DESKTOP_PRIMARY_NAV_ITEMS: readonly ShellNavItem[] = [
 export const SHELL_NAV_GROUPS: readonly ShellNavGroup[] = [
   {
     id: "explore",
-    heading: "Esmeralda Bet · Jogos",
+    heading: "NobreBet · Jogos",
     items: [
       DESKTOP_PRIMARY_NAV_ITEMS[0]!,
       DESKTOP_PRIMARY_NAV_ITEMS[1]!,

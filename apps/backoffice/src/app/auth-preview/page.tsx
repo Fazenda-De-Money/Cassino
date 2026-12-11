@@ -28,8 +28,8 @@ export default function AdminAuthPreviewHubPage() {
         <header className="space-y-4 border-b border-[#203b31] pb-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <img
-              src="/art/auth-18c/brand/esmeralda-bet-logo.webp"
-              alt="Esmeralda Bet"
+              src="/brand/nobrebet/logo-full.webp"
+              alt="NobreBet"
               width={220}
               height={66}
               className="h-11 w-auto object-contain"
@@ -42,7 +42,7 @@ export default function AdminAuthPreviewHubPage() {
             Propostas de Autenticação — Backoffice
           </h1>
           <p className="max-w-[64ch] text-sm text-[#b7cfc3]">
-            Versões administrativas da Esmeralda Bet com MFA TOTP obrigatório, cookies cz_admin_* isolados e zero aparência infantil.
+            Versões administrativas da NobreBet com MFA TOTP obrigatório, cookies cz_admin_* isolados e zero aparência infantil.
           </p>
         </header>
         <section className="grid gap-5 md:grid-cols-3">

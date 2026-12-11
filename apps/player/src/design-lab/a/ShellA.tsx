@@ -12,6 +12,7 @@ import { NotificationsList, SignOutButton } from "../shared/screens";
 import { Cover, GameSheet, LabStrip, Toast } from "../shared/ui";
 import { useLab } from "../state";
 import { WalletHeader } from "@/components/layout/canonical/WalletHeader";
+import { BRAND } from "@/config/brand";
 import { initialsOf, useSessionActor } from "@/components/layout/canonical/session";
 import {
   fetchAvatarMeta,
@@ -343,9 +344,9 @@ export function ShellA({ children }: { children: ReactNode }) {
         <div className="pa-frame">
           <aside className="pa-side" aria-label="Menu lateral">
             <div className="pa-side-top">
-              <Link href={href(base, "")} className="pa-logo" aria-label="Esmeralda Bet — início">
-                <img src="/brand/esmeralda-simbolo-nav.webp" alt="" width={36} height={36} />
-                <img src="/brand/esmeralda-logo-nav.webp" alt="" width={124} height={41} className="pa-logo-word" />
+              <Link href={href(base, "")} className="pa-logo" aria-label={`${BRAND.name} — início`}>
+                <img src={BRAND.assets.symbolNav} alt="" width={36} height={36} />
+                <img src={BRAND.assets.logoNav} alt="" width={160} height={34} className="pa-logo-word" />
               </Link>
             </div>
             <NavTree compact={collapsed} />
@@ -359,9 +360,9 @@ export function ShellA({ children }: { children: ReactNode }) {
               <button type="button" className="lab-icon-btn pa-mobile-only" aria-label="Abrir menu" aria-expanded={overlay === "drawer"} onClick={() => toggleOverlay("drawer")}>
                 <Menu aria-hidden size={22} strokeWidth={1.75} />
               </button>
-              <Link href={href(base, "")} className="pa-logo pa-mobile-only" aria-label="Esmeralda Bet — início">
-                <img src="/brand/esmeralda-logo-nav.webp" alt="" width={109} height={36} className="pa-logo-m-full" />
-                <img src="/brand/esmeralda-simbolo-nav.webp" alt="" width={36} height={36} className="pa-logo-m-sym" />
+              <Link href={href(base, "")} className="pa-logo pa-mobile-only" aria-label={`${BRAND.name} — início`}>
+                <img src={BRAND.assets.logoNav} alt="" width={141} height={30} className="pa-logo-m-full" />
+                <img src={BRAND.assets.symbolNav} alt="" width={36} height={36} className="pa-logo-m-sym" />
               </Link>
               <div className="pa-desktop-only pa-search-wrap"><HeaderSearch /></div>
               <HeaderActions />

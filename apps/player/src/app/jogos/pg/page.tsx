@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PG_SOFT_GAMES } from "@/config/pgsoft-games";
 
 export const metadata: Metadata = {
-  title: "Títulos Externos (Indisponíveis) · Esmeralda Bet",
+  title: "Títulos Externos (Indisponíveis) · NobreBet",
   description: "Catálogo de integração externa desativado por quarentena de segurança na homologação.",
 };
 

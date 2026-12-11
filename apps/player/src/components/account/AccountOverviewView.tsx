@@ -118,7 +118,7 @@ export function AccountOverviewView() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-[var(--foreground)]">
-                Central da Conta Esmeralda Bet
+                Central da Conta NobreBet
               </h2>
               <p className="mt-1 text-sm text-[var(--muted-foreground)]">
                 {isUnauth

@@ -140,7 +140,7 @@ function AuthC() {
     <div className="pc-auth">
       <div className="pc-auth-strip" aria-hidden>{covers.map((g) => <Cover key={g.id} game={g} sizes="120px" />)}</div>
       <div className="pc-auth-col">
-        <div className="pc-auth-brand"><img src="/brand/esmeralda-logo.webp" alt="Esmeralda Bet" width={145} height={48} /></div>
+        <div className="pc-auth-brand"><img src="/brand/nobrebet/logo-horizontal.webp" alt="NobreBet" width={145} height={48} /></div>
         <AuthFlow />
         <AuthStepSwitcher />
       </div>

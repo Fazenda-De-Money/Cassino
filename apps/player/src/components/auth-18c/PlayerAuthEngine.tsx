@@ -27,7 +27,7 @@ interface PlayerAuthEngineProps {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const TAB_COPY: Record<AuthPanelTab, { heading: string; sub: string }> = {
-  login: { heading: "Entrar na sua conta", sub: "Acesse a Esmeralda Bet" },
+  login: { heading: "Entrar na sua conta", sub: "Acesse a NobreBet" },
   register: { heading: "Criar sua conta", sub: "É rápido, seguro e gratuito" },
   recover: { heading: "Recuperar acesso", sub: "Informe o e-mail da conta" },
 };
@@ -236,15 +236,15 @@ export function PlayerAuthEngine({
 
   return (
     <section
-      aria-label="Autenticação Esmeralda Bet"
-      className="eb-glass-card w-full p-6 text-[#f5f7f4] sm:p-8"
+      aria-label="Autenticação NobreBet"
+      className="eb-glass-card w-full p-6 text-[#f2ede7] sm:p-8"
     >
       <div className="mb-5 flex flex-col items-center text-center">
         <CoreZeroEmblem signal={activeSignal} staticFallback={staticFallback} />
-        <h1 className="eb-heading-modern mt-4 text-xl font-bold text-[#f5f7f4] sm:text-2xl">
+        <h1 className="eb-heading-modern mt-4 text-xl font-bold text-[#f2ede7] sm:text-2xl">
           {mfaChallengeToken ? "Verificação em duas etapas" : confirmedEmail ? "Conta criada" : activeCopy.heading}
         </h1>
-        <p className="mt-1 text-xs text-[#b7cfc3] sm:text-sm">
+        <p className="mt-1 text-xs text-[#b8b8b8] sm:text-sm">
           {mfaChallengeToken ? "Informe o código TOTP de 6 dígitos" : activeCopy.sub}
         </p>
       </div>
@@ -269,8 +269,8 @@ export function PlayerAuthEngine({
       <AnimatePresence mode="wait" initial={false}>
         {confirmedEmail ? (
           <motion.div key="confirmed" {...slideMotion} className="space-y-4">
-            <div className="rounded-2xl border border-[#10c27a]/55 bg-[#0a5b3f]/40 px-4 py-3 text-center text-xs text-[#bafce0]">
-              Cadastro de <strong>{confirmedEmail}</strong> concluído na Esmeralda Bet.
+            <div className="rounded-2xl border border-[#b88245]/55 bg-[#7a4a1e]/35 px-4 py-3 text-center text-xs text-[#f2ede7]">
+              Cadastro de <strong>{confirmedEmail}</strong> concluído na NobreBet.
             </div>
             <Link href={nextPath} className="eb-pill-cta inline-flex w-full items-center justify-center gap-2 px-6 text-sm">
               <span>Continuar</span>

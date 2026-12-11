@@ -7,7 +7,7 @@ export default function NotFoundPage() {
       <ReportNavigationError kind="not_found" />
       <h1 className="text-2xl font-semibold text-[var(--foreground)]">Página não encontrada</h1>
       <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-        O endereço solicitado não está disponível na Esmeralda Bet.
+        O endereço solicitado não está disponível na NobreBet.
       </p>
       <Link
         href="/"

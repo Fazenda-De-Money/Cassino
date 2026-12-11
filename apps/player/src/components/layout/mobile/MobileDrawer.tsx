@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { BRAND } from "@/config/brand";
 import type { MobileDrawerProps } from "./types";
 import { useModalAccessibility } from "./useModalAccessibility";
 
@@ -14,7 +15,7 @@ import { useModalAccessibility } from "./useModalAccessibility";
 export function MobileDrawer({
   id,
   open,
-  title = "Esmeralda Bet",
+  title = BRAND.name,
   groups,
   currentPath,
   inertTargetId,

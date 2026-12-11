@@ -6,6 +6,7 @@ import { Check, Heart, Play, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { BRAND } from "@/config/brand";
 import type { LabGame } from "../data";
 import { useLab } from "../state";
 import { usePathname } from "next/navigation";
@@ -203,7 +204,7 @@ export function LabStrip() {
   if (canonical) {
     return (
       <div className="lab-strip" role="note">
-        <span className="lab-strip-long">Homologação Esmeralda Bet · créditos FCRED · sem dinheiro real</span>
+        <span className="lab-strip-long">Homologação {BRAND.name} · créditos FCRED · sem dinheiro real</span>
         <span className="lab-strip-short">Homologação · FCRED · sem dinheiro real</span>
       </div>
     );

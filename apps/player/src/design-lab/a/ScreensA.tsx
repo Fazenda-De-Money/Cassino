@@ -10,6 +10,7 @@ import { EmptyState, GameCard } from "../shared/ui";
 import { useLab } from "../state";
 import { href } from "../shared/nav";
 import { HeroCarousel } from "./HeroCarousel";
+import { BRAND } from "@/config/brand";
 import type { CmsCategoryKey, CmsCover, PlayerCmsContent } from "@/lib/cms/types";
 
 const GRID_SIZES = "(max-width: 767px) 28vw, (max-width: 1279px) 20vw, 180px";
@@ -199,7 +200,7 @@ function AuthA() {
       <div className="pa-auth-art">
         <div className="pa-auth-art-bg" aria-hidden />
         <div className="pa-auth-art-copy">
-          <span className="pa-slide-kicker">Esmeralda Bet · homologação</span>
+          <span className="pa-slide-kicker">{BRAND.name} · homologação</span>
           <p className="pa-auth-headline">Um catálogo inteiro para explorar, sem dinheiro real.</p>
           <ul className="pa-auth-perks">
             {AUTH_PERKS.map(({ icon: Icon, t, d }) => (
@@ -211,7 +212,7 @@ function AuthA() {
       <div className="pa-auth-panel">
         <Link href={base} className="pa-auth-back"><ArrowLeft aria-hidden size={16} /> Voltar para o início</Link>
         <div className="pa-auth-card">
-          <img className="pa-auth-logo" src="/brand/esmeralda-logo.webp" alt="Esmeralda Bet" width={163} height={54} />
+          <img className="pa-auth-logo" src={BRAND.assets.logoHorizontal} alt={BRAND.name} width={188} height={40} />
           <AuthFlow rich />
           <AuthStepSwitcher />
         </div>

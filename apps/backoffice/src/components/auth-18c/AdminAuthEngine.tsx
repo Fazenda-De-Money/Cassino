@@ -160,8 +160,8 @@ export function AdminAuthEngine({
 
   return (
     <section
-      aria-label="Autenticação Administrativa Esmeralda Bet"
-      className="adm18-glass-card w-full p-6 text-[#f5f7f4] sm:p-8"
+      aria-label={`Autenticação Administrativa ${BRAND.name}`}
+      className="adm18-glass-card w-full p-6 text-[#f2ede7] sm:p-8"
     >
       <div className="mb-5 flex flex-col items-center text-center">
         <img
@@ -178,11 +178,11 @@ export function AdminAuthEngine({
           height={36}
           className="mt-2 h-9 w-auto object-contain"
         />
-        <p className="mt-2 font-mono text-[11px] font-semibold text-[#d9b56a]">{BRAND.consoleSubtitle} · MFA</p>
-        <h1 className="adm18-heading-modern mt-2 text-xl font-bold text-[#f5f7f4] sm:text-2xl">
+        <p className="mt-2 font-mono text-[11px] font-semibold text-[#e4b779]">{BRAND.consoleSubtitle} · MFA</p>
+        <h1 className="adm18-heading-modern mt-2 text-xl font-bold text-[#f2ede7] sm:text-2xl">
           {mfaChallengeToken ? "Verificação MFA (TOTP)" : mode === "recover" ? "Recuperar Acesso" : title}
         </h1>
-        <p className="mt-1 text-xs text-[#b7cfc3] sm:text-sm">
+        <p className="mt-1 text-xs text-[#b8b8b8] sm:text-sm">
           {mfaChallengeToken ? "Digite os 6 dígitos do seu autenticador" : subtitle}
         </p>
       </div>

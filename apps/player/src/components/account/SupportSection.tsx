@@ -20,7 +20,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: "faq-access",
     category: "Acesso à conta",
-    question: "Como crio ou acesso minha conta na Esmeralda Bet?",
+    question: "Como crio ou acesso minha conta na NobreBet?",
     answer:
       "Utilize a página de cadastro ou login com um e-mail válido de testes. Após entrar, o gerenciamento completo fica em Minha Conta.",
     href: "/login",
@@ -83,7 +83,7 @@ export function SupportSection() {
     <div className="space-y-6">
       <AlertBanner
         kind="info"
-        title="Ambiente de homologação Esmeralda Bet"
+        title="Ambiente de homologação NobreBet"
         detail="Dúvidas e chamados de suporte aplicam-se exclusivamente ao ambiente demonstrativo sem transações financeiras reais."
       />
 

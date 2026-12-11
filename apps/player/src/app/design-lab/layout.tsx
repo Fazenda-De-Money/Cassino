@@ -33,7 +33,7 @@ const serif = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Design Lab — Esmeralda Bet (homologação)",
+  title: "Design Lab — NobreBet (homologação)",
   robots: { index: false, follow: false },
 };
 

@@ -36,7 +36,7 @@ export function buildRealNotifications(input: {
       title: "Ambiente de homologação com créditos FCRED",
       summary: "Todas as demonstrações operam sem dinheiro real, depósitos ou saques.",
       detail:
-        "A plataforma Esmeralda Bet encontra-se em homologação privada utilizando exclusivamente créditos demonstrativos FCRED.",
+        "A plataforma NobreBet encontra-se em homologação privada utilizando exclusivamente créditos demonstrativos FCRED.",
       createdAt: "",
       actionHref: "/account/support",
       actionLabel: "Ver ajuda",

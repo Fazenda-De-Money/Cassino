@@ -76,7 +76,7 @@ export function GuardiansScene({ initialReason, initialMode }: GuardiansScenePro
 
       <main className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-6 lg:grid-cols-12 lg:gap-10">
         <section
-          aria-label="Guardiões Esmeralda Bet"
+          aria-label="Guardiões NobreBet"
           className="eb-glass-card relative overflow-hidden p-5 lg:col-span-6 lg:min-h-[540px]"
         >
           <img

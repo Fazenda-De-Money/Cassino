@@ -19,7 +19,7 @@ export default function DiagnosticsPage() {
             subtitle="Informações técnicas separadas da experiência principal do jogador."
           />
           <ul className="space-y-2 text-sm text-[var(--muted-foreground)]">
-            <li>Projeto interno: CORE_ZERO · Superfície pública: Esmeralda Bet</li>
+            <li>Projeto interno: CORE_ZERO · Superfície pública: NobreBet</li>
             <li>Créditos: FCRED demonstrativos (sem transações monetárias reais)</li>
             <li>Origem isolada: Player Portal (:3002) separado do Backoffice (:3000)</li>
           </ul>

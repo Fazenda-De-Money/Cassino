@@ -15,11 +15,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const game = findArcadeGameBySlug(slug);
   if (!game) {
-    return { title: "Jogo não encontrado · Esmeralda Bet" };
+    return { title: "Jogo não encontrado · NobreBet" };
   }
   return {
-    title: `${game.title} · Esmeralda Bet`,
-    description: `${game.title} (${game.categoryLabel}) em créditos demonstrativos FCRED na Esmeralda Bet.`,
+    title: `${game.title} · NobreBet`,
+    description: `${game.title} (${game.categoryLabel}) em créditos demonstrativos FCRED na NobreBet.`,
   };
 }
 

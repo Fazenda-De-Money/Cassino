@@ -3,7 +3,7 @@ import Link from "next/link";
 const PROPOSALS = [
   {
     id: "emerald-entrance",
-    title: "Proposta A · Portal Esmeralda Bet",
+    title: "Proposta A · Portal NobreBet",
     subtitle: "Fiel ao Briefing · Anel Dourado · Cristais",
     summary: "Card de vidro esmeralda centralizado sobre o anel luminoso #D9B56A e cristais #10C27A.",
     href: "/auth-preview/emerald-entrance",
@@ -31,8 +31,8 @@ export default function AuthPreviewHubPage() {
         <header className="space-y-4 border-b border-[#203b31] pb-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <img
-              src="/art/auth-18c/brand/esmeralda-bet-logo.webp"
-              alt="Esmeralda Bet"
+              src="/brand/nobrebet/logo-full.webp"
+              alt="NobreBet"
               width={240}
               height={72}
               className="h-12 w-auto object-contain"
@@ -42,7 +42,7 @@ export default function AuthPreviewHubPage() {
             </span>
           </div>
           <h1 className="eb-heading-modern text-2xl font-bold tracking-tight sm:text-3xl">
-            Propostas de Autenticação — Esmeralda Bet
+            Propostas de Autenticação — NobreBet
           </h1>
           <p className="max-w-[65ch] text-sm leading-relaxed text-[#b7cfc3]">
             Três direções autorais executáveis com a logo oficial, endpoints reais do PAM e cadastro simplificado

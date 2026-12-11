@@ -157,7 +157,7 @@ export function AppShell({
       </a>
 
       <div className="border-b bg-[var(--muted)] px-4 py-2 text-xs text-[var(--muted-foreground)] sm:px-6 lg:px-8">
-        Esmeralda Bet · Administração · Console Administrativo Isolado · Homologação com Dados Sintéticos · Sem dinheiro real
+        {BRAND.name} · Administração · Console Administrativo Isolado · Homologação com Dados Sintéticos · Sem dinheiro real
       </div>
 
       {drawerOpen ? (

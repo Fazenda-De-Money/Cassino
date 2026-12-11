@@ -52,7 +52,7 @@ function DemoNotFound() {
     <main className="cz-mobile-surface cz-min-h-dvh flex flex-col items-center justify-center gap-4 bg-[var(--background)] p-6 text-center text-[var(--foreground)]">
       <h1 className="text-xl font-extrabold">Experiência não encontrada</h1>
       <p className="max-w-md text-sm text-[var(--muted-foreground)]">
-        Este título não está disponível no catálogo atual da Esmeralda Bet.
+        Este título não está disponível no catálogo atual da NobreBet.
       </p>
       <Link
         href="/catalog"

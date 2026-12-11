@@ -59,7 +59,7 @@ export function PrivacySection({ nextPath = "/account/privacy" }: { nextPath?: s
       <Card>
         <CardHeader
           title="Tratamento de dados e segurança"
-          subtitle="Transparência sobre como suas informações são protegidas na Esmeralda Bet."
+          subtitle="Transparência sobre como suas informações são protegidas na NobreBet."
         />
         <div className="space-y-2.5 text-sm leading-relaxed text-[var(--muted-foreground)]">
           <p>
