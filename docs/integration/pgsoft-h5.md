@@ -133,3 +133,36 @@ Abrir `http://127.0.0.1:3002/jogos/pg` e escolher um título.
   3. O `npm install` do player num diretório de bind mount para em
      `vendor/core-zero-consumer-lab-0.2.0.tgz` se o `vendor/` não for copiado
      junto com o `package.json` — copie os dois.
+## 6. Deploy no CAIS (público)
+
+Os dez títulos ficam jogáveis na máquina do dono por dois apps no cais
+(`https://cais.in100tiva.com`), ambos partindo deste repositório:
+
+| App               | Origem                                              | Domínio público                       |
+| ----------------- | --------------------------------------------------- | ------------------------------------- |
+| `pgsoft-h5`       | `base_directory=services/pgsoft-h5` (Dockerfile próprio) | `pgsoft-h5.apps.in100tiva.com`   |
+| `esmeralda-player`| `base_directory=apps/player` (`git_ref=main`)       | `esmeralda-player.apps.in100tiva.com` |
+
+- **Imagem do serviço:** `services/pgsoft-h5/Dockerfile` (multi-stage, sem root).
+  O `tsc` não copia `src/public` (builds H5) nem `src/jsons` (tabelas de spin)
+  para o `dist/`; o Dockerfile copia os dois após o build. O puppeteer não é
+  usado em runtime (`PUPPETEER_SKIP_DOWNLOAD=1`); o bcrypt compila de fonte no
+  node 24 — toolchain só na etapa de build.
+- **Banco:** MySQL gerenciado do cais (`cais-db-pgsoft`, usuário `app`,
+  MySQL 8.4). O esquema vem do `apidb.sql` (versão MySQL 8) e o agente demo do
+  `seed.sql` (`demo-token`/`demo-secret`), aplicados pelo `query_database` do
+  cais após o deploy.
+- **Ligação app↔banco:** o *wire* do cais grava `DATABASE_URL`
+  (`mysql://app:…@cais-db-pgsoft:3306/pgsoft`) no app e conecta os dois na rede
+  do projeto; `src/database/index.ts` prefere `DATABASE_URL` e mantém o fallback
+  `DB_HOST`/`DB_USERNAME`/`DB_PASSWORD`/`DB_NAME` da VM local.
+- **`callbackurl`:** o seed usa `http://localhost/` (a VM roda o serviço em
+  :80). No cais o container escuta em `PORT=3000`, então depois do seed:
+  `UPDATE agents SET callbackurl = 'http://localhost:3000/' WHERE id = 1;`
+  (o callback é feito pelo próprio serviço, de dentro do container).
+- **Saúde:** `health_path=/status` no app (`{"status":"operational"}`).
+- **Player:** `PG_SOFT_H5_URL=https://pgsoft-h5.apps.in100tiva.com` — o CSP
+  (`frame-src`) e a chamada de `game_launch` derivam dessa env; sem ela o
+  player fica em `localhost` e devolve `SERVICO_PGSOFT_INDISPONIVEL` (era o
+  erro público antes do serviço existir). O iframe do H5 funciona porque o
+  proxy do cais atende WebSocket (socket.io) e o domínio não tem porta.
