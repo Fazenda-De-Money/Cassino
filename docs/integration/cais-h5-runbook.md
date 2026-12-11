@@ -20,7 +20,7 @@ relativos à raiz do repo (`scripts/probe-h5.js`), lá são absolutos.
 | PAM (login/contas) | app `core-zero-pam-staging` (env 1, rede do player)           | login e cadastro funcionando                       |
 | Repo             | `github.com/Fazenda-De-Money/Cassino`, branch `main` = `feat/cais-pgsoft-h5-deploy` (ff) | commits da deploy até `314471c6`+            |
 | Conta de teste   | `teste-cais@lab.igaming.test` / `TesteCais#2026!`             | "Conta criada" + sessão logada (perfil "TC")       |
-| Tokens           | `~/.config/core-zero/{cais.token, cais-deploy.token, gh.token}` (disco local) | o cofre `kh` ainda não sobe nesta VM (ver §3.B). Em VM nova a pasta não existe: sem ela `/api/apps/<id>/logs`, deploys e `git push` ficam mudos até o dono rodar a célula 7b |
+| Tokens           | cofre `kh` — alias `github` (PAT do GitHub, 90 dias) e `teste-colab`. A cópia selada vive em `kimi-hybrid/cofre/` no Drive | `kh list` mostra os aliases. **`cais.token` e `cais-deploy.token` NÃO têm alias no cofre** e o disco local da VM (`~/.config/core-zero/`) já foi perdido: sem eles `/api/apps/<id>/logs`, deploys e envs do cais ficam mudos. Cadastrar com `cofre.cadastrar(home, drive, porta, "cais", <token>)` |
 | Worktree         | `/content/estudo/fazenda-cassino` (Drive, em `main`); `/tmp/cassino-deploy` (efêmero) | — |
 
 **A URL do jogo com sessão** (token do usuário `teste-cais`; serve para testar):
@@ -240,7 +240,26 @@ PROIBIÇÕES
   `site-fortune-tiger-funcionando.png` (o **site** — player com o jogo dentro do
   iframe, header "Fortune Tiger" e link "← todos os jogos").
 
-## 7. Última verificação completa (11/dez/2026)
+## 7. Tokens e push (11/dez/2026)
+
+O PAT do alias `github` no cofre estava morto (`401 Bad credentials` na API e
+`Invalid username or token` no push) e a sessão do GitHub no perfil do browser
+também tinha caído. Reito: dono logou no GitHub → PAT clássico criado pela IA
+com scope `repo`, validade 90 dias (**expira 11/mar/2027**) →
+`cofre.cadastrar(..., "github", <token>)` → push de `main` e
+`feat/cais-pgsoft-h5-deploy` até `68c74647`.
+
+O que isso destrava e o que não destrava:
+
+- Destrava: `git push`/`pull` via `kh run --env GH_TOKEN=github -- git ...`.
+- **Não destrava:** o cais. O token admin do cais não tem alias no cofre e o
+  arquivo local sumiu, então `GET /api/apps/7/logs`, deploys e envs continuam
+  inacessíveis. Cadastrar `cais` (e `cais-deploy`) no cofre quando o dono tiver
+  os tokens em mão.
+- O `socat` que encaminha 8090 → porta do gateway morre com a VM: refaça na
+  sessão nova (receita no §3.B).
+
+## 8. Última verificação completa (11/dez/2026)
 
 Passos 1-6 do §5 todos verdes, medidos: `/status` operational em 1,2 s;
 `game_launch` status 1 com `&t=` em 1,0 s; `verifySession` `dt.st=1` + `atk`;
