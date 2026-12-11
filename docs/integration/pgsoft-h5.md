@@ -166,3 +166,9 @@ Os dez títulos ficam jogáveis na máquina do dono por dois apps no cais
   player fica em `localhost` e devolve `SERVICO_PGSOFT_INDISPONIVEL` (era o
   erro público antes do serviço existir). O iframe do H5 funciona porque o
   proxy do cais atende WebSocket (socket.io) e o domínio não tem porta.
+- **CSP do player é gravado no build** (`routes-manifest`): o `frame-src` derivado
+  de `PG_SOFT_H5_URL` só acerta se a variável também estiver em `build_env` do
+  app — o Dockerfile do player consome a build_env via `--mount=type=secret,id=env`
+  (padrão do cais). Sem isso o iframe do jogo volta bloqueado com o CSP de
+  `localhost`, mesmo com o serviço no ar (a env de runtime segue valendo para a
+  rota `/api/pg/launch`).
