@@ -75,7 +75,7 @@ const EDITORIAL_20A_COVER_MAP: Record<string, EditorialCoverSpec> = {
     has768: false,
     embeddedTitle: false,
     featuredRank: 6,
-    title: "Tigre Imperial 3×3",
+    title: "Fortune Tiger — PG Soft",
   },
   "lunar-rabbit": {
     slug: "lunar-rabbit",

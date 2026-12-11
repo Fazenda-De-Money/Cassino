@@ -13,61 +13,58 @@ import {
 } from "@/lib/fortune-tiger-math";
 import type { FortuneTigerOutcome } from "@/lib/fortune-tiger-outcomes";
 
-// Réplica nativa do Fortune Tiger: DOM + CSS puro (sem WebGL/Pixi), pra aba não
-// travar o navegador da VM. Os assets são os do build H5 da PG Soft
-// (public/126/...) já recortados em public/art/imperial-tiger/.
-const SYMBOL_DIR = "/art/imperial-tiger/symbols";
+// Fortune Tiger da PG Soft recriado do zero: palco retrato como o jogo original,
+// DOM/CSS puro (sem WebGL) pra roda em navegador sem GPU. Assets, trilha e a
+// matemática dos 483 desfechos são os do build H5 da PG Soft.
 const ART = "/art/imperial-tiger";
-// Trilha e efeitos copiados do build H5 pro lugar versionado (public/126 não
-// entra no git; public/audio entra).
+const SYMBOL_DIR = `${ART}/symbols`;
 const BGM = "/audio/fortune-tiger/bgm.mp3";
 const SFX_WIN = "/audio/fortune-tiger/win.mp3";
 const SFX_BIG = "/audio/fortune-tiger/bigwin.mp3";
 
-const BETS = [1, 2, 5, 10] as const;
-const GRID_CELLS = 9;
-const SPIN_MS = 1400;
+const BETS = [0.2, 0.5, 1, 2, 5, 10] as const;
+const CYCLE_MS = 80;
+const STAGGER_MS = 260;
 
-type Mascot = "idle" | "gesture" | "golden";
+type Mascot = "idle" | "cheer" | "gold";
 
 function symbolUrl(index: number): string {
   return `${SYMBOL_DIR}/${TIGER_SYMBOL_FILE[index] ?? "gold-ingot"}.webp`;
 }
 
-const TIGER_INDICES = [0, 2, 3, 4, 5, 6, 7] as const;
-
-function randomColumn(): number[] {
-  return Array.from(
-    { length: 3 },
-    () => TIGER_INDICES[Math.floor(Math.random() * TIGER_INDICES.length)],
-  );
-}
+const CYCLE_POOL = [0, 2, 3, 4, 5, 6, 7];
+const cycleSymbol = (): number => CYCLE_POOL[Math.floor(Math.random() * CYCLE_POOL.length)];
 
 export function ImperialTigerNativeGame() {
-  const [grid, setGrid] = useState<number[]>(() => [6, 7, 6, 7, 6, 7, 6, 7, 6]);
+  const [grid, setGrid] = useState<number[]>([6, 7, 6, 7, 6, 7, 6, 7, 6]);
   const [spinning, setSpinning] = useState(false);
+  const [abertas, setAbertas] = useState(3);
   const [balance, setBalance] = useState<number | null>(null);
   const [bet, setBet] = useState<number>(1);
   const [win, setWin] = useState<TigerWin | null>(null);
   const [freeSpins, setFreeSpins] = useState(0);
+  const [turbo, setTurbo] = useState(false);
+  const [auto, setAuto] = useState(false);
   const [mascot, setMascot] = useState<Mascot>("idle");
   const [bigWin, setBigWin] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [message, setMessage] = useState("Toque em Girar para começar.");
+  const [message, setMessage] = useState("Aposte e gire — o tigre acompanha.");
 
   const atkRef = useRef<string | null>(null);
-  const originRef = useRef<string>("");
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const originRef = useRef("");
+  const cycleRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const bgmRef = useRef<HTMLAudioElement | null>(null);
   const sfxRef = useRef<HTMLAudioElement | null>(null);
+  const autoRef = useRef(false);
+  autoRef.current = auto;
 
   const petals = useMemo(
     () =>
-      Array.from({ length: 10 }, (_, i) => ({
-        left: (i * 97) % 100,
-        delay: (i * 1.37) % 9,
-        duration: 7 + ((i * 2.11) % 6),
-        size: 10 + ((i * 7) % 14),
+      Array.from({ length: 12 }, (_, i) => ({
+        left: (i * 83) % 100,
+        delay: (i * 1.13) % 8,
+        duration: 6 + ((i * 1.7) % 5),
+        size: 8 + ((i * 5) % 12),
       })),
     [],
   );
@@ -81,12 +78,11 @@ export function ImperialTigerNativeGame() {
           body: JSON.stringify({ gameCode: "fortune-tiger" }),
         })) as { launchUrl?: string; userBalance?: number };
         if (!alive || !launched.launchUrl) return;
-        const origin = new URL(launched.launchUrl).origin;
-        originRef.current = origin;
-        const tk = new URL(launched.launchUrl).searchParams.get("t") ?? "";
+        const url = new URL(launched.launchUrl);
+        originRef.current = url.origin;
         const session = (await fetch(
-          `${origin}/web-api/auth/session/v2/verifySession`,
-          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tk, gi: "126" }) },
+          `${url.origin}/web-api/auth/session/v2/verifySession`,
+          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tk: url.searchParams.get("t") ?? "", gi: "126" }) },
         ).then((r) => r.json())) as { dt?: { tk?: string } };
         if (!alive) return;
         atkRef.current = session?.dt?.tk ?? null;
@@ -97,7 +93,7 @@ export function ImperialTigerNativeGame() {
     })();
     return () => {
       alive = false;
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (cycleRef.current) clearInterval(cycleRef.current);
     };
   }, []);
 
@@ -112,71 +108,85 @@ export function ImperialTigerNativeGame() {
     [muted],
   );
 
-  const spinRef = useRef<() => void>(() => undefined);
+  const spin = useCallback(
+    (isFree: boolean) => {
+      if (spinning) return;
+      setSpinning(true);
+      setWin(null);
+      setBigWin(false);
+      setMascot("idle");
+      setAbertas(0);
+      play(BGM, true);
+      if (!isFree) setBalance((b) => (b === null ? b : b - bet));
+      setMessage(isFree ? "Free spin do tigre…" : "Girando…");
 
-  const spin = useCallback(() => {
-    if (spinning) return;
-    setSpinning(true);
-    setWin(null);
-    setBigWin(false);
-    setMascot("idle");
-    play(BGM, true);
-    const free = freeSpins > 0;
-    if (!free) setBalance((b) => (b === null ? b : b - bet));
-    setMessage(free ? "Free spin automático…" : "Girando…");
+      if (cycleRef.current) clearInterval(cycleRef.current);
+      cycleRef.current = setInterval(() => setGrid(Array.from({ length: 9 }, cycleSymbol)), CYCLE_MS);
 
-    timerRef.current = setInterval(() => {
-      setGrid((g) => g.map((_, i) => randomColumn()[i % 3]));
-    }, 90);
-
-    const settle = async () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-      let outcome: FortuneTigerOutcome;
-      if (atkRef.current && originRef.current) {
-        try {
-          const data = (await fetch(`${originRef.current}/game-api/fortune-tiger/v2/Spin`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ atk: atkRef.current, cs: free ? 0 : bet, ml: 1 }),
-          }).then((r) => r.json())) as { dt?: { si?: { rl?: number[]; bl?: number } } };
-          const rl = data?.dt?.si?.rl;
-          outcome = (rl && outcomeByGrid(rl)) || randomTigerOutcome();
-          if (typeof data?.dt?.si?.bl === "number") setBalance(data.dt.si.bl);
-        } catch {
+      const settle = async () => {
+        if (cycleRef.current) clearInterval(cycleRef.current);
+        let outcome: FortuneTigerOutcome;
+        if (atkRef.current && originRef.current) {
+          try {
+            const data = (await fetch(`${originRef.current}/game-api/fortune-tiger/v2/Spin`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ atk: atkRef.current, cs: isFree ? 0 : bet, ml: 1 }),
+            }).then((r) => r.json())) as { dt?: { si?: { rl?: number[]; bl?: number } } };
+            const rl = data?.dt?.si?.rl;
+            outcome = (rl && outcomeByGrid(rl)) || randomTigerOutcome();
+            if (typeof data?.dt?.si?.bl === "number") setBalance(data.dt.si.bl);
+          } catch {
+            outcome = randomTigerOutcome();
+          }
+        } else {
           outcome = randomTigerOutcome();
         }
-      } else {
-        outcome = randomTigerOutcome();
-      }
-      const result = evaluateTigerWin(outcome, bet);
-      setGrid(outcome.orl);
-      setSpinning(false);
-      setWin(result.amount > 0 ? result : null);
-      if (result.freeSpins > 0) setFreeSpins((f) => f + result.freeSpins);
-      if (result.amount >= bet * 10) {
-        setBigWin(true);
-        setMascot("golden");
-        play(SFX_BIG);
-      } else if (result.amount > 0) {
-        setMascot("gesture");
-        play(SFX_WIN);
-      }
-      setMessage(
-        result.amount > 0
-          ? `Ganhou ${result.amount.toFixed(2)}! ${result.freeSpins ? `+${result.freeSpins} free spins.` : ""}`
-          : "Sem prêmio dessa vez.",
-      );
-      const leftover = result.freeSpins;
-      if (leftover > 0) {
-        setTimeout(() => {
-          setFreeSpins((f) => Math.max(0, f - 1));
-          spinRef.current?.();
-        }, 1100);
-      }
-    };
-    setTimeout(settle, SPIN_MS);
-  }, [spinning, bet, freeSpins, play]);
+        const result = evaluateTigerWin(outcome, bet);
+        const columns = [0, 1, 2].map((c) => outcome.orl.slice(c * 3, c * 3 + 3));
+        for (let c = 0; c < 3; c += 1) {
+          await new Promise((r) => setTimeout(r, turbo ? 60 : STAGGER_MS));
+          setAbertas(c + 1);
+          setGrid((g) => {
+            const next = [...g];
+            columns[c].forEach((symbol, row) => {
+              next[row * 3 + c] = symbol;
+            });
+            return next;
+          });
+        }
+        setSpinning(false);
+        setWin(result.amount > 0 ? result : null);
+        if (result.freeSpins > 0) setFreeSpins((f) => f + result.freeSpins);
+        if (result.amount >= bet * 10) {
+          setBigWin(true);
+          setMascot("gold");
+          play(SFX_BIG);
+        } else if (result.amount > 0) {
+          setMascot("cheer");
+          play(SFX_WIN);
+        }
+        setMessage(
+          result.amount > 0
+            ? `Ganhou ${result.amount.toFixed(2)}${result.freeSpins ? ` · +${result.freeSpins} free spin` : ""}.`
+            : "Sem prêmio. O tigre avisa na próxima.",
+        );
+        const pending = result.freeSpins;
+        if (pending > 0) {
+          setTimeout(() => {
+            setFreeSpins((f) => Math.max(0, f - 1));
+            spinRef.current(true);
+          }, turbo ? 350 : 900);
+        } else if (autoRef.current) {
+          setTimeout(() => spinRef.current(false), turbo ? 350 : 900);
+        }
+      };
+      setTimeout(settle, turbo ? 350 : 900);
+    },
+    [spinning, bet, turbo, play],
+  );
 
+  const spinRef = useRef<(isFree: boolean) => void>(() => undefined);
   spinRef.current = spin;
 
   const winCells = useMemo(() => {
@@ -185,131 +195,110 @@ export function ImperialTigerNativeGame() {
     return set;
   }, [win]);
 
+  const betStep = (dir: 1 | -1) => {
+    const i = BETS.indexOf(bet as (typeof BETS)[number]);
+    const next = BETS[Math.min(BETS.length - 1, Math.max(0, (i < 0 ? 2 : i) + dir))];
+    setBet(next);
+  };
+
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-[#12060a] text-[#f6e7c9]">
+    <main className="flex min-h-dvh items-center justify-center bg-[#0c0407] p-2">
       <style>{`
-        @keyframes tg-petal { from { transform: translate3d(0,-12vh,0) rotate(0deg); } to { transform: translate3d(-6vw,112vh,0) rotate(540deg); } }
-        @keyframes tg-drop { 0% { transform: translate3d(0,-26%,0); opacity:.4; } 70% { transform: translate3d(0,6%,0); opacity:1; } 100% { transform: none; } }
-        @keyframes tg-glow { 0%,100% { box-shadow: 0 0 0 0 rgba(255,205,92,.0); } 50% { box-shadow: 0 0 22px 4px rgba(255,205,92,.75); } }
-        .tg-petal { position:absolute; top:0; border-radius: 60% 0 60% 0; background: radial-gradient(circle at 30% 30%, #ffd7e6, #f78fb8); opacity:.85; animation: tg-petal linear infinite; will-change: transform; }
-        .tg-cell-drop { animation: tg-drop .45s cubic-bezier(.2,.9,.3,1.2); }
-        .tg-win { animation: tg-glow 1s ease-in-out infinite; }
+        @keyframes tg-petal { from { transform: translate3d(0,-14%,0) rotate(0deg); } to { transform: translate3d(-8vw,114%,0) rotate(560deg); } }
+        @keyframes tg-drop { 0% { transform: translate3d(0,-30%,0); opacity:.35; } 70% { transform: translate3d(0,7%,0); opacity:1; } 100% { transform: none; } }
+        @keyframes tg-glow { 0%,100% { box-shadow: 0 0 0 0 rgba(255,205,92,0); } 50% { box-shadow: 0 0 20px 5px rgba(255,205,92,.8); } }
+        .tg-petal { position:absolute; top:0; border-radius: 60% 0 60% 0; background: radial-gradient(circle at 30% 30%, #ffd7e6, #f78fb8); opacity:.85; animation: tg-petal linear infinite; will-change: transform; pointer-events:none; }
+        .tg-drop { animation: tg-drop .4s cubic-bezier(.2,.9,.3,1.2); }
+        .tg-glow { animation: tg-glow 1s ease-in-out infinite; }
       `}</style>
 
-      {petals.map((p, i) => (
-        <span
-          key={i}
-          aria-hidden="true"
-          className="tg-petal"
-          style={{
-            left: `${p.left}%`,
-            width: p.size,
-            height: p.size,
-            animationDelay: `${p.delay}s`,
-            animationDuration: `${p.duration}s`,
-          }}
-        />
-      ))}
-
       <div
-        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-70"
-        style={{ backgroundImage: `url(${ART}/backdrop.webp)` }}
-        aria-hidden="true"
-      />
+        className="relative flex h-[min(94vh,820px)] w-full max-w-[430px] flex-col overflow-hidden rounded-2xl border border-[#5a2a1c] shadow-2xl"
+        style={{ backgroundImage: `url(${ART}/backdrop.webp)`, backgroundSize: "cover", backgroundPosition: "center" }}
+      >
+        {petals.map((p, i) => (
+          <span key={i} aria-hidden="true" className="tg-petal" style={{ left: `${p.left}%`, width: p.size, height: p.size, animationDelay: `${p.delay}s`, animationDuration: `${p.duration}s` }} />
+        ))}
 
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col items-center gap-3 px-4 py-5">
-        <header className="w-full text-center">
-          <h1 className="text-xl font-extrabold tracking-wide text-[#ffd76a]">Fortune Tiger</h1>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#e8b98a]">Tigre Imperial · 3×3</p>
+        <header className="relative z-10 flex items-center justify-between gap-2 px-3 pt-3">
+          <dl className="rounded-lg bg-black/55 px-2.5 py-1 text-center">
+            <dt className="text-[9px] uppercase tracking-widest text-[#e8b98a]">Saldo</dt>
+            <dd className="text-sm font-bold text-[#ffd76a]">{balance === null ? "…" : balance.toFixed(2)}</dd>
+          </dl>
+          <h1 className="text-center text-sm font-extrabold tracking-wide text-[#ffd76a] drop-shadow">
+            FORTUNE TIGER
+            <span className="block text-[9px] font-medium tracking-[0.25em] text-[#e8b98a]">PG SOFT · 3×3</span>
+          </h1>
+          <dl className="rounded-lg bg-black/55 px-2.5 py-1 text-center">
+            <dt className="text-[9px] uppercase tracking-widest text-[#e8b98a]">Prêmio</dt>
+            <dd className="text-sm font-bold text-[#ffd76a]">{win ? win.amount.toFixed(2) : "0.00"}</dd>
+          </dl>
         </header>
 
         <img
-          src={`${ART}/${mascot === "golden" ? "golden" : mascot === "gesture" ? "gesture" : "idle"}.webp`}
-          alt={mascot === "idle" ? "Tigre aguardando" : "Tigre reagindo ao prêmio"}
-          className="h-24 w-24 object-contain transition-transform duration-500"
-          style={{ transform: mascot === "idle" ? "none" : "scale(1.12)" }}
+          src={`${ART}/${mascot === "gold" ? "golden" : mascot === "cheer" ? "gesture" : "idle"}.webp`}
+          alt={mascot === "idle" ? "Tigre aguardando" : "Tigre reagindo ao giro"}
+          className="relative z-10 mx-auto mt-1 h-16 w-16 object-contain"
+          style={{ transform: mascot === "idle" ? "none" : "scale(1.15)", transition: "transform .4s" }}
         />
 
         <div
-          className="relative w-full rounded-2xl p-3"
+          className="relative z-10 mx-3 mt-1 flex-1 rounded-xl p-2"
           style={{ backgroundImage: `url(${ART}/backdrop-gold.webp)`, backgroundSize: "100% 100%" }}
         >
-          <div className="grid grid-cols-3 gap-1.5">
-            {grid.map((symbol, i) => (
-              <div
-                key={i}
-                className={`flex aspect-square items-center justify-center rounded-lg bg-[#3a0d16]/70 ${
-                  winCells.has(i) ? "tg-win" : ""
-                } ${spinning ? "" : "tg-cell-drop"}`}
-              >
-                <img
-                  src={symbolUrl(symbol)}
-                  alt={TIGER_SYMBOL_LABEL[symbol] ?? "símbolo"}
-                  className="h-full w-full object-contain p-1"
-                  draggable={false}
-                />
-              </div>
-            ))}
+          <div className="grid h-full grid-cols-3 grid-rows-3 gap-1.5">
+            {grid.map((symbol, i) => {
+              const column = i % 3;
+              const shown = column < abertas || !spinning;
+              return (
+                <div
+                  key={i}
+                  className={`flex items-center justify-center rounded-lg bg-[#2a0a10]/80 ${winCells.has(i) && !spinning ? "tg-glow" : ""} ${shown && !spinning ? "tg-drop" : ""}`}
+                >
+                  <img src={symbolUrl(shown ? symbol : cycleSymbol())} alt={TIGER_SYMBOL_LABEL[symbol] ?? "símbolo"} className="h-full w-full object-contain p-1" draggable={false} />
+                </div>
+              );
+            })}
           </div>
-          {win ? (
+          {win && !spinning ? (
             <div
-              className={`absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-xl px-3 py-2 text-center font-extrabold shadow-lg ${
-                bigWin ? "bg-[#ffd76a] text-[#3a0d16] text-lg" : "bg-[#3a0d16]/90 text-[#ffd76a]"
-              }`}
+              className={`absolute inset-x-8 top-1/2 -translate-y-1/2 rounded-xl px-3 py-2 text-center font-extrabold ${bigWin ? "bg-[#ffd76a] text-[#3a0d16]" : "bg-[#2a0a10]/92 text-[#ffd76a]"}`}
               role="status"
             >
-              {bigWin ? "BIG WIN " : "GANHOU "} {win.amount.toFixed(2)}
+              {bigWin ? "BIG WIN" : "GANHOU"} {win.amount.toFixed(2)}
             </div>
           ) : null}
         </div>
 
-        <p aria-live="polite" className="min-h-5 text-center text-xs text-[#f0d9b0]">
+        <p aria-live="polite" className="relative z-10 min-h-4 px-3 pt-1 text-center text-[10px] text-[#f0d9b0]">
           {message}
           {freeSpins > 0 ? ` · ${freeSpins} free spin(s)` : ""}
         </p>
 
-        <div className="flex w-full items-center justify-center gap-2">
-          {BETS.map((b) => (
-            <button
-              key={b}
-              type="button"
-              onClick={() => setBet(b)}
-              disabled={spinning}
-              className={`min-h-9 rounded-full px-3 text-xs font-bold ${
-                bet === b ? "bg-[#ffd76a] text-[#3a0d16]" : "bg-[#3a0d16]/80 text-[#f0d9b0]"
-              }`}
-            >
-              {b}
-            </button>
-          ))}
+        <footer className="relative z-10 flex items-end justify-between gap-2 px-3 pb-3 pt-1">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => betStep(-1)} disabled={spinning} aria-label="Diminuir aposta" className="h-7 w-7 rounded-full bg-black/60 text-sm font-bold text-[#f0d9b0]">−</button>
+              <span className="min-w-12 rounded bg-black/55 px-1 text-center text-xs font-bold text-[#ffd76a]">{bet.toFixed(2)}</span>
+              <button type="button" onClick={() => betStep(1)} disabled={spinning} aria-label="Aumentar aposta" className="h-7 w-7 rounded-full bg-black/60 text-sm font-bold text-[#f0d9b0]">+</button>
+            </div>
+            <div className="flex gap-1">
+              <button type="button" onClick={() => setTurbo((t) => !t)} aria-pressed={turbo} className={`rounded px-2 py-0.5 text-[9px] font-bold ${turbo ? "bg-[#ffd76a] text-[#3a0d16]" : "bg-black/55 text-[#e8b98a]"}`}>TURBO</button>
+              <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className={`rounded px-2 py-0.5 text-[9px] font-bold ${auto ? "bg-[#ffd76a] text-[#3a0d16]" : "bg-black/55 text-[#e8b98a]"}`}>AUTO</button>
+              <button type="button" onClick={() => setMuted((m) => !m)} className="rounded bg-black/55 px-2 py-0.5 text-[9px] font-bold text-[#e8b98a]">{muted ? "SOM OFF" : "SOM ON"}</button>
+            </div>
+          </div>
+
           <button
             type="button"
-            onClick={() => setMuted((m) => !m)}
-            className="min-h-9 rounded-full bg-[#3a0d16]/80 px-3 text-xs font-bold text-[#f0d9b0]"
+            onClick={() => spin(freeSpins > 0)}
+            disabled={spinning}
+            aria-label={freeSpins > 0 ? "Free spin" : "Girar"}
+            className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-[#8a5a1c] bg-gradient-to-b from-[#ffd76a] to-[#d99a2b] text-[10px] font-extrabold text-[#3a0d16] shadow-lg disabled:opacity-60"
           >
-            {muted ? "Som off" : "Som on"}
+            {spinning ? "…" : freeSpins > 0 ? "FREE" : "GIRAR"}
           </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={spin}
-          disabled={spinning}
-          className="min-h-12 w-full rounded-full bg-gradient-to-b from-[#ffd76a] to-[#e0a83c] text-base font-extrabold text-[#3a0d16] disabled:opacity-60"
-        >
-          {spinning ? "Girando…" : freeSpins > 0 ? "Free spin" : `Girar (${bet})`}
-        </button>
-
-        <dl className="grid w-full grid-cols-2 gap-2 text-center text-xs">
-          <div className="rounded-lg bg-[#3a0d16]/70 px-2 py-1.5">
-            <dt className="text-[#e8b98a]">Saldo</dt>
-            <dd className="font-bold text-[#ffd76a]">{balance === null ? "…" : balance.toFixed(2)}</dd>
-          </div>
-          <div className="rounded-lg bg-[#3a0d16]/70 px-2 py-1.5">
-            <dt className="text-[#e8b98a]">Símbolos</dt>
-            <dd className="text-[#f0d9b0]">{Object.values(TIGER_SYMBOL_LABEL).join(" · ")}</dd>
-          </div>
-        </dl>
+        </footer>
       </div>
     </main>
   );
