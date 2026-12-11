@@ -44,7 +44,7 @@ export interface CmsCover {
 }
 
 export interface CmsBrand {
-  tradeName: "Esmeralda Bet";
+  tradeName: "NobreBet";
   tagline: string;
   primaryLogo: string;
   symbol: string;

@@ -31,6 +31,21 @@ const emeraldDisplay = localFont({
 export const metadata: Metadata = {
   title: BRAND.copy.homeTitle,
   description: BRAND.copy.homeDescription,
+  applicationName: BRAND.name,
+  icons: {
+    icon: [
+      { url: BRAND.assets.favicon32, sizes: "32x32", type: "image/png" },
+      { url: BRAND.assets.favicon192, sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: BRAND.assets.appleTouchIcon, sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    title: BRAND.copy.homeTitle,
+    description: BRAND.copy.homeDescription,
+    siteName: BRAND.name,
+    locale: "pt_BR",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {
@@ -38,8 +53,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0B1411" },
-    { media: "(prefers-color-scheme: light)", color: "#F5F8F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#121212" },
+    { media: "(prefers-color-scheme: light)", color: "#F2EDE7" },
   ],
 };
 

@@ -55,6 +55,7 @@ export const COMMON_WEAK_PASSWORDS = new Set([
   "esmeralda123",
   "esmeralda2026",
   "esmeraldabet",
+  "nobrebet",
   "labzero#2026",
 ]);
 

@@ -41,7 +41,7 @@ const AUTHORIZED_DEMO_ROUTES = new Set<string>([
   "/demos/jackpot",
 ]);
 const BRAND_ASSET_KEYS = Object.keys(BRAND.assets) as [keyof typeof BRAND.assets, ...(keyof typeof BRAND.assets)[]];
-const BRAND_COLORS = Object.values(BRAND.palette) as [string, ...string[]];
+const BRAND_COLORS = [...new Set(Object.values(BRAND.palette))] as [string, ...string[]];
 const Category = z.object({ key: z.enum(["destaques", "slots", "classicos", "outros"]), label: cleanText(40), description: cleanText(160) });
 const Cover = z.object({
   demoRoute: z.string().refine((v) => AUTHORIZED_DEMO_ROUTES.has(v)),

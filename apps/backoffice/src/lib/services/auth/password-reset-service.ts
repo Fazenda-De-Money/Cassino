@@ -134,9 +134,9 @@ export async function requestPasswordResetWithSmtp(
   try {
     await sendLocalSmtpMail(smtpCfg, {
       to: issued.recipientEmail,
-      subject: "[Esmeralda Bet Homologação] Redefinição de senha (ambiente local)",
+      subject: "[NobreBet Homologação] Redefinição de senha (ambiente local)",
       text: [
-        "Você solicitou a redefinição de senha no ambiente demonstrativo local da Esmeralda Bet.",
+        "Você solicitou a redefinição de senha no ambiente demonstrativo local da NobreBet.",
         "",
         `Acesse o link válido por 15 minutos (uso único): ${resetUrl}`,
         "",

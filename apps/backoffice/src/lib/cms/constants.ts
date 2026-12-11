@@ -36,6 +36,6 @@ export const AUTHORIZED_DEMO_ROUTES = [
   "/demos/jackpot",
 ] as const;
 
-const BRAND_COLORS = Object.values(BRAND.palette) as [string, ...string[]];
+const BRAND_COLORS = [...new Set(Object.values(BRAND.palette))] as [string, ...string[]];
 const BRAND_ASSET_KEYS = Object.keys(BRAND.assets) as [keyof typeof BRAND.assets, ...(keyof typeof BRAND.assets)[]];
 export const AUTHORIZED_BRAND = { tradeName: BRAND.name, assets: BRAND.assets, colors: BRAND_COLORS, assetKeys: BRAND_ASSET_KEYS };

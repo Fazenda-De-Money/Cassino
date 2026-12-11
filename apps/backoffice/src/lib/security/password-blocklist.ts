@@ -3,7 +3,7 @@
 const COMPROMISED_CORPUS = `
 password passw0rd administrator qwerty qwertyuiop letmein welcome monkey dragon baseball football iloveyou
 trustno1 sunshine princess superman starwars access master freedom whatever ashley michael jessica charlie
-andrew corezero esmeralda esmeraldabet igaming labzero#2026 trynux brasil trocar acesso usuario operador
+andrew corezero esmeralda esmeraldabet nobre nobrebet igaming labzero#2026 trynux brasil trocar acesso usuario operador
 sistema 123456 12345678 123456789 123456789012 111111 1234567 123123 abc123 696969 shadow 666666 123321 mustang 1234567890
 654321 1qaz2wsx 7777777 fuckyou 121212 000000 qazwsx 123qwe killer jordan jennifer zxcvbnm asdfgh hunter
 buster soccer harley batman tigger fuckme robert thomas hockey ranger daniel klaster 112233 george asshole

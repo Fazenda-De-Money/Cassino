@@ -1,4 +1,5 @@
 import net from "node:net";
+import { BRAND } from "@/config/brand";
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 const HEADER_SAFE_RE = /[\r\n]/g;
@@ -21,7 +22,7 @@ export function resolveLocalSmtpConfig(env: NodeJS.ProcessEnv = process.env): Lo
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error("SMTP_INVALID_PORT");
   }
-  const from = (env.IGC_SMTP_FROM ?? "no-reply@esmeraldabet.local").replace(HEADER_SAFE_RE, "").trim();
+  const from = (env.IGC_SMTP_FROM ?? "no-reply@nobrebet.local").replace(HEADER_SAFE_RE, "").trim();
   const timeoutMs = Math.min(10_000, Math.max(300, Number(env.IGC_SMTP_TIMEOUT_MS ?? 3000) || 3000));
   return { host, port, from, timeoutMs };
 }
@@ -53,7 +54,7 @@ export async function sendLocalSmtpMail(
   const subject = sanitizeHeader(msg.subject);
   const from = sanitizeHeader(cfg.from);
   const rawMessage = [
-    `From: Esmeralda Bet Local <${from}>`,
+    `From: ${BRAND.name} Local <${from}>`,
     `To: <${to}>`,
     `Subject: ${subject}`,
     `Date: ${new Date().toUTCString()}`,

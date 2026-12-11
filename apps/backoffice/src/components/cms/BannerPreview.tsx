@@ -112,8 +112,8 @@ export function CategoryPreview({ payload }: { payload: Record<string, unknown> 
   return (
     <section aria-label="Preview de categoria" className="space-y-2 rounded-md border p-3">
       <p className="text-xs font-semibold text-[var(--muted-foreground)]">Preview de chip e descrição no catálogo</p>
-      <div className="flex flex-wrap items-center gap-3 rounded-md p-3" style={{ background: BRAND.palette.obsidian, color: BRAND.palette.offWhite }}>
-        <span className="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold" style={{ background: "#0a5b3f" }}>
+      <div className="flex flex-wrap items-center gap-3 rounded-md p-3" style={{ background: BRAND.palette.background, color: BRAND.palette.textPrimary }}>
+        <span className="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold" style={{ background: BRAND.palette.bronzeDark, color: BRAND.palette.textPrimary }}>
           {label}
         </span>
         <div className="min-w-0 text-xs">
@@ -164,8 +164,8 @@ export function BrandPreview({
       aria-label="Preview da identidade"
       className="flex flex-wrap items-center gap-4 rounded-md border p-3"
       style={{
-        background: BRAND.palette.obsidian,
-        color: BRAND.palette.offWhite,
+        background: BRAND.palette.background,
+        color: BRAND.palette.textPrimary,
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- asset oficial estático */}
