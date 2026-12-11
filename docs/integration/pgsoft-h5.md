@@ -172,3 +172,15 @@ Os dez títulos ficam jogáveis na máquina do dono por dois apps no cais
   (padrão do cais). Sem isso o iframe do jogo volta bloqueado com o CSP de
   `localhost`, mesmo com o serviço no ar (a env de runtime segue valendo para a
   rota `/api/pg/launch`).
+- **Splash parado no browser headed da VM (11/dez):** com o Chromium headed do
+  Colab (VNC, sem GPU) o shell H5 para no splash sem nunca buscar o config; o
+  MESMO page em headless busca `126/8270b42ff8.8314f.json` + assets e completa o
+  boot (com e sem `btt=1`). O gate não é o parâmetro nem o servidor — o log de
+  requests do serviço é idêntico nos dois casos — é o renderer headed do Colab
+  ("nesta VM o motor H5 satura um core", já dito acima). No PC do dono, com GPU
+  real, o jogo completa. Correções que saíram do mesmo diagnóstico:
+  `Service-Worker-Allowed: /` no `sw.js` (sem o header o registro do SW do shell
+  era rejeitado e o console acusava scope), `pingTimeout: 60000` no socket.io
+  (o proxy do CAIS derrubava o socket a cada ~15-20 s com "ping timeout") e log
+  de requests no serviço (`REQ <status> <método> <url>`), porque o shell H5 não
+  loga nada e sem ele o boot é invisível.
