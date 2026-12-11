@@ -24,7 +24,7 @@ export interface CatalogIntegrityManifest {
   synthetic_only: true;
   per_user_manipulation_allowed: false;
   crash_arcade_status: "ISOLATED_410";
-  pgsoft_h5_status: "REMOVED_410";
+  pgsoft_h5_status: "ACTIVE_EXTERNAL_H5";
   models_count: number;
   manifest_sha256: string;
   models: CatalogModelIntegrityEntry[];
@@ -58,7 +58,7 @@ export function getCatalogIntegrityManifest(): CatalogIntegrityManifest {
     synthetic_only: true,
     per_user_manipulation_allowed: false,
     crash_arcade_status: "ISOLATED_410",
-    pgsoft_h5_status: "REMOVED_410",
+    pgsoft_h5_status: "ACTIVE_EXTERNAL_H5",
     models_count: models.length,
     manifest_sha256: manifestSha256,
     models,

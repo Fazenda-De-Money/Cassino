@@ -1,64 +1,93 @@
 "use client";
 
-import { ArrowLeft, Ban } from "lucide-react";
+import { ArrowLeft, RotateCcw } from "lucide-react";
 import Link from "next/link";
-import type { ArcadeGameSpec } from "@/config/arcade-games";
 import { useGameReturnHref } from "@/lib/navigation/use-game-return";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import type { ArcadeGameSpec } from "@/config/arcade-games";
 
-/**
- * Painel honesto para títulos arcade cuja distribuição externa depende de validação de licença
- * e build de terceiros (INT-MED-05). Nunca monta iframe apontando para /arcade/<slug> inexistente.
- */
+function createSessionId(slug: string): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${slug}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `${slug}-${Date.now().toString(36)}`;
+}
+
+const subscribeNoop = () => () => {};
+const getClientHost = () => (typeof window !== "undefined" ? window.location.host : "");
+const getServerHost = () => "";
+
 export function ArcadeGameFrame({ game }: { game: ArcadeGameSpec }) {
   const returnHref = useGameReturnHref();
+  const [reloadState, setReloadState] = useState(() => ({
+    count: 0,
+    sessionId: createSessionId(game.slug),
+  }));
+  const host = useSyncExternalStore(subscribeNoop, getClientHost, getServerHost);
+
+  const iframeSrc = useMemo(() => {
+    const base = `/arcade/${game.slug}/index.html`;
+    if (!host && game.mathGame) {
+      return null;
+    }
+    if (game.mathGame) {
+      const rgsUrl = encodeURIComponent(`${host}/api/stake-rgs/${game.mathGame}`);
+      const sessionId = encodeURIComponent(reloadState.sessionId);
+      return `${base}?rgs_url=${rgsUrl}&sessionID=${sessionId}&currency=USD&lang=en`;
+    }
+    if (game.queryString) {
+      return `${base}?${game.queryString}`;
+    }
+    return base;
+  }, [game.mathGame, game.queryString, game.slug, host, reloadState.sessionId]);
 
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-[#0b1411] text-[#f5f7f4]">
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#1c3228] bg-[#101c18] px-4">
-        <div className="flex min-w-0 items-center gap-3">
+    <div className="flex h-dvh w-full flex-col bg-[#181a22] text-[#f7f8fa]">
+      <header className="flex h-11 shrink-0 items-center justify-between border-b border-[#363c52] bg-[#1f222e] px-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href={returnHref}
-            data-testid="arcade-back-link"
-            aria-label="Voltar ao catálogo"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#244335] bg-[#162721] px-3 text-xs font-semibold text-[#f5f7f4] transition-colors hover:border-[#10c27a] hover:text-[#10c27a]"
+            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#363c52] bg-[#222532] px-2.5 text-xs font-semibold text-[#f7f8fa] transition-colors hover:border-[#16b364] hover:text-[#16b364]"
           >
             <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-            <span>Voltar</span>
+            <span>Jogos</span>
           </Link>
-          <h1 className="truncate text-sm font-bold tracking-tight text-[#f5f7f4]">{game.title}</h1>
-          <span className="hidden rounded-full border border-[#d9b56a]/40 bg-[#d9b56a]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#e9cb88] sm:inline-block">
-            Indisponível · Licença pendente
+          <h1 className="truncate text-sm font-bold tracking-tight text-[#f7f8fa]">{game.title}</h1>
+          <span className="hidden rounded-full border border-[#16b364]/40 bg-[#16b364]/15 px-2 py-0.5 text-[11px] font-semibold text-[#16b364] sm:inline-block">
+            {game.categoryLabel}
           </span>
         </div>
+
+        <button
+          type="button"
+          onClick={() =>
+            setReloadState((prev) => ({
+              count: prev.count + 1,
+              sessionId: createSessionId(game.slug),
+            }))
+          }
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#363c52] bg-[#222532] px-2.5 text-xs font-semibold text-[#b4bcd0] transition-colors hover:border-[#16b364] hover:text-[#f7f8fa]"
+          aria-label={`Reiniciar ${game.title}`}
+        >
+          <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Reiniciar</span>
+        </button>
       </header>
 
-      <main className="flex flex-1 items-center justify-center p-6">
-        <section
-          aria-labelledby="arcade-unavailable-title"
-          data-testid="arcade-unavailable-panel"
-          className="w-full max-w-lg rounded-2xl border border-[#244335] bg-[#101c18] p-6 shadow-xl"
-        >
-          <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#d9b56a]/30 bg-[#d9b56a]/10 text-[#e9cb88]">
-            <Ban aria-hidden="true" className="h-5 w-5" />
+      <main className="relative flex-1 overflow-hidden bg-[#181a22]">
+        {iframeSrc ? (
+          <iframe
+            key={`${game.slug}-${reloadState.count}`}
+            src={iframeSrc}
+            title={game.title}
+            allow="autoplay; fullscreen"
+            className="h-full w-full border-0 bg-[#181a22]"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-sm text-[#b4bcd0]">
+            Carregando {game.title}...
           </div>
-          <h2 id="arcade-unavailable-title" className="text-lg font-bold text-[#f5f7f4]">
-            Título indisponível nesta homologação
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#b7c8bf]">
-            O módulo <strong className="text-[#f5f7f4]">{game.title}</strong> ({game.categoryLabel}) depende de
-            pacote de terceiros cuja licença de distribuição não foi validada para esta entrega. Nenhum script
-            externo foi carregado.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link
-              href={returnHref}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#10c27a] px-4 text-sm font-bold text-[#052318] transition-colors hover:bg-[#19d68a]"
-            >
-              <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-              <span>Explorar demonstrações disponíveis</span>
-            </Link>
-          </div>
-        </section>
+        )}
       </main>
     </div>
   );

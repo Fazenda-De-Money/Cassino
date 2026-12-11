@@ -25,8 +25,6 @@ export interface ArcadeGameSpec {
   readonly imageAlt: string;
   readonly searchKeywords: string;
   readonly featuredRank: number;
-  readonly sourceRepository: string;
-  readonly governanceStatus: "LICENSE_BLOCKED";
   readonly mathGame?: StakeMathGameId;
   readonly queryString?: string;
 }
@@ -43,8 +41,6 @@ export const ARCADE_GAMES: readonly ArcadeGameSpec[] = [
     imageAlt: "Plinko Esmeralda com pirâmide de pinos e multiplicadores",
     searchKeywords: "Plinko bola fisica piramide multiplicador arcade",
     featuredRank: 8,
-    sourceRepository: "https://github.com/AnsonH/plinko-game.git",
-    governanceStatus: "LICENSE_BLOCKED",
   },
   {
     id: "arcade-lines",
@@ -57,8 +53,6 @@ export const ARCADE_GAMES: readonly ArcadeGameSpec[] = [
     imageAlt: "Lines Slot 5x3 em tema Esmeralda Clássica",
     searchKeywords: "Lines slot 5x3 linhas bonus freegame",
     featuredRank: 9,
-    sourceRepository: "https://github.com/engineio/web-sdk.git",
-    governanceStatus: "LICENSE_BLOCKED",
     mathGame: "0_0_lines",
   },
   {
@@ -72,8 +66,6 @@ export const ARCADE_GAMES: readonly ArcadeGameSpec[] = [
     imageAlt: "Ways Slot 5x3 caminhos premiados em tema Esmeralda Clássica",
     searchKeywords: "Ways slot 243 caminhos bonus freegame",
     featuredRank: 10,
-    sourceRepository: "https://github.com/engineio/web-sdk.git",
-    governanceStatus: "LICENSE_BLOCKED",
     mathGame: "0_0_ways",
   },
   {
@@ -87,8 +79,6 @@ export const ARCADE_GAMES: readonly ArcadeGameSpec[] = [
     imageAlt: "Cluster Pays com cascata e multiplicadores de posição",
     searchKeywords: "Cluster pays slot cascata multiplicador grade",
     featuredRank: 11,
-    sourceRepository: "https://github.com/engineio/web-sdk.git",
-    governanceStatus: "LICENSE_BLOCKED",
     mathGame: "0_0_cluster",
   },
   {
@@ -102,8 +92,6 @@ export const ARCADE_GAMES: readonly ArcadeGameSpec[] = [
     imageAlt: "Scatter Pays grade 6x5 pay-anywhere com cascata",
     searchKeywords: "Scatter pays slot 6x5 cascata pay anywhere",
     featuredRank: 12,
-    sourceRepository: "https://github.com/engineio/web-sdk.git",
-    governanceStatus: "LICENSE_BLOCKED",
     mathGame: "0_0_scatter",
   },
   {
@@ -117,19 +105,13 @@ export const ARCADE_GAMES: readonly ArcadeGameSpec[] = [
     imageAlt: "Parol Nights slot 5x3 com 40 linhas, Free Spins e Hold & Win",
     searchKeywords: "Parol Nights slot 40 linhas free spins hold win phaser",
     featuredRank: 13,
-    sourceRepository: "https://github.com/minterwelon-dev/Parol-Nights--Slots-Game.git",
-    governanceStatus: "LICENSE_BLOCKED",
     queryString: "clean=1",
   },
 ];
 
 export const ARCADE_GAME_IDS: ReadonlySet<string> = new Set(ARCADE_GAMES.map((game) => game.id));
 
-export type UnavailableArcadeCatalogItem = Omit<ProductCatalogItem, "availability"> & {
-  availability: "unavailable";
-};
-
-export const ARCADE_CATALOG_ITEMS: readonly UnavailableArcadeCatalogItem[] = ARCADE_GAMES.map((game) => ({
+export const ARCADE_CATALOG_ITEMS: readonly ProductCatalogItem[] = ARCADE_GAMES.map((game) => ({
   id: game.id,
   title: game.title,
   categoryLabel: game.categoryLabel,
@@ -139,13 +121,13 @@ export const ARCADE_CATALOG_ITEMS: readonly UnavailableArcadeCatalogItem[] = ARC
   webpSrcSet: "",
   imageAlt: game.imageAlt,
   searchKeywords: game.searchKeywords,
-  availability: "unavailable" as const,
-  featured: false,
+  availability: "available" as const,
+  featured: true,
   embeddedTitle: false,
   coverWidth: 480,
   coverHeight: 600,
   productCategory: game.productCategory,
-  isFeatured: false,
+  isFeatured: true,
   featuredRank: game.featuredRank,
 }));
 

@@ -1,4 +1,5 @@
 import type { EmeraldModelCardItem } from "@/components/catalog/EmeraldModelCard";
+import { ARCADE_CATALOG_ITEMS } from "@/config/arcade-games";
 import { EMERALD_SHOWCASE_MODELS } from "@/config/emerald-catalog-showcase";
 import { ENGINE_GAMES } from "@/config/engine-games";
 import { EXPERIMENTAL_VISUAL_DEMOS, toExperimentalDemoCardItem } from "@/config/experimental-demos";
@@ -184,8 +185,9 @@ function applyEditorialCover(base: EmeraldModelCardItem): ProductCatalogItem {
 }
 
 export const PRODUCT_CATALOG_ITEMS: readonly ProductCatalogItem[] = [
-  // Catálogo ativo restrito às 15 demonstrações autorizadas (arcade H5 com licença pendente e crash quarentenado excluídos).
+  // Demo "crash" segue fora: isolado por AUDIT-A-CRIT-008 (o Aviador Esmeralda cobre o gênero).
   ...ENGINE_GAMES.map(applyEditorialCover),
+  ...ARCADE_CATALOG_ITEMS,
   ...EXPERIMENTAL_VISUAL_DEMOS.filter((demo) => demo.slug !== "crash")
     .map(toExperimentalDemoCardItem)
     .map(applyEditorialCover),
