@@ -21,8 +21,16 @@ import "dotenv/config"
 //   cert: certificate,
 // }
 const app = express()
+// Log de requests: o shell H5 não loga nada e, sem isto, não há visibilidade
+// do que a página busca (diagnóstico do splash parado no CAIS).
+app.use((req: Request, res: Response, next) => {
+   res.on("finish", () => console.log("REQ", res.statusCode, req.method, req.originalUrl.slice(0, 110)))
+   next()
+})
 const httpServer = http.createServer(app)
-const io = new Server(httpServer)
+// Grazas de ping maiores: pelo proxy do CAIS o socket.io caía a cada ~15-20 s
+// ("ping timeout" + reconexão no log); 60 s de tolerância segura o keep-alive.
+const io = new Server(httpServer, { pingInterval: 25000, pingTimeout: 60000 })
 
 console.log(figlet.textSync("API DE JOGOS JOHN"), "\n")
 
