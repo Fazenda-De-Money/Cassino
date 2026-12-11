@@ -20,7 +20,7 @@ relativos à raiz do repo (`scripts/probe-h5.js`), lá são absolutos.
 | PAM (login/contas) | app `core-zero-pam-staging` (env 1, rede do player)           | login e cadastro funcionando                       |
 | Repo             | `github.com/Fazenda-De-Money/Cassino`, branch `main` = `feat/cais-pgsoft-h5-deploy` (ff) | commits da deploy até `314471c6`+            |
 | Conta de teste   | `teste-cais@lab.igaming.test` / `TesteCais#2026!`             | "Conta criada" + sessão logada (perfil "TC")       |
-| Tokens           | cofre `kh` — alias `github` (PAT do GitHub, 90 dias) e `teste-colab`. A cópia selada vive em `kimi-hybrid/cofre/` no Drive | `kh list` mostra os aliases. **`cais.token` e `cais-deploy.token` NÃO têm alias no cofre** e o disco local da VM (`~/.config/core-zero/`) já foi perdido: sem eles `/api/apps/<id>/logs`, deploys e envs do cais ficam mudos. Cadastrar com `cofre.cadastrar(home, drive, porta, "cais", <token>)` |
+| Tokens           | cofre `kh` — aliases `github` (PAT do GitHub, 90 dias), `cais` (token admin do cais, `cais_tk_…`, criado 11/dez) e `teste-colab`. A cópia selada vive em `kimi-hybrid/cofre/` no Drive | `kh list` mostra os aliases. A API do cais aceita `Authorization: Bearer <token>` (`X-Cais-Token` devolve 401). `cais-deploy` segue sem alias — o admin cobre. O disco local `~/.config/core-zero/` foi perdido de vez |
 | Worktree         | `/content/estudo/fazenda-cassino` (Drive, em `main`); `/tmp/cassino-deploy` (efêmero) | — |
 
 **A URL do jogo com sessão** (token do usuário `teste-cais`; serve para testar):
@@ -273,16 +273,24 @@ Nó de Execução" → GitHub App). O App `cais-a43ec1a3` foi criado pelo Manife
 Flow em 11/dez e está *conectado* ao cais, mas **sem bind** — fica para quando
 o repo virar privado ou para PR previews.
 
-O que **não** dispara o deploy, medido em 11/dez: o repo
-`Fazenda-De-Money/Cassino` tem **0 webhooks** de repositório; nenhum App cais
-está instalado na conta SALOMBRAS (instalados: ChatGPT Codex Connector,
-Claude, Render, Vercel); e o scheduler do cais (tick de 30 s) só cuida de
-backup, uptime, tasks e limpeza de Docker — não consulta o git. A auditoria do
-cais também não registra evento de deploy. Ou seja: o auto-deploy dispara de
-alguma chamada à API (há tokens chamados "deploy" na auditoria), não de webhook
-do GitHub. Se um dia quiser gatilho pelo próprio GitHub, é preciso criar o
-webhook em `https://cais.in100tiva.com/hooks/github` com o segredo do cais
-(`hook_secret`, sensível no banco, sem tela).
+O gatilho é o webhook de **instalação** do App na **org**: ele não aparece em
+`GET /repos/Fazenda-De-Money/Cassino/hooks` (retorna `[]`) nem na página de
+instalações da conta pessoal SALOMBRAS — só em
+`github.com/organizations/Fazenda-De-Money/settings/installations`, onde
+`cais-in100tiva` está listado. Push na branch acompanhada → GitHub entrega ao
+App → o cais valida com o segredo do App e enfileira o deploy. Medido em
+11/dez: #49, #51, #53 e #55, todos `succeeded` ~1 min após cada push.
+
+O que **não** dispara, medido no mesmo dia: webhook de repositório (0 no repo);
+scheduler do cais (tick de 30 s = backup, uptime, tasks e limpeza de Docker,
+sem poll de git); auditoria do cais (não registra evento de deploy).
+
+Com o token do cais no cofre, a API volta a ser legível:
+
+```sh
+kh run --env CAIS_TOKEN=cais -- sh -c \
+  'curl -s -H "Authorization: Bearer $CAIS_TOKEN" https://cais.in100tiva.com/api/apps/7/logs'
+```
 
 ## 9. Última verificação completa (11/dez/2026)
 
