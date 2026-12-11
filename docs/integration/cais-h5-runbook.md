@@ -300,7 +300,36 @@ Duas lições que custaram:
   do jogo; `connect-src` agora inclui a origem do pgsoft-h5 no `proxy.ts` **e** no
   `next.config.ts` (os dois montam o header).
 
-## 9. GitHub App e o gatilho do deploy (11/dez/2026)
+## 9. O que falta pro Fortune Tiger original fechar 100% (11/dez/2026)
+
+O shell H5 (build B) pede bundles que a nossa cópia do H5 (build A) não tem. O
+loader sobe 0→89% e para em **C1009 / "Launch Failed"** com retry interno e
+zero erro de rede. Os dez arquivos abaixo não existem em lugar nenhum
+alcançável (repo, bundle git de 151 MB parcial, CDN `public.icgxzz3el.com`,
+site da PG, Stake, `handoff/`, fontes dos outros cassinos); hoje cada um tem
+uma **cópia de vizinho** — nome certo, conteúdo de bundle irmão:
+
+```
+shared/d56091e6dc/8e5573f9bf.db3c0.json
+shared/b4f8165174/2b3209ff81.9612e.json
+shared/f72f5b9e6e/e2897e9175.85838.json
+shared/8e5f11ad96/94fe3de9df.d0141.json
+shared/37fadb0591/414cfc6df9.8c694.json
+shared/3d9bb7755c/72de2246ce.67acb.json
+126/e196db4ca9.64939.json
+126/assets/resources/import/0f/0f2bbc437.105f3.json
+126/assets/resources/import/02/02776b019.0e7f1.json
+126/assets/resources/import/01/010589424.10cd3.json
+```
+
+Com o build H5 completo em mãos (zip ou um casino que o sirva inteiro), colar
+esses dez arquivos em `services/pgsoft-h5/src/public/` e redeployar fecha o
+jogo — o resto da cadeia já está verde: guia responde (~0,08 s), 0 erros de
+console, sessão inicia, socket.io sobe, `or`/`api` apontando pro nosso host,
+domínio `api.apps.in100tiva.com` com cert no cais, rotas `GameName/Get` e do
+config de bundle no lugar.
+
+## 10. GitHub App e o gatilho do deploy (11/dez/2026)
 
 Os apps `pgsoft-h5` (7) e `esmeralda-player` (6) estão bindados no GitHub App
 **`cais-in100tiva`** (Configurações → Geral & Build → "Integrações, Previews &
@@ -327,7 +356,7 @@ kh run --env CAIS_TOKEN=cais -- sh -c \
   'curl -s -H "Authorization: Bearer $CAIS_TOKEN" https://cais.in100tiva.com/api/apps/7/logs'
 ```
 
-## 10. Última verificação completa (11/dez/2026)
+## 11. Última verificação completa (11/dez/2026)
 
 Passos 1-6 do §5 todos verdes, medidos: `/status` operational em 1,2 s;
 `game_launch` status 1 com `&t=` em 1,0 s; `verifySession` `dt.st=1` + `atk`;
