@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, CheckCircle2, Lock, Mail, User } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { resetIdentitySession } from "@/lib/auth/session-query";
 import { ApiClientError, playerFetch } from "@/lib/client/api";
 import {
@@ -46,6 +46,9 @@ export function PlayerRegisterForm({
   const [terms, setTerms] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<RegisterFieldName, boolean>>>({});
   const [regErrors, setRegErrors] = useState<RegisterErrors>({});
+  const [website, setWebsite] = useState("");
+  const [notRobot, setNotRobot] = useState(false);
+  const mountedAt = useRef(Date.now());
 
   const regValues: RegisterFormValues = {
     firstName,
@@ -87,6 +90,11 @@ export function PlayerRegisterForm({
       setBannerError("Corrija os campos assinalados antes de cadastrar.");
       return;
     }
+    if (!notRobot) {
+      emitSignal("error");
+      setBannerError('Marque "Não sou um robô" para continuar.');
+      return;
+    }
 
     setBusy(true);
     setBannerError(null);
@@ -102,6 +110,9 @@ export function PlayerRegisterForm({
           displayName: `${fn} ${ln}`,
           email: regEmail.trim(),
           password: regPassword,
+          website,
+          elapsedMs: Date.now() - mountedAt.current,
+          notRobot,
         }),
       });
       await resetIdentitySession(queryClient);
@@ -119,6 +130,17 @@ export function PlayerRegisterForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
+      <input
+        type="text"
+        name="website"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        placeholder="Site (robô preenche; humano não vê)"
+        className="absolute -left-[9999px] h-px w-px overflow-hidden opacity-0"
+      />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <EsmeraldaPillInput
           label="Nome"
@@ -260,6 +282,22 @@ export function PlayerRegisterForm({
           </p>
         ) : null}
       </div>
+
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 px-1 text-xs leading-snug text-[#d4e4dc]">
+        <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+          <input
+            type="checkbox"
+            checked={notRobot}
+            onChange={(e) => setNotRobot(e.target.checked)}
+            className="peer h-5 w-5 cursor-pointer appearance-none rounded border border-[#34383e] bg-[#1c1e21] checked:border-[#b88245] checked:bg-[#b88245]"
+          />
+          <Check
+            aria-hidden="true"
+            className="pointer-events-none absolute h-3.5 w-3.5 text-[#121212] opacity-0 peer-checked:opacity-100"
+          />
+        </span>
+        <span>Não sou um robô</span>
+      </label>
 
       <button
         type="submit"
