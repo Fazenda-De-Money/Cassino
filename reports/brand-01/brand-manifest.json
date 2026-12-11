@@ -1,0 +1,55 @@
+{
+  "releaseCandidate": "NOBREBET-BRAND-RC-01",
+  "projectTechnicalName": "CORE_ZERO",
+  "brandCommercialName": "NobreBet",
+  "brandShortName": "Nobre",
+  "brandDisplayName": "NobreBet",
+  "visualDirection": "GRAPHITE_AND_BRONZE",
+  "localDemoOnly": true,
+  "realMoneyEnabled": false,
+  "trademarkRegistrationClaimed": false,
+  "palette": {
+    "dark": {
+      "background": "#121212",
+      "surface": "#1C1E21",
+      "card": "#25282C",
+      "border": "#34383E",
+      "bronzePrimary": "#B88245",
+      "bronzeInteractiveAA": "#C69152",
+      "bronzeLight": "#E4B779",
+      "bronzeDark": "#7A4A1E",
+      "metallicSilver": "#B8B8B8",
+      "textPrimary": "#F2EDE7",
+      "textSecondary": "#B8B8B8"
+    },
+    "light": {
+      "background": "#F2EDE7",
+      "surface": "#FFFFFF",
+      "raised": "#E8E1D7",
+      "border": "#DDD5CA",
+      "textPrimary": "#25282C",
+      "textSecondary": "#5C6066",
+      "bronzePrimary": "#8A5728",
+      "bronzeHover": "#7A4A1E"
+    }
+  },
+  "centralizationFiles": [
+    "apps/player/src/config/brand.ts",
+    "apps/backoffice/src/config/brand.ts",
+    "apps/backoffice/src/lib/cms/constants.ts",
+    "apps/player/src/lib/server/cms.ts",
+    "apps/player/src/app/layout.tsx",
+    "apps/backoffice/src/app/layout.tsx"
+  ],
+  "smtpLocal": {
+    "from": "no-reply@nobrebet.local",
+    "fromName": "NobreBet Local",
+    "loopbackOnly": true
+  },
+  "preservedTechnicalIdentifiers": [
+    "CORE_ZERO",
+    "/jogos/aviador-esmeralda",
+    "cz_player_* / cz_admin_*",
+    "IGC_*"
+  ]
+}
