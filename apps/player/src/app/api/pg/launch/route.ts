@@ -47,14 +47,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // O build H5 decodera os params `or`/`api` por uma tabela de strings que
-  // quebra fora de `m.pgsoft.com` (URL com NULs ou octeto errado) e o shell
-  // trava em retry do `index.json`. Sem os params ele usa a própria origin,
-  // que é exatamente o serviço local.
+  // O build H5 usa `or`/`api` como base absoluta dos bundles. Apontando pro
+  // `m.pgsoft.com` a tabela de strings quebra; sem os params o shell cai em
+  // caminho relativo e trava a guia inteira; apontando pro NOSSO host o loader
+  // anda (medido: a página responde em ~0,2 s em vez de congelar).
+  const pgSoftHost = new URL(PG_SOFT_H5_URL).host;
   const launchUrl = upstream.launch_url
     .replace("https://m.pgsoft.com", PG_SOFT_H5_URL)
-    .replace(/&or=[^&]*/, "")
-    .replace(/&api=[^&]*/, "");
+    .replace(/&or=[^&]*/, `&or=${pgSoftHost}`)
+    .replace(/&api=[^&]*/, `&api=${pgSoftHost}`);
 
   return Response.json({
     gameId: game.gameId,
