@@ -146,7 +146,7 @@ app.use(express.urlencoded({ extended: true }))
 // script no <head> do index.html devolve folga sem mexer no bundle minificado.
 const RAF_THROTTLE_SNIPPET =
    "<script>(function(){var orig=window.requestAnimationFrame.bind(window);" +
-   "var last=0;var min=33;window.requestAnimationFrame=function(cb){" +
+   "var last=0;var min=80;window.requestAnimationFrame=function(cb){" +
    "return orig(function step(t){if(t-last<min)return orig(step);last=t;cb(t);});};" +
    "})();</script>"
 app.use((req: Request, res: Response, next) => {
