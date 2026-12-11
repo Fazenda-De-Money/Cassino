@@ -192,11 +192,11 @@
   .pa-bottom {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
     display: grid; grid-template-columns: repeat(5, 1fr);
-    padding: 4px 8px env(safe-area-inset-bottom); background: rgba(13, 24, 20, 0.98); border-top: 1px solid var(--l-line);
+    padding: 4px 8px env(safe-area-inset-bottom); background: var(--pa-header-bg); border-top: 1px solid var(--l-line);
   }
   .pa-bottom-item { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; color: var(--l-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.01em; }
   .pa-bottom-item[aria-current="page"], .pa-bottom-item[aria-expanded="true"] { color: var(--l-text); }
-  .pa-bottom-item[aria-current="page"] svg { color: var(--l-primary); }
+  .pa-bottom-item[aria-current="page"] svg { color: var(--l-accent-text); }
   .pa-bottom-item[aria-current="page"]::before { content: ""; position: absolute; top: 0; width: 24px; height: 3px; border-radius: 0 0 3px 3px; background: var(--l-primary); }
   .pa-account { grid-template-columns: minmax(0, 1fr); }
   .pa-account[data-detail="true"] .pa-account-nav { display: none; }
@@ -266,7 +266,7 @@
 .pa-slide-copy { position: absolute; z-index: 1; left: 0; top: 0; bottom: 56px; display: grid; align-content: center; justify-items: start; gap: 10px; padding: 0 40px; max-width: 540px; }
 .pa-slide-copy h1, .pa-slide-copy h2 { font-size: 30px; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance; margin: 0; }
 .pa-slide-copy p { color: #c9d8d1; max-width: 40ch; margin: 0; }
-.pa-slide-kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--l-primary); font-stretch: 87%; }
+.pa-slide-kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--l-accent-text); font-stretch: 87%; }
 .pa-slide-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .pa .lab-btn-ghost { background: rgba(245, 247, 244, 0.08); color: var(--l-text); box-shadow: inset 0 0 0 1px rgba(245, 247, 244, 0.22); backdrop-filter: blur(6px); }
 .pa .lab-btn-ghost:hover { background: rgba(245, 247, 244, 0.16); }
@@ -481,7 +481,7 @@
   --pa-active-ring: rgba(138, 87, 40, 0.6);
 }
 :root[data-theme="light"] .pa-side,
-:root[data-theme="light"] .pa-bnav {
+:root[data-theme="light"] .pa-bottom {
   border-color: var(--l-line);
 }
 :root[data-theme="light"] .pa-slide-copy,
