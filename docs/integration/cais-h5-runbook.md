@@ -265,7 +265,26 @@ O que isso destrava e o que não destrava:
 - O `socat` que encaminha 8090 → porta do gateway morre com a VM: refaça na
   sessão nova (receita no §3.B).
 
-## 8. Última verificação completa (11/dez/2026)
+## 8. GitHub App e o gatilho do deploy (11/dez/2026)
+
+Os apps `pgsoft-h5` (7) e `esmeralda-player` (6) estão bindados no GitHub App
+**`cais-in100tiva`** (Configurações → Geral & Build → "Integrações, Previews &
+Nó de Execução" → GitHub App). O App `cais-a43ec1a3` foi criado pelo Manifest
+Flow em 11/dez e está *conectado* ao cais, mas **sem bind** — fica para quando
+o repo virar privado ou para PR previews.
+
+O que **não** dispara o deploy, medido em 11/dez: o repo
+`Fazenda-De-Money/Cassino` tem **0 webhooks** de repositório; nenhum App cais
+está instalado na conta SALOMBRAS (instalados: ChatGPT Codex Connector,
+Claude, Render, Vercel); e o scheduler do cais (tick de 30 s) só cuida de
+backup, uptime, tasks e limpeza de Docker — não consulta o git. A auditoria do
+cais também não registra evento de deploy. Ou seja: o auto-deploy dispara de
+alguma chamada à API (há tokens chamados "deploy" na auditoria), não de webhook
+do GitHub. Se um dia quiser gatilho pelo próprio GitHub, é preciso criar o
+webhook em `https://cais.in100tiva.com/hooks/github` com o segredo do cais
+(`hook_secret`, sensível no banco, sem tela).
+
+## 9. Última verificação completa (11/dez/2026)
 
 Passos 1-6 do §5 todos verdes, medidos: `/status` operational em 1,2 s;
 `game_launch` status 1 com `&t=` em 1,0 s; `verifySession` `dt.st=1` + `atk`;
