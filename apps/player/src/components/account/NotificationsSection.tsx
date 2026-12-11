@@ -142,7 +142,7 @@ export function NotificationsSection() {
                 className={cn(
                   "min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors sm:text-sm",
                   active
-                    ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]"
+                    ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--accent-gold)]"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
                 )}
               >
