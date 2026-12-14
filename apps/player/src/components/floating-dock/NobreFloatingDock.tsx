@@ -139,16 +139,18 @@ function DockItemButton({
 
       <AnimatePresence>
         {enableTooltips && hovered && (
-          <motion.span
-            role="tooltip"
-            initial={reducedMotion ? false : { opacity: 0, y: 6, scale: 0.92 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reducedMotion ? undefined : { opacity: 0, y: 4, scale: 0.94 }}
-            transition={{ duration: reducedMotion ? 0.01 : 0.15 }}
-            className="nb-dock-tooltip hidden sm:inline-block"
-          >
-            {item.label}
-          </motion.span>
+          <span className="nb-dock-tooltip-anchor hidden sm:flex">
+            <motion.span
+              role="tooltip"
+              initial={reducedMotion ? false : { opacity: 0, y: 6, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reducedMotion ? undefined : { opacity: 0, y: 4, scale: 0.94 }}
+              transition={{ duration: reducedMotion ? 0.01 : 0.15 }}
+              className="nb-dock-tooltip"
+            >
+              {item.label}
+            </motion.span>
+          </span>
         )}
       </AnimatePresence>
 

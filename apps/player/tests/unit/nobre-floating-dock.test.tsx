@@ -19,6 +19,8 @@ describe("Nobre Floating Dock V1 — Lab e 3 Variações (A / B / C)", () => {
 
   it("renderiza as 3 variações, alterna itens em cliques rápidos e abre/fecha menu expansível com Escape", () => {
     render(<FloatingDockLabClient />);
+    expect(screen.getByTestId("nobre-dock-floating-glass")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("dock-lab-mode-toggle"));
     expect(screen.getByTestId("nobre-dock-magic-bronze")).toBeTruthy();
     expect(screen.getByTestId("nobre-dock-floating-glass")).toBeTruthy();
     expect(screen.getByTestId("nobre-dock-nobre-hybrid")).toBeTruthy();

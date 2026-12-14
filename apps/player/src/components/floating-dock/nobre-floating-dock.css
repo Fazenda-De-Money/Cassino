@@ -44,8 +44,8 @@
   display: grid;
   align-items: center;
   width: 100%;
-  min-height: 70px;
-  padding: 6px 8px;
+  min-height: 74px;
+  padding: 6px 10px;
   border-radius: 999px;
   background-color: var(--nb-dock-bg);
   border: 1px solid var(--nb-dock-border);
@@ -81,12 +81,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
   min-width: 44px;
-  min-height: 54px;
-  padding: 4px 2px;
+  min-height: 60px;
+  padding: 6px 2px 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 20px;
   background: transparent;
   color: var(--nb-dock-silver);
   cursor: pointer;
@@ -111,19 +111,20 @@
 .nb-dock-active-pill {
   position: absolute;
   inset: 2px 3px;
-  border-radius: 22px;
+  border-radius: 18px;
   pointer-events: none;
   z-index: 0;
 }
 
 .nb-dock-wrap[data-variant="magic-bronze"] .nb-dock-active-pill {
-  background: rgba(184, 130, 69, 0.24);
-  border: 1px solid rgba(228, 183, 121, 0.45);
+  background: rgba(184, 130, 69, 0.22);
+  border: 1px solid rgba(228, 183, 121, 0.42);
 }
 
 .nb-dock-wrap[data-variant="floating-glass"] .nb-dock-active-pill {
-  background: linear-gradient(180deg, rgba(228, 183, 121, 0.2) 0%, rgba(184, 130, 69, 0.1) 100%);
-  border: 1px solid rgba(228, 183, 121, 0.35);
+  background: linear-gradient(180deg, rgba(228, 183, 121, 0.22) 0%, rgba(184, 130, 69, 0.1) 70%, rgba(122, 74, 30, 0.16) 100%);
+  border: 1px solid rgba(228, 183, 121, 0.44);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(245, 216, 168, 0.24);
 }
 
 .nb-dock-wrap[data-variant="nobre-hybrid"] .nb-dock-active-pill {
@@ -139,14 +140,14 @@
 
 .nb-dock-active-bar {
   position: absolute;
-  bottom: 3px;
+  bottom: 2px;
   left: 50%;
-  width: 24px;
-  height: 3px;
+  width: 22px;
+  height: 2.5px;
   transform: translateX(-50%);
   border-radius: 999px;
   background: linear-gradient(90deg, transparent, var(--nb-dock-bronze-light), transparent);
-  box-shadow: 0 0 8px rgba(228, 183, 121, 0.75);
+  box-shadow: 0 0 6px rgba(228, 183, 121, 0.65);
 }
 
 .nb-dock-icon-slot {
@@ -155,37 +156,49 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
-  width: 28px;
+  height: 24px;
+  width: 24px;
   will-change: transform;
 }
 
 .nb-dock-label {
   position: relative;
   z-index: 1;
-  font-size: 10.5px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: 0.01em;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.015em;
   white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
+}
+
+.nb-dock-item[data-active="true"] .nb-dock-label {
+  font-weight: 700;
+  color: var(--nb-dock-ivory);
+}
+
+.nb-dock-tooltip-anchor {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 40;
 }
 
 .nb-dock-tooltip {
-  position: absolute;
-  bottom: calc(100% + 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 40;
+  position: relative;
   white-space: nowrap;
   border-radius: 10px;
   border: 1px solid var(--nb-dock-border-strong);
   background: var(--nb-dock-panel-bg);
   color: var(--nb-dock-ivory);
-  padding: 5px 10px;
+  padding: 5px 11px;
   font-size: 11.5px;
   font-weight: 700;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-  pointer-events: none;
 }
 
 .nb-dock-tooltip::after {

@@ -36,8 +36,8 @@ const DOCK_VARIANTS: readonly {
 ] as const;
 
 export function FloatingDockLabClient() {
-  const [selectedVariant, setSelectedVariant] = useState<DockVariant>("nobre-hybrid");
-  const [compareAll, setCompareAll] = useState(true);
+  const [selectedVariant, setSelectedVariant] = useState<DockVariant>("floating-glass");
+  const [compareAll, setCompareAll] = useState(false);
   const [theme, setTheme] = useState<DockTheme>("dark");
   const [reducedMotion, setReducedMotion] = useState(false);
   const [activeId, setActiveId] = useState("home");
