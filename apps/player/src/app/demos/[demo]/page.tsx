@@ -5,6 +5,7 @@ import { QuarantinedDemoNotice } from "@/components/portfolio-10d1/QuarantinedDe
 import { JackpotVisualDemo } from "@/components/portfolio-10d1/demos/JackpotVisualDemo";
 import { MinesVisualDemo } from "@/components/portfolio-10d1/demos/MinesVisualDemo";
 import { WheelVisualDemo } from "@/components/portfolio-10d1/demos/WheelVisualDemo";
+import { ImperialTigerNativeGame } from "@/components/fortune-tiger/ImperialTigerNativeGame";
 import { ImperialTigerOfficialGame } from "@/components/fortune-tiger/ImperialTigerOfficialGame";
 import {
   LunarRabbitOfficialGame,
@@ -14,10 +15,14 @@ import { findFortuneDemoSpec } from "@/lib/game-lab-13d2/fixture-provider";
 
 export default async function IsolatedDemoPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ demo: string }>;
+  searchParams: Promise<{ renderer?: string | string[] }>;
 }) {
   const { demo } = await params;
+  const { renderer } = await searchParams;
+  const rendererMode = typeof renderer === "string" ? renderer : "";
 
   switch (demo) {
     case "obsidian-bull":
@@ -33,7 +38,9 @@ export default async function IsolatedDemoPage({
     case "lunar-rabbit":
       return <LunarRabbitOfficialGame />;
     case "imperial-tiger":
-      return <ImperialTigerOfficialGame />;
+      // Nativo (DOM/CSS) é o padrão: o Pixi/WebGL trava a aba em navegador sem GPU.
+      // ?renderer=pixi mantém o canvas antigo pra comparação.
+      return rendererMode === "pixi" ? <ImperialTigerOfficialGame /> : <ImperialTigerNativeGame />;
     case "mines":
       return <MinesVisualDemo />;
     case "wheel":

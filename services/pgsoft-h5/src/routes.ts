@@ -1,4 +1,4 @@
-import { Router } from "express"
+import { Router, type Request, type Response } from "express"
 
 import sessioncontroller from "./controllers/sessioncontroller"
 import apicontroller from "./controllers/apicontroller"
@@ -19,6 +19,12 @@ const routes = Router()
 
 //CONTROLLER SESSION
 routes.post("/web-api/game-proxy/v2/Resources/GetByResourcesTypeIds", sessioncontroller.resourcetypeids)
+
+// O shell H5 pede o nome do jogo nesta rota antes de fechar a sessão; sem ela o
+// loader fica em retry no último percentual.
+routes.all("/web-api/game-proxy/v2/GameName/Get", (_req: Request, res: Response) => {
+   res.json({ status: 1, msg: "SUCCESS", name: "Fortune Tiger", gameName: "Fortune Tiger", game_code: "fortune-tiger" })
+})
 
 //API CONTROLLERS
 routes.post("/api/v1/game_launch", apicontroller.launchgame)

@@ -23,7 +23,7 @@ export function proxy(req: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self' ${pgSoftFrameOrigin}`,
     `frame-src 'self' ${pgSoftFrameOrigin}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",

@@ -140,6 +140,37 @@ app.use((req: Request, res: Response, next) => {
 app.use(cors())
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
+
+// O loop do H5 roda a 60 fps sem teto e, em navegador sem GPU, prende a thread
+// principal — a aba trava e nem o DevTools abre. Telar em ~30 fps injetando um
+// script no <head> do index.html devolve folga sem mexer no bundle minificado.
+const RAF_THROTTLE_SNIPPET =
+   "<script>(function(){var orig=window.requestAnimationFrame.bind(window);" +
+   "var last=0;var min=80;window.requestAnimationFrame=function(cb){" +
+   "return orig(function step(t){if(t-last<min)return orig(step);last=t;cb(t);});};" +
+   "})();</script>"
+app.use((req: Request, res: Response, next) => {
+   const isIndex = req.path === "/" || req.path.endsWith("index.html")
+   if (!isIndex) return next()
+   const file = path.join(__dirname, "public", req.path === "/" ? "index.html" : req.path)
+   fs.readFile(file, "utf8", (err, html) => {
+      if (err) return next()
+      res.type("html").send(html.replace("<head>", "<head>" + RAF_THROTTLE_SNIPPET))
+   })
+})
+
+// O shell H5 pede o diretório do bundle (`/<jogo>/assets/resources`) como se
+// fosse um arquivo; sem isto o express.static responde 404 e o loader trava em
+// retry. Servimos o config.*.json do bundle nesse caminho.
+app.use((req: Request, res: Response, next) => {
+   const m = /^\/(\d+)\/assets\/(resources|main)\/?$/.exec(req.path)
+   if (!m) return next()
+   const dir = path.join(__dirname, "public", m[1], "assets", m[2])
+   const cfg = fs.readdirSync(dir).find((f) => /^config\..*\.json$/.test(f))
+   if (!cfg) return next()
+   res.type("json").send(fs.readFileSync(path.join(dir, cfg), "utf8"))
+})
+
 app.use("/", express.static(path.join(__dirname, "public")))
 // Callbacks do agente (mesmas rotas da entrada de dev, `src/index.ts`): o
 // `callbackgame` e os controllers de spin chamam o próprio serviço por
