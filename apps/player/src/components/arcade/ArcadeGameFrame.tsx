@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, RotateCcw } from "lucide-react";
+import { ArrowLeft, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import { useMemo, useState, useSyncExternalStore } from "react";
@@ -19,6 +19,7 @@ const getServerHost = () => "";
 
 export function ArcadeGameFrame({ game }: { game: ArcadeGameSpec }) {
   const returnHref = useGameReturnHref();
+  const [expandedDesktop, setExpandedDesktop] = useState(false);
   const [reloadState, setReloadState] = useState(() => ({
     count: 0,
     sessionId: createSessionId(game.slug),
@@ -42,52 +43,73 @@ export function ArcadeGameFrame({ game }: { game: ArcadeGameSpec }) {
   }, [game.mathGame, game.queryString, game.slug, host, reloadState.sessionId]);
 
   return (
-    <div className="flex h-dvh w-full flex-col bg-[#181a22] text-[#f7f8fa]">
-      <header className="flex h-11 shrink-0 items-center justify-between border-b border-[#363c52] bg-[#1f222e] px-3">
-        <div className="flex min-w-0 items-center gap-2.5">
+    <div className="flex h-dvh w-full flex-col bg-[#121212] text-[#F2EDE7]">
+      <header className="flex min-h-12 shrink-0 items-center justify-between border-b border-[#34383E] bg-[#1C1E21] px-3">
+        <div className="flex min-w-0 items-center gap-2">
           <Link
             href={returnHref}
-            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#363c52] bg-[#222532] px-2.5 text-xs font-semibold text-[#f7f8fa] transition-colors hover:border-[#16b364] hover:text-[#16b364]"
+            className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-[#34383E] bg-[#25282C] px-2.5 text-xs font-semibold text-[#F2EDE7] transition-colors hover:border-[#B88245] hover:text-[#E4B779]"
           >
             <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
             <span>Jogos</span>
           </Link>
-          <h1 className="truncate text-sm font-bold tracking-tight text-[#f7f8fa]">{game.title}</h1>
-          <span className="hidden rounded-full border border-[#16b364]/40 bg-[#16b364]/15 px-2 py-0.5 text-[11px] font-semibold text-[#16b364] sm:inline-block">
+          <h1 className="truncate text-sm font-bold tracking-tight text-[#F2EDE7]">{game.title}</h1>
+          <span className="hidden rounded-full border border-[#B88245]/45 bg-[#B88245]/15 px-2 py-0.5 text-[11px] font-semibold text-[#E4B779] sm:inline-block">
             {game.categoryLabel}
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() =>
-            setReloadState((prev) => ({
-              count: prev.count + 1,
-              sessionId: createSessionId(game.slug),
-            }))
-          }
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#363c52] bg-[#222532] px-2.5 text-xs font-semibold text-[#b4bcd0] transition-colors hover:border-[#16b364] hover:text-[#f7f8fa]"
-          aria-label={`Reiniciar ${game.title}`}
-        >
-          <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Reiniciar</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setExpandedDesktop((prev) => !prev)}
+            className="hidden min-h-10 items-center gap-1.5 rounded-lg border border-[#34383E] bg-[#25282C] px-2.5 text-xs font-semibold text-[#B8B8B8] transition-colors hover:border-[#B88245] hover:text-[#F2EDE7] sm:inline-flex"
+            aria-label={expandedDesktop ? "Usar formato celular" : "Expandir tela"}
+          >
+            {expandedDesktop ? (
+              <Minimize2 aria-hidden="true" className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 aria-hidden="true" className="h-3.5 w-3.5" />
+            )}
+            <span>{expandedDesktop ? "Celular" : "Expandir"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setReloadState((prev) => ({
+                count: prev.count + 1,
+                sessionId: createSessionId(game.slug),
+              }))
+            }
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#34383E] bg-[#25282C] px-2.5 text-xs font-semibold text-[#B8B8B8] transition-colors hover:border-[#B88245] hover:text-[#F2EDE7]"
+            aria-label={`Reiniciar ${game.title}`}
+          >
+            <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Reiniciar</span>
+          </button>
+        </div>
       </header>
 
-      <main className="relative flex-1 overflow-hidden bg-[#181a22]">
-        {iframeSrc ? (
-          <iframe
-            key={`${game.slug}-${reloadState.count}`}
-            src={iframeSrc}
-            title={game.title}
-            allow="autoplay; fullscreen"
-            className="h-full w-full border-0 bg-[#181a22]"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-sm text-[#b4bcd0]">
-            Carregando {game.title}...
-          </div>
-        )}
+      <main className="relative flex flex-1 justify-center overflow-hidden bg-[#121212]">
+        <div
+          className={`relative h-full w-full overflow-hidden bg-[#121212] ${
+            expandedDesktop ? "" : "max-w-[460px] sm:border-x sm:border-[#34383E] sm:shadow-[0_0_40px_rgba(0,0,0,0.65)]"
+          }`}
+        >
+          {iframeSrc ? (
+            <iframe
+              key={`${game.slug}-${reloadState.count}`}
+              src={iframeSrc}
+              title={game.title}
+              allow="autoplay; fullscreen"
+              className="h-full w-full border-0 bg-[#121212]"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-sm text-[#B8B8B8]">
+              Carregando {game.title}...
+            </div>
+          )}
+        </div>
       </main>
     </div>
   );

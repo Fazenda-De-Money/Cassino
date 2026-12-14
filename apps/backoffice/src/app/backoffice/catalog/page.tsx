@@ -64,7 +64,7 @@ const CLASSIFIED_CATALOG: ClassifiedCatalogItem[] = [
   },
   {
     slug: "coelho-lunar",
-    name: "Coelho Lunar 3-4-3",
+    name: "Coelho Lunar",
     route: "/demos/lunar-rabbit",
     engine: "Pixi / EventBook v1",
     status: "AVAILABLE_DEMO",
@@ -72,7 +72,7 @@ const CLASSIFIED_CATALOG: ClassifiedCatalogItem[] = [
   },
   {
     slug: "aviador-esmeralda",
-    name: "Aviador Esmeralda",
+    name: "Aviador Nobre",
     route: "/jogos/aviador-esmeralda",
     engine: "Crash BFF + Game Engine",
     status: "AVAILABLE_DEMO",
@@ -88,7 +88,7 @@ const CLASSIFIED_CATALOG: ClassifiedCatalogItem[] = [
   },
   {
     slug: "dice",
-    name: "Dado D6",
+    name: "Dados",
     route: "/simulation/dice",
     engine: "PCG64 Offline Sim",
     status: "AVAILABLE_DEMO",
@@ -104,7 +104,7 @@ const CLASSIFIED_CATALOG: ClassifiedCatalogItem[] = [
   },
   {
     slug: "slots_3x1",
-    name: "Cilindros 3×1",
+    name: "Cilindros",
     route: "/simulation/slots_3x1",
     engine: "PCG64 Offline Sim",
     status: "AVAILABLE_DEMO",
@@ -128,7 +128,7 @@ const CLASSIFIED_CATALOG: ClassifiedCatalogItem[] = [
   },
   {
     slug: "mines",
-    name: "Mines Esmeralda",
+    name: "Mines Nobre",
     route: "/demos/mines",
     engine: "Demo Visual Local",
     status: "AVAILABLE_DEMO",
@@ -136,7 +136,7 @@ const CLASSIFIED_CATALOG: ClassifiedCatalogItem[] = [
   },
   {
     slug: "wheel",
-    name: "Roda Esmeralda",
+    name: "Roda Nobre",
     route: "/demos/wheel",
     engine: "Demo Visual Local",
     status: "AVAILABLE_DEMO",

@@ -51,6 +51,30 @@ export interface CoverOverride {
 }
 
 /** Capa 4:5 padronizada (nunca esticada: object-fit cover + aspect-ratio reservado = CLS 0). */
+const CARD_GLOW_BY_ID: Record<string, [string, string]> = {
+  "obsidian-bull": ["rgba(138, 82, 28, 0.92)", "rgba(38, 22, 8, 0.98)"],
+  "jade-hare": ["rgba(26, 98, 78, 0.92)", "rgba(10, 36, 28, 0.98)"],
+  "guardian-lynx": ["rgba(122, 74, 30, 0.92)", "rgba(30, 20, 12, 0.98)"],
+  "imperial-tiger": ["rgba(154, 68, 22, 0.92)", "rgba(44, 18, 6, 0.98)"],
+  "lunar-rabbit": ["rgba(56, 68, 96, 0.92)", "rgba(18, 22, 34, 0.98)"],
+  slots_3x1: ["rgba(96, 72, 46, 0.92)", "rgba(26, 22, 18, 0.98)"],
+  roulette_eu: ["rgba(132, 30, 36, 0.92)", "rgba(40, 10, 12, 0.98)"],
+  dice: ["rgba(110, 78, 42, 0.92)", "rgba(28, 20, 12, 0.98)"],
+  coinflip: ["rgba(84, 72, 58, 0.92)", "rgba(24, 22, 20, 0.98)"],
+  "aviador-esmeralda": ["rgba(148, 78, 24, 0.92)", "rgba(38, 20, 8, 0.98)"],
+  plinko: ["rgba(104, 70, 34, 0.92)", "rgba(26, 18, 10, 0.98)"],
+  limbo: ["rgba(126, 64, 28, 0.92)", "rgba(34, 16, 8, 0.98)"],
+  mines: ["rgba(132, 74, 24, 0.92)", "rgba(32, 18, 8, 0.98)"],
+  wheel: ["rgba(138, 88, 32, 0.92)", "rgba(36, 22, 8, 0.98)"],
+  jackpot: ["rgba(146, 92, 30, 0.92)", "rgba(40, 24, 8, 0.98)"],
+  "arcade-plinko": ["rgba(110, 74, 34, 0.92)", "rgba(26, 18, 10, 0.98)"],
+  "arcade-lines": ["rgba(138, 84, 28, 0.92)", "rgba(34, 20, 8, 0.98)"],
+  "arcade-ways": ["rgba(126, 76, 30, 0.92)", "rgba(30, 18, 10, 0.98)"],
+  "arcade-cluster": ["rgba(124, 36, 52, 0.92)", "rgba(36, 12, 18, 0.98)"],
+  "arcade-scatter": ["rgba(46, 62, 114, 0.92)", "rgba(14, 20, 40, 0.98)"],
+  "arcade-parol-nights": ["rgba(142, 88, 30, 0.92)", "rgba(32, 20, 10, 0.98)"],
+};
+
 export function Cover({
   game,
   sizes,
@@ -58,6 +82,7 @@ export function Cover({
   eager = false,
   className,
   coverOverride,
+  showTitleOverlay = false,
 }: {
   game: LabGame;
   sizes: string;
@@ -65,9 +90,19 @@ export function Cover({
   eager?: boolean;
   className?: string;
   coverOverride?: CoverOverride;
+  showTitleOverlay?: boolean;
 }) {
+  const [glowMid, glowDeep] = CARD_GLOW_BY_ID[game.id] ?? ["rgba(122, 74, 30, 0.92)", "rgba(24, 16, 10, 0.98)"];
   return (
-    <span className={cn("lab-cover", className)} data-cms-cover={coverOverride ? "1" : undefined}>
+    <span
+      className={cn("lab-cover", showTitleOverlay && "lab-cover-titled", className)}
+      data-cms-cover={coverOverride ? "1" : undefined}
+      style={
+        showTitleOverlay
+          ? ({ "--card-glow-mid": glowMid, "--card-glow-deep": glowDeep } as React.CSSProperties)
+          : undefined
+      }
+    >
       <img
         src={coverOverride?.src ?? game.imageSrc}
         srcSet={coverOverride ? coverOverride.srcSet || undefined : game.webpSrcSet || undefined}
@@ -79,6 +114,11 @@ export function Cover({
         decoding="async"
         fetchPriority={priority ? "high" : "auto"}
       />
+      {showTitleOverlay ? (
+        <span className="lab-cover-titlebar" aria-hidden="true">
+          <span className="lab-cover-title">{game.title}</span>
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -90,7 +130,6 @@ export function GameCard({
   priority,
   eager,
   className,
-  meta = true,
   coverOverride,
 }: {
   game: LabGame;
@@ -105,14 +144,8 @@ export function GameCard({
   return (
     <div className={cn("lab-card", className)}>
       <button type="button" className="lab-card-hit" onClick={() => openGame(game)}>
-        <Cover game={game} sizes={sizes} priority={priority} eager={eager} coverOverride={coverOverride} />
-        {game.embeddedTitle ? <span className="sr-only">{game.title} — </span> : null}
-        <span className="lab-card-caption">
-          {/* Se o nome já está na arte, a legenda mostra o formato para não duplicar o título visivelmente. */}
-          {game.embeddedTitle ? null : <span className="lab-card-title">{game.title}</span>}
-          {meta || game.embeddedTitle ? <span className="lab-card-meta">{game.categoryLabel}</span> : null}
-        </span>
-        <span className="sr-only"> — abrir ficha</span>
+        <Cover game={game} sizes={sizes} priority={priority} eager={eager} coverOverride={coverOverride} showTitleOverlay />
+        <span className="sr-only">{game.title} · {game.categoryLabel} — abrir ficha</span>
       </button>
       <FavButton game={game} />
     </div>

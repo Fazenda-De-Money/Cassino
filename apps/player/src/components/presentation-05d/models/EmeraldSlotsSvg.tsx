@@ -34,7 +34,7 @@ export const SLOT_SYMBOL_META: Record<
   { short: string; labelPt: string; accent: string; hex: number }
 > = {
   SEVEN: { short: "777", labelPt: "Sete Dourado", accent: "#e5b54d", hex: 0xe5b54d },
-  DIAMOND: { short: "◆", labelPt: "Diamante Esmeralda", accent: "#16b364", hex: 0x16b364 },
+  DIAMOND: { short: "◆", labelPt: "Diamante Nobre", accent: "#E4B779", hex: 0xe4b779 },
   BELL: { short: "▲", labelPt: "Sino Clássico", accent: "#d9a441", hex: 0xd9a441 },
   BAR: { short: "BAR", labelPt: "Barra Dupla", accent: "#b4bcd0", hex: 0xb4bcd0 },
   LEMON: { short: "CIT", labelPt: "Limão Cítrico", accent: "#ca8a04", hex: 0xca8a04 },
@@ -78,7 +78,7 @@ function SymbolGlyph({ symbol }: { symbol: SlotSymbol }) {
     <svg viewBox="0 0 64 64" className="h-12 w-12 shrink-0" aria-hidden="true">
       <rect x="4" y="4" width="56" height="56" rx="12" fill="#181a22" stroke={meta.accent} strokeWidth="2.5" />
       {symbol === "DIAMOND" && (
-        <polygon points="32,12 50,32 32,52 14,32" fill="#16b364" stroke="#e5b54d" strokeWidth="2" />
+        <polygon points="32,12 50,32 32,52 14,32" fill="#B88245" stroke="#E4B779" strokeWidth="2" />
       )}
       {symbol === "CHERRY" && (
         <g>
@@ -165,7 +165,7 @@ export function EmeraldSlotsSvg({
           strip.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
         }
         if (box) {
-          box.style.borderColor = settled ? "#16b364" : "#363c52";
+          box.style.borderColor = settled ? "#E4B779" : "#34383E";
         }
         if (lbl) lbl.textContent = symCenter;
       }
@@ -223,7 +223,7 @@ export function EmeraldSlotsSvg({
                   highlighted
                     ? "border-[#e5b54d] bg-[#162b22] ring-2 ring-[#e5b54d]/40"
                     : settled
-                      ? "border-[#16b364]/60 bg-[#181a22]"
+                      ? "border-[#E4B779]/65 bg-[#1C1E21]"
                       : "border-[#363c52] bg-[#181a22]"
                 }`}
               >

@@ -223,7 +223,7 @@ export function EmeraldRouletteSvg({
           <circle cx={CENTER} cy={CENTER} r={76} fill="#162b22" stroke="#e5b54d" strokeWidth="2.5" />
           <line x1={122} y1={122} x2={198} y2={198} stroke="#d9a441" strokeWidth="2.2" />
           <line x1={198} y1={122} x2={122} y2={198} stroke="#d9a441" strokeWidth="2.2" />
-          <circle cx={CENTER} cy={CENTER} r={54} fill="#141720" stroke="#16b364" strokeWidth="2" />
+          <circle cx={CENTER} cy={CENTER} r={54} fill="#1C1E21" stroke="#B88245" strokeWidth="2" />
           <circle cx={CENTER} cy={CENTER} r={48} fill="none" stroke="#363c52" strokeWidth="1" />
           <polygon points="160,18 152,4 168,4" fill="#e5b54d" stroke="#181a22" strokeWidth="1.5" />
           <text

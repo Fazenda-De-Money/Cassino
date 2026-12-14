@@ -225,7 +225,7 @@ export function FortuneFamilyLabRunner({ spec }: { spec: OriginalFortuneDemoSpec
               data-testid="lab-outcome-bar"
               className={`flex min-h-[48px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold sm:text-sm ${
                 vs === "COMPLETED" && round.book.authoritative_summary.won
-                  ? "border-[var(--primary)]/60 bg-[#0d3823] text-[#f8fafc]"
+                  ? "border-[var(--primary)]/60 bg-[#B88245]/20 text-[#F2EDE7]"
                   : "border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]"
               }`}
             >

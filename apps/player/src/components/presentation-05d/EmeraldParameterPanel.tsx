@@ -365,8 +365,8 @@ export function EmeraldParameterPanel({
                         onClick={() => onChangeMode(opt.mode)}
                         className={`min-h-11 rounded-xl border px-2.5 py-1.5 text-left transition-all disabled:opacity-50 ${
                           active
-                            ? "border-[#16b364] bg-[#12452b] text-[#ffffff]"
-                            : "border-[#343c52] bg-[#161a26] text-[#cbd5e1] hover:border-[#16b364]"
+                            ? "border-[#E4B779] bg-[#B88245]/25 text-[#F2EDE7]"
+                            : "border-[#34383E] bg-[#1C1E21] text-[#B8B8B8] hover:border-[#B88245]"
                         }`}
                       >
                         <span className="block text-xs font-black">{opt.label}</span>
@@ -421,8 +421,8 @@ export function EmeraldParameterPanel({
                         onClick={() => onChangeMode(opt.mode)}
                         className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-all disabled:opacity-50 ${
                           active
-                            ? "border-[#16b364] bg-[#12452b] text-[#ffffff]"
-                            : "border-[#343c52] bg-[#161a26] text-[#cbd5e1] hover:border-[#16b364]"
+                            ? "border-[#E4B779] bg-[#B88245]/25 text-[#F2EDE7]"
+                            : "border-[#34383E] bg-[#1C1E21] text-[#B8B8B8] hover:border-[#B88245]"
                         }`}
                       >
                         <span className="inline-flex items-center gap-1.5 text-xs font-black">
@@ -543,7 +543,7 @@ export function EmeraldParameterPanel({
             data-testid="start-demo-btn"
             disabled={!canBet}
             onClick={onStart}
-            className="cz-motion-interactive cz-touch-control inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#22e584] via-[#16b364] to-[#0f9150] px-4 text-base font-black uppercase tracking-[0.04em] text-[#04180d] shadow-[0_8px_24px_-6px_rgba(22,179,100,0.65)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+            className="cz-motion-interactive cz-touch-control inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E4B779] via-[#C69152] to-[#B88245] px-4 text-base font-black uppercase tracking-[0.04em] text-[#121212] shadow-[0_8px_24px_-6px_rgba(184,130,69,0.55)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {isRequestingRound ? (
               <span>Sorteando...</span>

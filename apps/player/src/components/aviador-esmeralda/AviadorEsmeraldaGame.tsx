@@ -67,12 +67,12 @@ function EmeraldCoin() {
           <stop offset="1" stopColor="#8a5d1c" />
         </linearGradient>
         <linearGradient id="avi-coin-gem" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#9dffcc" />
-          <stop offset="0.55" stopColor="#16b364" />
-          <stop offset="1" stopColor="#05391f" />
+          <stop offset="0" stopColor="#f5d8a8" />
+          <stop offset="0.55" stopColor="#b88245" />
+          <stop offset="1" stopColor="#7a4a1e" />
         </linearGradient>
       </defs>
-      <circle cx="18" cy="18" r="16.5" fill="#06281a" stroke="url(#avi-coin-ring)" strokeWidth="3" />
+      <circle cx="18" cy="18" r="16.5" fill="#1c1e21" stroke="url(#avi-coin-ring)" strokeWidth="3" />
       <path d="M12.5 12 H23.5 L28 17 L18 29 L8 17 Z" fill="url(#avi-coin-gem)" stroke="#f3cf73" strokeWidth="1.2" />
       <path d="M8 17 H28 M12.5 12 L15 17 L18 29 M23.5 12 L21 17 L18 29" stroke="rgba(255,255,255,0.45)" strokeWidth="0.8" fill="none" />
       <path d="M13.5 9.5 L14.6 6.8 L16.4 8.4 L18 6 L19.6 8.4 L21.4 6.8 L22.5 9.5 Z" fill="#f3cf73" />
@@ -90,15 +90,15 @@ function DecorCrystal({ side }: { side: "left" | "right" }) {
     >
       <defs>
         <linearGradient id={`avi-decor-${side}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#7dffc0" />
-          <stop offset="0.5" stopColor="#11934f" />
-          <stop offset="1" stopColor="#03281a" />
+          <stop offset="0" stopColor="#e4b779" />
+          <stop offset="0.5" stopColor="#8c5d2a" />
+          <stop offset="1" stopColor="#1c1e21" />
         </linearGradient>
       </defs>
-      <path d="M18 110 L38 20 L58 110 Z" fill={`url(#avi-decor-${side})`} stroke="rgba(190,255,220,0.5)" />
-      <path d="M48 110 L66 46 L84 110 Z" fill={`url(#avi-decor-${side})`} stroke="rgba(190,255,220,0.45)" />
-      <path d="M0 110 L12 62 L26 110 Z" fill={`url(#avi-decor-${side})`} stroke="rgba(190,255,220,0.4)" />
-      <path d="M38 20 L36 110 M66 46 L65 110" stroke="rgba(230,255,240,0.4)" />
+      <path d="M18 110 L38 20 L58 110 Z" fill={`url(#avi-decor-${side})`} stroke="rgba(228,183,121,0.45)" />
+      <path d="M48 110 L66 46 L84 110 Z" fill={`url(#avi-decor-${side})`} stroke="rgba(228,183,121,0.4)" />
+      <path d="M0 110 L12 62 L26 110 Z" fill={`url(#avi-decor-${side})`} stroke="rgba(228,183,121,0.35)" />
+      <path d="M38 20 L36 110 M66 46 L65 110" stroke="rgba(245,216,168,0.35)" />
     </svg>
   );
 }
@@ -125,7 +125,7 @@ function Splash({ title, children }: { title: string; children?: React.ReactNode
         />
         <img
           src="/art/catalog/aviador-esmeralda/480.webp"
-          alt="Capa do Aviador Esmeralda: avião verde e dourado sobre nuvens noturnas"
+          alt="Capa do Aviador Nobre: avião grafite e bronze sobre nuvens noturnas"
           width={768}
           height={960}
           className={styles.splashCover}
@@ -259,7 +259,7 @@ export function AviadorEsmeraldaGame() {
           <div className={styles.logo}>
             <EmeraldCoin />
             <span className={styles.logoText}>
-              <span className={styles.logoWord}>ESMERALDA</span>
+              <span className={styles.logoWord}>NOBRE</span>
               <span className={styles.logoBet}>BET</span>
             </span>
           </div>
@@ -275,7 +275,7 @@ export function AviadorEsmeraldaGame() {
           </button>
         </header>
 
-        <h1 className="sr-only">Aviador Esmeralda</h1>
+        <h1 className="sr-only">Aviador Nobre</h1>
 
         {game.connection.status === "loading" ? <Splash title="Conectando ao Game Engine…" /> : null}
 

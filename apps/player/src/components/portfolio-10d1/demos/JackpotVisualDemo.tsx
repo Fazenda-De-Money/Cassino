@@ -201,7 +201,7 @@ export function JackpotVisualDemo() {
         aria-hidden="true"
         className="z-10 -mb-3 h-0 w-0 border-x-[9px] border-t-[14px] border-x-transparent border-t-[#e5b54d]"
       />
-      <svg viewBox="0 0 300 300" aria-label="Anel circular Jackpot Esmeralda" className="h-[246px] w-[246px] select-none sm:h-[268px] sm:w-[268px]">
+      <svg viewBox="0 0 300 300" aria-label="Anel circular Jackpot NobreBet" className="h-[246px] w-[246px] select-none sm:h-[268px] sm:w-[268px]">
         <circle cx="150" cy="150" r="140" fill="#0d131a" stroke="#2a3442" strokeWidth="4" />
         <g style={{ transform: `rotate(${rotationDeg.toFixed(2)}deg)`, transformOrigin: "150px 150px" }}>
           {JACKPOT_SLICES.map((s) => {
@@ -285,8 +285,8 @@ export function JackpotVisualDemo() {
               }}
               className={`min-h-11 rounded-lg border px-1 text-center disabled:opacity-45 ${
                 active
-                  ? "border-[#fde047] bg-[#1d2838] text-[#ffffff] ring-1 ring-[#fde047]/60"
-                  : "border-[#343c52] bg-[#161a26] text-[#cbd5e1]"
+                  ? "border-[#E4B779] bg-[#B88245]/25 text-[#F2EDE7] ring-1 ring-[#E4B779]/50"
+                  : "border-[#34383E] bg-[#1C1E21] text-[#B8B8B8]"
               }`}
             >
               <span className="flex items-center justify-center gap-1 text-[11px] font-black">
@@ -303,7 +303,7 @@ export function JackpotVisualDemo() {
         type="button"
         disabled={status === "spinning" || busy}
         onClick={() => void handleSpin()}
-        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#22e584] via-[#16b364] to-[#0f9150] px-4 text-sm font-black uppercase text-[#04180d] shadow-[0_6px_20px_-4px_rgba(22,179,100,0.55)] disabled:opacity-45"
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E4B779] via-[#C69152] to-[#B88245] px-4 text-sm font-black uppercase text-[#121212] shadow-[0_6px_20px_-4px_rgba(184,130,69,0.5)] disabled:opacity-45"
       >
         <Award aria-hidden="true" className="h-4 w-4" />
         <span>

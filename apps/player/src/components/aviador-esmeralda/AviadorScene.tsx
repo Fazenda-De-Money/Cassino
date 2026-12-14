@@ -147,13 +147,13 @@ function Defs() {
   return (
     <defs>
       <linearGradient id="avi-sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#031a10" />
-        <stop offset="0.55" stopColor="#06281a" />
-        <stop offset="1" stopColor="#0b3a25" />
+        <stop offset="0" stopColor="#121212" />
+        <stop offset="0.55" stopColor="#1c1e21" />
+        <stop offset="1" stopColor="#25282c" />
       </linearGradient>
       <radialGradient id="avi-aurora" cx="0.3" cy="0.75" r="0.8">
-        <stop offset="0" stopColor="rgba(22,179,100,0.32)" />
-        <stop offset="1" stopColor="rgba(22,179,100,0)" />
+        <stop offset="0" stopColor="rgba(184,130,69,0.28)" />
+        <stop offset="1" stopColor="rgba(184,130,69,0)" />
       </radialGradient>
       <radialGradient id="avi-moon" cx="0.4" cy="0.35" r="0.7">
         <stop offset="0" stopColor="#fff9de" />
@@ -165,8 +165,8 @@ function Defs() {
         <stop offset="1" stopColor="rgba(251,231,161,0)" />
       </radialGradient>
       <linearGradient id="avi-cloud-fill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#24563d" />
-        <stop offset="1" stopColor="#0a2a1b" />
+        <stop offset="0" stopColor="#2c3036" />
+        <stop offset="1" stopColor="#16181b" />
       </linearGradient>
       <linearGradient id="avi-cloud-rim" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#fbe7a1" />
@@ -188,37 +188,37 @@ function Defs() {
         </g>
       </g>
       <linearGradient id="avi-crystal" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#7dffc0" />
-        <stop offset="0.45" stopColor="#16b364" />
-        <stop offset="1" stopColor="#04361f" />
+        <stop offset="0" stopColor="#e4b779" />
+        <stop offset="0.45" stopColor="#b88245" />
+        <stop offset="1" stopColor="#25282c" />
       </linearGradient>
       <linearGradient id="avi-curve" x1="0" y1="1" x2="1" y2="0">
-        <stop offset="0" stopColor="#0e8a4f" />
-        <stop offset="0.6" stopColor="#2ee08a" />
-        <stop offset="1" stopColor="#b9ffd9" />
+        <stop offset="0" stopColor="#8c5d2a" />
+        <stop offset="0.6" stopColor="#c69152" />
+        <stop offset="1" stopColor="#f5d8a8" />
       </linearGradient>
       <linearGradient id="avi-area" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="rgba(46,224,138,0.38)" />
-        <stop offset="1" stopColor="rgba(46,224,138,0)" />
+        <stop offset="0" stopColor="rgba(228,183,121,0.34)" />
+        <stop offset="1" stopColor="rgba(228,183,121,0)" />
       </linearGradient>
       <linearGradient id="avi-streak" x1="1" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="rgba(251,231,161,0)" />
-        <stop offset="0.5" stopColor="rgba(251,231,161,0.55)" />
-        <stop offset="1" stopColor="rgba(61,242,154,0)" />
+        <stop offset="0" stopColor="rgba(245,216,168,0)" />
+        <stop offset="0.5" stopColor="rgba(245,216,168,0.5)" />
+        <stop offset="1" stopColor="rgba(184,130,69,0)" />
       </linearGradient>
       <linearGradient id="avi-plane-body" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#3be394" />
-        <stop offset="0.45" stopColor="#12945a" />
-        <stop offset="1" stopColor="#064d2c" />
+        <stop offset="0" stopColor="#e4b779" />
+        <stop offset="0.45" stopColor="#b88245" />
+        <stop offset="1" stopColor="#5c3614" />
       </linearGradient>
       <linearGradient id="avi-plane-wing" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#25c277" />
-        <stop offset="1" stopColor="#095c35" />
+        <stop offset="0" stopColor="#c69152" />
+        <stop offset="1" stopColor="#34383e" />
       </linearGradient>
       <linearGradient id="avi-plane-glass" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#e6fff4" />
-        <stop offset="0.5" stopColor="#7adbb6" />
-        <stop offset="1" stopColor="#1d6b4d" />
+        <stop offset="0" stopColor="#f2ede7" />
+        <stop offset="0.5" stopColor="#b8b8b8" />
+        <stop offset="1" stopColor="#34383e" />
       </linearGradient>
       <linearGradient id="avi-gold" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#fff0b5" />
@@ -275,9 +275,9 @@ export function AviadorScene({
       <svg className={styles.gem} viewBox="0 0 46 40" aria-hidden="true">
         <defs>
           <linearGradient id="avi-gem-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#9dffcc" />
-            <stop offset="0.5" stopColor="#16b364" />
-            <stop offset="1" stopColor="#05391f" />
+            <stop offset="0" stopColor="#f5d8a8" />
+            <stop offset="0.5" stopColor="#b88245" />
+            <stop offset="1" stopColor="#5c3614" />
           </linearGradient>
         </defs>
         <path d="M12 2 H34 L44 13 L23 38 L2 13 Z" fill="url(#avi-gem-fill)" stroke="#f3cf73" strokeWidth={2} />
@@ -292,7 +292,7 @@ export function AviadorScene({
         <svg key={corner} className={cn(styles.corner, styles[corner])} viewBox="0 0 30 30" aria-hidden="true">
           <path d="M3 27 C3 12 12 3 27 3" stroke="#f6d77f" strokeWidth={3} fill="none" strokeLinecap="round" />
           <path d="M9 27 C9 17 17 9 27 9" stroke="#8a5d1c" strokeWidth={1.5} fill="none" strokeLinecap="round" />
-          <circle cx={5} cy={5} r={3.4} fill="#16b364" stroke="#f6d77f" strokeWidth={1.4} />
+          <circle cx={5} cy={5} r={3.4} fill="#b88245" stroke="#f6d77f" strokeWidth={1.4} />
         </svg>
       ))}
 
@@ -369,7 +369,7 @@ export function AviadorScene({
                 filter="url(#avi-glow)"
               />
               {curve.dots.map((d) => (
-                <circle key={`${d.x.toFixed(0)}`} cx={d.x} cy={d.y} r={2.6} fill="#c8ffe2" stroke="#16b364" strokeWidth={1} />
+                <circle key={`${d.x.toFixed(0)}`} cx={d.x} cy={d.y} r={2.6} fill="#f5d8a8" stroke="#b88245" strokeWidth={1} />
               ))}
               <line
                 x1={tip.x}
@@ -380,7 +380,7 @@ export function AviadorScene({
                 strokeWidth={1}
                 strokeDasharray="3 4"
               />
-              <circle cx={tip.x} cy={tip.y} r={4.2} fill="#eafff4" stroke="#2ee08a" strokeWidth={2} filter="url(#avi-glow)" />
+              <circle cx={tip.x} cy={tip.y} r={4.2} fill="#f5d8a8" stroke="#e4b779" strokeWidth={2} filter="url(#avi-glow)" />
             </g>
           ) : null}
 
@@ -417,7 +417,7 @@ export function AviadorScene({
       </div>
 
       <div className={styles.titleRibbon} aria-hidden="true">
-        Aviador Esmeralda
+        Aviador Nobre
       </div>
     </div>
   );

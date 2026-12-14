@@ -77,11 +77,11 @@ export function EmeraldLimboStage({
       const crossedTarget = currentX100 >= targetX100;
       if (counterTextRef.current) {
         counterTextRef.current.textContent = formatLimboX100(currentX100);
-        counterTextRef.current.style.color = crossedTarget ? "#34d399" : "#f8fafc";
+        counterTextRef.current.style.color = crossedTarget ? "#E4B779" : "#F2EDE7";
       }
       if (arcPathRef.current) {
         arcPathRef.current.style.strokeDashoffset = (ARC_CIRCUMFERENCE * (1 - ratio)).toFixed(2);
-        arcPathRef.current.style.stroke = crossedTarget ? "#22c55e" : "#16b364";
+        arcPathRef.current.style.stroke = crossedTarget ? "#E4B779" : "#B88245";
       }
     });
   }, [reducedMotion, resultX100, subscribeProgress, targetX100, visualState]);
@@ -92,7 +92,7 @@ export function EmeraldLimboStage({
       ? interpolateLimboMultiplier(resultX100, progress)
       : 100;
   const staticRatio = revealed ? logRatioForX100(resultX100) : isClimbing ? logRatioForX100(staticX100) : 0;
-  const strokeColor = revealed ? (won ? "#22c55e" : "#e5b54d") : "#16b364";
+  const strokeColor = revealed ? (won ? "#E4B779" : "#B88245") : "#C69152";
 
   return (
     <div data-testid="limbo-stage" className="flex flex-col items-center gap-4">

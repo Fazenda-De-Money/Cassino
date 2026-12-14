@@ -59,7 +59,7 @@ export function MascotRenderer({ spec, visualState, scenarioLabel, reducedMotion
   return (
     <div
       data-testid="lab-mascot-renderer"
-      style={{ backgroundImage: `${spec.glowStyle}, linear-gradient(180deg, #0d1c17 0%, #101822 55%, #131720 100%)` }}
+      style={{ backgroundImage: `${spec.glowStyle}, linear-gradient(180deg, #1C1E21 0%, #16181B 55%, #121212 100%)` }}
       className="relative mx-auto flex w-full items-center justify-between gap-3 rounded-t-2xl border-b border-[var(--accent-gold)]/35 px-3 py-2.5"
     >
       <div className="flex min-w-0 items-center gap-3">
@@ -146,7 +146,7 @@ export function SceneCompositor({
   return (
     <main
       data-testid="lab-scene-compositor"
-      className="mx-auto flex w-full max-w-[520px] flex-1 flex-col justify-center gap-2.5 px-3 py-3"
+      className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center gap-2.5 px-3 py-3"
     >
       <section aria-label="Palco composto" className="w-full overflow-hidden rounded-2xl border border-[var(--accent-gold)]/45 bg-[var(--card)] shadow-md">
         {mascotSlot}
@@ -189,7 +189,7 @@ export function ResponsiveStage({
   return (
     <div id={surfaceId} data-testid="lab-responsive-stage" className="cz-mobile-surface cz-min-h-dvh flex flex-col overflow-x-clip bg-[var(--background)] text-[var(--foreground)]">
       <header className="cz-pt-safe-compact sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur">
-        <div className="mx-auto flex h-[54px] max-w-[680px] items-center justify-between gap-2 px-3">
+        <div className="mx-auto flex h-[54px] max-w-[460px] items-center justify-between gap-2 px-3">
           <div className="flex min-w-0 items-center gap-2">
             <Link
               href={backHref}
@@ -245,7 +245,7 @@ export function ResponsiveStage({
       </header>
       {children}
       <footer className="cz-pb-safe sticky bottom-0 z-10 border-t border-[var(--border)] bg-[var(--card)]/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-[520px] items-center justify-between gap-3 px-3 py-2.5">{footerSlot}</div>
+        <div className="mx-auto flex w-full max-w-[460px] items-center justify-between gap-3 px-3 py-2.5">{footerSlot}</div>
       </footer>
     </div>
   );
