@@ -181,8 +181,8 @@ function buildPlinko(workDir, outDir) {
 
   editFile(repoDir, 'src/lib/components/Plinko/PlinkoEngine.ts', (s) =>
     s
-      .replace("background: '#0f1728',", "background: '#181a22',")
-      .replace("fillStyle: '#ff0000',", "fillStyle: '#e5b54d',"),
+      .replace("background: '#0f1728',", "background: '#121212',")
+      .replace("fillStyle: '#ff0000',", "fillStyle: '#E4B779',"),
   );
 
   const cssSrc = path.resolve(import.meta.dirname, 'arcade-themes', 'plinko-emerald.css');
@@ -227,7 +227,7 @@ function buildParolNights(workDir, outDir) {
   editFile(repoDir, 'index.html', (s) =>
     s.replace(
       /body \{ background: [^;]+; \}/,
-      'body { background: #181a22 radial-gradient(ellipse at 50% 38%, #162e24 0%, #181a22 60%, #10131a 100%) fixed; }',
+      'body { background: #121212 radial-gradient(ellipse at 50% 38%, #2a2117 0%, #16181b 60%, #121212 100%) fixed; }',
     ),
   );
 

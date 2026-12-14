@@ -5,8 +5,11 @@ import { ApiClientError, playerFetch } from "@/lib/client/api";
 import type { AviadorRoundView, AviadorSeedReveal, AviadorState } from "./contracts";
 import {
   AVIADOR_DEFAULT_AUTO_TARGET_X100,
+  AVIADOR_DEFAULT_GROWTH_PER_MS,
   AVIADOR_DEFAULT_STAKE_MINOR,
   formatMultiplierX100,
+  multiplierX100At,
+  payoutForX100,
 } from "./flight-math";
 import { formatFcredMinor } from "@/lib/format/fcred";
 
@@ -47,6 +50,33 @@ interface WalletResponse {
 
 const LONG_POLL_WAIT_MS = 7_000;
 const MAX_POLL_FAILURES = 4;
+const DEMO_INITIAL_BALANCE_MINOR = 100_000;
+
+const DEMO_AVIADOR_STATE: AviadorState = {
+  limits: {
+    minStakeMinor: 100,
+    maxStakeMinor: 100_000,
+    minCashoutX100: 101,
+    maxCashoutX100: 100_000,
+  },
+  seed: {
+    serverSeedHash: "d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1",
+    clientSeed: "nobrebet-demo-local",
+  },
+  activeRound: null,
+};
+
+function drawDemoCrashX100(): number {
+  const buf = new Uint32Array(1);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(buf);
+  } else {
+    buf[0] = Math.floor(Math.random() * 0xffffffff);
+  }
+  const u = Math.max(0.0001, (buf[0]! + 1) / 4294967296);
+  const raw = Math.floor(96 / u);
+  return Math.max(101, Math.min(2500, raw));
+}
 
 function clientEpochNow(): number {
   return typeof performance !== "undefined" ? performance.timeOrigin + performance.now() : Date.now();
@@ -99,15 +129,30 @@ export function useAviadorGame(audio: AviadorAudioHooks = {}) {
   const [seed, setSeed] = useState<AviadorState["seed"] | null>(null);
   const [reveal, setReveal] = useState<(AviadorSeedReveal & { hashMatches: boolean | null }) | null>(null);
   const [revealing, setRevealing] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
 
   const offsetRef = useRef(0);
   const roundIdRef = useRef<string | null>(null);
   const settledRef = useRef(new Set<string>());
   const pollRef = useRef<AbortController | null>(null);
+  const demoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const demoCrashX100Ref = useRef<number>(200);
+  const demoModeRef = useRef(false);
+  const demoBalanceRef = useRef(DEMO_INITIAL_BALANCE_MINOR);
+  const demoNonceRef = useRef(0);
   const audioRef = useRef(audio);
   useEffect(() => {
     audioRef.current = audio;
   });
+
+  const enterDemoMode = useCallback(() => {
+    demoModeRef.current = true;
+    setDemoMode(true);
+    setConnection({ status: "ready", state: DEMO_AVIADOR_STATE });
+    setSeed(DEMO_AVIADOR_STATE.seed);
+    setWallet({ status: "ok", availableMinor: demoBalanceRef.current });
+    setError(null);
+  }, []);
 
   const refreshWallet = useCallback(async () => {
     try {
@@ -168,7 +213,9 @@ export function useAviadorGame(audio: AviadorAudioHooks = {}) {
       if (view.state !== "SETTLED") {
         setError("O resultado foi selado, mas a liquidação no Financial Core ficou pendente; ela será reconciliada.");
       }
-      void refreshWallet();
+      if (!demoModeRef.current) {
+        void refreshWallet();
+      }
     },
     [refreshWallet],
   );
@@ -232,22 +279,92 @@ export function useAviadorGame(audio: AviadorAudioHooks = {}) {
           setConnection({ status: "unauthenticated" });
           return;
         }
-        setConnection({
-          status: "unavailable",
-          code: err instanceof ApiClientError ? err.code : "REDE",
-          message: messageFrom(err, "Não foi possível conectar ao Aviador Esmeralda."),
-        });
+        enterDemoMode();
       }
     })();
     return () => {
       cancelled = true;
       pollRef.current?.abort();
+      if (demoTimerRef.current) clearTimeout(demoTimerRef.current);
     };
-  }, [followFlight, refreshWallet, syncClock]);
+  }, [enterDemoMode, followFlight, refreshWallet, syncClock]);
 
   const placeBet = useCallback(async () => {
     if (phase === "placing" || phase === "flying" || phase === "cashing") return;
     setError(null);
+    if (demoModeRef.current) {
+      if (demoBalanceRef.current < stakeMinor) {
+        demoBalanceRef.current = DEMO_INITIAL_BALANCE_MINOR;
+      }
+      demoBalanceRef.current -= stakeMinor;
+      setWallet({ status: "ok", availableMinor: demoBalanceRef.current });
+      const now = clientEpochNow();
+      offsetRef.current = 0;
+      const crashX100 = drawDemoCrashX100();
+      demoCrashX100Ref.current = crashX100;
+      const crashAtMs = Math.max(250, Math.round(Math.log(crashX100 / 100) / AVIADOR_DEFAULT_GROWTH_PER_MS));
+      const targetX100 = mode === "auto" ? autoTargetX100 : null;
+      const autoHits = targetX100 !== null && targetX100 <= crashX100;
+      const resolveAtMs = autoHits
+        ? Math.max(150, Math.round(Math.log(targetX100 / 100) / AVIADOR_DEFAULT_GROWTH_PER_MS))
+        : crashAtMs;
+      demoNonceRef.current += 1;
+      const roundId = `demo-avi-${newRequestId()}`;
+      roundIdRef.current = roundId;
+      const baseView: AviadorRoundView = {
+        roundId,
+        state: "IN_FLIGHT",
+        stakeMinor,
+        payoutMinor: 0,
+        curve: "exp_v1",
+        growthPerMs: AVIADOR_DEFAULT_GROWTH_PER_MS,
+        minCashoutX100: 101,
+        startedAtUnixMs: now,
+        serverNowUnixMs: now,
+        elapsedMs: 0,
+        currentX100: 100,
+        autoCashoutX100: targetX100,
+        resolution: null,
+        cashoutX100: null,
+        resolvedAtMs: null,
+        crashX100: null,
+        crashAtMs: null,
+        fairness: {
+          modelVersion: "demo-v1",
+          serverSeedHash: DEMO_AVIADOR_STATE.seed.serverSeedHash,
+          clientSeed: DEMO_AVIADOR_STATE.seed.clientSeed,
+          nonce: demoNonceRef.current,
+          outcomeIntegrityHash: null,
+        },
+      };
+      setRound(baseView);
+      setPhase("flying");
+      audioRef.current.onTakeoff?.();
+      setAnnouncement(
+        `Decolou com aposta de ${formatFcredMinor(stakeMinor)}${targetX100 ? `, cash-out automático em ${formatMultiplierX100(targetX100)}` : ""}.`,
+      );
+      if (demoTimerRef.current) clearTimeout(demoTimerRef.current);
+      demoTimerRef.current = setTimeout(() => {
+        if (roundIdRef.current !== roundId || settledRef.current.has(roundId)) return;
+        const payout = autoHits && targetX100 ? payoutForX100(stakeMinor, targetX100) : 0;
+        if (payout > 0) {
+          demoBalanceRef.current += payout;
+          setWallet({ status: "ok", availableMinor: demoBalanceRef.current });
+        }
+        applyRound({
+          ...baseView,
+          state: "SETTLED",
+          payoutMinor: payout,
+          resolution: autoHits ? "AUTO_CASHOUT" : "CRASHED",
+          cashoutX100: autoHits ? targetX100 : null,
+          crashX100,
+          crashAtMs,
+          resolvedAtMs: resolveAtMs,
+          currentX100: autoHits && targetX100 ? targetX100 : crashX100,
+        });
+      }, resolveAtMs);
+      return;
+    }
     setPhase("placing");
     const sentAt = clientEpochNow();
     try {
@@ -288,6 +405,29 @@ export function useAviadorGame(audio: AviadorAudioHooks = {}) {
     const current = round;
     if (phase !== "flying" || !current || current.state !== "IN_FLIGHT") return;
     setError(null);
+    if (demoModeRef.current) {
+      if (demoTimerRef.current) clearTimeout(demoTimerRef.current);
+      const elapsedMs = Math.max(0, clientEpochNow() - current.startedAtUnixMs);
+      const liveX100 = Math.max(101, multiplierX100At(elapsedMs, current.growthPerMs));
+      const crashX100 = demoCrashX100Ref.current;
+      const won = liveX100 <= crashX100;
+      const payout = won ? payoutForX100(current.stakeMinor, liveX100) : 0;
+      if (payout > 0) {
+        demoBalanceRef.current += payout;
+        setWallet({ status: "ok", availableMinor: demoBalanceRef.current });
+      }
+      applyRound({
+        ...current,
+        state: "SETTLED",
+        payoutMinor: payout,
+        resolution: won ? "MANUAL_CASHOUT" : "CRASHED",
+        cashoutX100: won ? liveX100 : null,
+        crashX100,
+        resolvedAtMs: elapsedMs,
+        currentX100: won ? liveX100 : crashX100,
+      });
+      return;
+    }
     setPhase("cashing");
     try {
       const res = await playerFetch<{ round: AviadorRoundView }>(
@@ -343,5 +483,7 @@ export function useAviadorGame(audio: AviadorAudioHooks = {}) {
     cashOut,
     revealSeed,
     serverElapsedMs,
+    demoMode,
+    enterDemoMode,
   };
 }
