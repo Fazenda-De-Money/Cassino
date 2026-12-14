@@ -5,7 +5,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Bell, ChevronDown, ChevronRight, Gamepad2, Heart, House, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, Search, User, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { NobreFloatingDock } from "@/components/floating-dock/NobreFloatingDock";
 import { SYNTHETIC_NOTIFICATIONS, SYNTHETIC_PROFILE, filterGames } from "../data";
 import { NAV_ACCOUNT, NAV_CATEGORIES, NAV_EXPLORE, href, isActive, type LabNavItem } from "../shared/nav";
 import { NotificationsList, SignOutButton } from "../shared/screens";
@@ -290,36 +292,60 @@ function HeaderActions() {
   );
 }
 
-const BOTTOM = [
-  { id: "inicio", label: "Início", path: "", icon: House },
-  { id: "catalogo", label: "Catálogo", path: "catalogo", icon: LayoutGrid },
-  { id: "buscar", label: "Buscar", path: null, icon: Search },
-  { id: "favoritos", label: "Favoritos", path: "favoritos", icon: Heart },
-  { id: "menu", label: "Menu", path: null, icon: Menu },
-] as const;
-
 function BottomNav() {
-  const { base, screen, overlay, toggleOverlay } = useLab();
+  const router = useRouter();
+  const { base, screen, overlay, toggleOverlay, setOverlay } = useLab();
+
+  const activeId =
+    overlay === "search"
+      ? "search"
+      : screen === ""
+        ? "home"
+        : screen === "catalogo"
+          ? "catalog"
+          : screen === "suporte"
+            ? "support"
+            : screen === "conta"
+              ? "account"
+              : "home";
+
+  const handleSelect = (id: string, targetHref: string) => {
+    if (id === "search") {
+      toggleOverlay("search");
+      return;
+    }
+    setOverlay(null);
+    if (id === "home") {
+      router.push(href(base, ""));
+    } else if (id === "catalog") {
+      router.push(href(base, "catalogo"));
+    } else if (id === "support") {
+      router.push(href(base, "suporte"));
+    } else if (id === "account") {
+      router.push(href(base, "conta"));
+    } else if (id === "favorites") {
+      router.push(href(base, "favoritos"));
+    } else if (id === "recent") {
+      router.push(href(base, "recentes"));
+    } else if (id === "logout") {
+      router.push(href(base, "conta"));
+    } else {
+      router.push(targetHref);
+    }
+  };
+
   return (
-    <nav className="pa-bottom" aria-label="Navegação inferior">
-      {BOTTOM.map((b) => {
-        const Icon = b.icon;
-        if (b.path === null) {
-          const o = b.id === "buscar" ? "search" : "drawer";
-          return (
-            <button key={b.id} type="button" className="pa-bottom-item" aria-expanded={overlay === o} onClick={() => toggleOverlay(o)}>
-              <Icon aria-hidden size={22} strokeWidth={1.75} /><span>{b.label}</span>
-            </button>
-          );
-        }
-        const active = screen === b.path;
-        return (
-          <Link key={b.id} href={href(base, b.path)} className="pa-bottom-item" aria-current={active ? "page" : undefined}>
-            <Icon aria-hidden size={22} strokeWidth={1.75} /><span>{b.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="pa-bottom-dock" data-testid="nobre-official-floating-dock">
+      <NobreFloatingDock
+        variant="floating-glass"
+        theme="dark"
+        activeId={activeId}
+        onSelect={handleSelect}
+        showMoreButton
+        showTooltips
+        ariaLabel="Navegação inferior NobreBet"
+      />
+    </div>
   );
 }
 

@@ -166,7 +166,7 @@
 .pa .lab-field input:focus-visible { box-shadow: 0 0 0 3px rgba(184, 130, 69, 0.26); }
 
 /* Bottom nav + drawer (mobile/tablet) */
-.pa-bottom { display: none; }
+.pa-bottom, .pa-bottom-dock { display: none; }
 .pa-msearch { position: fixed; inset: 0; z-index: 70; background: var(--l-bg); padding: max(12px, env(safe-area-inset-top)) 16px 16px; animation: lab-fade 160ms var(--l-ease); }
 .pa-msearch-bar { display: flex; gap: 8px; align-items: flex-start; }
 .pa-msearch-bar .pa-search { flex: 1; height: 46px; }
@@ -189,6 +189,22 @@
   .pa-hide-sm { display: none; }
   .pa-main { padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); }
   .pa-page { gap: 28px; }
+  .pa-bottom-dock {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    z-index: 60;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .pa-bottom-dock > * {
+    pointer-events: auto;
+  }
+  .pa-main {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
   .pa-bottom {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
     display: grid; grid-template-columns: repeat(5, 1fr);
