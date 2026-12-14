@@ -231,7 +231,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
         id="game-lab-13d2-surface"
         data-testid="guardian-lynx-stage-root"
         data-phase={vs}
-        className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#0b1411] text-[#f5f7f4] select-none"
+        className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#121212] text-[#F2EDE7] select-none"
       >
         <div
           aria-hidden="true"
@@ -276,7 +276,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
           <Link
             href={returnHref}
             aria-label="Voltar ao Catálogo"
-            className="absolute top-2.5 left-2.5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#d9b56a]/70 bg-[#0b1411]/85 text-[#f5f7f4] shadow-lg backdrop-blur-sm hover:border-[#10c27a]"
+            className="absolute top-2.5 left-2.5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#B88245]/75 bg-[#1C1E21]/90 text-[#F2EDE7] shadow-lg backdrop-blur-sm hover:border-[#E4B779]"
           >
             <ArrowLeft aria-hidden="true" className="h-5 w-5" />
           </Link>
@@ -288,9 +288,9 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
               aria-label={sceneCtrl.state.paused ? "Retomar animação" : "Pausar animação"}
               aria-pressed={sceneCtrl.state.paused}
               onClick={sceneCtrl.togglePause}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#2b483a] bg-[#0b1411]/85 text-[#f5f7f4] shadow-lg backdrop-blur-sm hover:border-[#d9b56a]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#34383E] bg-[#1C1E21]/90 text-[#F2EDE7] shadow-lg backdrop-blur-sm hover:border-[#B88245]"
             >
-              {sceneCtrl.state.paused ? <Play aria-hidden="true" className="h-4 w-4 text-[#10c27a]" /> : <Pause aria-hidden="true" className="h-4 w-4" />}
+              {sceneCtrl.state.paused ? <Play aria-hidden="true" className="h-4 w-4 text-[#E4B779]" /> : <Pause aria-hidden="true" className="h-4 w-4" />}
             </button>
 
             <button
@@ -302,7 +302,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
                 playLynxCue("ui_click");
                 setLabOpen(true);
               }}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#d9b56a]/75 bg-[#11241d]/90 px-3 text-xs font-bold text-[#d9b56a] shadow-lg backdrop-blur-sm hover:border-[#10c27a]"
+              className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#B88245]/75 bg-[#1C1E21]/90 px-3 text-xs font-bold text-[#E4B779] shadow-lg backdrop-blur-sm hover:border-[#E4B779]"
             >
               <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
               <span>Lab V2</span>
@@ -317,7 +317,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
                 playLynxCue("ui_click");
                 setOverlayOpen(true);
               }}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#d9b56a]/70 bg-[#0b1411]/85 text-[#d9b56a] shadow-lg backdrop-blur-sm hover:border-[#10c27a]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#B88245]/75 bg-[#1C1E21]/90 text-[#E4B779] shadow-lg backdrop-blur-sm hover:border-[#E4B779]"
             >
               <Sparkles aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -335,21 +335,21 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
             </span>
           </div>
 
-          {/* Plinto inferior Esmeralda & Ouro */}
-          <footer className="absolute inset-x-0 bottom-0 z-20 flex h-[22.4%] flex-col justify-between bg-gradient-to-t from-[#0b1411] via-[#11241d]/92 to-transparent px-3 pb-3 pt-2 backdrop-blur-[1px]">
-            <div className="flex items-center justify-between gap-2 rounded-full border border-[#2b483a] bg-[#0e1d17]/95 px-3 py-1.5 text-[11px] shadow-inner">
+          {/* Plinto inferior Grafite & Bronze */}
+          <footer className="absolute inset-x-0 bottom-0 z-20 flex h-[22.4%] flex-col justify-between bg-gradient-to-t from-[#121212] via-[#1C1E21]/94 to-transparent px-3 pb-3 pt-2 backdrop-blur-[1px]">
+            <div className="flex items-center justify-between gap-2 rounded-full border border-[#34383E] bg-[#1C1E21]/95 px-3 py-1.5 text-[11px] shadow-inner">
               <div className="flex min-w-0 items-baseline gap-1">
-                <span className="text-[10px] font-bold text-[#d9b56a]">Créditos</span>
-                <span data-testid="lab-credits-counter" className="font-mono font-extrabold tabular-nums text-[#f5f7f4]">
+                <span className="text-[10px] font-bold text-[#E4B779]">Créditos</span>
+                <span data-testid="lab-credits-counter" className="font-mono font-extrabold tabular-nums text-[#F2EDE7]">
                   {formatFcredMinor(creditsMinor)}
                 </span>
               </div>
-              <span className="rounded-full border border-[#10c27a]/45 bg-[#0a5b3f] px-2 py-0.5 text-[9.5px] font-extrabold tracking-wider text-[#f5f7f4]">
+              <span className="rounded-full border border-[#B88245]/50 bg-[#B88245]/20 px-2 py-0.5 text-[9.5px] font-extrabold tracking-wider text-[#E4B779]">
                 DEMO FICTÍCIA
               </span>
               <div className="flex min-w-0 items-baseline gap-1">
-                <span className="text-[10px] font-bold text-[#d9b56a]">Var.</span>
-                <span data-testid="lab-delta-counter" className="font-mono font-extrabold tabular-nums text-[#10c27a]">
+                <span className="text-[10px] font-bold text-[#E4B779]">Var.</span>
+                <span data-testid="lab-delta-counter" className="font-mono font-extrabold tabular-nums text-[#E4B779]">
                   {formatFcredMinor(deltaMinor, true)}
                 </span>
               </div>
@@ -366,8 +366,8 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
                 }}
                 className={`inline-flex h-11 w-11 items-center justify-center rounded-full border shadow ${
                   quickSpin
-                    ? "border-[#10c27a] bg-[#0a5b3f] text-[#10c27a]"
-                    : "border-[#2b483a] bg-[#11241d] text-[#d9b56a]"
+                    ? "border-[#E4B779] bg-[#B88245]/30 text-[#E4B779]"
+                    : "border-[#34383E] bg-[#25282C] text-[#E4B779]"
                 }`}
               >
                 <Zap aria-hidden="true" className="h-4 w-4" />
@@ -378,7 +378,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
                 aria-label={prefs.soundEnabled ? "Desativar som" : "Ativar som"}
                 aria-pressed={prefs.soundEnabled}
                 onClick={prefs.toggleSound}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#2b483a] bg-[#11241d] text-[#d9b56a] shadow"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#34383E] bg-[#25282C] text-[#E4B779] shadow"
               >
                 {prefs.soundEnabled ? <Volume2 aria-hidden="true" className="h-4 w-4" /> : <VolumeX aria-hidden="true" className="h-4 w-4" />}
               </button>
@@ -389,7 +389,7 @@ export function GuardianLynxExperience({ spec }: { spec: OriginalFortuneDemoSpec
                 aria-label={isBusy ? "Cilindros em movimento" : "Girar"}
                 disabled={isBusy}
                 onClick={handleManualSpin}
-                className="relative -mt-2 inline-flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-full border-[3px] border-[#d9b56a] bg-[radial-gradient(circle_at_35%_30%,#10c27a_0%,#0a5b3f_60%,#0b1411_100%)] text-[#f5f7f4] shadow-[0_0_24px_rgba(16,194,122,0.4)] transition-transform active:scale-95 disabled:opacity-65 sm:h-[76px] sm:w-[76px]"
+                className="relative -mt-2 inline-flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-full border-[3px] border-[#E4B779] bg-[radial-gradient(circle_at_35%_30%,#E4B779_0%,#B88245_55%,#7A4A1E_100%)] text-[#121212] shadow-[0_0_24px_rgba(184,130,69,0.45)] transition-transform active:scale-95 disabled:opacity-65 sm:h-[76px] sm:w-[76px]"
               >
                 <svg
                   aria-hidden="true"

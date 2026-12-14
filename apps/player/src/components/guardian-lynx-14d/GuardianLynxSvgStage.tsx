@@ -34,7 +34,7 @@ export function GuardianLynxSvgStage({
       data-testid="guardian-lynx-svg-fallback"
       role="img"
       aria-label={`Guardião Lynx Templo de Jade 3×3 modo acessível · ${accessibleText}`}
-      className="relative h-full w-full overflow-hidden bg-[#0b1411]"
+      className="relative h-full w-full overflow-hidden bg-[#121212]"
     >
       <img
         src="/art/games/guardian-lynx/backgrounds/temple-bg.webp"
@@ -77,7 +77,7 @@ export function GuardianLynxSvgStage({
         )}
       </div>
 
-      <div className="absolute inset-x-[6%] top-[24.2%] z-20 flex h-[44.8%] items-center justify-center gap-2 rounded-2xl border-2 border-[#d9b56a] bg-[#0b1411]/95 p-2.5 shadow-2xl">
+      <div className="absolute inset-x-[6%] top-[24.2%] z-20 flex h-[44.8%] items-center justify-center gap-2 rounded-2xl border-2 border-[#B88245] bg-[#121212]/95 p-2.5 shadow-2xl">
         {grid.columns.map((col, c) => (
           <div
             key={c}
@@ -90,7 +90,7 @@ export function GuardianLynxSvgStage({
                 <div
                   key={`${c}-${r}`}
                   className={`flex flex-1 items-center justify-center rounded-lg ${
-                    isWinCell ? "bg-[#0a5b3f] ring-2 ring-[#d9b56a]" : ""
+                    isWinCell ? "bg-[#B88245]/30 ring-2 ring-[#E4B779]" : ""
                   } ${isRevealed && won && !isWinCell ? "opacity-45" : ""}`}
                 >
                   <picture>
