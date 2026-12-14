@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NobreBet — Review Hub · Morphing Sidebar V1 &amp; Interaction Design 01</title>
+  <style>
+    :root { --bg:#121212; --surface:#1c1e21; --card:#25282c; --border:#34383e; --bronze:#b88245; --bronze-l:#e4b779; --text:#f2ede7; --muted:#b8b8b8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { border-bottom: 1px solid var(--border); background: var(--surface); padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    h1 { margin: 0; font-size: 18px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(184,130,69,.2); border: 1px solid var(--bronze); color: var(--bronze-l); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 12px; background: linear-gradient(90deg, var(--bronze-l), var(--bronze)); color: #121212; font-weight: 800; font-size: 13px; text-decoration: none; }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; gap: 24px; }
+    section { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+    h2 { margin: 0 0 12px; font-size: 16px; color: var(--bronze-l); }
+    .grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+    .grid-3 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    figure { margin: 0; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    figure img, figure video { display: block; width: 100%; height: auto; background: #000; }
+    figcaption { padding: 10px 12px; font-size: 12px; color: var(--muted); }
+    figcaption strong { color: var(--text); display: block; margin-bottom: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--bronze-l); }
+    .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi span { display: block; font-size: 11px; color: var(--muted); }
+    .kpi strong { font-size: 20px; color: var(--bronze-l); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>NobreBet — Review Hub · Morphing Sidebar V1 &amp; Interaction Design 01</h1>
+      <span class="badge">READY_FOR_OWNER_INTERACTION_APPROVAL · NOT_APPROVED_FOR_PRODUCTION</span>
+    </div>
+    <a class="btn" href="http://127.0.0.1:4722/design-lab/interactions" target="_blank" rel="noreferrer">Abrir Interaction Lab ao vivo (:4722)</a>
+  </header>
+
+  <main>
+    <section>
+      <h2>Resumo de Verificação</h2>
+      <div class="kpis">
+        <div class="kpi"><span>Vitest (Player)</span><strong>65/65 · 245 testes</strong></div>
+        <div class="kpi"><span>Axe-core (Escuro &amp; Claro)</span><strong>0 critical / serious</strong></div>
+        <div class="kpi"><span>Overflow (1440 / 768 / 390)</span><strong>0 px</strong></div>
+        <div class="kpi"><span>Cliques rápidos (Spring)</span><strong>Interrompível (OK)</strong></div>
+        <div class="kpi"><span>Budget de Duração</span><strong>100ms – 400ms</strong></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Vídeos Reais das Animações (.webm)</h2>
+      <div class="grid-2">
+        <figure>
+          <video controls preload="metadata" src="media/video-01-morphing-sidebar-abc.webm"></video>
+          <figcaption><strong>Vídeo 01 — Morphing Sidebar V1 (A / B / C)</strong>Cliques rápidos consecutivos, indicador SVG único com curvas côncavas, submenu Categorias (240ms), recolher 248px → 72px (300ms), tooltips, tema claro e movimento reduzido.</figcaption>
+        </figure>
+        <figure>
+          <video controls preload="metadata" src="media/video-02-microinteractions.webm"></video>
+          <figcaption><strong>Vídeo 02 — Interaction Lab (20 conceitos)</strong>Button Press Feedback Antes/Depois, Segmented Control deslizante, Menu Mobile 44×44px, Card Expansível + Stagger, Bottom Sheet + Escape e Command Palette.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>Comparativo Visual (Screenshots Reais)</h2>
+      <div class="grid-3">
+        <figure><img src="media/01-sidebars-dark-expanded.png" alt="Variações A B C Escuro Expandido" /><figcaption><strong>A / B / C — Escuro · Expandido (248px)</strong>Bronze Sólido, Bronze Metálico e Iluminação Difusa.</figcaption></figure>
+        <figure><img src="media/02-sidebars-dark-collapsed.png" alt="Variações A B C Escuro Recolhido" /><figcaption><strong>A / B / C — Escuro · Recolhido (72px)</strong>Tooltips no hover e logo reduzida.</figcaption></figure>
+        <figure><img src="media/03-sidebars-dark-submenu.png" alt="Submenu Categorias aberto" /><figcaption><strong>Submenu Categorias (Accordion 240ms)</strong>Reposicionamento contínuo do indicador SVG.</figcaption></figure>
+        <figure><img src="media/04-sidebars-light-expanded.png" alt="Tema Claro A B C" /><figcaption><strong>Tema Claro · WCAG AA (0 violações)</strong>Contraste validado em todas as 3 variações.</figcaption></figure>
+        <figure><img src="media/05-microinteractions-desktop.png" alt="Interaction Lab Microinterações" /><figcaption><strong>Interaction Lab — Antes vs Depois</strong>Botões, Segmented Control, Mobile Nav, Cards e Toast.</figcaption></figure>
+        <figure><img src="media/06-mobile-390x844.png" alt="Interaction Lab Mobile 390x844" /><figcaption><strong>Mobile 390×844 · Zero Overflow</strong>Alvos ≥ 44×44px e layout responsivo.</figcaption></figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>Durações Canônicas (Motion Design System)</h2>
+      <table>
+        <thead><tr><th>Token</th><th>Duração</th><th>Uso</th></tr></thead>
+        <tbody>
+          <tr><td><code>press</code></td><td>100ms</td><td>Feedback de toque (<code>scale(0.97)</code>)</td></tr>
+          <tr><td><code>fast</code></td><td>120ms</td><td>Micro-estados imediatos</td></tr>
+          <tr><td><code>hover</code></td><td>150ms</td><td>Hover de botões, links e tooltips</td></tr>
+          <tr><td><code>normal</code></td><td>180ms</td><td>Active Icon Glow, Adaptive Header, Command Palette</td></tr>
+          <tr><td><code>indicator</code></td><td>220ms</td><td>Morphing Active Indicator SVG &amp; Segmented Control (Spring interrompível)</td></tr>
+          <tr><td><code>medium</code></td><td>240ms</td><td>Accordion de submenus, Expandable Cards, Bottom Sheet, Mask Reveal</td></tr>
+          <tr><td><code>sidebar</code></td><td>300ms</td><td>Expansão/recolhimento lateral 248px ↔ 72px</td></tr>
+          <tr><td><code>maxHabitual</code></td><td>400ms</td><td>Teto máximo habitual do sistema</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
