@@ -1,0 +1,107 @@
+/* NobreBet — Design Engineering Tokens (OKLCH + Typography + Concentric Radius + Fade Mask)
+ * Conversão sRGB -> OKLCH matematicamente verificada para a paleta oficial Grafite & Bronze.
+ */
+
+:root {
+  /* Cores oficiais (sRGB fallback) */
+  --nb-graphite-deep: #121212;
+  --nb-graphite-surface: #1c1e21;
+  --nb-graphite-card: #25282c;
+  --nb-graphite-border: #34383e;
+  --nb-bronze-primary: #b88245;
+  --nb-bronze-light: #e4b779;
+  --nb-bronze-dark: #7a4a1e;
+  --nb-silver: #b8b8b8;
+  --nb-ivory: #f2ede7;
+
+  /* Escalas OKLCH perceptuais (50..950) */
+  --nb-bronze-50: oklch(0.965 0.018 74.0);
+  --nb-bronze-100: oklch(0.925 0.036 74.5);
+  --nb-bronze-200: oklch(0.870 0.064 74.7);
+  --nb-bronze-300: oklch(0.8060 0.0948 74.7); /* #E4B779 */
+  --nb-bronze-400: oklch(0.728 0.101 71.0);
+  --nb-bronze-500: oklch(0.6483 0.1024 67.6); /* #B88245 */
+  --nb-bronze-600: oklch(0.555 0.096 63.8);
+  --nb-bronze-700: oklch(0.4563 0.0873 60.0); /* #7A4A1E */
+  --nb-bronze-800: oklch(0.365 0.072 58.0);
+  --nb-bronze-900: oklch(0.285 0.052 56.0);
+  --nb-bronze-950: oklch(0.215 0.034 55.0);
+
+  --nb-graphite-50: oklch(0.9483 0.0097 72.7); /* #F2EDE7 */
+  --nb-graphite-100: oklch(0.895 0.006 258.4);
+  --nb-graphite-200: oklch(0.810 0.006 258.4);
+  --nb-graphite-300: oklch(0.700 0.008 258.4);
+  --nb-graphite-400: oklch(0.580 0.010 258.4);
+  --nb-graphite-500: oklch(0.460 0.011 258.4);
+  --nb-graphite-600: oklch(0.395 0.012 258.4);
+  --nb-graphite-700: oklch(0.3392 0.0119 258.4); /* #34383E */
+  --nb-graphite-800: oklch(0.2754 0.0086 255.6); /* #25282C */
+  --nb-graphite-900: oklch(0.2342 0.0065 258.4); /* #1C1E21 */
+  --nb-graphite-950: oklch(0.1822 0.0000 0.0);   /* #121212 */
+
+  --nb-silver-50: oklch(0.970 0 0);
+  --nb-silver-100: oklch(0.920 0 0);
+  --nb-silver-200: oklch(0.855 0 0);
+  --nb-silver-300: oklch(0.7826 0 0); /* #B8B8B8 */
+  --nb-silver-400: oklch(0.690 0 0);
+  --nb-silver-500: oklch(0.590 0 0);
+  --nb-silver-600: oklch(0.490 0 0);
+  --nb-silver-700: oklch(0.390 0 0);
+  --nb-silver-800: oklch(0.300 0 0);
+  --nb-silver-900: oklch(0.220 0 0);
+  --nb-silver-950: oklch(0.150 0 0);
+
+  /* Concentric Border Radius: R_INNER = max(0, R_OUTER - PADDING) */
+  --nb-radius-outer: 20px;
+  --nb-radius-pad: 6px;
+  --nb-radius-inner: calc(var(--nb-radius-outer) - var(--nb-radius-pad));
+
+  /* Bordas translúcidas refinadas */
+  --nb-border-translucent: rgba(242, 237, 231, 0.09);
+  --nb-border-bronze-soft: rgba(184, 130, 69, 0.28);
+  --nb-border-bronze-strong: rgba(228, 183, 121, 0.55);
+
+  /* Gradiente bronze (fallback sRGB + upgrade OKLCH) */
+  --nb-gradient-bronze: linear-gradient(135deg, #e4b779 0%, #b88245 55%, #7a4a1e 100%);
+}
+
+@supports (background: linear-gradient(in oklch, red, blue)) {
+  :root {
+    --nb-gradient-bronze: linear-gradient(
+      135deg in oklch,
+      var(--nb-bronze-300) 0%,
+      var(--nb-bronze-500) 55%,
+      var(--nb-bronze-700) 100%
+    );
+  }
+}
+
+/* Utilitários de Typography Engineering & Acabamento */
+.nb-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.nb-heading-balance {
+  font-kerning: normal;
+  text-wrap: balance;
+}
+
+.nb-prose-readable {
+  max-width: 65ch;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.nb-fade-mask-x {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}
+
+.nb-concentric-outer {
+  border-radius: var(--nb-radius-outer);
+  padding: var(--nb-radius-pad);
+}
+
+.nb-concentric-inner {
+  border-radius: var(--nb-radius-inner);
+}
