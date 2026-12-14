@@ -1,0 +1,10 @@
+{
+  "oklch_file": "apps/player/src/styles/design-tokens-oklch.css",
+  "scales": [
+    "BRONZE_50..950",
+    "GRAPHITE_50..950",
+    "SILVER_50..950"
+  ],
+  "concentric_radius": true,
+  "fade_mask": true
+}

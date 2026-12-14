@@ -1,0 +1,90 @@
+{
+  "viewports": [
+    {
+      "viewport": "320x568",
+      "overflow": 0
+    },
+    {
+      "viewport": "360x800",
+      "overflow": 0
+    },
+    {
+      "viewport": "375x812",
+      "overflow": 0
+    },
+    {
+      "viewport": "390x844",
+      "overflow": 0
+    },
+    {
+      "viewport": "393x852",
+      "overflow": 0
+    },
+    {
+      "viewport": "414x896",
+      "overflow": 0
+    },
+    {
+      "viewport": "430x932",
+      "overflow": 0
+    },
+    {
+      "viewport": "768x1024",
+      "overflow": 0
+    },
+    {
+      "viewport": "1024x768",
+      "overflow": 0
+    },
+    {
+      "viewport": "1366x768",
+      "overflow": 0
+    },
+    {
+      "viewport": "1440x900",
+      "overflow": 0
+    },
+    {
+      "viewport": "1920x1080",
+      "overflow": 0
+    }
+  ],
+  "vitals": {
+    "lab": {
+      "lcpMs": 224,
+      "cls": 0.0015
+    },
+    "homeDesktop": {
+      "lcpMs": 172,
+      "cls": 0.0008
+    }
+  },
+  "axe": {
+    "darkCriticalOrSerious": 1,
+    "lightCriticalOrSerious": 1,
+    "darkDetails": [
+      {
+        "id": "color-contrast",
+        "nodes": 1
+      }
+    ],
+    "lightDetails": [
+      {
+        "id": "color-contrast",
+        "nodes": 1
+      }
+    ]
+  },
+  "videos": [
+    "video-01-design-engineering-lab.webm"
+  ],
+  "screenshots": [
+    "01-lab-typography.png",
+    "02-lab-oklch-colors.png",
+    "03-lab-navigation.png",
+    "04-lab-components-combobox.png",
+    "05-home-desktop-1440.png",
+    "06-home-mobile-390.png"
+  ],
+  "errors": []
+}
