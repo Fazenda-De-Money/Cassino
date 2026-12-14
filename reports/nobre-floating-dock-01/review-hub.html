@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NobreBet — Review Hub · Nobre Floating Dock V1</title>
+  <style>
+    :root { --bg:#121212; --surface:#1c1e21; --card:#25282c; --border:#34383e; --bronze:#b88245; --bronze-l:#e4b779; --text:#f2ede7; --muted:#b8b8b8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { border-bottom: 1px solid var(--border); background: var(--surface); padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    h1 { margin: 0; font-size: 18px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(184,130,69,.2); border: 1px solid var(--bronze); color: var(--bronze-l); }
+    .btn { display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 12px; background: linear-gradient(90deg, var(--bronze-l), var(--bronze)); color: #121212; font-weight: 800; font-size: 13px; text-decoration: none; }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; gap: 24px; }
+    section { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+    h2 { margin: 0 0 12px; font-size: 16px; color: var(--bronze-l); }
+    .grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+    .grid-3 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    figure { margin: 0; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    figure img, figure video { display: block; width: 100%; height: auto; background: #000; }
+    figcaption { padding: 10px 12px; font-size: 12px; color: var(--muted); }
+    figcaption strong { color: var(--text); display: block; margin-bottom: 2px; }
+    .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi span { display: block; font-size: 11px; color: var(--muted); }
+    .kpi strong { font-size: 19px; color: var(--bronze-l); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>NobreBet — Review Hub · Nobre Floating Dock V1 (Magic UI + Aceternity UI)</h1>
+      <span class="badge">READY_FOR_OWNER_DOCK_APPROVAL · NOT_APPROVED_FOR_PRODUCTION</span>
+    </div>
+    <a class="btn" href="http://127.0.0.1:4722/design-lab/floating-dock" target="_blank" rel="noreferrer">Testar Nobre Floating Dock Lab ao vivo (:4722)</a>
+  </header>
+  <main>
+    <section>
+      <h2>Verificação Consolidada</h2>
+      <div class="kpis">
+        <div class="kpi"><span>Vitest (Player)</span><strong>66/66 · 247 testes</strong></div>
+        <div class="kpi"><span>Viewports Obrigatórios</span><strong>9/9 · 0px overflow</strong></div>
+        <div class="kpi"><span>Axe-core (Escuro &amp; Claro)</span><strong>0 critical / serious</strong></div>
+        <div class="kpi"><span>Novas Dependências</span><strong>0 (reuso Motion 15)</strong></div>
+      </div>
+    </section>
+    <section>
+      <h2>Vídeos Reais das Animações (.webm)</h2>
+      <div class="grid-2">
+        <figure><video controls preload="metadata" src="media/video-01-floating-dock-desktop-abc.webm"></video><figcaption><strong>Desktop A / B / C — Magnificação Magnética + Menu Mais</strong>Hover magnético progressivo, cliques rápidos, menu expansível, Escape, tema claro e movimento reduzido.</figcaption></figure>
+        <figure><video controls preload="metadata" src="media/video-02-floating-dock-mobile-390x844.webm"></video><figcaption><strong>Mobile Touch 390×844 — Variação C (Nobre Hybrid)</strong>Touch magnification em 1 toque, indicador deslizante bronze e painel Mais.</figcaption></figure>
+      </div>
+    </section>
+    <section>
+      <h2>Screenshots Comparativos</h2>
+      <div class="grid-3">
+        <figure><img src="media/01-dock-abc-dark.png" alt="A B C Escuro" /><figcaption><strong>A / B / C — Tema Escuro</strong>Magic Bronze, Floating Glass e Nobre Hybrid.</figcaption></figure>
+        <figure><img src="media/03-dock-hybrid-more-open.png" alt="Menu Mais aberto" /><figcaption><strong>Menu Complementar ("Mais")</strong>8 atalhos com fechamento por Escape.</figcaption></figure>
+        <figure><img src="media/02-dock-abc-light.png" alt="A B C Claro" /><figcaption><strong>A / B / C — Tema Claro</strong>0 violações WCAG AA no axe-core.</figcaption></figure>
+        <figure><img src="media/04-dock-mobile-390x844.png" alt="Mobile 390x844" /><figcaption><strong>Mobile 390×844 (Touch)</strong>Indicador bronze + alvos ≥ 44×44px.</figcaption></figure>
+        <figure><img src="media/05-dock-mobile-320x568.png" alt="Mobile 320x568" /><figcaption><strong>Mobile Compacto 320×568</strong>Zero overflow horizontal.</figcaption></figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

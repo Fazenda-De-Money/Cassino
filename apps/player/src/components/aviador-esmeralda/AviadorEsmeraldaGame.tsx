@@ -281,14 +281,20 @@ export function AviadorEsmeraldaGame() {
 
         {game.connection.status === "unauthenticated" ? (
           <Splash title="Entre na sua conta para jogar">
-            <p className="max-w-xs text-sm text-[rgba(243,247,242,0.8)]">
-              As apostas usam sua carteira FCRED no Financial Core e o sorteio do Game Engine, então é preciso estar
-              conectado.
+            <p className="max-w-xs text-sm text-[rgba(242,237,231,0.8)]">
+              As apostas usam sua carteira FCRED no Financial Core e o sorteio do Game Engine, ou você pode abrir a
+              demonstração imediata agora.
             </p>
-            <Link href={`/login?next=${encodeURIComponent(GAME_PATH)}`} className={cn(styles.sheetBtn, "px-5")}>
-              <LogIn aria-hidden="true" className="h-4 w-4" />
-              Entrar
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <Link href={`/login?next=${encodeURIComponent(GAME_PATH)}`} className={cn(styles.sheetBtn, "px-5")}>
+                <LogIn aria-hidden="true" className="h-4 w-4" />
+                Entrar
+              </Link>
+              <button type="button" onClick={game.enterDemoMode} className={cn(styles.sheetBtn, "px-5")}>
+                <Plane aria-hidden="true" className="h-4 w-4" />
+                Jogar demonstração
+              </button>
+            </div>
           </Splash>
         ) : null}
 

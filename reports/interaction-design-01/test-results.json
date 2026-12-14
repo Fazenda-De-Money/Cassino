@@ -1,0 +1,36 @@
+{
+  "viewports": [
+    {
+      "name": "desktop-1440x900",
+      "overflow": 0
+    },
+    {
+      "name": "tablet-768x1024",
+      "overflow": 0
+    },
+    {
+      "name": "mobile-390x844",
+      "overflow": 0
+    }
+  ],
+  "axe": {
+    "darkCriticalOrSerious": 0,
+    "lightCriticalOrSerious": 0,
+    "darkViolations": [],
+    "lightViolations": []
+  },
+  "videos": [
+    "video-01-morphing-sidebar-abc.webm",
+    "video-02-microinteractions.webm"
+  ],
+  "screenshots": [
+    "01-sidebars-dark-expanded.png",
+    "03-sidebars-dark-submenu.png",
+    "02-sidebars-dark-collapsed.png",
+    "04-sidebars-light-expanded.png",
+    "05-microinteractions-desktop.png",
+    "06-mobile-390x844.png"
+  ],
+  "rapidClicksOk": true,
+  "errors": []
+}
