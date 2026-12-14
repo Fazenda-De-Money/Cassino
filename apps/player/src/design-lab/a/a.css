@@ -336,11 +336,12 @@
 /* ===== Hover nas capas (A): elevação, aro verde e chamada "Abrir ficha". ===== */
 .pa .lab-card-hit { transition: transform 220ms var(--l-ease); }
 .pa .lab-card-hit .lab-cover { transition: box-shadow 220ms var(--l-ease); }
-.pa .lab-card-hit .lab-cover::after { content: "Abrir ficha"; position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; place-items: center; min-height: 32px; border-radius: 6px; background: rgba(184, 130, 69, 0.94); color: var(--l-on-primary); font-size: 13px; font-weight: 700; opacity: 0; transform: translateY(8px); transition: opacity 200ms var(--l-ease), transform 200ms var(--l-ease); }
+.pa .lab-card-hit .lab-cover::after { content: "Abrir ficha"; position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; display: grid; place-items: center; min-height: 32px; border-radius: 6px; background: rgba(184, 130, 69, 0.96); color: var(--l-on-primary); font-size: 13px; font-weight: 700; opacity: 0; transform: translateY(8px); transition: opacity 200ms var(--l-ease), transform 200ms var(--l-ease); }
 @media (hover: hover) {
   .pa .lab-card-hit:hover { transform: translateY(-4px); }
   .pa .lab-card-hit:hover .lab-cover { box-shadow: 0 16px 28px -14px rgba(0, 0, 0, 0.9), 0 0 0 2px rgba(184, 130, 69, 0.7); }
   .pa .lab-card-hit:hover .lab-cover::after { opacity: 1; transform: none; }
+  .pa .lab-card-hit:hover .lab-cover-titlebar { padding-bottom: 46px; }
   .pa .lab-card-hit:hover .lab-cover img { transform: scale(1.06); }
   .pa-nav-link svg { transition: transform 180ms var(--l-ease); }
   .pa-nav-link:hover svg { transform: translateX(2px) scale(1.08); color: var(--l-primary); }

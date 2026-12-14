@@ -34,27 +34,27 @@ const fromCms = (b: CmsBanner): Slide => ({
 const STATIC_SLIDES: Slide[] = [
   {
     id: "guardioes", kicker: "Nova coleção", title: "Os guardiões chegaram ao catálogo",
-    text: "Touro Obsidiana, Lebre de Jade e Guardião Lynx: três grades 3-4-3, três mecânicas.",
-    bg: "/art/editorial/home/hero-desktop-1280.webp", bgMobile: "/art/editorial/home/hero-mobile-390.webp 390w, /art/editorial/home/hero-mobile-768.webp 768w", bgPos: "70% 40%", covers: [],
+    text: "Touro Obsidiana, Lebre de Jade e Guardião Lynx: três mundos, três mecânicas exclusivas.",
+    bg: "/art/editorial/home/nobrebet/hero-desktop-1280.webp", bgMobile: "/art/editorial/home/nobrebet/hero-mobile-390.webp 390w, /art/editorial/home/nobrebet/hero-mobile-768.webp 768w", bgPos: "70% 50%", covers: [],
     primary: { label: "Conhecer o Touro", game: "obsidian-bull" }, secondary: { label: "Ver slots", href: "catalogo?cat=slots" },
   },
   {
-    id: "mesa", kicker: "Mesa clássica", title: "Roleta, dados e moeda em nogueira e jade",
+    id: "mesa", kicker: "Mesa clássica", title: "Roleta, dados e moeda em grafite e bronze",
     text: "Os clássicos de mesa com regras claras e rodadas em créditos de demonstração.",
-    bg: "/art/auth-18c/backdrops/editorial-silk-emerald.webp", covers: ["roulette_eu", "dice"],
+    bg: "/art/editorial/home/nobrebet/mesa-classica-1600.webp", covers: ["roulette_eu", "dice"],
     primary: { label: "Abrir Roleta", game: "roulette_eu" }, secondary: { label: "Ver clássicos", href: "catalogo?cat=classicos" },
   },
   {
-    id: "lua", kicker: "Grade 3×3", title: "Coelho Lunar e Tigre Imperial",
+    id: "lua", kicker: "Destaques noturnos", title: "Coelho Lunar e Tigre Imperial",
     text: "Dois guardiões noturnos com respin e rodadas curtas para conhecer sem pressa.",
-    bg: "/art/auth-18c/backdrops/portal-emerald-gold.webp", covers: ["lunar-rabbit", "imperial-tiger"],
+    bg: "/art/editorial/home/nobrebet/grade-3x3-1600.webp", covers: ["lunar-rabbit", "imperial-tiger"],
     primary: { label: "Abrir Coelho Lunar", game: "lunar-rabbit" }, secondary: { label: "Todos os destaques", href: "catalogo?cat=destaques" },
   },
   {
-    id: "rapidos", kicker: "Formatos rápidos", title: "Mines, Roda e Pirâmide",
+    id: "rapidos", kicker: "Formatos rápidos", title: "Mines Nobre, Roda Nobre e Plinko",
     text: "Leitura imediata, do tabuleiro ao multiplicador. Ideal para testar a interface.",
-    bg: "/art/auth-18c/backdrops/sanctuary-guardians-emerald.webp", bgPos: "center 30%", covers: ["mines", "wheel", "plinko"],
-    primary: { label: "Abrir Mines", game: "mines" }, secondary: { label: "Outros formatos", href: "catalogo?cat=outros" },
+    bg: "/art/editorial/home/nobrebet/formatos-rapidos-1600.webp", bgPos: "center 40%", covers: ["mines", "wheel", "arcade-plinko"],
+    primary: { label: "Abrir Mines Nobre", game: "mines" }, secondary: { label: "Outros formatos", href: "catalogo?cat=outros" },
   },
 ];
 
