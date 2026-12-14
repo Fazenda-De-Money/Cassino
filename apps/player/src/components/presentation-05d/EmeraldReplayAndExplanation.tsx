@@ -52,9 +52,9 @@ export function EmeraldReplayAndExplanation({
           aria-label="Resultado da rodada"
           className={`rounded-2xl border p-3.5 shadow-[var(--elev-1)] transition-colors sm:p-4 ${
             isWin
-              ? "border-[#16b364]/70 bg-gradient-to-r from-[#0e2e1f] via-[#12261e] to-[#1a222d]"
+              ? "border-[#B88245]/70 bg-gradient-to-r from-[#2c2114] via-[#221c15] to-[#1C1E21]"
               : isLoss
-                ? "border-[#e5b54d]/35 bg-[#1b1f2b]"
+                ? "border-[#E4B779]/30 bg-[#1C1E21]"
                 : "border-[var(--border)] bg-[var(--card)]"
           }`}
         >
@@ -68,8 +68,8 @@ export function EmeraldReplayAndExplanation({
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-black tabular-nums ${
                       summary.won
-                        ? "bg-[#16b364] text-[#051a0f]"
-                        : "border border-[#363c52] bg-[#222736] text-[#cbd5e1]"
+                        ? "bg-[#B88245] text-[#121212]"
+                        : "border border-[#34383E] bg-[#25282C] text-[#B8B8B8]"
                     }`}
                   >
                     {summary.won ? `${multDisplay} · +${formatFcredMinor(summary.payout_minor)}` : "0,00×"}
@@ -90,7 +90,7 @@ export function EmeraldReplayAndExplanation({
               {showOutcome && (
                 <p className="mt-0.5 text-xs font-semibold tabular-nums text-[var(--muted-foreground)]">
                   Aposta {formatFcredMinor(summary.stake_minor)} · Saldo líquido{" "}
-                  <span className={netMinor >= 0 ? "text-[#34d399]" : "text-[#fbbf24]"}>
+                  <span className={netMinor >= 0 ? "text-[#E4B779]" : "text-[#fbbf24]"}>
                     {netMinor >= 0 ? `+${formatFcredMinor(netMinor)}` : formatFcredMinor(netMinor)}
                   </span>
                 </p>

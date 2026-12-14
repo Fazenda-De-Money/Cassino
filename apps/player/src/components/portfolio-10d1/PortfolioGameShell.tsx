@@ -90,7 +90,7 @@ export function PortfolioGameShell({
       >
         {/* Header compacto */}
         <header className="cz-pt-safe-compact sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur">
-          <div className="mx-auto flex h-[54px] max-w-[680px] items-center justify-between gap-2 px-3">
+          <div className="mx-auto flex h-[54px] max-w-[460px] items-center justify-between gap-2 px-3">
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 href={backHref ?? returnHref}
@@ -147,13 +147,13 @@ export function PortfolioGameShell({
         {/* Palco dominante sem painéis técnicos */}
         <main
           id="main-content"
-          className="mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center gap-3 px-3 py-3 sm:px-4"
+          className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center gap-3 px-3 py-3 sm:px-4"
         >
           {balanceBarSlot}
 
           <section
             aria-label={`Palco visual ${title}`}
-            className="relative w-full overflow-hidden rounded-2xl border border-[#2f384e] bg-gradient-to-b from-[#1a202d] to-[#131722] p-2.5 shadow-sm sm:p-4"
+            className="relative w-full overflow-hidden rounded-2xl border border-[#34383E] bg-gradient-to-b from-[#1C1E21] to-[#121212] p-2.5 shadow-sm sm:p-4"
           >
             {winVfx && (
               <WinCelebrationOverlay
@@ -178,7 +178,7 @@ export function PortfolioGameShell({
 
         {/* Deck de ação ergonômico na zona do polegar */}
         <footer className="cz-pb-safe sticky bottom-0 z-10 border-t border-[var(--border)] bg-[var(--card)]/95 backdrop-blur">
-          <div className="mx-auto flex w-full max-w-[680px] items-center gap-2 px-3 py-2.5 sm:px-4">
+          <div className="mx-auto flex w-full max-w-[460px] items-center gap-2 px-3 py-2.5 sm:px-4">
             {controlsSlot}
           </div>
         </footer>

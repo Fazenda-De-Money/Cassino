@@ -130,7 +130,7 @@ export function EmeraldPresentationStage({
       data-visual-state={visualState}
       data-reduced-motion={reducedMotion ? "true" : "false"}
       aria-label={`Palco de apresentação ${title}`}
-      className={playerMode ? "cz-motion-enter mx-auto w-full max-w-[1120px] py-1 sm:py-3" : "cz-motion-enter mx-auto w-full max-w-[1120px] py-4 sm:py-6"}
+      className={playerMode ? "cz-motion-enter mx-auto w-full max-w-[460px] py-1 sm:py-3" : "cz-motion-enter mx-auto w-full max-w-[1120px] py-4 sm:py-6"}
     >
       {playerMode ? (
         <>
@@ -266,8 +266,8 @@ export function EmeraldPresentationStage({
 
           {sessionBarSlot && <div className="mb-3">{sessionBarSlot}</div>}
 
-          <div className="cz-stage-grid grid gap-3 lg:grid-cols-[1.22fr_1fr] lg:items-start">
-            <div className="cz-stage-visual-col relative rounded-2xl border border-[#2f384e] bg-gradient-to-b from-[#1a202d] to-[#131722] p-2.5 shadow-[var(--elev-2)] sm:p-5 lg:col-start-1 lg:row-start-1">
+          <div className="cz-stage-grid flex flex-col gap-3">
+            <div className="cz-stage-visual-col relative rounded-2xl border border-[#34383E] bg-gradient-to-b from-[#1C1E21] to-[#121212] p-2.5 shadow-[var(--elev-2)] sm:p-4">
               {winVfxSlot}
               {fallbackActive && (
                 <div data-testid="fallback-active-notice" className="mb-3 rounded-lg border border-[var(--accent-gold)]/50 bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--foreground)]">
@@ -289,11 +289,11 @@ export function EmeraldPresentationStage({
               )}
             </div>
 
-            <div className="cz-stage-controls-col space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <div className="cz-stage-controls-col space-y-3">
               {controlsSlot}
             </div>
 
-            <div className="space-y-2 lg:col-start-1 lg:row-start-2">
+            <div className="space-y-2">
               <div className="flex items-center justify-between gap-2 px-1">
                 <span data-testid="visual-state-badge" className={`cz-motion-state inline-flex min-h-7 items-center rounded-md border px-2.5 text-xs font-bold ${stateBadgeStyle}`}>
                   {STATE_LABELS[visualState]}

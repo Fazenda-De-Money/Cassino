@@ -32,39 +32,39 @@ function CoinFaceSvg({ side }: { side: "CARA" | "COROA" }) {
         <radialGradient id={faceFillId} cx="36%" cy="30%" r="72%">
           <stop offset="0%" stopColor={side === "CARA" ? "#264d3b" : "#31384c"} />
           <stop offset="65%" stopColor={side === "CARA" ? "#132920" : "#1c202e"} />
-          <stop offset="100%" stopColor={side === "CARA" ? "#0b1712" : "#11141d"} />
+          <stop offset="100%" stopColor={side === "CARA" ? "#1C1E21" : "#121212"} />
         </radialGradient>
       </defs>
       <circle cx="80" cy="80" r="70" fill="#2c1f09" stroke={`url(#${gradId})`} strokeWidth="5" />
       <circle cx="80" cy="80" r="65" fill="none" stroke="#f7e2a8" strokeWidth="1.3" strokeDasharray="3 5.5" />
-      <circle cx="80" cy="80" r="60" fill="#141720" stroke="#d9a441" strokeWidth="2" />
+      <circle cx="80" cy="80" r="60" fill="#1C1E21" stroke="#B88245" strokeWidth="2" />
       <circle
         cx="80"
         cy="80"
         r="53"
         fill={`url(#${faceFillId})`}
-        stroke={side === "CARA" ? "#16b364" : "#e5b54d"}
+        stroke={side === "CARA" ? "#B88245" : "#E4B779"}
         strokeWidth="1.6"
       />
-      <circle cx="80" cy="80" r="47" fill="none" stroke="rgba(229,181,77,0.3)" strokeWidth="0.9" strokeDasharray="2 3" />
+      <circle cx="80" cy="80" r="47" fill="none" stroke="rgba(228,183,121,0.3)" strokeWidth="0.9" strokeDasharray="2 3" />
 
       {side === "CARA" ? (
         <g>
-          <polygon points="80,34 108,61 80,88 52,61" fill="#16b364" stroke="#e5b54d" strokeWidth="2" />
-          <polygon points="80,34 108,61 80,61" fill="#34d399" opacity="0.55" />
-          <polygon points="80,46 95,61 80,76 65,61" fill="#0d7a47" />
+          <polygon points="80,34 108,61 80,88 52,61" fill="#B88245" stroke="#E4B779" strokeWidth="2" />
+          <polygon points="80,34 108,61 80,61" fill="#E4B779" opacity="0.55" />
+          <polygon points="80,46 95,61 80,76 65,61" fill="#7A4A1E" />
         </g>
       ) : (
         <g>
           <path
             d="M50 78 L56 44 L71 58 L80 39 L89 58 L104 44 L110 78 Z"
             fill={`url(#${gradId})`}
-            stroke="#f7f8fa"
+            stroke="#F2EDE7"
             strokeWidth="1.4"
           />
-          <circle cx="56" cy="42" r="2.6" fill="#16b364" />
-          <circle cx="80" cy="37" r="3" fill="#16b364" />
-          <circle cx="104" cy="42" r="2.6" fill="#16b364" />
+          <circle cx="56" cy="42" r="2.6" fill="#E4B779" />
+          <circle cx="80" cy="37" r="3" fill="#E4B779" />
+          <circle cx="104" cy="42" r="2.6" fill="#E4B779" />
         </g>
       )}
 

@@ -201,7 +201,7 @@ export function WheelVisualDemo() {
 
   const outcomeText =
     status === "spinning"
-      ? "Girando a Roda Esmeralda..."
+      ? "Girando a Roda Nobre..."
       : status === "won"
         ? `Setor ${lastLabel}: prêmio +${formatFcredMinor(lastPayoutMinor)}!`
         : status === "lost"
@@ -216,7 +216,7 @@ export function WheelVisualDemo() {
       />
       <svg
         viewBox="0 0 320 320"
-        aria-label="Roda Esmeralda de 12 setores"
+        aria-label="Roda Nobre de 12 setores"
         className="h-[268px] w-[268px] select-none sm:h-[296px] sm:w-[296px]"
       >
         <defs>
@@ -235,7 +235,7 @@ export function WheelVisualDemo() {
             const tx = (160 + 104 * Math.cos(midRad)).toFixed(2);
             const ty = (160 + 104 * Math.sin(midRad)).toFixed(2);
             const fill =
-              seg.tier === "gold" ? "#8b6318" : seg.tier === "emerald" ? "#0f6e3f" : "#1b212d";
+              seg.tier === "gold" ? "#8c5d2a" : seg.tier === "emerald" ? "#4b3822" : "#1c1e21";
             return (
               <g key={seg.index}>
                 <path d={sectorPath(160, 160, 144, a0, a1)} fill={fill} stroke="#e5b54d" strokeWidth="1.2" />
@@ -306,8 +306,8 @@ export function WheelVisualDemo() {
                 }}
                 className={`min-h-11 rounded-lg border px-2.5 text-center disabled:opacity-45 ${
                   active
-                    ? "border-[#16b364] bg-[#12452b] text-[#ffffff]"
-                    : "border-[#343c52] bg-[#161a26] text-[#cbd5e1]"
+                    ? "border-[#E4B779] bg-[#B88245]/25 text-[#F2EDE7]"
+                    : "border-[#34383E] bg-[#1C1E21] text-[#B8B8B8]"
                 }`}
               >
                 <span className="block text-xs font-black">{opt.label}</span>
@@ -321,7 +321,7 @@ export function WheelVisualDemo() {
           type="button"
           disabled={status === "spinning" || busy}
           onClick={() => void handleSpin()}
-          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#22e584] via-[#16b364] to-[#0f9150] px-4 text-sm font-black uppercase text-[#04180d] shadow-[0_6px_20px_-4px_rgba(22,179,100,0.55)] disabled:opacity-45"
+          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E4B779] via-[#C69152] to-[#B88245] px-4 text-sm font-black uppercase text-[#121212] shadow-[0_6px_20px_-4px_rgba(184,130,69,0.5)] disabled:opacity-45"
         >
           <Disc aria-hidden="true" className="h-4 w-4" />
           <span>{status === "spinning" ? "Girando..." : `Girar ${formatFcredMinor(stakeMinor)}`}</span>
@@ -332,7 +332,7 @@ export function WheelVisualDemo() {
 
   return (
     <PortfolioGameShell
-      title="Roda Esmeralda"
+      title="Roda Nobre"
       kindLabel="Demonstração Visual Isolada"
       rules={[
         "12 setores equiprováveis sorteados via CSPRNG no servidor a cada giro.",

@@ -536,21 +536,21 @@ function EmeraldStageSession({
   const sessionBarNode = playerMode ? (
     <div
       data-testid="live-session-bar"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2f384e] bg-[#161a26] px-3.5 py-2.5"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#34383E] bg-[#1C1E21] px-3.5 py-2.5"
     >
       <div className="flex flex-wrap items-center gap-2.5">
-        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#94a3b8]">
-          <Wallet aria-hidden="true" className="h-4 w-4 text-[#16b364]" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#B8B8B8]">
+          <Wallet aria-hidden="true" className="h-4 w-4 text-[#E4B779]" />
           <span>Banca</span>
         </span>
-        <strong data-testid="session-balance-value" className="font-mono text-base font-black tabular-nums text-[#f8fafc]">
+        <strong data-testid="session-balance-value" className="font-mono text-base font-black tabular-nums text-[#F2EDE7]">
           {formatFcredMinor(balanceMinor)}
         </strong>
         {lastDeltaMinor !== null && (
           <span
             className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-black tabular-nums ${
               lastDeltaMinor >= 0
-                ? "bg-[#12452b] text-[#34d399]"
+                ? "bg-[#B88245]/25 text-[#E4B779]"
                 : "bg-[#2e2111] text-[#fbbf24]"
             }`}
           >
@@ -560,7 +560,7 @@ function EmeraldStageSession({
         <button
           type="button"
           onClick={handleRefillBalance}
-          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[#343c52] bg-[#1f2536] px-2.5 text-xs font-bold text-[#fde68a] hover:border-[#e5b54d]"
+          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[#34383E] bg-[#25282C] px-2.5 text-xs font-bold text-[#E4B779] hover:border-[#B88245]"
         >
           <PlusCircle aria-hidden="true" className="h-3.5 w-3.5" />
           <span>+1.000 F</span>
@@ -575,8 +575,8 @@ function EmeraldStageSession({
                 key={r.id}
                 className={`inline-flex shrink-0 items-center rounded-md border px-2 py-1 font-mono text-[11px] font-black tabular-nums ${
                   r.won
-                    ? "border-[#16b364]/60 bg-[#12452b] text-[#86efac]"
-                    : "border-[#343c52] bg-[#1c2130] text-[#94a3b8]"
+                    ? "border-[#B88245]/60 bg-[#B88245]/20 text-[#E4B779]"
+                    : "border-[#34383E] bg-[#25282C] text-[#B8B8B8]"
                 }`}
               >
                 {r.valueLabel}
@@ -589,12 +589,12 @@ function EmeraldStageSession({
           aria-pressed={soundEnabled}
           aria-label={soundEnabled ? "Silenciar efeitos sonoros" : "Ativar efeitos sonoros"}
           onClick={() => setSoundEnabled((prev) => !prev)}
-          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-[#343c52] bg-[#1f2536] text-[#f8fafc] hover:border-[#16b364]"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-[#34383E] bg-[#25282C] text-[#F2EDE7] hover:border-[#B88245]"
         >
           {soundEnabled ? (
-            <Volume2 aria-hidden="true" className="h-4 w-4 text-[#16b364]" />
+            <Volume2 aria-hidden="true" className="h-4 w-4 text-[#E4B779]" />
           ) : (
-            <VolumeX aria-hidden="true" className="h-4 w-4 text-[#94a3b8]" />
+            <VolumeX aria-hidden="true" className="h-4 w-4 text-[#B8B8B8]" />
           )}
         </button>
       </div>
@@ -738,13 +738,13 @@ function EmeraldStageSession({
 
         <header
           data-testid="desktop-t3-handoff-header"
-          aria-label="Cabeçalho desktop Esmeralda Clássica"
+          aria-label="Cabeçalho desktop NobreBet"
           className="sticky top-0 z-[30] hidden bg-[var(--card)] lg:block"
         >
           <div className="h-16 border-b border-[var(--border)]">
             <div className="mx-auto flex h-full max-w-[1120px] items-center justify-between gap-4 px-6">
               <Link href="/mobile-shell-preview" className="inline-flex min-h-11 items-center gap-2.5 text-[var(--foreground)]">
-                <span className="inline-grid h-[34px] w-[34px] place-items-center rounded-lg bg-gradient-to-br from-[#16b364] to-[#0f8a4b] text-[15px] font-extrabold text-[#06180e]">
+                <span className="inline-grid h-[34px] w-[34px] place-items-center rounded-lg bg-gradient-to-br from-[#E4B779] to-[#B88245] text-[15px] font-extrabold text-[#121212]">
                   ◆
                 </span>
                 <span className="text-[22px] font-normal tracking-[-0.02em]">
@@ -762,7 +762,7 @@ function EmeraldStageSession({
               </button>
             </div>
           </div>
-          <nav aria-label="Navegação horizontal Esmeralda" className="h-12 border-b border-[var(--border)] bg-[var(--surface)]">
+          <nav aria-label="Navegação horizontal NobreBet" className="h-12 border-b border-[var(--border)] bg-[var(--surface)]">
             <div className="mx-auto flex h-full max-w-[1120px] items-center justify-center gap-1 px-6">
               {EMERALD_DESKTOP_NAV_ITEMS.slice(0, 5).map((item) => (
                 <Link

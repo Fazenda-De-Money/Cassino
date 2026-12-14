@@ -157,7 +157,7 @@ export function EmeraldDiceStage({
               </linearGradient>
             </defs>
             <g transform="translate(11, 10)">
-              <rect x="6" y="10" width="90" height="90" rx="18" fill="#09130f" stroke="#2c3548" strokeWidth="1.5" />
+              <rect x="6" y="10" width="90" height="90" rx="18" fill="#121212" stroke="#34383E" strokeWidth="1.5" />
               <rect
                 x="4"
                 y="4"
@@ -165,7 +165,7 @@ export function EmeraldDiceStage({
                 height="90"
                 rx="18"
                 fill="url(#czDiceShell)"
-                stroke={revealed ? "#e5b54d" : "#16b364"}
+                stroke={revealed ? "#E4B779" : "#B88245"}
                 strokeWidth="3.2"
               />
               <rect
@@ -193,15 +193,15 @@ export function EmeraldDiceStage({
                         cx={cx * 0.96}
                         cy={cy * 0.96}
                         r="6.8"
-                        fill={revealed ? "#e5b54d" : "#16b364"}
-                        stroke="#07190f"
+                        fill={revealed ? "#E4B779" : "#C69152"}
+                        stroke="#121212"
                         strokeWidth="0.9"
                       />
                       <circle
                         cx={cx * 0.96 - 1.8}
                         cy={cy * 0.96 - 1.8}
                         r="1.9"
-                        fill={revealed ? "#fef3c7" : "#d1fae5"}
+                        fill={revealed ? "#F5D8A8" : "#F2EDE7"}
                       />
                     </g>
                   ))}

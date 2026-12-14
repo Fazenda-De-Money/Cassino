@@ -227,7 +227,7 @@ export function MinesVisualDemo() {
         </span>
       </div>
 
-      <div role="group" aria-label="Tabuleiro 5 por 5 de Minas Esmeralda" className="grid w-full grid-cols-5 gap-2">
+      <div role="group" aria-label="Tabuleiro 5 por 5 de Mines Nobre" className="grid w-full grid-cols-5 gap-2">
         {Array.from({ length: GRID_SIZE }, (_, idx) => {
           const isSafe = safeSet.has(idx);
           const isMine = mineSet.has(idx);
@@ -241,7 +241,7 @@ export function MinesVisualDemo() {
               data-testid={`mines-tile-${idx}`}
               onClick={() => void handleTileClick(idx)}
               disabled={phase !== "playing" || isSafe || busy}
-              aria-label={isOpen ? `${label}: ${isMine ? "Mina oculta" : "Gema esmeralda"}` : `Revelar casa ${label}`}
+              aria-label={isOpen ? `${label}: ${isMine ? "Mina oculta" : "Gema nobre"}` : `Revelar casa ${label}`}
               className={`relative flex aspect-square min-h-[48px] items-center justify-center rounded-xl border text-sm font-extrabold transition-all ${
                 prefs.reducedMotion ? "" : "duration-150 active:scale-95"
               } ${
@@ -250,10 +250,10 @@ export function MinesVisualDemo() {
                   : isMine
                     ? "border-amber-500/60 bg-gradient-to-br from-[#3a2510] to-[#1a120a] text-amber-300"
                     : isSafe
-                      ? "border-[#16b364] bg-gradient-to-br from-[#125435] to-[#0a261a] text-[#4ade80] shadow-[0_0_16px_rgba(22,179,100,0.35)]"
+                      ? "border-[#E4B779] bg-gradient-to-br from-[#6b471d] to-[#2c1f10] text-[#F5D8A8] shadow-[0_0_16px_rgba(184,130,69,0.4)]"
                       : phase === "playing"
-                        ? "border-[#3a435a] bg-gradient-to-b from-[#262c3d] to-[#151822] text-[#cbd5e1] hover:border-[#f5c451]"
-                        : "border-[#2a3144] bg-[#161a24] text-[#64748b] opacity-85"
+                        ? "border-[#34383E] bg-gradient-to-b from-[#2A2E33] to-[#1A1C1F] text-[#F2EDE7] hover:border-[#E4B779]"
+                        : "border-[#2B2F35] bg-[#191B1E] text-[#7D828A] opacity-85"
               }`}
             >
               {isMine ? (
@@ -330,8 +330,8 @@ export function MinesVisualDemo() {
                 }}
                 className={`min-h-11 rounded-lg border px-2.5 text-xs font-black tabular-nums disabled:opacity-45 ${
                   active
-                    ? "border-[#16b364] bg-[#12452b] text-[#ffffff]"
-                    : "border-[#343c52] bg-[#161a26] text-[#cbd5e1]"
+                    ? "border-[#E4B779] bg-[#B88245]/25 text-[#F2EDE7]"
+                    : "border-[#34383E] bg-[#1C1E21] text-[#B8B8B8]"
                 }`}
               >
                 {cnt}M
@@ -355,7 +355,7 @@ export function MinesVisualDemo() {
             type="button"
             disabled={busy}
             onClick={() => void handleStartRound()}
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#22e584] via-[#16b364] to-[#0f9150] px-4 text-sm font-black uppercase text-[#04180d] shadow-[0_6px_20px_-4px_rgba(22,179,100,0.55)] disabled:opacity-45"
+            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E4B779] via-[#C69152] to-[#B88245] px-4 text-sm font-black uppercase text-[#121212] shadow-[0_6px_20px_-4px_rgba(184,130,69,0.5)] disabled:opacity-45"
           >
             <Pickaxe aria-hidden="true" className="h-4 w-4" />
             <span>Apostar {formatFcredMinor(stakeMinor)}</span>
@@ -367,7 +367,7 @@ export function MinesVisualDemo() {
 
   return (
     <PortfolioGameShell
-      title="Minas Esmeralda"
+      title="Mines Nobre"
       kindLabel="Demonstração Visual Isolada"
       rules={[
         "Tabuleiro 5×5 sorteado com CSPRNG no servidor ao iniciar a rodada.",
