@@ -1,0 +1,68 @@
+{
+  "viewports": [
+    {
+      "viewport": "320x568",
+      "touch": true,
+      "overflow": 0
+    },
+    {
+      "viewport": "360x800",
+      "touch": true,
+      "overflow": 0
+    },
+    {
+      "viewport": "375x812",
+      "touch": true,
+      "overflow": 0
+    },
+    {
+      "viewport": "390x844",
+      "touch": true,
+      "overflow": 0
+    },
+    {
+      "viewport": "393x852",
+      "touch": true,
+      "overflow": 0
+    },
+    {
+      "viewport": "414x896",
+      "touch": true,
+      "overflow": 0
+    },
+    {
+      "viewport": "430x932",
+      "touch": true,
+      "overflow": 0
+    },
+    {
+      "viewport": "768x1024",
+      "touch": true,
+      "overflow": 0
+    },
+    {
+      "viewport": "1024x768",
+      "touch": false,
+      "overflow": 0
+    }
+  ],
+  "axe": {
+    "darkCriticalOrSerious": 0,
+    "darkViolations": [],
+    "lightCriticalOrSerious": 0,
+    "lightViolations": []
+  },
+  "videos": [
+    "video-01-floating-dock-desktop-abc.webm",
+    "video-02-floating-dock-mobile-390x844.webm"
+  ],
+  "screenshots": [
+    "01-dock-abc-dark.png",
+    "03-dock-hybrid-more-open.png",
+    "02-dock-abc-light.png",
+    "04-dock-mobile-390x844.png",
+    "05-dock-mobile-320x568.png"
+  ],
+  "rapidClicksOk": true,
+  "errors": []
+}
