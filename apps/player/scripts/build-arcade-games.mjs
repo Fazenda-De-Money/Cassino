@@ -183,14 +183,12 @@ function buildPlinko(workDir, outDir) {
     ),
   );
 
-  editFile(repoDir, 'src/lib/components/Plinko/PlinkoEngine.ts', (s) =>
-    s
-      .replace("background: '#0f1728',", "background: 'transparent',")
-      .replace("fillStyle: '#ff0000',", "fillStyle: '#E4B779',"),
-  );
-
   const themesDir = path.resolve(import.meta.dirname, 'arcade-themes');
   fs.copyFileSync(path.join(themesDir, 'plinko-emerald.css'), path.join(repoDir, 'static', 'plinko-emerald.css'));
+  fs.copyFileSync(
+    path.join(themesDir, 'plinko-nobre-engine.ts'),
+    path.join(repoDir, 'src', 'lib', 'components', 'Plinko', 'PlinkoEngine.ts'),
+  );
   fs.copyFileSync(
     path.join(themesDir, 'plinko-nobre-page.svelte'),
     path.join(repoDir, 'src', 'routes', '+page.svelte'),

@@ -22,6 +22,9 @@
 
   let isAutoRunning = $state(false);
   let autoBetInterval: ReturnType<typeof setInterval> | null = $state(null);
+  let spinCount = $state(0);
+  let winFlash = $state(false);
+  let lastWinId = $state<string | null>(null);
 
   let isBetAmountNegative = $derived($betAmount <= 0);
   let isBetExceedBalance = $derived($betAmount > $balance);
@@ -30,6 +33,17 @@
   );
   let hasOutstandingBalls = $derived(Object.keys($betAmountOfExistingBalls).length > 0);
   let lastWin = $derived($winRecords.length > 0 ? $winRecords[$winRecords.length - 1] : null);
+
+  $effect(() => {
+    if (lastWin && lastWin.id !== lastWinId) {
+      lastWinId = lastWin.id;
+      if (lastWin.payout.value > 0) {
+        winFlash = true;
+        const t = setTimeout(() => (winFlash = false), 320);
+        return () => clearTimeout(t);
+      }
+    }
+  });
 
   function fmt(v: number): string {
     return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -50,12 +64,14 @@
     }
     if (isDropBallDisabled) return;
     isAutoRunning = true;
+    spinCount += 1;
     $plinkoEngine?.dropBall();
     autoBetInterval = setInterval(() => {
       if ($betAmount > $balance || $betAmount <= 0) {
         stopAuto();
         return;
       }
+      spinCount += 1;
       $plinkoEngine?.dropBall();
     }, autoBetIntervalMs);
   }
@@ -65,6 +81,7 @@
       stopAuto();
       return;
     }
+    spinCount += 1;
     $plinkoEngine?.dropBall();
   }
 
@@ -113,7 +130,7 @@
   <!-- Faixa compacta de último prêmio -->
   <div class="nb-prize-strip" aria-live="polite">
     <span class="nb-prize-label">PRÊMIO</span>
-    <span class="nb-prize-val">
+    <span class="nb-prize-val" class:nb-val-flash={winFlash}>
       {lastWin ? `${fmt(lastWin.payout.value)} FCRED` : '0,00 FCRED'}
     </span>
     {#if lastWin}
@@ -184,11 +201,11 @@
     </div>
   </div>
 
-  <!-- Linha 2: Controles centrais compactos (Info | ½ | Botão Circular Soltar | 2× | Auto/Menu) -->
+  <!-- Linha 2: Botão central JOGAR com anéis concêntricos + abas D-shaped laterais -->
   <div class="nb-action-row">
     <button
       type="button"
-      class="nb-side-pill"
+      class="nb-side-pill nb-tab-left"
       class:nb-side-active={$isLiveStatsOpen}
       aria-label="Estatísticas ao vivo"
       onclick={() => ($isLiveStatsOpen = !$isLiveStatsOpen)}
@@ -205,33 +222,44 @@
         onclick={halfBet}
       >−</button>
 
-      <button
-        type="button"
-        class="nb-drop-btn"
-        class:nb-drop-auto={isAutoRunning}
-        disabled={isDropBallDisabled && !isAutoRunning}
-        aria-label={isAutoRunning ? 'Parar modo automático' : 'Soltar bola'}
-        onclick={handleDropClick}
-      >
-        <span class="nb-drop-inner">
-          {#if isAutoRunning}
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-              <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
-            </svg>
-          {:else}
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-              <path
-                d="M19.5 11.5a7.5 7.5 0 0 0-12.8-5.3L5 8M5 4v4h4M4.5 12.5a7.5 7.5 0 0 0 12.8 5.3L19 16m0 4v-4h-4"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          {/if}
-        </span>
-      </button>
+      <div class="nb-drop-wrap">
+        <button
+          type="button"
+          class="nb-drop-btn"
+          class:nb-drop-auto={isAutoRunning}
+          disabled={isDropBallDisabled && !isAutoRunning}
+          aria-label={isAutoRunning ? 'Parar modo automático' : 'Jogar — soltar bola'}
+          onclick={handleDropClick}
+        >
+          <span class="nb-drop-orbit" aria-hidden="true"></span>
+          <span class="nb-drop-inner">
+            {#if isAutoRunning}
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
+              </svg>
+            {:else}
+              <svg
+                class="nb-drop-icon"
+                style:transform={`rotate(${spinCount * 180}deg)`}
+                viewBox="0 0 24 24"
+                width="26"
+                height="26"
+                aria-hidden="true"
+              >
+                <path
+                  d="M19.5 11.5a7.5 7.5 0 0 0-12.8-5.3L5 8M5 4v4h4M4.5 12.5a7.5 7.5 0 0 0 12.8 5.3L19 16m0 4v-4h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            {/if}
+          </span>
+        </button>
+        <span class="nb-jogar-label">{isAutoRunning ? 'PARAR' : 'JOGAR'}</span>
+      </div>
 
       <button
         type="button"
@@ -254,7 +282,7 @@
       </button>
       <button
         type="button"
-        class="nb-side-pill"
+        class="nb-side-pill nb-tab-right"
         class:nb-side-active={$isGameSettingsOpen}
         aria-label="Configurações do jogo"
         onclick={() => ($isGameSettingsOpen = !$isGameSettingsOpen)}
@@ -266,7 +294,7 @@
     </div>
   </div>
 
-  <!-- Linha 3: Cápsula HUD Crédito + Aposta (FCRED demonstrativo) -->
+  <!-- Linha 3: Barra de carteira rebaixada (Crédito + Aposta em FCRED) -->
   <div class="nb-hud-capsule">
     <div class="nb-hud-cell">
       <svg class="nb-hud-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -275,7 +303,7 @@
       </svg>
       <div class="nb-hud-text">
         <span class="nb-hud-label">CRÉDITO</span>
-        <span class="nb-hud-val">{fmt($balance)} FCRED</span>
+        <span class="nb-hud-val" class:nb-val-flash={winFlash}>{fmt($balance)} FCRED</span>
       </div>
       {#if $balance < $betAmount}
         <button type="button" class="nb-refill-btn" onclick={refillDemo}>+1.000</button>
