@@ -1,3 +1,4 @@
+// @ts-nocheck -- Template SvelteKit compilado por scripts/build-arcade-games.mjs
 import { binColorsByRowCount, binPayouts } from '$lib/constants/game';
 import {
   rowCount,
