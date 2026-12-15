@@ -85,6 +85,33 @@ function randomTargetMultiplierX100(): number {
   return Math.round(601 + tail * 4399);
 }
 
+/**
+ * Calcula o teto aleatório de NPCs ganhadores para uma rodada:
+ * SEMPRE abaixo de 35% (entre 8% e 33% do total), variando a cada rodada.
+ */
+export function drawMaxNpcWinners(totalNpcs: number): number {
+  if (totalNpcs <= 0) return 0;
+  const pct = 0.08 + Math.random() * 0.25; // 8%..33% (estritamente < 35%)
+  const hardCap = Math.floor(totalNpcs * 0.34);
+  return Math.min(hardCap, Math.max(1, Math.floor(totalNpcs * pct)));
+}
+
+/** Gera um número inicial orgânico (nunca redondo) de pessoas no lobby (~380 a ~620). */
+export function drawInitialLobbyOnline(): number {
+  let n = 383 + Math.floor(Math.random() * 234);
+  if (n % 10 === 0) n += 3;
+  return n;
+}
+
+/** Aplica variação orgânica (entradas/saídas reais do lobby, ex: -53, +19, -14, +37). */
+export function driftLobbyOnline(current: number): number {
+  const delta = Math.floor((Math.random() - 0.49) * 58); // -28..+29 (às vezes saltos maiores)
+  const extra = Math.random() < 0.22 ? (Math.random() < 0.5 ? -27 : 23) : 0;
+  let next = Math.max(263, Math.min(687, current + delta + extra));
+  if (next % 10 === 0) next += 1;
+  return next;
+}
+
 /** Gera um lote completo (50 a 120 NPCs) com nomes garantidamente únicos na rodada. */
 export function generateRoundNpcPool(roundSeed: number): SimulatedNpcBet[] {
   const targetCount = 50 + Math.floor(Math.random() * 71); // 50..120

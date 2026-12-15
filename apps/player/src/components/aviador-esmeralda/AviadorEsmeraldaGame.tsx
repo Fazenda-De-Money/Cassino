@@ -8,6 +8,9 @@ import { CrashGameCanvas, type CrashSceneStatus } from "@/components/crash/Crash
 import { CrashHistoryBar } from "@/components/crash/CrashHistoryBar";
 import { CrashRoundBetsPanel } from "@/components/crash/CrashRoundBetsPanel";
 import {
+  drawInitialLobbyOnline,
+  drawMaxNpcWinners,
+  driftLobbyOnline,
   generateRoundNpcPool,
   type SimulatedNpcBet,
 } from "@/components/crash/npc-generator";
@@ -124,10 +127,12 @@ export function AviadorEsmeraldaGame() {
   const [autoFlight, setAutoFlight] = useState<AutonomousFlight | null>(null);
   const [autoCrash, setAutoCrash] = useState<AutonomousCrashBanner | null>(null);
   const [roomHistory, setRoomHistory] = useState<AviadorHistoryEntry[]>([]);
+  const [lobbyOnlineTotal, setLobbyOnlineTotal] = useState<number>(() => drawInitialLobbyOnline());
   const [npcBets, setNpcBets] = useState<SimulatedNpcBet[]>(() => generateRoundNpcPool(1).slice(0, 14));
 
   const cycleSeedRef = useRef(2);
   const pendingPoolRef = useRef<SimulatedNpcBet[]>(generateRoundNpcPool(1).slice(14));
+  const maxNpcWinnersRef = useRef<number>(drawMaxNpcWinners(84));
   const betQueuedRef = useRef(false);
   useEffect(() => {
     betQueuedRef.current = betQueued;
@@ -180,10 +185,28 @@ export function AviadorEsmeraldaGame() {
     });
   }, []);
 
+  // Flutuação orgânica de pessoas entrando e saindo do lobby (nunca números redondos)
+  useEffect(() => {
+    if (!ready) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleDrift = () => {
+      const delay = 1400 + Math.floor(Math.random() * 1400);
+      timer = setTimeout(() => {
+        setLobbyOnlineTotal((cur) => driftLobbyOnline(cur));
+        scheduleDrift();
+      }, delay);
+    };
+    scheduleDrift();
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [ready]);
+
   const startFreshCountdown = useCallback(() => {
     cycleSeedRef.current += 1;
     const pool = generateRoundNpcPool(cycleSeedRef.current);
     pendingPoolRef.current = pool.slice(10);
+    maxNpcWinnersRef.current = drawMaxNpcWinners(pool.length);
     setNpcBets(pool.slice(0, 10));
     setAutoFlight(null);
     setAutoCrash(null);
@@ -382,13 +405,21 @@ export function AviadorEsmeraldaGame() {
     };
   }, [ready, inCountdown, liveRound, autoFlight, autoCrash, launchSpectatorFlight]);
 
-  // Atualiza saques independentes dos NPCs em tempo real
+  // Atualiza saques independentes dos NPCs respeitando teto aleatório < 35% por rodada
   const handleLiveMultiplier = useCallback((x100: number) => {
     setLiveX100(x100);
     setNpcBets((prev) => {
+      let cashedSoFar = 0;
+      for (const b of prev) {
+        if (b.cashedOutX100 !== null) cashedSoFar += 1;
+      }
+      const cap = maxNpcWinnersRef.current;
+      if (cashedSoFar >= cap) return prev;
+
       let changed = false;
       const next = prev.map((b) => {
-        if (b.cashedOutX100 === null && x100 >= b.targetCashoutX100) {
+        if (b.cashedOutX100 === null && x100 >= b.targetCashoutX100 && cashedSoFar < cap) {
+          cashedSoFar += 1;
           changed = true;
           return { ...b, cashedOutX100: b.targetCashoutX100 };
         }
@@ -730,9 +761,13 @@ export function AviadorEsmeraldaGame() {
             </button>
           </div>
 
-          {/* Coluna Direita — Painel APOSTAS DA RODADA (50-120 NPCs + Jogador Real) */}
-          <div className="flex max-h-[340px] flex-col lg:order-3 lg:max-h-[calc(100dvh-5rem)]">
-            <CrashRoundBetsPanel bets={roundBetsList} crashed={status === "crashed"} />
+          {/* Coluna Direita — Painel APOSTAS DA RODADA (3 Sub-abas: Lobby / Ganharam / Perderam) */}
+          <div className="flex max-h-[360px] flex-col lg:order-3 lg:max-h-[calc(100dvh-5rem)]">
+            <CrashRoundBetsPanel
+              bets={roundBetsList}
+              lobbyOnlineTotal={lobbyOnlineTotal}
+              crashed={status === "crashed"}
+            />
           </div>
         </div>
       ) : null}
