@@ -117,6 +117,7 @@ export function AviadorEsmeraldaGame() {
   const prefs = useDemoPreferences();
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mobilePanel, setMobilePanel] = useState<"bet" | "room">("bet");
   const [dismissedRoundId, setDismissedRoundId] = useState<string | null>(null);
   const [liveX100, setLiveX100] = useState(100);
 
@@ -681,12 +682,12 @@ export function AviadorEsmeraldaGame() {
       ) : null}
 
       {ready ? (
-        <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-2.5 p-2.5 sm:p-4 lg:grid lg:grid-cols-[310px_1fr_300px] lg:items-stretch lg:gap-3.5">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-2 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:p-4 lg:grid lg:grid-cols-[310px_1fr_300px] lg:items-stretch lg:gap-3.5">
           {/* Coluna Central — Arena de Voo + Histórico */}
-          <div className="flex min-h-0 flex-1 flex-col gap-2 lg:order-2">
+          <div className="flex min-h-0 flex-col gap-1.5 lg:order-2 lg:flex-1 lg:gap-2">
             <CrashHistoryBar history={mergedHistory} />
 
-            <div className="relative flex flex-1 min-h-[280px] sm:min-h-[380px]">
+            <div className="relative flex h-[42dvh] min-h-[260px] max-h-[380px] sm:h-[46dvh] sm:min-h-[340px] sm:max-h-none lg:h-auto lg:flex-1 lg:min-h-[380px]">
               <CrashGameCanvas
                 status={status}
                 countdownMs={countdownMs}
@@ -707,9 +708,56 @@ export function AviadorEsmeraldaGame() {
             </div>
           </div>
 
+          {/* Barra de alternância Mobile: Apostar | Sala (mantém a arena sempre visível em cima) */}
+          <div
+            className="flex items-center justify-between gap-2 rounded-2xl border border-[#E4B779]/30 bg-[#141820]/95 px-2.5 py-1.5 lg:hidden"
+            data-testid="aviador-mobile-switcher"
+          >
+            <div className="grid flex-1 grid-cols-2 gap-1 rounded-xl bg-[#0D1016] p-1" role="tablist" aria-label="Painel mobile do Aviador">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobilePanel === "bet"}
+                onClick={() => setMobilePanel("bet")}
+                className={
+                  mobilePanel === "bet"
+                    ? "rounded-lg bg-gradient-to-r from-[#B88245] to-[#E4B779] py-1.5 text-xs font-extrabold text-[#121212] shadow-sm transition"
+                    : "rounded-lg py-1.5 text-xs font-semibold text-[#B8B8B8] transition hover:text-[#F2EDE7]"
+                }
+              >
+                Apostar
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobilePanel === "room"}
+                onClick={() => setMobilePanel("room")}
+                className={
+                  mobilePanel === "room"
+                    ? "rounded-lg bg-[#25282C] py-1.5 text-xs font-extrabold text-[#FDE68A] shadow-sm transition"
+                    : "rounded-lg py-1.5 text-xs font-semibold text-[#B8B8B8] transition hover:text-[#F2EDE7]"
+                }
+              >
+                Sala ({roundBetsList.length})
+              </button>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[#E4B779]/30 bg-[#0D1016] px-2.5 py-1.5">
+              <Wallet aria-hidden="true" className="h-3.5 w-3.5 text-[#F5C869]" />
+              <span className="text-[11px] font-extrabold tabular-nums text-[#F2EDE7]">
+                {balanceText.replace(" FCRED", "")}
+              </span>
+            </div>
+          </div>
+
           {/* Coluna Esquerda — Console de Apostas Dourado */}
-          <div className="flex shrink-0 flex-col justify-start gap-2.5 lg:order-1">
-            <div className="grid grid-cols-2 gap-2">
+          <div
+            className={
+              mobilePanel === "bet"
+                ? "flex shrink-0 flex-col justify-start gap-2 lg:order-1 lg:gap-2.5"
+                : "hidden shrink-0 flex-col justify-start gap-2.5 lg:order-1 lg:flex"
+            }
+          >
+            <div className="hidden grid-cols-2 gap-2 lg:grid">
               <div className="flex items-center gap-2 rounded-xl border border-[#E4B779]/35 bg-[#151921] px-3 py-2 shadow-inner">
                 <Wallet aria-hidden="true" className="h-4 w-4 shrink-0 text-[#F5C869]" />
                 <div className="min-w-0">
@@ -779,7 +827,13 @@ export function AviadorEsmeraldaGame() {
           </div>
 
           {/* Coluna Direita — Painel APOSTAS DA RODADA (3 Sub-abas: Lobby / Ganharam / Perderam) */}
-          <div className="flex max-h-[360px] flex-col lg:order-3 lg:max-h-[calc(100dvh-5rem)]">
+          <div
+            className={
+              mobilePanel === "room"
+                ? "flex min-h-[280px] flex-1 flex-col lg:order-3 lg:max-h-[calc(100dvh-5rem)]"
+                : "hidden flex-col lg:order-3 lg:flex lg:max-h-[calc(100dvh-5rem)]"
+            }
+          >
             <CrashRoundBetsPanel
               bets={roundBetsList}
               lobbyOnlineTotal={lobbyOnlineTotal}

@@ -72,7 +72,7 @@ export function CrashBetPanel({
   return (
     <section
       aria-label="Painel de apostas do Aviador"
-      className="flex flex-col gap-2.5 rounded-2xl border border-[#E4B779]/40 bg-gradient-to-b from-[#1A1E25] to-[#111419] p-3 shadow-[0_0_28px_rgba(228,183,121,0.1)]"
+      className="flex flex-col gap-2 rounded-2xl border border-[#E4B779]/40 bg-gradient-to-b from-[#1A1E25] to-[#111419] p-2.5 shadow-[0_0_28px_rgba(228,183,121,0.1)] sm:gap-2.5 sm:p-3"
       data-testid="crash-bet-panel"
     >
       {/* Toggle Manual / Auto Cashout */}
