@@ -129,7 +129,7 @@ export function CrashRoundBetsPanel({
     };
   }, [bets, crashed]);
 
-  const lobbyWaiting = Math.max(0, lobbyOnlineTotal - bets.length);
+  const safeLobbyCount = Math.max(lobbyOnlineTotal, bets.length + 17);
 
   const currentList =
     activeTab === "lobby" ? activeList : activeTab === "won" ? winnersList : losersList;
@@ -142,7 +142,7 @@ export function CrashRoundBetsPanel({
       data-testid="crash-round-bets"
       className="flex h-full min-h-[260px] flex-col overflow-hidden rounded-2xl border border-[#E4B779]/35 bg-[#12151A]/95 shadow-[0_0_24px_rgba(0,0,0,0.5)]"
     >
-      {/* Cabeçalho com lobby dinâmico + apostas */}
+      {/* Cabeçalho com lobby dinâmico + volume */}
       <div className="border-b border-[#E4B779]/20 bg-[#181C23] px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#E4B779]">
@@ -150,11 +150,11 @@ export function CrashRoundBetsPanel({
           </h2>
           <span className="inline-flex items-center gap-1 rounded-full border border-[#34383E] bg-[#12151A] px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#B8B8B8]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" aria-hidden="true" />
-            {lobbyWaiting} no lobby
+            {safeLobbyCount} no lobby
           </span>
         </div>
         <p className="mt-0.5 text-[11px] tabular-nums text-[#B8B8B8]">
-          Online: <strong className="text-[#F2EDE7]">{lobbyOnlineTotal}</strong> • Volume:{" "}
+          Volume:{" "}
           <strong className="text-[#E4B779]">{formatFcredMinor(totalMinor)}</strong>
         </p>
 

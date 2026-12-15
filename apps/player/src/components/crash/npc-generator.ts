@@ -96,20 +96,23 @@ export function drawMaxNpcWinners(totalNpcs: number): number {
   return Math.min(hardCap, Math.max(1, Math.floor(totalNpcs * pct)));
 }
 
-/** Gera um número inicial orgânico (nunca redondo) de pessoas no lobby (~380 a ~620). */
-export function drawInitialLobbyOnline(): number {
-  let n = 383 + Math.floor(Math.random() * 234);
-  if (n % 10 === 0) n += 3;
+function toBrokenInt(value: number, min: number, max: number): number {
+  let n = Math.max(min, Math.min(max, Math.round(value)));
+  if (n % 10 === 0) n = n + 3 <= max ? n + 3 : n - 3;
+  if (n % 5 === 0) n = n + 2 <= max ? n + 2 : n - 2;
   return n;
 }
 
-/** Aplica variação orgânica (entradas/saídas reais do lobby, ex: -53, +19, -14, +37). */
+/** Gera um número inicial orgânico (quebrado, entre 151 e 269) de pessoas no lobby. */
+export function drawInitialLobbyOnline(): number {
+  return toBrokenInt(151 + Math.floor(Math.random() * 119), 151, 269);
+}
+
+/** Aplica variação orgânica (entradas/saídas reais do lobby entre 151 e 269, nunca redondo). */
 export function driftLobbyOnline(current: number): number {
-  const delta = Math.floor((Math.random() - 0.49) * 58); // -28..+29 (às vezes saltos maiores)
-  const extra = Math.random() < 0.22 ? (Math.random() < 0.5 ? -27 : 23) : 0;
-  let next = Math.max(263, Math.min(687, current + delta + extra));
-  if (next % 10 === 0) next += 1;
-  return next;
+  const delta = Math.floor((Math.random() - 0.5) * 34); // -17..+16
+  const extra = Math.random() < 0.2 ? (Math.random() < 0.5 ? -13 : 11) : 0;
+  return toBrokenInt(current + delta + extra, 151, 269);
 }
 
 /** Gera um lote completo (50 a 120 NPCs) com nomes garantidamente únicos na rodada. */
