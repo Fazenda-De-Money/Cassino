@@ -1048,3 +1048,159 @@ body {
     animation: none !important;
   }
 }
+
+/* ================================================================
+   NEON BORDER BEAM (LINHAS DE LUZ PERCORRENDO AS BORDAS) + HISTÓRICO
+   ================================================================ */
+@property --nb-beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes nb-beam-rotate {
+  0% { --nb-beam-angle: 0deg; }
+  100% { --nb-beam-angle: 360deg; }
+}
+
+/* Esconde o LastWins padrão para usar o rail HISTÓRICO NobreBet */
+.nb-plinko-stage .absolute.top-1\/2 {
+  display: none !important;
+}
+
+/* Rail HISTÓRICO (topo direito da pirâmide) */
+.nb-history-rail {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.nb-history-title {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: rgba(242, 237, 231, 0.72);
+}
+
+.nb-history-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nb-hist-pill {
+  min-width: 46px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  border: 1.5px solid #fde68a;
+  box-shadow: 0 0 10px rgba(245, 200, 105, 0.35);
+}
+
+.nb-hist-pill[data-tier="high"] {
+  background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
+  color: #fffbeb;
+  border-color: #fda4af;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.65);
+}
+
+.nb-hist-pill[data-tier="mid"] {
+  background: linear-gradient(180deg, #f97316 0%, #c2410c 100%);
+  color: #fffbeb;
+  border-color: #fde68a;
+}
+
+.nb-hist-pill[data-tier="low"] {
+  background: linear-gradient(180deg, #f5c869 0%, #b87d24 100%);
+  color: #15120c;
+  border-color: #fde68a;
+}
+
+/* Chassi flutuante com linha neon dourada percorrendo toda a borda */
+.nb-dock {
+  margin: 0 8px max(8px, env(safe-area-inset-bottom));
+  border-radius: 18px;
+  border: 1.5px solid transparent !important;
+  background:
+    linear-gradient(180deg, #171a22 0%, #0e1016 100%) padding-box,
+    conic-gradient(
+      from var(--nb-beam-angle),
+      rgba(212, 155, 56, 0.22) 0deg,
+      rgba(212, 155, 56, 0.22) 65deg,
+      #fde68a 92deg,
+      #f5c869 108deg,
+      rgba(212, 155, 56, 0.22) 138deg,
+      rgba(212, 155, 56, 0.22) 245deg,
+      #fde68a 272deg,
+      #f5c869 288deg,
+      rgba(212, 155, 56, 0.22) 320deg,
+      rgba(212, 155, 56, 0.22) 360deg
+    ) border-box !important;
+  box-shadow:
+    0 0 26px rgba(212, 155, 56, 0.16),
+    inset 0 1px 0 rgba(253, 230, 138, 0.14),
+    0 10px 28px rgba(0, 0, 0, 0.65) !important;
+  animation: nb-beam-rotate 4.5s linear infinite;
+}
+
+@media (min-width: 960px) {
+  .nb-dock {
+    margin: 0 !important;
+  }
+}
+
+/* Botão JOGAR central luminoso com texto dentro + anel neon girando */
+.nb-drop-btn {
+  width: 66px;
+  height: 66px;
+  background: conic-gradient(
+    from var(--nb-beam-angle),
+    #b87d24 0deg,
+    #fffbeb 75deg,
+    #f5c869 135deg,
+    #7a4a1e 210deg,
+    #fde68a 290deg,
+    #b87d24 360deg
+  );
+  animation: nb-beam-rotate 3.2s linear infinite;
+}
+
+.nb-drop-text {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  background: linear-gradient(180deg, #fffbeb 0%, #f5c869 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: transform 140ms ease;
+}
+
+@media (min-width: 960px) {
+  .nb-drop-btn {
+    width: 86px;
+    height: 86px;
+  }
+  .nb-drop-text {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-dock,
+  .nb-drop-btn {
+    animation: none !important;
+  }
+}

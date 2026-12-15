@@ -4,11 +4,23 @@
   import WinPopups from '$lib/components/Plinko/WinPopups.svelte';
   import SettingsWindow from '$lib/components/SettingsWindow';
   import Sidebar from '$lib/components/Sidebar';
+  import { winRecords } from '$lib/stores/game';
   import { setBalanceFromLocalStorage, writeBalanceToLocalStorage } from '$lib/utils/game';
 
   let layoutMode = $state<'desktop' | 'mobile'>('mobile');
   let shaking = $state(false);
   let shakeTimer: ReturnType<typeof setTimeout> | null = null;
+  let recentHistory = $derived($winRecords.slice(-5).reverse());
+
+  function histTier(mult: number): 'high' | 'mid' | 'low' {
+    if (mult >= 10) return 'high';
+    if (mult >= 1.5) return 'mid';
+    return 'low';
+  }
+
+  function fmtMult(m: number): string {
+    return Number.isInteger(m) ? `${m}×` : `${m.toString().replace('.', ',')}×`;
+  }
 
   function computeLayout() {
     if (typeof window === 'undefined') return;
@@ -84,6 +96,18 @@
   <main class="nb-plinko-layout">
     <div class="nb-plinko-stage relative">
       <Plinko />
+      {#if recentHistory.length > 0}
+        <aside class="nb-history-rail" aria-label="Histórico recente de multiplicadores">
+          <span class="nb-history-title">HISTÓRICO</span>
+          <div class="nb-history-pills">
+            {#each recentHistory as rec (rec.id)}
+              <span class="nb-hist-pill" data-tier={histTier(rec.payout.multiplier)}>
+                {fmtMult(rec.payout.multiplier)}
+              </span>
+            {/each}
+          </div>
+        </aside>
+      {/if}
       <WinPopups onScreenShake={triggerShake} />
     </div>
     <Sidebar />

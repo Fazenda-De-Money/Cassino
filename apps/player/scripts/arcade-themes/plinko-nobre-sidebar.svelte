@@ -233,32 +233,14 @@
         >
           <span class="nb-drop-orbit" aria-hidden="true"></span>
           <span class="nb-drop-inner">
-            {#if isAutoRunning}
-              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
-              </svg>
-            {:else}
-              <svg
-                class="nb-drop-icon"
-                style:transform={`rotate(${spinCount * 180}deg)`}
-                viewBox="0 0 24 24"
-                width="26"
-                height="26"
-                aria-hidden="true"
-              >
-                <path
-                  d="M19.5 11.5a7.5 7.5 0 0 0-12.8-5.3L5 8M5 4v4h4M4.5 12.5a7.5 7.5 0 0 0 12.8 5.3L19 16m0 4v-4h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            {/if}
+            <span
+              class="nb-drop-text"
+              style:transform={`scale(${spinCount % 2 === 0 ? 1 : 1.03})`}
+            >
+              {isAutoRunning ? 'PARAR' : 'JOGAR'}
+            </span>
           </span>
         </button>
-        <span class="nb-jogar-label">{isAutoRunning ? 'PARAR' : 'JOGAR'}</span>
       </div>
 
       <button

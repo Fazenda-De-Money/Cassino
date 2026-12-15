@@ -242,6 +242,59 @@ class PlinkoEngine {
     ctx.fillStyle = apexGlow;
     ctx.fillRect(0, 0, w, 240);
 
+    // 1B. Moldura triangular translúcida da pirâmide + linhas neon percorrendo as bordas
+    if (this.pins.length > 0 && this.pinsLastRowXCoords.length > 1) {
+      const topY = PlinkoEngine.PADDING_TOP - 22;
+      const botY = h - 6;
+      const topHalfW = Math.max(38, this.pinDistanceX * 1.18);
+      const botLeftX = Math.max(14, this.pinsLastRowXCoords[0] - this.pinDistanceX * 0.62);
+      const botRightX = Math.min(w - 14, this.pinsLastRowXCoords[this.pinsLastRowXCoords.length - 1] + this.pinDistanceX * 0.62);
+
+      const drawPyramidOutline = () => {
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - topHalfW, topY);
+        ctx.lineTo(w / 2 + topHalfW, topY);
+        ctx.quadraticCurveTo(w / 2 + topHalfW + 10, topY, w / 2 + topHalfW + 14, topY + 14);
+        ctx.lineTo(botRightX, botY - 14);
+        ctx.quadraticCurveTo(botRightX + 5, botY, botRightX - 12, botY);
+        ctx.lineTo(botLeftX + 12, botY);
+        ctx.quadraticCurveTo(botLeftX - 5, botY, botLeftX, botY - 14);
+        ctx.lineTo(w / 2 - topHalfW - 14, topY + 14);
+        ctx.quadraticCurveTo(w / 2 - topHalfW - 10, topY, w / 2 - topHalfW, topY);
+        ctx.closePath();
+      };
+
+      // Fundo vidro escuro da pirâmide
+      drawPyramidOutline();
+      ctx.fillStyle = 'rgba(20, 24, 34, 0.42)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(245, 200, 105, 0.24)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Linhas de luz neon percorrendo continuamente a borda da pirâmide
+      const dashCycle = 920;
+      const offset = -((now * 0.16) % dashCycle);
+      ctx.save();
+      drawPyramidOutline();
+      ctx.setLineDash([120, dashCycle - 120]);
+      ctx.lineDashOffset = offset;
+      ctx.strokeStyle = '#FDE68A';
+      ctx.shadowColor = '#F5C869';
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Segundo feixe oposto para simetria contínua
+      ctx.lineDashOffset = offset - dashCycle / 2;
+      ctx.strokeStyle = '#D49B38';
+      ctx.shadowColor = '#D49B38';
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // 2. Volumetric Light Pillars acima das caçapas
     if (this.pinsLastRowXCoords.length > 1) {
       const colors = binColorsByRowCount[this.rowCount]?.background ?? [];
