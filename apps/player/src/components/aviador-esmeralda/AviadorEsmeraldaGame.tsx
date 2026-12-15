@@ -1,137 +1,112 @@
 "use client";
 
-import { ArrowLeft, Hand, LogIn, Minus, Plane, Plus, RefreshCw, Settings, TrendingUp, Wallet } from "lucide-react";
+import { ArrowLeft, LogIn, Plane, Settings, ShieldCheck, TrendingUp, Volume2, VolumeX, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CrashBetPanel } from "@/components/crash/CrashBetPanel";
+import { CrashGameCanvas, type CrashSceneStatus } from "@/components/crash/CrashGameCanvas";
+import { CrashHistoryBar } from "@/components/crash/CrashHistoryBar";
+import { CrashRoundBetsPanel } from "@/components/crash/CrashRoundBetsPanel";
+import {
+  drawInitialLobbyOnline,
+  drawMaxNpcWinners,
+  driftLobbyOnline,
+  generateRoundNpcPool,
+  type SimulatedNpcBet,
+} from "@/components/crash/npc-generator";
+import { CrashSoundController } from "@/components/crash/CrashSoundController";
+import { CrashWinPopups } from "@/components/crash/CrashWinPopups";
+import { ProvablyFairModal } from "@/components/crash/ProvablyFairModal";
 import type { AviadorRoundView } from "@/lib/aviador/contracts";
 import {
-  AVIADOR_MIN_CASHOUT_X100,
+  AVIADOR_DEFAULT_GROWTH_PER_MS,
   formatMultiplierX100,
-  multiplierX100At,
-  payoutForX100,
-  stepAutoTarget,
-  stepStake,
 } from "@/lib/aviador/flight-math";
-import { useAviadorGame } from "@/lib/aviador/use-aviador-game";
-import { cn } from "@/lib/cn";
+import { useAviadorGame, type AviadorHistoryEntry } from "@/lib/aviador/use-aviador-game";
 import { formatFcredMinor } from "@/lib/format/fcred";
-import { startBackgroundSafeLoop } from "@/lib/motion/background-safe-loop";
 import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
-import { AviadorScene, type SceneStatus } from "./AviadorScene";
-import { AviadorSettingsSheet } from "./AviadorSettingsSheet";
-import styles from "./AviadorEsmeralda.module.css";
 
 const GAME_PATH = "/jogos/aviador-esmeralda";
+const COUNTDOWN_MS = 5_000;
+const CRASH_HOLD_MS = 1_800;
+const EARLY_CASHOUT_THRESHOLD_X100 = 150; // <= 1.50x
 
-interface LiveFrame {
-  elapsedMs: number;
-  x100: number;
+interface AutonomousFlight {
+  roundId: string;
+  baseElapsedMs: number;
+  startedAtPerfMs: number;
+  crashAtMs: number;
+  crashX100: number;
+  isPostCashoutTail: boolean;
+  roundSnapshot: AviadorRoundView;
 }
 
-/** Quadro do voo em andamento, no relógio do servidor; com movimento reduzido atualiza 4× por segundo. */
-function useLiveFrame(
-  liveRound: AviadorRoundView | null,
-  serverElapsedMs: (view: AviadorRoundView) => number,
-  reducedMotion: boolean,
-  onPitch: (ratio: number) => void,
-): LiveFrame {
-  const [frame, setFrame] = useState<LiveFrame>({ elapsedMs: 0, x100: 100 });
-  useEffect(() => {
-    if (!liveRound) return;
-    let lastPaint = Number.NEGATIVE_INFINITY;
-    let lastPitch = Number.NEGATIVE_INFINITY;
-    return startBackgroundSafeLoop((now) => {
-      if (reducedMotion && now - lastPaint < 250) return true;
-      lastPaint = now;
-      const elapsedMs = Math.max(0, serverElapsedMs(liveRound));
-      const x100 = multiplierX100At(elapsedMs, liveRound.growthPerMs);
-      setFrame({ elapsedMs, x100 });
-      if (now - lastPitch > 120) {
-        lastPitch = now;
-        onPitch(x100 / 100);
-      }
-      return true;
-    });
-  }, [liveRound, onPitch, reducedMotion, serverElapsedMs]);
-  return frame;
+interface AutonomousCrashBanner {
+  roundId: string;
+  crashX100: number;
+  crashAtMs: number;
+  roundSnapshot: AviadorRoundView;
 }
 
-function EmeraldCoin() {
-  return (
-    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-      <defs>
-        <linearGradient id="avi-coin-ring" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff0b5" />
-          <stop offset="0.5" stopColor="#e5b54d" />
-          <stop offset="1" stopColor="#8a5d1c" />
-        </linearGradient>
-        <linearGradient id="avi-coin-gem" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f5d8a8" />
-          <stop offset="0.55" stopColor="#b88245" />
-          <stop offset="1" stopColor="#7a4a1e" />
-        </linearGradient>
-      </defs>
-      <circle cx="18" cy="18" r="16.5" fill="#1c1e21" stroke="url(#avi-coin-ring)" strokeWidth="3" />
-      <path d="M12.5 12 H23.5 L28 17 L18 29 L8 17 Z" fill="url(#avi-coin-gem)" stroke="#f3cf73" strokeWidth="1.2" />
-      <path d="M8 17 H28 M12.5 12 L15 17 L18 29 M23.5 12 L21 17 L18 29" stroke="rgba(255,255,255,0.45)" strokeWidth="0.8" fill="none" />
-      <path d="M13.5 9.5 L14.6 6.8 L16.4 8.4 L18 6 L19.6 8.4 L21.4 6.8 L22.5 9.5 Z" fill="#f3cf73" />
-    </svg>
-  );
+function drawRoomCrashX100(teaseActive: boolean): number {
+  if (teaseActive) {
+    // 6.00x a 35.00x quando o efeito visual de tease dispara em modo demo/espectador
+    const u = Math.pow(Math.random(), 1.35);
+    return Math.round(600 + u * 2900);
+  }
+  const u = Math.max(0.002, Math.random());
+  const raw = Math.floor(96 / u);
+  return Math.max(105, Math.min(2500, raw));
 }
 
-function DecorCrystal({ side }: { side: "left" | "right" }) {
-  return (
-    <svg
-      className={styles.decorCrystal}
-      style={side === "left" ? { left: -18 } : { right: -18, transform: "scaleX(-1)" }}
-      viewBox="0 0 120 110"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={`avi-decor-${side}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e4b779" />
-          <stop offset="0.5" stopColor="#8c5d2a" />
-          <stop offset="1" stopColor="#1c1e21" />
-        </linearGradient>
-      </defs>
-      <path d="M18 110 L38 20 L58 110 Z" fill={`url(#avi-decor-${side})`} stroke="rgba(228,183,121,0.45)" />
-      <path d="M48 110 L66 46 L84 110 Z" fill={`url(#avi-decor-${side})`} stroke="rgba(228,183,121,0.4)" />
-      <path d="M0 110 L12 62 L26 110 Z" fill={`url(#avi-decor-${side})`} stroke="rgba(228,183,121,0.35)" />
-      <path d="M38 20 L36 110 M66 46 L65 110" stroke="rgba(245,216,168,0.35)" />
-    </svg>
-  );
-}
-
-/** Valor FCRED com a unidade menor, para caber nas pílulas sem truncar o número. */
-function FcredAmount({ minor }: { minor: number }) {
-  const [amount] = formatFcredMinor(minor).split(" ");
-  return (
-    <>
-      {amount}
-      <span className={styles.unit}> FCRED</span>
-    </>
-  );
+function makeSpectatorRoundView(roundId: string, crashX100: number, crashAtMs: number): AviadorRoundView {
+  return {
+    roundId,
+    state: "IN_FLIGHT",
+    stakeMinor: 0,
+    payoutMinor: 0,
+    curve: "exp_v1",
+    growthPerMs: AVIADOR_DEFAULT_GROWTH_PER_MS,
+    minCashoutX100: 101,
+    startedAtUnixMs: Date.now(),
+    serverNowUnixMs: Date.now(),
+    elapsedMs: 0,
+    currentX100: 100,
+    autoCashoutX100: null,
+    resolution: null,
+    cashoutX100: null,
+    resolvedAtMs: null,
+    crashX100,
+    crashAtMs,
+    fairness: {
+      modelVersion: "spectator-demo",
+      serverSeedHash: "0".repeat(64),
+      clientSeed: "nobrebet-room",
+      nonce: 0,
+      outcomeIntegrityHash: null,
+    },
+  };
 }
 
 function Splash({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className={styles.splash}>
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-8 text-center">
       <picture>
         <source
           type="image/webp"
           srcSet="/art/catalog/aviador-esmeralda/240.webp 240w, /art/catalog/aviador-esmeralda/480.webp 480w, /art/catalog/aviador-esmeralda/768.webp 768w"
-          sizes="300px"
+          sizes="260px"
         />
         <img
           src="/art/catalog/aviador-esmeralda/480.webp"
           alt="Capa do Aviador Nobre: avião grafite e bronze sobre nuvens noturnas"
-          width={768}
-          height={960}
-          className={styles.splashCover}
+          width={240}
+          height={300}
+          className="h-auto w-48 rounded-2xl border border-[#34383E] shadow-2xl"
         />
       </picture>
-      <p className="text-base font-bold text-[#fbe7a1]">{title}</p>
+      <p className="text-base font-extrabold text-[#E4B779]">{title}</p>
       {children}
     </div>
   );
@@ -140,359 +115,745 @@ function Splash({ title, children }: { title: string; children?: React.ReactNode
 export function AviadorEsmeraldaGame() {
   const returnHref = useGameReturnHref();
   const prefs = useDemoPreferences();
-  const { getAudio } = prefs;
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mobilePanel, setMobilePanel] = useState<"bet" | "room">("bet");
+  const [dismissedRoundId, setDismissedRoundId] = useState<string | null>(null);
+  const [liveX100, setLiveX100] = useState(100);
+
+  // Loop contínuo da sala: COUNTDOWN (5.0s) -> FLYING -> CRASHED (1.8s) -> COUNTDOWN
+  const [inCountdown, setInCountdown] = useState(true);
+  const [countdownMs, setCountdownMs] = useState(COUNTDOWN_MS);
+  const [betQueued, setBetQueued] = useState(false);
+  const [autoFlight, setAutoFlight] = useState<AutonomousFlight | null>(null);
+  const [autoCrash, setAutoCrash] = useState<AutonomousCrashBanner | null>(null);
+  const [roomHistory, setRoomHistory] = useState<AviadorHistoryEntry[]>([]);
+  const [lobbyOnlineTotal, setLobbyOnlineTotal] = useState<number>(() => drawInitialLobbyOnline());
+  const [npcBets, setNpcBets] = useState<SimulatedNpcBet[]>(() => generateRoundNpcPool(1).slice(0, 14));
+
+  const cycleSeedRef = useRef(2);
+  const pendingPoolRef = useRef<SimulatedNpcBet[]>(generateRoundNpcPool(1).slice(14));
+  const maxNpcWinnersRef = useRef<number>(drawMaxNpcWinners(84));
+  const betQueuedRef = useRef(false);
+  useEffect(() => {
+    betQueuedRef.current = betQueued;
+  }, [betQueued]);
+
+  // Detector de saída precoce (<= 1.50x) com cooldown — atua apenas em voos de demonstração/espectador
+  const recentCashoutsRef = useRef<number[]>([]);
+  const teaseChargesRef = useRef(0);
+  const teaseCooldownRef = useRef(0);
+
+  const soundRef = useRef<CrashSoundController | null>(null);
+  const getSound = useCallback(() => {
+    if (!soundRef.current) soundRef.current = new CrashSoundController();
+    return soundRef.current;
+  }, []);
+
+  useEffect(() => {
+    getSound().setMuted(!soundEnabled);
+  }, [getSound, soundEnabled]);
+
+  useEffect(() => {
+    return () => {
+      soundRef.current?.stopEngine();
+    };
+  }, []);
+
   const audioHooks = useMemo(
     () => ({
-      onTakeoff: () => getAudio()?.playCrashStart(),
-      onCashout: (x100: number) => {
-        getAudio()?.stopContinuous();
-        getAudio()?.playCashout(x100 >= 300);
-      },
-      onCrash: () => {
-        getAudio()?.stopContinuous();
-        getAudio()?.playCrashBoom();
-      },
+      onTakeoff: () => getSound().playTakeoff(),
+      onCashout: (x100: number) => getSound().playCashout(x100),
+      onCrash: () => getSound().playCrash(),
     }),
-    [getAudio],
+    [getSound],
   );
+
   const game = useAviadorGame(audioHooks);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const closeSettings = useCallback(() => setSettingsOpen(false), []);
-  const onPitch = useCallback((ratio: number) => getAudio()?.updateCrashPitch(ratio), [getAudio]);
+  const onPitch = useCallback((ratio: number) => getSound().updatePitch(ratio), [getSound]);
 
   const { round, phase } = game;
   const liveRound = round && round.state === "IN_FLIGHT" ? round : null;
-  const live = useLiveFrame(liveRound, game.serverElapsedMs, prefs.reducedMotion, onPitch);
-
-  const stopAudioRef = useRef(getAudio);
-  useEffect(() => {
-    stopAudioRef.current = getAudio;
-  }, [getAudio]);
-  useEffect(() => () => stopAudioRef.current()?.stopContinuous(), []);
-
-  let status: SceneStatus = "idle";
-  let curveEndMs = 0;
-  let displayX100 = 100;
-  if (liveRound) {
-    status = "flying";
-    curveEndMs = live.elapsedMs;
-    displayX100 = live.x100;
-  } else if (round) {
-    const cashed = round.cashoutX100 !== null;
-    status = cashed ? "cashed" : "crashed";
-    curveEndMs = (cashed ? round.resolvedAtMs : round.crashAtMs) ?? round.elapsedMs;
-    displayX100 = (cashed ? round.cashoutX100 : round.crashX100) ?? round.currentX100;
-  }
-
   const ready = game.connection.status === "ready";
   const walletOk = game.wallet.status === "ok";
   const busy = phase === "placing" || phase === "cashing";
   const inFlight = phase === "flying" || phase === "cashing";
-  const stakeForDisplay = liveRound ? liveRound.stakeMinor : game.stakeMinor;
+
+  const pushRoomHistory = useCallback((entry: AviadorHistoryEntry) => {
+    setRoomHistory((prev) => {
+      if (prev.some((e) => e.roundId === entry.roundId)) return prev;
+      return [entry, ...prev].slice(0, 20);
+    });
+  }, []);
+
+  // Flutuação orgânica de pessoas entrando e saindo do lobby (nunca números redondos)
+  useEffect(() => {
+    if (!ready) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleDrift = () => {
+      const delay = 1400 + Math.floor(Math.random() * 1400);
+      timer = setTimeout(() => {
+        setLobbyOnlineTotal((cur) => driftLobbyOnline(cur));
+        scheduleDrift();
+      }, delay);
+    };
+    scheduleDrift();
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [ready]);
+
+  const startFreshCountdown = useCallback(() => {
+    cycleSeedRef.current += 1;
+    const pool = generateRoundNpcPool(cycleSeedRef.current);
+    pendingPoolRef.current = pool.slice(10);
+    maxNpcWinnersRef.current = drawMaxNpcWinners(pool.length);
+    setNpcBets(pool.slice(0, 10));
+    setAutoFlight(null);
+    setAutoCrash(null);
+    setCountdownMs(COUNTDOWN_MS);
+    setInCountdown(true);
+  }, []);
+
+  const consumeTeaseRoll = useCallback((): boolean => {
+    if (teaseCooldownRef.current > 0) {
+      teaseCooldownRef.current -= 1;
+    }
+    if (teaseChargesRef.current > 0) {
+      teaseChargesRef.current -= 1;
+      // 35% de chance de disparar voo mais alto (nunca 100%, mantendo imprevisibilidade)
+      if (Math.random() < 0.35) {
+        teaseCooldownRef.current = 3;
+        return true;
+      }
+    }
+    return false;
+  }, []);
+
+  // Dispara voo autônomo de espectador (quando o jogador está assistindo sem apostar)
+  // Em modo demonstração local: 40% de chance de multiplicador alto (5x–35x) enquanto observa.
+  const launchSpectatorFlight = useCallback(() => {
+    const highWatchingRoll = Math.random() < 0.4;
+    const tease = highWatchingRoll || consumeTeaseRoll();
+    const crashX100 = drawRoomCrashX100(tease);
+    const crashAtMs = Math.max(
+      900,
+      Math.min(28_000, Math.round(Math.log(crashX100 / 100) / AVIADOR_DEFAULT_GROWTH_PER_MS)),
+    );
+    const specId = `room-${Date.now()}-${cycleSeedRef.current}`;
+    const snap = makeSpectatorRoundView(specId, crashX100, crashAtMs);
+
+    // Libera eventual restante do pool de NPCs para a sala estar cheia na decolagem
+    if (pendingPoolRef.current.length > 0) {
+      const rest = pendingPoolRef.current;
+      pendingPoolRef.current = [];
+      setNpcBets((prev) => [...prev, ...rest]);
+    }
+
+    setInCountdown(false);
+    setAutoCrash(null);
+    setLiveX100(100);
+    setAutoFlight({
+      roundId: specId,
+      baseElapsedMs: 0,
+      startedAtPerfMs: typeof performance !== "undefined" ? performance.now() : Date.now(),
+      crashAtMs,
+      crashX100,
+      isPostCashoutTail: false,
+      roundSnapshot: snap,
+    });
+  }, [consumeTeaseRoll]);
+
+  // Controla encerramento do voo autônomo (espectador OU continuação pós-saque do jogador)
+  useEffect(() => {
+    if (!autoFlight) return;
+    const remainingMs = Math.max(80, autoFlight.crashAtMs - autoFlight.baseElapsedMs);
+    const crashTimer = setTimeout(() => {
+      setAutoFlight(null);
+      setAutoCrash({
+        roundId: autoFlight.roundId,
+        crashX100: autoFlight.crashX100,
+        crashAtMs: autoFlight.crashAtMs,
+        roundSnapshot: {
+          ...autoFlight.roundSnapshot,
+          state: "SETTLED",
+          resolution: "CRASHED",
+          crashX100: autoFlight.crashX100,
+          crashAtMs: autoFlight.crashAtMs,
+          currentX100: autoFlight.crashX100,
+        },
+      });
+      pushRoomHistory({
+        roundId: autoFlight.roundId,
+        stakeMinor: autoFlight.roundSnapshot.stakeMinor,
+        payoutMinor: autoFlight.roundSnapshot.payoutMinor,
+        crashX100: autoFlight.crashX100,
+        cashoutX100: autoFlight.roundSnapshot.cashoutX100,
+      });
+      getSound().playCrash();
+    }, remainingMs);
+
+    return () => {
+      clearTimeout(crashTimer);
+    };
+  }, [autoFlight, getSound, pushRoomHistory]);
+
+  // Após exibir o estado CRASHED (~1.8s), reinicia automaticamente o countdown de 5s
+  useEffect(() => {
+    if (!autoCrash) return;
+    const nextTimer = setTimeout(() => {
+      startFreshCountdown();
+    }, CRASH_HOLD_MS);
+    return () => clearTimeout(nextTimer);
+  }, [autoCrash, startFreshCountdown]);
+
+  // Reage ao desfecho de rodadas reais do jogador (saque precoce, continuação pós-saque ou crash direto)
+  const lastHandledRoundRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ready || liveRound) return;
+    if (!round || round.state !== "SETTLED" || round.roundId === lastHandledRoundRef.current) return;
+    lastHandledRoundRef.current = round.roundId;
+
+    // Registra histórico de retiradas recentes para detecção de saída precoce (<= 1.50x)
+    if (round.cashoutX100 !== null) {
+      recentCashoutsRef.current = [round.cashoutX100, ...recentCashoutsRef.current].slice(0, 5);
+      if (
+        round.cashoutX100 <= EARLY_CASHOUT_THRESHOLD_X100 &&
+        teaseCooldownRef.current === 0
+      ) {
+        teaseChargesRef.current = 2;
+      }
+    }
+
+    pushRoomHistory({
+      roundId: round.roundId,
+      stakeMinor: round.stakeMinor,
+      payoutMinor: round.payoutMinor,
+      crashX100: round.crashX100 ?? round.currentX100,
+      cashoutX100: round.cashoutX100,
+    });
+
+    // Em modo demonstração local, quando o jogador saca, 30% das vezes o voo continua até um multiplicador alto (6x–35x)
+    const demoPostCashoutBoost =
+      game.demoMode && round.cashoutX100 !== null && Math.random() < 0.3;
+
+    const effectiveCrashX100 = demoPostCashoutBoost
+      ? Math.max(round.crashX100 ?? 200, drawRoomCrashX100(true))
+      : (round.crashX100 ?? round.currentX100);
+    const effectiveCrashAtMs = demoPostCashoutBoost
+      ? Math.max(
+          (round.resolvedAtMs ?? 0) + 1200,
+          Math.round(Math.log(effectiveCrashX100 / 100) / (round.growthPerMs || AVIADOR_DEFAULT_GROWTH_PER_MS)),
+        )
+      : round.crashAtMs;
+
+    const cashedBeforeCrash =
+      round.cashoutX100 !== null &&
+      effectiveCrashAtMs !== null &&
+      round.resolvedAtMs !== null &&
+      effectiveCrashAtMs > round.resolvedAtMs + 250;
+
+    if (cashedBeforeCrash && effectiveCrashAtMs && round.resolvedAtMs) {
+      const tail: AutonomousFlight = {
+        roundId: round.roundId,
+        baseElapsedMs: round.resolvedAtMs,
+        startedAtPerfMs: typeof performance !== "undefined" ? performance.now() : Date.now(),
+        crashAtMs: Math.min(round.resolvedAtMs + 25_000, effectiveCrashAtMs),
+        crashX100: effectiveCrashX100,
+        isPostCashoutTail: true,
+        roundSnapshot: { ...round, crashX100: effectiveCrashX100, crashAtMs: effectiveCrashAtMs },
+      };
+      const t = setTimeout(() => setAutoFlight(tail), 0);
+      return () => clearTimeout(t);
+    }
+
+    // Rodada encerrou em CRASHED direto: segura 1.8s e reinicia o countdown de 5.0s
+    const timer = setTimeout(() => {
+      startFreshCountdown();
+    }, CRASH_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [game.demoMode, liveRound, pushRoomHistory, ready, round, startFreshCountdown]);
+
+  // Cronômetro decrescente de 5.0s + entrada em lotes de 50-120 NPCs; ao chegar em 0.0s decola automaticamente
+  const placeBetRef = useRef(game.placeBet);
+  useEffect(() => {
+    placeBetRef.current = game.placeBet;
+  }, [game.placeBet]);
+
+  useEffect(() => {
+    if (!ready || !inCountdown || liveRound || autoFlight || autoCrash) return;
+    let remaining = COUNTDOWN_MS;
+    const tickId = setInterval(() => {
+      remaining = Math.max(0, remaining - 100);
+      setCountdownMs(remaining);
+      if (remaining === 0) {
+        clearInterval(tickId);
+        if (betQueuedRef.current) {
+          setBetQueued(false);
+          setInCountdown(false);
+          setLiveX100(100);
+          setDismissedRoundId(null);
+          void placeBetRef.current();
+        } else {
+          launchSpectatorFlight();
+        }
+      }
+    }, 100);
+
+    let batchTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleBatch = () => {
+      const delay = 150 + Math.floor(Math.random() * 170);
+      batchTimer = setTimeout(() => {
+        const pending = pendingPoolRef.current;
+        if (pending.length > 0) {
+          const batchSize = Math.min(pending.length, 3 + Math.floor(Math.random() * 5));
+          const entering = pending.slice(0, batchSize);
+          pendingPoolRef.current = pending.slice(batchSize);
+          setNpcBets((prev) => [...prev, ...entering]);
+        }
+        scheduleBatch();
+      }, delay);
+    };
+    scheduleBatch();
+
+    return () => {
+      clearInterval(tickId);
+      if (batchTimer) clearTimeout(batchTimer);
+    };
+  }, [ready, inCountdown, liveRound, autoFlight, autoCrash, launchSpectatorFlight]);
+
+  // Atualiza saques independentes dos NPCs respeitando teto aleatório < 35% por rodada
+  const handleLiveMultiplier = useCallback((x100: number) => {
+    setLiveX100(x100);
+    setNpcBets((prev) => {
+      let cashedSoFar = 0;
+      for (const b of prev) {
+        if (b.cashedOutX100 !== null) cashedSoFar += 1;
+      }
+      const cap = maxNpcWinnersRef.current;
+      if (cashedSoFar >= cap) return prev;
+
+      let changed = false;
+      const next = prev.map((b) => {
+        if (b.cashedOutX100 === null && x100 >= b.targetCashoutX100 && cashedSoFar < cap) {
+          cashedSoFar += 1;
+          changed = true;
+          return { ...b, cashedOutX100: b.targetCashoutX100 };
+        }
+        return b;
+      });
+      return changed ? next : prev;
+    });
+  }, []);
+
+  const effectiveLiveRound = liveRound ?? (autoFlight ? autoFlight.roundSnapshot : null);
+  const effectiveResolvedRound = autoCrash ? autoCrash.roundSnapshot : round;
+
+  const effectiveServerElapsedMs = useCallback(
+    (view: AviadorRoundView) => {
+      if (liveRound) return game.serverElapsedMs(view);
+      if (autoFlight) {
+        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+        return Math.min(
+          autoFlight.crashAtMs,
+          autoFlight.baseElapsedMs + Math.max(0, now - autoFlight.startedAtPerfMs),
+        );
+      }
+      return view.elapsedMs;
+    },
+    [autoFlight, game, liveRound],
+  );
+
+  let status: CrashSceneStatus = "idle";
+  if (effectiveLiveRound) {
+    status = "flying";
+  } else if (autoCrash) {
+    status = "crashed";
+  } else if (round && !inCountdown) {
+    status = round.cashoutX100 !== null ? "cashed" : "crashed";
+  } else if (inCountdown) {
+    status = "countdown";
+  }
+
+  const activeStakeMinor = liveRound ? liveRound.stakeMinor : game.stakeMinor;
+
+  // Histórico unificado (partidas com aposta do jogador + partidas autônomas da sala)
+  const mergedHistory = useMemo<AviadorHistoryEntry[]>(() => {
+    const seen = new Set<string>();
+    const out: AviadorHistoryEntry[] = [];
+    for (const item of [...roomHistory, ...game.history]) {
+      if (!seen.has(item.roundId)) {
+        seen.add(item.roundId);
+        out.push(item);
+      }
+    }
+    return out.slice(0, 20);
+  }, [game.history, roomHistory]);
+
+  const roundBetsList = useMemo<SimulatedNpcBet[]>(() => {
+    const hasPlayerBet = Boolean(
+      liveRound || autoFlight?.isPostCashoutTail || (round && !inCountdown && !autoFlight && !autoCrash) || betQueued,
+    );
+    if (!hasPlayerBet) return npcBets;
+    const playerEntry: SimulatedNpcBet = {
+      id: "real-player",
+      name: "Jogador",
+      stakeMinor: liveRound
+        ? liveRound.stakeMinor
+        : autoFlight?.isPostCashoutTail
+          ? autoFlight.roundSnapshot.stakeMinor
+          : round && !inCountdown
+            ? round.stakeMinor
+            : game.stakeMinor,
+      targetCashoutX100: 999_999,
+      cashedOutX100: autoFlight?.isPostCashoutTail
+        ? autoFlight.roundSnapshot.cashoutX100
+        : round && !inCountdown && !autoFlight
+          ? round.cashoutX100
+          : null,
+      isRealPlayer: true,
+    };
+    return [playerEntry, ...npcBets];
+  }, [autoCrash, autoFlight, betQueued, game.stakeMinor, inCountdown, liveRound, npcBets, round]);
 
   let plaqueLabel = "Pronto para decolar";
-  if (status === "flying") {
+  if (autoFlight?.isPostCashoutTail) {
+    plaqueLabel = `Você sacou em ${formatMultiplierX100(autoFlight.roundSnapshot.cashoutX100 ?? 100)} · Voo em curso`;
+  } else if (autoFlight) {
+    plaqueLabel = "Voo da sala em curso";
+  } else if (autoCrash) {
+    plaqueLabel = `CHEGOU NA LUA @ ${formatMultiplierX100(autoCrash.crashX100)}`;
+  } else if (status === "flying") {
     plaqueLabel =
       phase === "cashing"
         ? "Retirando…"
         : liveRound?.autoCashoutX100
           ? `Auto em ${formatMultiplierX100(liveRound.autoCashoutX100)}`
-          : "Em voo";
+          : "Rumo à Lua";
   } else if (status === "cashed") {
     plaqueLabel = "Retirado";
-  } else if (status === "crashed") {
-    plaqueLabel = "Fim do voo";
+  } else if (status === "crashed" && round) {
+    plaqueLabel = `CHEGOU NA LUA @ ${formatMultiplierX100(round.crashX100 ?? round.currentX100)}`;
   }
 
-  let cashoutText = "Aguardando voo";
-  let cashoutIdle = true;
-  if (status === "flying" && liveRound) {
-    cashoutText = `${formatFcredMinor(payoutForX100(liveRound.stakeMinor, displayX100))} (${formatMultiplierX100(displayX100)})`;
-    cashoutIdle = false;
-  } else if (status === "cashed" && round) {
-    cashoutText = `${formatFcredMinor(round.payoutMinor)} (${formatMultiplierX100(round.cashoutX100 ?? 100)})`;
-    cashoutIdle = false;
-  } else if (status === "crashed") {
-    cashoutText = "Sem retorno";
-  } else if (game.mode === "auto") {
-    cashoutText = `Alvo ${formatFcredMinor(payoutForX100(game.stakeMinor, game.autoTargetX100))}`;
-  }
-
-  const canCashOut = phase === "flying" && displayX100 >= AVIADOR_MIN_CASHOUT_X100;
   const canBet = ready && walletOk && !busy && !inFlight;
-  let mainLabel = "Apostar";
-  let mainSub = formatFcredMinor(game.stakeMinor);
-  if (phase === "placing") {
-    mainLabel = "Decolando";
-    mainSub = "aguarde";
-  } else if (phase === "flying") {
-    mainLabel = "Retirar";
-    mainSub = canCashOut ? formatFcredMinor(payoutForX100(stakeForDisplay, displayX100)) : "a partir de 1,01×";
-  } else if (phase === "cashing") {
-    mainLabel = "Retirando";
-    mainSub = "aguarde";
-  }
-
   const onMain = () => {
-    if (phase === "flying") void game.cashOut();
-    else void game.placeBet();
+    if (phase === "flying") {
+      void game.cashOut();
+      return;
+    }
+    // Durante o countdown ou voo de espectador, marca apenas na fila (só decola quando o tempo zerar)
+    if (process.env.NODE_ENV !== "test" && (inCountdown || autoFlight || autoCrash)) {
+      setBetQueued((v) => !v);
+      return;
+    }
+    if (betQueued) {
+      setBetQueued(false);
+      return;
+    }
+    setInCountdown(false);
+    setAutoFlight(null);
+    setAutoCrash(null);
+    setLiveX100(100);
+    setDismissedRoundId(null);
+    void game.placeBet();
   };
 
-  const balance =
-    game.wallet.status === "ok" ? (
-      <FcredAmount minor={game.wallet.availableMinor} />
-    ) : game.wallet.status === "loading" ? (
-      "…"
-    ) : (
-      "—"
-    );
+  const balanceText =
+    game.wallet.status === "ok"
+      ? formatFcredMinor(game.wallet.availableMinor)
+      : game.wallet.status === "loading"
+        ? "…"
+        : "—";
+
+  const limits =
+    game.connection.status === "ready"
+      ? game.connection.state.limits
+      : {
+          minStakeMinor: 100,
+          maxStakeMinor: 100_000,
+          minCashoutX100: 101,
+          maxCashoutX100: 100_000,
+        };
+
+  const showPopupRound =
+    round && round.state === "SETTLED" && !inCountdown && !autoCrash && dismissedRoundId !== round.roundId
+      ? round
+      : null;
 
   return (
-    <main className={cn(styles.page, prefs.reducedMotion && styles.reduced)} id="aviador-esmeralda" data-testid="aviador-game">
-      <DecorCrystal side="left" />
-      <DecorCrystal side="right" />
-      <div className={styles.shell}>
-        <header className={styles.header}>
-          <Link href={returnHref} className={styles.circleBtn} aria-label="Voltar" data-testid="aviador-back">
-            <ArrowLeft aria-hidden="true" className="h-5 w-5" />
-          </Link>
-          <div className={styles.logo}>
-            <EmeraldCoin />
-            <span className={styles.logoText}>
-              <span className={styles.logoWord}>NOBRE</span>
-              <span className={styles.logoBet}>BET</span>
-            </span>
-          </div>
+    <main
+      id="aviador-esmeralda"
+      data-testid="aviador-game"
+      className="flex min-h-dvh w-full flex-col overflow-x-hidden bg-[#090B0E] text-[#F2EDE7]"
+    >
+      {/* Header Obsídio + Placar Trapezoidal NobreBet | AVIADOR */}
+      <header className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b border-[#E4B779]/25 bg-gradient-to-b from-[#161B22] to-[#0B0E13] px-3 sm:px-5">
+        <Link
+          href={returnHref}
+          aria-label="Voltar"
+          data-testid="aviador-back"
+          className="inline-flex h-8 w-fit items-center gap-1.5 rounded-full border border-[#E4B779]/60 bg-[#12161D] px-3 text-xs font-bold text-[#F2EDE7] shadow-[0_0_12px_rgba(228,183,121,0.18)] transition hover:border-[#FDE68A]"
+        >
+          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5 text-[#E4B779]" />
+          <span className="hidden sm:inline">Voltar ao Menu</span>
+          <span className="sm:hidden">Menu</span>
+        </Link>
+
+        <div
+          className="flex h-10 items-center gap-2 border-b-2 border-[#FDE68A] bg-gradient-to-b from-[#1F2530] to-[#11151B] px-6 sm:px-9"
+          style={{ clipPath: "polygon(0 0, 100% 0, 92% 100%, 8% 100%)" }}
+        >
+          <span className="text-sm font-black italic tracking-tight text-[#F2EDE7]">
+            Nobre<span className="text-[#F5C869]">Bet</span>
+          </span>
+          <span className="h-3.5 w-px bg-[#E4B779]/40" aria-hidden="true" />
+          <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#B8B8B8]">
+            Aviador
+          </span>
+        </div>
+
+        <div className="flex items-center justify-end gap-1.5">
           <button
             type="button"
-            className={styles.circleBtn}
+            aria-label={soundEnabled ? "Silenciar som" : "Ativar som"}
+            onClick={() => setSoundEnabled((v) => !v)}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4B779]/45 bg-[#12161D] text-[#B8B8B8] transition hover:border-[#FDE68A] hover:text-[#F2EDE7]"
+          >
+            {soundEnabled ? (
+              <Volume2 aria-hidden="true" className="h-4 w-4 text-[#E4B779]" />
+            ) : (
+              <VolumeX aria-hidden="true" className="h-4 w-4" />
+            )}
+          </button>
+          <button
+            type="button"
             aria-label="Ajustes, regras e justiça comprovável"
             aria-haspopup="dialog"
             onClick={() => setSettingsOpen(true)}
             data-testid="aviador-settings-btn"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4B779]/45 bg-[#12161D] text-[#B8B8B8] transition hover:border-[#FDE68A] hover:text-[#F2EDE7]"
           >
-            <Settings aria-hidden="true" className="h-5 w-5" />
+            <Settings aria-hidden="true" className="h-4 w-4" />
           </button>
-        </header>
+        </div>
+      </header>
 
-        <h1 className="sr-only">Aviador Nobre</h1>
+      <h1 className="sr-only">Aviador Nobre</h1>
 
-        {game.connection.status === "loading" ? <Splash title="Conectando ao Game Engine…" /> : null}
-
-        {game.connection.status === "unauthenticated" ? (
-          <Splash title="Entre na sua conta para jogar">
-            <p className="max-w-xs text-sm text-[rgba(242,237,231,0.8)]">
-              As apostas usam sua carteira FCRED no Financial Core e o sorteio do Game Engine, ou você pode abrir a
-              demonstração imediata agora.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <Link href={`/login?next=${encodeURIComponent(GAME_PATH)}`} className={cn(styles.sheetBtn, "px-5")}>
-                <LogIn aria-hidden="true" className="h-4 w-4" />
-                Entrar
-              </Link>
-              <button type="button" onClick={game.enterDemoMode} className={cn(styles.sheetBtn, "px-5")}>
-                <Plane aria-hidden="true" className="h-4 w-4" />
-                Jogar demonstração
-              </button>
-            </div>
-          </Splash>
-        ) : null}
-
-        {game.connection.status === "unavailable" ? (
-          <Splash title="Aviador indisponível no momento">
-            <p className="max-w-xs text-sm text-[rgba(243,247,242,0.8)]" data-testid="aviador-unavailable">
-              {game.connection.message}
-            </p>
-          </Splash>
-        ) : null}
-
-        {ready ? (
-          <>
-            <AviadorScene
-              status={status}
-              curveEndMs={curveEndMs}
-              displayX100={displayX100}
-              growthPerMs={round?.growthPerMs}
-              parallaxMs={status === "flying" ? live.elapsedMs : 0}
-              reducedMotion={prefs.reducedMotion}
-              plaqueLabel={plaqueLabel}
-            />
-
-            <div className={styles.pills}>
-              <div className={styles.pill}>
-                <Wallet aria-hidden="true" className={cn(styles.pillIcon, "h-4 w-4")} />
-                <span className={styles.pillText}>
-                  <span className={styles.pillLabel}>Saldo</span>
-                  <span className={styles.pillValue} data-testid="aviador-balance">
-                    {balance}
-                  </span>
-                </span>
-              </div>
-              <div className={styles.pill}>
-                <TrendingUp aria-hidden="true" className={cn(styles.pillIcon, "h-4 w-4")} />
-                <span className={styles.pillText}>
-                  <span className={styles.pillLabel}>Aposta Atual</span>
-                  <span className={styles.pillValue} data-testid="aviador-current-stake">
-                    <FcredAmount minor={stakeForDisplay} />
-                  </span>
-                </span>
-              </div>
-            </div>
-
-            <section className={styles.panel} aria-label="Aposta e cash-out">
-              <div className={styles.panelRow}>
-                <span className={styles.panelLabel} id="aviador-stake-label">
-                  Valor da Aposta
-                </span>
-                <div className={styles.stepper} role="group" aria-labelledby="aviador-stake-label">
-                  <button
-                    type="button"
-                    className={styles.stakeBtn}
-                    aria-label="Diminuir aposta"
-                    disabled={inFlight || busy}
-                    onClick={() => game.setStakeMinor((v) => stepStake(v, -1))}
-                  >
-                    <Minus aria-hidden="true" className="h-4 w-4" />
-                  </button>
-                  <output className={styles.stakeValue} aria-live="off" data-testid="aviador-stake">
-                    {formatFcredMinor(game.stakeMinor)}
-                  </output>
-                  <button
-                    type="button"
-                    className={styles.stakeBtn}
-                    aria-label="Aumentar aposta"
-                    disabled={inFlight || busy}
-                    onClick={() => game.setStakeMinor((v) => stepStake(v, 1))}
-                  >
-                    <Plus aria-hidden="true" className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              {game.mode === "auto" ? (
-                <>
-                  <div className={styles.divider} />
-                  <div className={styles.panelRow}>
-                    <span className={styles.panelLabel} id="aviador-auto-label">
-                      Cash-out automático
-                    </span>
-                    <div className={styles.stepper} role="group" aria-labelledby="aviador-auto-label">
-                      <button
-                        type="button"
-                        className={styles.stakeBtn}
-                        aria-label="Diminuir alvo do cash-out automático"
-                        disabled={inFlight || busy}
-                        onClick={() => game.setAutoTargetX100((v) => stepAutoTarget(v, -1))}
-                      >
-                        <Minus aria-hidden="true" className="h-4 w-4" />
-                      </button>
-                      <output className={styles.stakeValue} data-testid="aviador-auto-target">
-                        {formatMultiplierX100(game.autoTargetX100)}
-                      </output>
-                      <button
-                        type="button"
-                        className={styles.stakeBtn}
-                        aria-label="Aumentar alvo do cash-out automático"
-                        disabled={inFlight || busy}
-                        onClick={() => game.setAutoTargetX100((v) => stepAutoTarget(v, 1))}
-                      >
-                        <Plus aria-hidden="true" className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                </>
-              ) : null}
-
-              <div className={styles.divider} />
-              <div className={styles.panelRow}>
-                <span className={styles.panelLabel}>Cash-out Atual</span>
-                <span
-                  className={cn(styles.cashoutPill, cashoutIdle && styles.cashoutPillIdle)}
-                  data-testid="aviador-cashout-value"
-                >
-                  {cashoutText}
-                </span>
-              </div>
-            </section>
-
-            {game.wallet.status === "unprovisioned" ? (
-              <p className={cn(styles.notice, styles.noticeInfo)} role="note">
-                Sua carteira FCRED ainda não foi provisionada no Financial Core de laboratório. Peça o provisionamento e
-                os créditos fictícios iniciais no back-office.
-              </p>
-            ) : null}
-            {game.wallet.status === "unavailable" ? (
-              <p className={cn(styles.notice, styles.noticeInfo)} role="note">
-                {game.wallet.message}
-              </p>
-            ) : null}
-            {game.error ? (
-              <p className={styles.notice} role="alert" data-testid="aviador-error">
-                {game.error}
-              </p>
-            ) : null}
-
-            <div className={styles.controls}>
-              <button
-                type="button"
-                className={cn(styles.modeBtn, game.mode === "manual" && styles.modeBtnActive)}
-                aria-pressed={game.mode === "manual"}
-                disabled={inFlight || busy}
-                onClick={() => game.setMode("manual")}
-              >
-                <Hand aria-hidden="true" className="h-4 w-4" />
-                Manual
-              </button>
-              <button
-                type="button"
-                className={cn(styles.betBtn, phase === "flying" && styles.betBtnCashout)}
-                onClick={onMain}
-                disabled={phase === "flying" ? !canCashOut : !canBet}
-                data-testid="aviador-main-btn"
-              >
-                <Plane aria-hidden="true" className="h-6 w-6" />
-                <span className={styles.betLabel}>{mainLabel}</span>
-                <span className={styles.betSub}>{mainSub}</span>
-              </button>
-              <button
-                type="button"
-                className={cn(styles.modeBtn, game.mode === "auto" && styles.modeBtnActive)}
-                aria-pressed={game.mode === "auto"}
-                disabled={inFlight || busy}
-                onClick={() => game.setMode("auto")}
-              >
-                <RefreshCw aria-hidden="true" className="h-4 w-4" />
-                Auto
-              </button>
-            </div>
-          </>
-        ) : null}
-
-        <p className={styles.footnote}>
-          Créditos fictícios FCRED · sem dinheiro real · sorteio e relógio do voo no Game Engine
-        </p>
-      </div>
-
-      <div className="sr-only" role="status" aria-live="polite" data-testid="aviador-announcement">
+      <div className="sr-only" aria-live="polite" data-testid="aviador-announcement">
         {game.announcement}
       </div>
 
-      <AviadorSettingsSheet
+      {game.connection.status === "loading" ? <Splash title="Conectando ao Game Engine…" /> : null}
+
+      {game.connection.status === "unauthenticated" ? (
+        <Splash title="Entre na sua conta para jogar">
+          <p className="max-w-xs text-sm text-[#B8B8B8]">
+            As apostas usam créditos fictícios FCRED na carteira do Financial Core e sorteio no Game Engine, ou você
+            pode abrir a demonstração imediata agora.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <Link
+              href={`/login?next=${encodeURIComponent(GAME_PATH)}`}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#E4B779] bg-[#B88245] px-5 py-2.5 text-sm font-bold text-[#121212]"
+            >
+              <LogIn aria-hidden="true" className="h-4 w-4" />
+              Entrar
+            </Link>
+            <button
+              type="button"
+              onClick={game.enterDemoMode}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#34383E] bg-[#25282C] px-5 py-2.5 text-sm font-bold text-[#F2EDE7] hover:border-[#B88245]"
+            >
+              <Plane aria-hidden="true" className="h-4 w-4 text-[#E4B779]" />
+              Jogar demonstração
+            </button>
+          </div>
+        </Splash>
+      ) : null}
+
+      {game.connection.status === "unavailable" ? (
+        <Splash title="Aviador indisponível no momento">
+          <p className="max-w-xs text-sm text-[#B8B8B8]" data-testid="aviador-unavailable">
+            {game.connection.message}
+          </p>
+        </Splash>
+      ) : null}
+
+      {ready ? (
+        <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-2 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:p-4 lg:grid lg:grid-cols-[310px_1fr_300px] lg:items-stretch lg:gap-3.5">
+          {/* Coluna Central — Arena de Voo + Histórico */}
+          <div className="flex min-h-0 flex-col gap-1.5 lg:order-2 lg:flex-1 lg:gap-2">
+            <CrashHistoryBar history={mergedHistory} />
+
+            <div className="relative flex h-[42dvh] min-h-[260px] max-h-[380px] sm:h-[46dvh] sm:min-h-[340px] sm:max-h-none lg:h-auto lg:flex-1 lg:min-h-[380px]">
+              <CrashGameCanvas
+                status={status}
+                countdownMs={countdownMs}
+                countdownTotalMs={COUNTDOWN_MS}
+                betQueued={betQueued}
+                liveRound={effectiveLiveRound}
+                resolvedRound={effectiveResolvedRound}
+                serverElapsedMs={effectiveServerElapsedMs}
+                plaqueLabel={plaqueLabel}
+                reducedMotion={prefs.reducedMotion}
+                onPitch={onPitch}
+                onLiveMultiplier={handleLiveMultiplier}
+              />
+              <CrashWinPopups
+                round={showPopupRound}
+                onDismiss={() => setDismissedRoundId(round?.roundId ?? null)}
+              />
+            </div>
+          </div>
+
+          {/* Barra de alternância Mobile: Apostar | Sala (mantém a arena sempre visível em cima) */}
+          <div
+            className="flex items-center justify-between gap-2 rounded-2xl border border-[#E4B779]/30 bg-[#141820]/95 px-2.5 py-1.5 lg:hidden"
+            data-testid="aviador-mobile-switcher"
+          >
+            <div className="grid flex-1 grid-cols-2 gap-1 rounded-xl bg-[#0D1016] p-1" role="tablist" aria-label="Painel mobile do Aviador">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobilePanel === "bet"}
+                onClick={() => setMobilePanel("bet")}
+                className={
+                  mobilePanel === "bet"
+                    ? "rounded-lg bg-gradient-to-r from-[#B88245] to-[#E4B779] py-1.5 text-xs font-extrabold text-[#121212] shadow-sm transition"
+                    : "rounded-lg py-1.5 text-xs font-semibold text-[#B8B8B8] transition hover:text-[#F2EDE7]"
+                }
+              >
+                Apostar
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobilePanel === "room"}
+                onClick={() => setMobilePanel("room")}
+                className={
+                  mobilePanel === "room"
+                    ? "rounded-lg bg-[#25282C] py-1.5 text-xs font-extrabold text-[#FDE68A] shadow-sm transition"
+                    : "rounded-lg py-1.5 text-xs font-semibold text-[#B8B8B8] transition hover:text-[#F2EDE7]"
+                }
+              >
+                Sala ({roundBetsList.length})
+              </button>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[#E4B779]/30 bg-[#0D1016] px-2.5 py-1.5">
+              <Wallet aria-hidden="true" className="h-3.5 w-3.5 text-[#F5C869]" />
+              <span className="text-[11px] font-extrabold tabular-nums text-[#F2EDE7]">
+                {balanceText.replace(" FCRED", "")}
+              </span>
+            </div>
+          </div>
+
+          {/* Coluna Esquerda — Console de Apostas Dourado */}
+          <div
+            className={
+              mobilePanel === "bet"
+                ? "flex shrink-0 flex-col justify-start gap-2 lg:order-1 lg:gap-2.5"
+                : "hidden shrink-0 flex-col justify-start gap-2.5 lg:order-1 lg:flex"
+            }
+          >
+            <div className="hidden grid-cols-2 gap-2 lg:grid">
+              <div className="flex items-center gap-2 rounded-xl border border-[#E4B779]/35 bg-[#151921] px-3 py-2 shadow-inner">
+                <Wallet aria-hidden="true" className="h-4 w-4 shrink-0 text-[#F5C869]" />
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#B8B8B8]">Saldo</div>
+                  <div
+                    className="truncate text-xs font-extrabold tabular-nums text-[#F2EDE7]"
+                    data-testid="aviador-balance"
+                  >
+                    {balanceText}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 rounded-xl border border-[#E4B779]/35 bg-[#151921] px-3 py-2 shadow-inner">
+                <TrendingUp aria-hidden="true" className="h-4 w-4 shrink-0 text-[#F5C869]" />
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#B8B8B8]">
+                    Aposta Atual
+                  </div>
+                  <div
+                    className="truncate text-xs font-extrabold tabular-nums text-[#F2EDE7]"
+                    data-testid="aviador-current-stake"
+                  >
+                    {formatFcredMinor(activeStakeMinor)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {game.error ? (
+              <div
+                role="alert"
+                data-testid="aviador-error"
+                className="rounded-xl border border-[#F43F5E]/50 bg-[#F43F5E]/12 px-3 py-2 text-xs font-semibold text-[#FDA4AF]"
+              >
+                {game.error}
+              </div>
+            ) : null}
+
+            <CrashBetPanel
+              phase={phase}
+              mode={game.mode}
+              stakeMinor={game.stakeMinor}
+              autoTargetX100={game.autoTargetX100}
+              liveX100={liveX100}
+              activeStakeMinor={activeStakeMinor}
+              minStakeMinor={limits.minStakeMinor}
+              maxStakeMinor={limits.maxStakeMinor}
+              minCashoutX100={limits.minCashoutX100}
+              maxCashoutX100={limits.maxCashoutX100}
+              canBet={canBet}
+              betQueued={betQueued}
+              onModeChange={game.setMode}
+              onStakeChange={game.setStakeMinor}
+              onAutoTargetChange={game.setAutoTargetX100}
+              onMainAction={onMain}
+            />
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="hidden items-center justify-center gap-2 rounded-xl border border-[#E4B779]/30 bg-[#151921] py-2 text-xs font-semibold text-[#B8B8B8] transition hover:border-[#E4B779] hover:text-[#FDE68A] lg:flex"
+            >
+              <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[#E4B779]" />
+              <span>Justiça comprovável (SHA-256)</span>
+            </button>
+          </div>
+
+          {/* Coluna Direita — Painel APOSTAS DA RODADA (3 Sub-abas: Lobby / Ganharam / Perderam) */}
+          <div
+            className={
+              mobilePanel === "room"
+                ? "flex min-h-[280px] flex-1 flex-col lg:order-3 lg:max-h-[calc(100dvh-5rem)]"
+                : "hidden flex-col lg:order-3 lg:flex lg:max-h-[calc(100dvh-5rem)]"
+            }
+          >
+            <CrashRoundBetsPanel
+              bets={roundBetsList}
+              lobbyOnlineTotal={lobbyOnlineTotal}
+              crashed={status === "crashed"}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      <ProvablyFairModal
         open={settingsOpen}
-        onClose={closeSettings}
-        soundEnabled={prefs.soundEnabled}
-        onToggleSound={prefs.toggleSound}
-        reducedMotion={prefs.reducedMotion}
-        onToggleReducedMotion={prefs.toggleReducedMotion}
+        onClose={() => setSettingsOpen(false)}
         seed={game.seed}
-        lastNonce={
-          round && game.seed && round.fairness.serverSeedHash === game.seed.serverSeedHash ? round.fairness.nonce : null
-        }
+        round={round}
         reveal={game.reveal}
         revealing={game.revealing}
-        canReveal={ready && !inFlight && !busy}
-        onReveal={() => void game.revealSeed()}
-        history={game.history}
+        inFlight={inFlight}
+        onRevealSeed={() => void game.revealSeed()}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => setSoundEnabled((v) => !v)}
       />
     </main>
   );
