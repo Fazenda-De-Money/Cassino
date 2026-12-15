@@ -166,6 +166,12 @@
 .pa .lab-field input:focus-visible { box-shadow: 0 0 0 3px rgba(184, 130, 69, 0.26); }
 
 /* Bottom nav + drawer (mobile/tablet) */
+.pa-side-morph {
+  background: transparent !important;
+  border-right: 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+}
 .pa-bottom, .pa-bottom-dock { display: none; }
 .pa-msearch { position: fixed; inset: 0; z-index: 70; background: var(--l-bg); padding: max(12px, env(safe-area-inset-top)) 16px 16px; animation: lab-fade 160ms var(--l-ease); }
 .pa-msearch-bar { display: flex; gap: 8px; align-items: flex-start; }
