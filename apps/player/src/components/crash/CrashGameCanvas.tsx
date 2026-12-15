@@ -39,11 +39,32 @@ interface Particle {
   color: string;
 }
 
-const STARS: ReadonlyArray<readonly [number, number, number]> = [
-  [0.06, 0.1, 1.2], [0.14, 0.24, 0.9], [0.22, 0.08, 1.4], [0.31, 0.19, 0.8],
-  [0.42, 0.12, 1.1], [0.55, 0.26, 0.9], [0.64, 0.09, 1.3], [0.76, 0.21, 0.8],
-  [0.85, 0.11, 1.2], [0.93, 0.27, 0.9], [0.18, 0.44, 0.7], [0.37, 0.38, 0.9],
-  [0.59, 0.41, 0.8], [0.79, 0.36, 1.0], [0.91, 0.48, 0.7], [0.09, 0.56, 0.8],
+// 48 estrelas em 3 camadas de profundidade [xNorm, yNorm, radius, speedFactor, phase]
+const STARS: ReadonlyArray<readonly [number, number, number, number, number]> = [
+  [0.04, 0.08, 1.3, 1.0, 0.1], [0.11, 0.19, 0.9, 0.6, 1.2], [0.18, 0.07, 1.5, 1.3, 2.4],
+  [0.25, 0.24, 0.8, 0.5, 0.8], [0.33, 0.11, 1.2, 1.0, 3.1], [0.41, 0.28, 1.0, 0.7, 1.9],
+  [0.49, 0.09, 1.4, 1.2, 4.2], [0.57, 0.21, 0.9, 0.6, 0.5], [0.64, 0.12, 1.6, 1.4, 2.7],
+  [0.72, 0.27, 0.8, 0.5, 3.8], [0.79, 0.08, 1.2, 1.0, 1.5], [0.87, 0.23, 1.0, 0.8, 5.1],
+  [0.94, 0.14, 1.3, 1.1, 2.0], [0.07, 0.37, 0.9, 0.6, 4.4], [0.15, 0.46, 1.2, 0.9, 0.9],
+  [0.23, 0.34, 0.8, 0.5, 3.3], [0.31, 0.49, 1.4, 1.2, 1.7], [0.39, 0.39, 0.9, 0.7, 5.5],
+  [0.47, 0.52, 1.1, 0.8, 2.2], [0.55, 0.36, 1.5, 1.3, 0.3], [0.63, 0.48, 0.8, 0.5, 4.0],
+  [0.71, 0.38, 1.2, 1.0, 1.1], [0.78, 0.51, 0.9, 0.6, 2.9], [0.86, 0.35, 1.3, 1.1, 4.7],
+  [0.93, 0.44, 0.8, 0.5, 0.6], [0.05, 0.61, 1.1, 0.8, 3.5], [0.14, 0.72, 0.9, 0.6, 1.4],
+  [0.22, 0.58, 1.4, 1.2, 5.0], [0.30, 0.69, 0.8, 0.5, 2.1], [0.38, 0.62, 1.2, 1.0, 0.7],
+  [0.46, 0.74, 0.9, 0.7, 4.3], [0.54, 0.60, 1.3, 1.1, 1.8], [0.62, 0.71, 0.8, 0.5, 3.0],
+  [0.70, 0.63, 1.5, 1.3, 5.2], [0.77, 0.73, 0.9, 0.6, 0.4], [0.85, 0.59, 1.1, 0.9, 2.6],
+  [0.92, 0.68, 1.3, 1.1, 4.1], [0.09, 0.84, 0.8, 0.5, 1.3], [0.27, 0.82, 1.0, 0.8, 3.7],
+  [0.44, 0.86, 0.9, 0.6, 0.2], [0.61, 0.83, 1.2, 1.0, 2.8], [0.76, 0.85, 0.8, 0.5, 4.9],
+  [0.89, 0.81, 1.1, 0.9, 1.6], [0.19, 0.15, 0.7, 0.4, 3.9], [0.52, 0.17, 0.7, 0.4, 2.5],
+  [0.68, 0.19, 1.0, 0.7, 0.9], [0.83, 0.16, 0.8, 0.5, 4.6], [0.35, 0.29, 0.7, 0.4, 1.0],
+];
+
+const MOON_CRATERS: ReadonlyArray<readonly [number, number, number]> = [
+  [-0.28, -0.22, 0.18],
+  [0.24, -0.14, 0.13],
+  [-0.1, 0.24, 0.21],
+  [0.32, 0.22, 0.11],
+  [-0.38, 0.12, 0.09],
 ];
 
 /**
@@ -282,56 +303,179 @@ export function CrashGameCanvas({
         }
       }
 
+      const moonX = width - Math.max(58, width * 0.12);
+      const moonY = Math.max(54, height * 0.17);
+
       if (prevStatus !== p.status) {
         if (p.status === "crashed" && !p.reducedMotion) {
-          spawnBurst(lastDrawnX || width * 0.6, lastDrawnY || height * 0.4, "#F43F5E", 30);
+          spawnBurst(moonX, moonY, "#FDE68A", 30);
+          spawnBurst(lastDrawnX || width * 0.6, lastDrawnY || height * 0.4, "#F43F5E", 16);
         } else if (p.status === "cashed" && !p.reducedMotion) {
           spawnBurst(lastDrawnX || width * 0.6, lastDrawnY || height * 0.4, "#34D399", 22);
         }
         prevStatus = p.status;
       }
 
+      // Progresso de altitude: 0 na base da Terra -> 1 no espaço profundo rumo à Lua
+      const altitude =
+        p.status === "countdown" || p.status === "idle"
+          ? 0
+          : Math.min(1, Math.log(Math.max(1, displayX100 / 100)) / Math.log(5.5));
+      const isCrashedScene = p.status === "crashed";
+
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      // 1. Fundo Obsídio com névoa esmeralda-dourada
-      const bg = ctx.createRadialGradient(width * 0.54, height * 0.48, 16, width * 0.54, height * 0.48, width * 0.78);
-      bg.addColorStop(0, p.status === "crashed" ? "#261217" : "#10211D");
-      bg.addColorStop(0.55, "#0D1317");
-      bg.addColorStop(1, "#090B0E");
+      // 1. Céu dinâmico: transita da atmosfera terrestre para o espaço profundo conforme sobe
+      const skyTop = isCrashedScene ? "#130D18" : "#05070C";
+      const skyMid = isCrashedScene ? "#1D1019" : altitude > 0.45 ? "#080C14" : "#0C1821";
+      const skyBot = isCrashedScene ? "#23121A" : altitude > 0.65 ? "#0B111A" : "#102827";
+      const bg = ctx.createLinearGradient(0, 0, 0, height);
+      bg.addColorStop(0, skyTop);
+      bg.addColorStop(0.58, skyMid);
+      bg.addColorStop(1, skyBot);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, width, height);
+
+      // Estrelas surgindo progressivamente conforme o foguete sai da Terra
+      const starVisibility = isCrashedScene
+        ? 0.95
+        : Math.min(1, 0.14 + altitude * 0.86);
+      const starShiftX = p.reducedMotion || p.status !== "flying" ? 0 : elapsedMs * 0.014;
+      const starShiftY = p.reducedMotion || p.status !== "flying" ? 0 : elapsedMs * 0.022;
+      for (const [sx, sy, sr, speed, phase] of STARS) {
+        const x = ((sx * width - starShiftX * speed) % width + width) % width;
+        const y = ((sy * height + starShiftY * speed) % height + height) % height;
+        const twinkle = p.reducedMotion ? 0.85 : 0.65 + 0.35 * Math.sin(now * 0.0028 + phase);
+        const alpha = starVisibility * twinkle * (sr > 1.25 ? 0.92 : 0.62);
+        if (alpha <= 0.03) continue;
+        ctx.fillStyle = sr > 1.35 ? `rgba(253, 230, 138, ${alpha.toFixed(3)})` : `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Curvatura da Terra na base (desce e desaparece conforme ganha altitude)
+      const earthFade = Math.max(0, 1 - altitude * 1.35);
+      if (earthFade > 0.02) {
+        const earthR = Math.max(width * 1.15, 520);
+        const earthCx = width * 0.5;
+        const earthCy = height + earthR - height * 0.13 + altitude * height * 0.34;
+        ctx.save();
+        ctx.globalAlpha = earthFade;
+
+        // Halo atmosférico esmeralda-ciano da Terra
+        const atmoGrad = ctx.createRadialGradient(
+          earthCx,
+          earthCy,
+          earthR - 6,
+          earthCx,
+          earthCy,
+          earthR + 42,
+        );
+        atmoGrad.addColorStop(0, "rgba(52, 211, 153, 0.42)");
+        atmoGrad.addColorStop(0.45, "rgba(16, 185, 129, 0.16)");
+        atmoGrad.addColorStop(1, "rgba(16, 185, 129, 0)");
+        ctx.fillStyle = atmoGrad;
+        ctx.beginPath();
+        ctx.arc(earthCx, earthCy, earthR + 42, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.fill();
+
+        // Superfície curva da Terra
+        const earthGrad = ctx.createRadialGradient(
+          earthCx,
+          earthCy - earthR * 0.88,
+          12,
+          earthCx,
+          earthCy,
+          earthR,
+        );
+        earthGrad.addColorStop(0, "#134E4A");
+        earthGrad.addColorStop(0.35, "#0F2933");
+        earthGrad.addColorStop(1, "#07131A");
+        ctx.fillStyle = earthGrad;
+        ctx.beginPath();
+        ctx.arc(earthCx, earthCy, earthR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Linha brilhante do horizonte terrestre
+        ctx.strokeStyle = "rgba(110, 231, 183, 0.55)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(earthCx, earthCy, earthR, Math.PI * 1.2, Math.PI * 1.8);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Lua no quadrante superior direito (destino do foguete; brilha forte ao chegar no crash)
+      const moonBaseR = Math.max(22, Math.min(width, height) * 0.072);
+      const moonR = moonBaseR * (0.86 + altitude * 0.34 + (isCrashedScene ? 0.14 : 0));
+      ctx.save();
+      const moonHalo = ctx.createRadialGradient(moonX, moonY, moonR * 0.4, moonX, moonY, moonR * 3.1);
+      if (isCrashedScene) {
+        moonHalo.addColorStop(0, "rgba(253, 230, 138, 0.55)");
+        moonHalo.addColorStop(0.42, "rgba(244, 63, 94, 0.24)");
+        moonHalo.addColorStop(1, "rgba(244, 63, 94, 0)");
+      } else {
+        moonHalo.addColorStop(0, `rgba(253, 230, 138, ${(0.22 + altitude * 0.24).toFixed(3)})`);
+        moonHalo.addColorStop(0.5, `rgba(228, 183, 121, ${(0.08 + altitude * 0.1).toFixed(3)})`);
+        moonHalo.addColorStop(1, "rgba(228, 183, 121, 0)");
+      }
+      ctx.fillStyle = moonHalo;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR * 3.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Disco lunar com sombreamento 3D prata-champanhe
+      const moonGrad = ctx.createRadialGradient(
+        moonX - moonR * 0.32,
+        moonY - moonR * 0.32,
+        moonR * 0.1,
+        moonX,
+        moonY,
+        moonR,
+      );
+      moonGrad.addColorStop(0, "#FFFDF5");
+      moonGrad.addColorStop(0.52, "#E5DEC9");
+      moonGrad.addColorStop(0.84, "#9CA3AF");
+      moonGrad.addColorStop(1, "#525866");
+      ctx.fillStyle = moonGrad;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crateras sutis da Lua
+      ctx.fillStyle = "rgba(55, 65, 81, 0.26)";
+      for (const [cxOff, cyOff, crScale] of MOON_CRATERS) {
+        ctx.beginPath();
+        ctx.arc(moonX + cxOff * moonR, moonY + cyOff * moonR, crScale * moonR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = isCrashedScene ? "rgba(253, 230, 138, 0.85)" : "rgba(253, 230, 138, 0.35)";
+      ctx.lineWidth = isCrashedScene ? 1.8 : 1;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
 
       // Malha de radar concêntrica sutil (esmeralda/dourado)
       const radarX = (box.left + box.right) * 0.52;
       const radarY = (box.top + box.bottom) * 0.52;
       const maxRadarR = Math.min(width, height) * 0.46;
-      ctx.strokeStyle = "rgba(52, 211, 153, 0.09)";
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.06)";
       ctx.lineWidth = 1;
       for (let i = 1; i <= 4; i += 1) {
         ctx.beginPath();
         ctx.arc(radarX, radarY, (maxRadarR * i) / 4, 0, Math.PI * 2);
         ctx.stroke();
       }
-      // Linhas radiais do radar
-      ctx.strokeStyle = "rgba(228, 183, 121, 0.05)";
+      ctx.strokeStyle = "rgba(228, 183, 121, 0.04)";
       for (let a = 0; a < 8; a += 1) {
         const ang = (Math.PI * a) / 4;
         ctx.beginPath();
         ctx.moveTo(radarX, radarY);
         ctx.lineTo(radarX + Math.cos(ang) * maxRadarR, radarY + Math.sin(ang) * maxRadarR);
         ctx.stroke();
-      }
-
-      // Estrelas em parallax sutil
-      const starShift = p.reducedMotion || p.status !== "flying" ? 0 : (elapsedMs * 0.018) % width;
-      ctx.fillStyle = "rgba(253, 230, 138, 0.5)";
-      for (const [sx, sy, sr] of STARS) {
-        const x = ((sx * width - starShift) % width + width) % width;
-        const y = sy * height;
-        ctx.beginPath();
-        ctx.arc(x, y, sr, 0, Math.PI * 2);
-        ctx.fill();
       }
 
       // 2. Grade de altitude e eixo Y dinâmico
@@ -436,6 +580,21 @@ export function CrashGameCanvas({
 
         if (!isCrashed) {
           drawRocket(tip.x, tip.y, angle, now, p.status === "flying");
+        } else {
+          // Feixe luminoso mostrando o foguete alcançando a Lua no encerramento
+          ctx.save();
+          const lunarBeam = ctx.createLinearGradient(tip.x, tip.y, moonX, moonY);
+          lunarBeam.addColorStop(0, "rgba(244, 63, 94, 0.55)");
+          lunarBeam.addColorStop(0.55, "rgba(253, 230, 138, 0.65)");
+          lunarBeam.addColorStop(1, "rgba(255, 253, 245, 0.9)");
+          ctx.strokeStyle = lunarBeam;
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(tip.x, tip.y);
+          ctx.lineTo(moonX, moonY);
+          ctx.stroke();
+          ctx.restore();
         }
       } else {
         // Foguete na base de lançamento durante COUNTDOWN / IDLE

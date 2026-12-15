@@ -521,18 +521,18 @@ export function AviadorEsmeraldaGame() {
   } else if (autoFlight) {
     plaqueLabel = "Voo da sala em curso";
   } else if (autoCrash) {
-    plaqueLabel = `VOOU PARA LONGE @ ${formatMultiplierX100(autoCrash.crashX100)}`;
+    plaqueLabel = `CHEGOU NA LUA @ ${formatMultiplierX100(autoCrash.crashX100)}`;
   } else if (status === "flying") {
     plaqueLabel =
       phase === "cashing"
         ? "Retirando…"
         : liveRound?.autoCashoutX100
           ? `Auto em ${formatMultiplierX100(liveRound.autoCashoutX100)}`
-          : "Em voo";
+          : "Rumo à Lua";
   } else if (status === "cashed") {
     plaqueLabel = "Retirado";
   } else if (status === "crashed" && round) {
-    plaqueLabel = `VOOU PARA LONGE @ ${formatMultiplierX100(round.crashX100 ?? round.currentX100)}`;
+    plaqueLabel = `CHEGOU NA LUA @ ${formatMultiplierX100(round.crashX100 ?? round.currentX100)}`;
   }
 
   const canBet = ready && walletOk && !busy && !inFlight;
