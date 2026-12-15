@@ -52,13 +52,30 @@
   box-shadow: var(--nb-dock-shadow), inset 0 1px 0 rgba(228, 183, 121, 0.16);
 }
 
-/* Fallback sólido acima; vidro fosco quando suportado */
+/* Fallback sólido acima; efeito iPhone Glass (vidro translúcido + saturação) quando suportado */
 @supports (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px)) {
-  .nb-dock-wrap[data-variant="floating-glass"] .nb-dock-capsule,
-  .nb-dock-wrap[data-variant="nobre-hybrid"] .nb-dock-capsule {
+  .nb-dock-wrap[data-variant="floating-glass"] .nb-dock-capsule {
     background-color: var(--nb-dock-glass);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+  }
+
+  .nb-dock-wrap[data-variant="nobre-hybrid"] .nb-dock-capsule {
+    background: linear-gradient(180deg, rgba(34, 36, 40, 0.56) 0%, rgba(18, 19, 22, 0.66) 100%);
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+  }
+
+  .nb-dock-wrap[data-theme="light"][data-variant="nobre-hybrid"] .nb-dock-capsule {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(244, 241, 236, 0.74) 100%);
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+  }
+
+  .nb-dock-wrap[data-variant="nobre-hybrid"] .nb-dock-menu-panel {
+    background: linear-gradient(180deg, rgba(30, 32, 36, 0.72) 0%, rgba(18, 19, 22, 0.8) 100%);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
   }
 }
 
@@ -68,11 +85,12 @@
 }
 
 .nb-dock-wrap[data-variant="nobre-hybrid"] .nb-dock-capsule {
-  border-color: var(--nb-dock-border-strong);
+  border: 1px solid rgba(228, 183, 121, 0.44);
   box-shadow:
-    var(--nb-dock-shadow),
-    inset 0 1px 0 rgba(228, 183, 121, 0.24),
-    inset 0 -1px 0 rgba(122, 74, 30, 0.28);
+    0 18px 42px rgba(0, 0, 0, 0.58),
+    0 0 0 0.5px rgba(184, 130, 69, 0.35),
+    inset 0 1px 0 rgba(255, 240, 215, 0.28),
+    inset 0 -1px 0 rgba(184, 130, 69, 0.32);
 }
 
 .nb-dock-item {

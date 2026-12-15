@@ -34,6 +34,8 @@ export interface MorphingSidebarProps {
   reducedMotion?: boolean;
   persistKey?: string;
   label?: string;
+  embedded?: boolean;
+  onSelectSubcategory?: (subHref: string) => void;
 }
 
 interface NavEntry {
@@ -70,6 +72,9 @@ const EXPANDED_W = 248;
 const COLLAPSED_W = 72;
 const ITEM_H = 46;
 const CURVE_R = 14;
+
+/** Preserva a última posição vertical do indicador entre trocas de rota no shell oficial. */
+let lastEmbeddedIndicatorY: number | null = null;
 
 /**
  * Gera o path SVG único do indicador ativo conectado à borda direita da sidebar,
@@ -108,6 +113,8 @@ export function MorphingSidebar({
   reducedMotion = false,
   persistKey,
   label = "Navegação principal NobreBet",
+  embedded = false,
+  onSelectSubcategory,
 }: MorphingSidebarProps) {
   const uid = useId().replace(/:/g, "");
   const [internalCollapsedOverride, setInternalCollapsedOverride] = useState<boolean | null>(null);
@@ -142,6 +149,7 @@ export function MorphingSidebar({
 
   const listRef = useRef<HTMLUListElement | null>(null);
   const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const hasMeasuredRef = useRef(false);
 
   const setCollapsed = useCallback(
     (next: boolean) => {
@@ -166,7 +174,8 @@ export function MorphingSidebar({
     [controlledSubmenuOpen, onSubmenuOpenChange],
   );
 
-  const targetY = useMotionValue(0);
+  const initialY = embedded && lastEmbeddedIndicatorY !== null ? lastEmbeddedIndicatorY : 0;
+  const targetY = useMotionValue(initialY);
   const springY = useSpring(targetY, reducedMotion ? { stiffness: 2000, damping: 200 } : MOTION_SPRING.indicator);
 
   const measureActive = useCallback(() => {
@@ -177,13 +186,24 @@ export function MorphingSidebar({
     const btnRect = btnEl.getBoundingClientRect();
     const nextY = btnRect.top - listRect.top;
     setListWidth(Math.max(54, Math.round(listRect.width)));
-    if (reducedMotion) {
+    if (!hasMeasuredRef.current) {
+      hasMeasuredRef.current = true;
+      if (embedded && lastEmbeddedIndicatorY !== null && Math.abs(lastEmbeddedIndicatorY - nextY) > 1 && !reducedMotion) {
+        targetY.jump(lastEmbeddedIndicatorY);
+        springY.jump(lastEmbeddedIndicatorY);
+        targetY.set(nextY);
+      } else {
+        targetY.jump(nextY);
+        springY.jump(nextY);
+      }
+    } else if (reducedMotion) {
       targetY.jump(nextY);
       springY.jump(nextY);
     } else {
       targetY.set(nextY);
     }
-  }, [activeId, reducedMotion, springY, targetY]);
+    if (embedded) lastEmbeddedIndicatorY = nextY;
+  }, [activeId, embedded, reducedMotion, springY, targetY]);
 
   useLayoutEffect(() => {
     measureActive();
@@ -257,6 +277,7 @@ export function MorphingSidebar({
       data-theme={theme}
       data-collapsed={collapsed ? "true" : "false"}
       data-reduced-motion={reducedMotion ? "true" : "false"}
+      data-embedded={embedded ? "true" : "false"}
       className="nb-ms-root"
       style={{ width: `${widthPx}px` }}
     >
@@ -367,7 +388,10 @@ export function MorphingSidebar({
                               key={sub.id}
                               type="button"
                               data-active={activeSubId === sub.id ? "true" : "false"}
-                              onClick={() => setActiveSubId(sub.id)}
+                              onClick={() => {
+                                setActiveSubId(sub.id);
+                                onSelectSubcategory?.(sub.href);
+                              }}
                               className="nb-ms-sub-btn"
                             >
                               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current opacity-65" />
