@@ -67,6 +67,16 @@ const MOON_CRATERS: ReadonlyArray<readonly [number, number, number]> = [
   [-0.38, 0.12, 0.09],
 ];
 
+// Skyline urbano na base de lançamento: [xNorm, widthNorm, heightPx, windowCols]
+const CITY_BUILDINGS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [0.01, 0.055, 62, 2], [0.07, 0.048, 86, 2], [0.125, 0.062, 54, 3],
+  [0.195, 0.052, 98, 2], [0.255, 0.044, 68, 2], [0.305, 0.068, 112, 3],
+  [0.38, 0.05, 76, 2], [0.438, 0.058, 92, 3], [0.502, 0.046, 60, 2],
+  [0.555, 0.064, 108, 3], [0.625, 0.05, 74, 2], [0.682, 0.056, 94, 2],
+  [0.744, 0.048, 66, 2], [0.798, 0.062, 104, 3], [0.866, 0.052, 80, 2],
+  [0.924, 0.066, 58, 3],
+];
+
 /**
  * Motor gráfico Canvas 2D 60fps desacoplado do React (Obsidian + Dourado + Esmeralda).
  * Desenha malha de radar sutil, foguete dourado/esmeralda, curva parabólica esmeralda-dourada,
@@ -156,6 +166,10 @@ export function CrashGameCanvas({
     let burstRingColor = "#E4B779";
     let burstX = width * 0.5;
     let burstY = height * 0.5;
+    let moonLandingStartAt = 0;
+    let moonLandingFromX = 0;
+    let moonLandingFromY = 0;
+    let moonLandingTouchdownSpawned = false;
 
     const spawnBurst = (x: number, y: number, color: string, count: number) => {
       burstRingAt = performance.now();
@@ -179,10 +193,18 @@ export function CrashGameCanvas({
     };
 
     /** Foguete NobreBet dourado e esmeralda com chama propulsora */
-    const drawRocket = (x: number, y: number, angleRad: number, now: number, activeFlame: boolean) => {
+    const drawRocket = (
+      x: number,
+      y: number,
+      angleRad: number,
+      now: number,
+      activeFlame: boolean,
+      scaleFactor = 1,
+    ) => {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angleRad);
+      if (scaleFactor !== 1) ctx.scale(scaleFactor, scaleFactor);
 
       // Chama propulsora pulsante
       const flameLen = activeFlame ? 22 + Math.sin(now * 0.045) * 6 : 12 + Math.sin(now * 0.025) * 3;
@@ -307,29 +329,38 @@ export function CrashGameCanvas({
       const moonY = Math.max(54, height * 0.17);
 
       if (prevStatus !== p.status) {
-        if (p.status === "crashed" && !p.reducedMotion) {
-          spawnBurst(moonX, moonY, "#FDE68A", 30);
-          spawnBurst(lastDrawnX || width * 0.6, lastDrawnY || height * 0.4, "#F43F5E", 16);
+        if (p.status === "crashed") {
+          moonLandingStartAt = now;
+          moonLandingFromX = lastDrawnX || width * 0.55;
+          moonLandingFromY = lastDrawnY || height * 0.45;
+          moonLandingTouchdownSpawned = false;
         } else if (p.status === "cashed" && !p.reducedMotion) {
           spawnBurst(lastDrawnX || width * 0.6, lastDrawnY || height * 0.4, "#34D399", 22);
         }
         prevStatus = p.status;
       }
 
-      // Progresso de altitude: 0 na base da Terra -> 1 no espaço profundo rumo à Lua
+      // Progresso de altitude: 0 na cidade -> 0.25 saindo dos prédios -> 0.5 planeta Terra -> 1 espaço profundo
       const altitude =
         p.status === "countdown" || p.status === "idle"
           ? 0
-          : Math.min(1, Math.log(Math.max(1, displayX100 / 100)) / Math.log(5.5));
+          : Math.min(1, Math.log(Math.max(1, displayX100 / 100)) / Math.log(6.0));
       const isCrashedScene = p.status === "crashed";
+      const landingElapsed = isCrashedScene && moonLandingStartAt > 0 ? Math.max(0, now - moonLandingStartAt) : 0;
+      const landingFlightT = isCrashedScene
+        ? p.reducedMotion
+          ? 1
+          : Math.min(1, landingElapsed / 680)
+        : 0;
+      const landingEase = 1 - Math.pow(1 - landingFlightT, 3);
 
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      // 1. Céu dinâmico: transita da atmosfera terrestre para o espaço profundo conforme sobe
-      const skyTop = isCrashedScene ? "#130D18" : "#05070C";
-      const skyMid = isCrashedScene ? "#1D1019" : altitude > 0.45 ? "#080C14" : "#0C1821";
-      const skyBot = isCrashedScene ? "#23121A" : altitude > 0.65 ? "#0B111A" : "#102827";
+      // 1. Céu dinâmico: atmosfera urbana -> estratosfera -> espaço profundo
+      const skyTop = "#05070C";
+      const skyMid = altitude > 0.42 || isCrashedScene ? "#080C14" : "#0D1A26";
+      const skyBot = altitude > 0.6 || isCrashedScene ? "#0A101A" : "#122B2B";
       const bg = ctx.createLinearGradient(0, 0, 0, height);
       bg.addColorStop(0, skyTop);
       bg.addColorStop(0.58, skyMid);
@@ -337,17 +368,17 @@ export function CrashGameCanvas({
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, width, height);
 
-      // Estrelas surgindo progressivamente conforme o foguete sai da Terra
+      // Estrelas surgindo progressivamente conforme o foguete deixa a cidade e a atmosfera
       const starVisibility = isCrashedScene
-        ? 0.95
-        : Math.min(1, 0.14 + altitude * 0.86);
+        ? 0.96
+        : Math.min(1, 0.08 + Math.max(0, altitude - 0.05) * 1.05);
       const starShiftX = p.reducedMotion || p.status !== "flying" ? 0 : elapsedMs * 0.014;
       const starShiftY = p.reducedMotion || p.status !== "flying" ? 0 : elapsedMs * 0.022;
       for (const [sx, sy, sr, speed, phase] of STARS) {
         const x = ((sx * width - starShiftX * speed) % width + width) % width;
         const y = ((sy * height + starShiftY * speed) % height + height) % height;
-        const twinkle = p.reducedMotion ? 0.85 : 0.65 + 0.35 * Math.sin(now * 0.0028 + phase);
-        const alpha = starVisibility * twinkle * (sr > 1.25 ? 0.92 : 0.62);
+        const twinkle = p.reducedMotion ? 0.85 : 0.62 + 0.38 * Math.sin(now * 0.0028 + phase);
+        const alpha = starVisibility * twinkle * (sr > 1.25 ? 0.94 : 0.64);
         if (alpha <= 0.03) continue;
         ctx.fillStyle = sr > 1.35 ? `rgba(253, 230, 138, ${alpha.toFixed(3)})` : `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
         ctx.beginPath();
@@ -355,43 +386,47 @@ export function CrashGameCanvas({
         ctx.fill();
       }
 
-      // Curvatura da Terra na base (desce e desaparece conforme ganha altitude)
-      const earthFade = Math.max(0, 1 - altitude * 1.35);
-      if (earthFade > 0.02) {
-        const earthR = Math.max(width * 1.15, 520);
+      // 2. Planeta Terra curvo: aparece logo depois de deixar os prédios e depois fica para trás
+      const earthEnter = Math.min(1, Math.max(0, (altitude - 0.1) / 0.18));
+      const earthExit = Math.max(0, 1 - Math.max(0, altitude - 0.36) / 0.44);
+      const earthAlpha = isCrashedScene ? 0 : earthEnter * earthExit;
+      if (earthAlpha > 0.02) {
+        const earthR = Math.max(width * 1.08, 480);
         const earthCx = width * 0.5;
-        const earthCy = height + earthR - height * 0.13 + altitude * height * 0.34;
+        const earthDrop = Math.max(0, altitude - 0.28) * height * 0.62;
+        const earthCy = height + earthR - height * 0.16 + earthDrop;
         ctx.save();
-        ctx.globalAlpha = earthFade;
+        ctx.globalAlpha = earthAlpha;
 
-        // Halo atmosférico esmeralda-ciano da Terra
+        // Halo atmosférico esmeralda-azul da Terra
         const atmoGrad = ctx.createRadialGradient(
           earthCx,
           earthCy,
           earthR - 6,
           earthCx,
           earthCy,
-          earthR + 42,
+          earthR + 46,
         );
-        atmoGrad.addColorStop(0, "rgba(52, 211, 153, 0.42)");
-        atmoGrad.addColorStop(0.45, "rgba(16, 185, 129, 0.16)");
+        atmoGrad.addColorStop(0, "rgba(52, 211, 153, 0.46)");
+        atmoGrad.addColorStop(0.45, "rgba(56, 189, 248, 0.18)");
         atmoGrad.addColorStop(1, "rgba(16, 185, 129, 0)");
         ctx.fillStyle = atmoGrad;
         ctx.beginPath();
-        ctx.arc(earthCx, earthCy, earthR + 42, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.arc(earthCx, earthCy, earthR + 46, Math.PI * 1.15, Math.PI * 1.85);
         ctx.fill();
 
-        // Superfície curva da Terra
+        // Superfície curva do Planeta Terra
         const earthGrad = ctx.createRadialGradient(
           earthCx,
           earthCy - earthR * 0.88,
-          12,
+          14,
           earthCx,
           earthCy,
           earthR,
         );
-        earthGrad.addColorStop(0, "#134E4A");
-        earthGrad.addColorStop(0.35, "#0F2933");
+        earthGrad.addColorStop(0, "#155E75");
+        earthGrad.addColorStop(0.32, "#115E59");
+        earthGrad.addColorStop(0.68, "#0F2937");
         earthGrad.addColorStop(1, "#07131A");
         ctx.fillStyle = earthGrad;
         ctx.beginPath();
@@ -399,31 +434,85 @@ export function CrashGameCanvas({
         ctx.fill();
 
         // Linha brilhante do horizonte terrestre
-        ctx.strokeStyle = "rgba(110, 231, 183, 0.55)";
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "rgba(110, 231, 183, 0.65)";
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(earthCx, earthCy, earthR, Math.PI * 1.2, Math.PI * 1.8);
         ctx.stroke();
         ctx.restore();
       }
 
-      // Lua no quadrante superior direito (destino do foguete; brilha forte ao chegar no crash)
-      const moonBaseR = Math.max(22, Math.min(width, height) * 0.072);
-      const moonR = moonBaseR * (0.86 + altitude * 0.34 + (isCrashedScene ? 0.14 : 0));
+      // 3. Skyline de prédios na Terra (visível no countdown e início da decolagem, desce e some ao subir)
+      const cityAlpha = isCrashedScene ? 0 : Math.max(0, 1 - altitude / 0.28);
+      if (cityAlpha > 0.02) {
+        const cityOffsetY = altitude * height * 1.35;
+        ctx.save();
+        ctx.globalAlpha = cityAlpha;
+
+        // Brilho urbano dourado/esmeralda no horizonte
+        const cityGlow = ctx.createLinearGradient(0, height - 115 + cityOffsetY, 0, height + cityOffsetY);
+        cityGlow.addColorStop(0, "rgba(228, 183, 121, 0)");
+        cityGlow.addColorStop(0.65, "rgba(16, 185, 129, 0.14)");
+        cityGlow.addColorStop(1, "rgba(228, 183, 121, 0.22)");
+        ctx.fillStyle = cityGlow;
+        ctx.fillRect(0, height - 115 + cityOffsetY, width, 125);
+
+        for (const [bxNorm, bwNorm, bh, cols] of CITY_BUILDINGS) {
+          const bx = bxNorm * width;
+          const bw = Math.max(18, bwNorm * width);
+          const by = height - bh + cityOffsetY;
+
+          // Corpo do prédio em grafite escuro com contorno sutil
+          ctx.fillStyle = "#0F151D";
+          ctx.strokeStyle = "rgba(228, 183, 121, 0.18)";
+          ctx.lineWidth = 1;
+          ctx.fillRect(bx, by, bw, bh + 16);
+          ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh + 15);
+
+          // Janelinhas acesas (dourado e esmeralda suave)
+          const padX = Math.max(4, bw * 0.18);
+          const winW = Math.max(2.5, (bw - padX * 2 - (cols - 1) * 4) / cols);
+          const rows = Math.max(2, Math.floor((bh - 14) / 11));
+          for (let r = 0; r < rows; r += 1) {
+            for (let c = 0; c < cols; c += 1) {
+              // Padrão determinístico para algumas janelas ficarem apagadas
+              if (((r * 7 + c * 13 + Math.round(bxNorm * 100)) % 5) === 0) continue;
+              const wx = bx + padX + c * (winW + 4);
+              const wy = by + 7 + r * 10;
+              ctx.fillStyle =
+                (r + c) % 4 === 0
+                  ? "rgba(52, 211, 153, 0.45)"
+                  : "rgba(253, 230, 138, 0.52)";
+              ctx.fillRect(wx, wy, winW, 4);
+            }
+          }
+        }
+
+        // Base de lançamento no canto inferior esquerdo
+        ctx.fillStyle = "#1E2530";
+        ctx.fillRect(box.left + 16, height - 18 + cityOffsetY, 56, 18);
+        ctx.fillStyle = "#E4B779";
+        ctx.fillRect(box.left + 20, height - 20 + cityOffsetY, 48, 2.5);
+        ctx.restore();
+      }
+
+      // 4. Lua no quadrante superior direito (destino do foguete; aurora dourada no pouso)
+      const moonBaseR = Math.max(24, Math.min(width, height) * 0.074);
+      const moonR = moonBaseR * (0.86 + altitude * 0.34 + (isCrashedScene ? 0.16 * landingEase : 0));
       ctx.save();
-      const moonHalo = ctx.createRadialGradient(moonX, moonY, moonR * 0.4, moonX, moonY, moonR * 3.1);
+      const moonHalo = ctx.createRadialGradient(moonX, moonY, moonR * 0.4, moonX, moonY, moonR * 3.3);
       if (isCrashedScene) {
-        moonHalo.addColorStop(0, "rgba(253, 230, 138, 0.55)");
-        moonHalo.addColorStop(0.42, "rgba(244, 63, 94, 0.24)");
-        moonHalo.addColorStop(1, "rgba(244, 63, 94, 0)");
+        moonHalo.addColorStop(0, "rgba(253, 230, 138, 0.62)");
+        moonHalo.addColorStop(0.42, "rgba(52, 211, 153, 0.24)");
+        moonHalo.addColorStop(1, "rgba(52, 211, 153, 0)");
       } else {
-        moonHalo.addColorStop(0, `rgba(253, 230, 138, ${(0.22 + altitude * 0.24).toFixed(3)})`);
+        moonHalo.addColorStop(0, `rgba(253, 230, 138, ${(0.22 + altitude * 0.26).toFixed(3)})`);
         moonHalo.addColorStop(0.5, `rgba(228, 183, 121, ${(0.08 + altitude * 0.1).toFixed(3)})`);
         moonHalo.addColorStop(1, "rgba(228, 183, 121, 0)");
       }
       ctx.fillStyle = moonHalo;
       ctx.beginPath();
-      ctx.arc(moonX, moonY, moonR * 3.1, 0, Math.PI * 2);
+      ctx.arc(moonX, moonY, moonR * 3.3, 0, Math.PI * 2);
       ctx.fill();
 
       // Disco lunar com sombreamento 3D prata-champanhe
@@ -451,11 +540,21 @@ export function CrashGameCanvas({
         ctx.arc(moonX + cxOff * moonR, moonY + cyOff * moonR, crScale * moonR, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.strokeStyle = isCrashedScene ? "rgba(253, 230, 138, 0.85)" : "rgba(253, 230, 138, 0.35)";
+      ctx.strokeStyle = isCrashedScene ? "rgba(253, 230, 138, 0.9)" : "rgba(253, 230, 138, 0.35)";
       ctx.lineWidth = isCrashedScene ? 1.8 : 1;
       ctx.beginPath();
       ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Aurora orbital animada quando o foguete pousa na Lua
+      if (isCrashedScene && landingFlightT >= 0.88) {
+        const pulseT = ((landingElapsed - 580) % 900) / 900;
+        ctx.strokeStyle = `rgba(253, 230, 138, ${(0.75 * (1 - pulseT)).toFixed(3)})`;
+        ctx.lineWidth = 2.2 * (1 - pulseT * 0.5);
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR + 4 + pulseT * moonR * 1.35, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
 
       // Malha de radar concêntrica sutil (esmeralda/dourado)
@@ -581,20 +680,86 @@ export function CrashGameCanvas({
         if (!isCrashed) {
           drawRocket(tip.x, tip.y, angle, now, p.status === "flying");
         } else {
-          // Feixe luminoso mostrando o foguete alcançando a Lua no encerramento
+          // Animação elegante de chegada e pouso na Lua (sem explosão seca)
+          const targetX = moonX - moonR * 0.1;
+          const targetY = moonY - moonR - 9;
+          const startX = moonLandingFromX || tip.x;
+          const startY = moonLandingFromY || tip.y;
+
+          // Rastro estelar dourado conectando a curva até a trajetória final rumo à Lua
+          const rx = startX + (targetX - startX) * landingEase;
+          const ry =
+            startY +
+            (targetY - startY) * landingEase -
+            Math.sin(landingEase * Math.PI) * 34;
+
           ctx.save();
-          const lunarBeam = ctx.createLinearGradient(tip.x, tip.y, moonX, moonY);
-          lunarBeam.addColorStop(0, "rgba(244, 63, 94, 0.55)");
-          lunarBeam.addColorStop(0.55, "rgba(253, 230, 138, 0.65)");
-          lunarBeam.addColorStop(1, "rgba(255, 253, 245, 0.9)");
-          ctx.strokeStyle = lunarBeam;
-          ctx.setLineDash([5, 5]);
-          ctx.lineWidth = 2;
+          const lunarTrail = ctx.createLinearGradient(startX, startY, rx, ry);
+          lunarTrail.addColorStop(0, "rgba(52, 211, 153, 0.28)");
+          lunarTrail.addColorStop(0.55, "rgba(253, 230, 138, 0.72)");
+          lunarTrail.addColorStop(1, "rgba(255, 253, 245, 0.95)");
+          ctx.strokeStyle = lunarTrail;
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = "round";
           ctx.beginPath();
-          ctx.moveTo(tip.x, tip.y);
-          ctx.lineTo(moonX, moonY);
+          ctx.moveTo(startX, startY);
+          ctx.quadraticCurveTo(
+            (startX + targetX) * 0.5,
+            Math.min(startY, targetY) - 38,
+            rx,
+            ry,
+          );
           ctx.stroke();
           ctx.restore();
+
+          // Partículas douradas durante o voo final até a Lua
+          if (landingFlightT < 0.95 && !p.reducedMotion && particles.length < 110) {
+            particles.push({
+              x: rx,
+              y: ry,
+              vx: (Math.random() - 0.5) * 1.4,
+              vy: 0.6 + Math.random() * 1.2,
+              life: 0,
+              maxLife: 20 + Math.random() * 14,
+              r: 1.4 + Math.random() * 2.0,
+              color: Math.random() < 0.5 ? "#FDE68A" : "#34D399",
+            });
+          }
+
+          // Ao tocar a Lua, dispara brilho festivo de pouso + finca bandeirinha dourada
+          if (landingFlightT >= 0.96 && !moonLandingTouchdownSpawned && !p.reducedMotion) {
+            moonLandingTouchdownSpawned = true;
+            spawnBurst(targetX, moonY - moonR, "#FDE68A", 24);
+          }
+
+          const flightAngle = Math.atan2(targetY - startY, Math.max(1, targetX - startX));
+          // Vai alinhando para ficar em pé (-PI/2) ao pousar no topo da Lua
+          const landedAngle = flightAngle + (-Math.PI / 2 - flightAngle) * Math.pow(landingEase, 2);
+          const rocketScale = 1 - 0.42 * landingEase;
+          drawRocket(rx, ry, landedAngle, now, landingFlightT < 0.92, rocketScale);
+
+          // Bandeira NobreBet dourada surgindo ao lado do foguete pousado na Lua
+          if (landingFlightT >= 0.9) {
+            const flagAlpha = Math.min(1, (landingFlightT - 0.9) / 0.1);
+            const fx = targetX + 14;
+            const fy = moonY - moonR + 2;
+            ctx.save();
+            ctx.globalAlpha = flagAlpha;
+            ctx.strokeStyle = "#FDE68A";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(fx, fy);
+            ctx.lineTo(fx, fy - 16);
+            ctx.stroke();
+            ctx.fillStyle = "#10B981";
+            ctx.beginPath();
+            ctx.moveTo(fx, fy - 16);
+            ctx.lineTo(fx + 11, fy - 12.5);
+            ctx.lineTo(fx, fy - 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
         }
       } else {
         // Foguete na base de lançamento durante COUNTDOWN / IDLE
