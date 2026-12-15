@@ -1,0 +1,8 @@
+{
+  "mission": "DESIGN-ENGINEERING-02",
+  "release_candidate": "NOBREBET-DESIGN-ENGINEERING-RC-02",
+  "verdict": "READY_FOR_OWNER_VISUAL_APPROVAL",
+  "production_status": "NOT_APPROVED_FOR_PRODUCTION",
+  "branch": "feat/design-engineering-02",
+  "base_head": "821d9cb0bd55aa4c311f417e0fc11a2173666148"
+}

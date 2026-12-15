@@ -1,4 +1,10 @@
 @import "tailwindcss";
+@import "../styles/design-tokens-oklch.css";
+
+h1, h2, h3 {
+  font-kerning: normal;
+  text-wrap: balance;
+}
 
 :root {
   color-scheme: dark;

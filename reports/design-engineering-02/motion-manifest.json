@@ -1,0 +1,17 @@
+{
+  "durations_ms": {
+    "instant": 0,
+    "fast": 100,
+    "short": 150,
+    "normal": 200,
+    "medium": 260,
+    "long": 320,
+    "limit": 400
+  },
+  "default_spring": {
+    "mass": 0.1,
+    "stiffness": 180,
+    "damping": 18
+  },
+  "reduced_motion": true
+}

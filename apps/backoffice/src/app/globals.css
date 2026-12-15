@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Design Engineering 02 — Tipografia tabular e kerning no Backoffice */
+table, th, td, [data-metric], time {
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3 {
+  font-kerning: normal;
+  text-wrap: balance;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {

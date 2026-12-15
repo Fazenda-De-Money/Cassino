@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NobreBet — Review Hub · DESIGN-ENGINEERING-02</title>
+  <style>
+    :root { --bg:#121212; --surface:#1c1e21; --card:#25282c; --border:#34383e; --bronze:#b88245; --bronze-l:#e4b779; --text:#f2ede7; --muted:#b8b8b8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    header { border-bottom:1px solid var(--border); background:var(--surface); padding:18px 24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+    h1 { margin:0; font-size:18px; }
+    .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(184,130,69,.2); border:1px solid var(--bronze); color:var(--bronze-l); }
+    .btns { display:flex; flex-wrap:wrap; gap:8px; }
+    .btn { display:inline-flex; align-items:center; padding:9px 14px; border-radius:12px; background:linear-gradient(90deg,var(--bronze-l),var(--bronze)); color:#121212; font-weight:800; font-size:12.5px; text-decoration:none; }
+    .btn-s { background:var(--card); color:var(--text); border:1px solid var(--border); }
+    main { max-width:1280px; margin:0 auto; padding:24px; display:grid; gap:22px; }
+    section { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:20px; }
+    h2 { margin:0 0 12px; font-size:16px; color:var(--bronze-l); }
+    .kpis { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; }
+    .kpi span { display:block; font-size:11px; color:var(--muted); }
+    .kpi strong { font-size:18px; color:var(--bronze-l); }
+    .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); }
+    figure { margin:0; background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+    figure img, figure video { display:block; width:100%; height:auto; background:#000; }
+    figcaption { padding:10px 12px; font-size:12px; color:var(--muted); }
+    figcaption strong { color:var(--text); display:block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>NobreBet — Review Hub · DESIGN-ENGINEERING-02</h1>
+      <span class="badge">NOBREBET-DESIGN-ENGINEERING-RC-02 · READY_FOR_OWNER_VISUAL_APPROVAL · NOT_APPROVED_FOR_PRODUCTION</span>
+    </div>
+    <div class="btns">
+      <a class="btn" href="http://127.0.0.1:4822/design-lab/engineering" target="_blank" rel="noreferrer">Design Engineering Lab (9 módulos)</a>
+      <a class="btn btn-s" href="http://127.0.0.1:4822/design-lab/floating-dock" target="_blank" rel="noreferrer">Floating Dock Lab</a>
+      <a class="btn btn-s" href="http://127.0.0.1:4822/design-lab/interactions" target="_blank" rel="noreferrer">Morphing Sidebar Lab</a>
+    </div>
+  </header>
+  <main>
+    <section>
+      <h2>Resumo Verificado</h2>
+      <div class="kpis">
+        <div class="kpi"><span>Conceitos Consolidados</span><strong>63 (37 impl · 16 base)</strong></div>
+        <div class="kpi"><span>Vitest (Player)</span><strong>67/67 · 249 testes</strong></div>
+        <div class="kpi"><span>Viewports</span><strong>12/12 · 0px overflow</strong></div>
+        <div class="kpi"><span>Web Vitals (Home)</span><strong>LCP 172ms · CLS 0.0008</strong></div>
+        <div class="kpi"><span>Segurança (14)</span><strong>12 PASS · 1 N/A · 1 BLK</strong></div>
+      </div>
+    </section>
+    <section>
+      <h2>Vídeo Real do Design Engineering Lab (.webm)</h2>
+      <figure><video controls preload="metadata" src="media/video-01-design-engineering-lab.webm"></video><figcaption><strong>Design Engineering Lab (9 Módulos)</strong>Typography, OKLCH, Motion sliders + Icon Blur Swap, Morphing Sidebar + Floating Dock, Origin-aware Popover e Combobox.</figcaption></figure>
+    </section>
+    <section>
+      <h2>Evidências Visuais Reais</h2>
+      <div class="grid">
+        <figure><img src="media/01-lab-typography.png" alt="Typography" /><figcaption><strong>01 · Typography Engineering</strong>Balance, 65ch e tabular-nums.</figcaption></figure>
+        <figure><img src="media/02-lab-oklch-colors.png" alt="OKLCH" /><figcaption><strong>02 · Color Engineering OKLCH</strong>Escalas exatas + gradiente OKLCH.</figcaption></figure>
+        <figure><img src="media/03-lab-navigation.png" alt="Navigation" /><figcaption><strong>04 · Morphing Sidebar + Floating Dock</strong>Navegação sincronizada.</figcaption></figure>
+        <figure><img src="media/04-lab-components-combobox.png" alt="Components" /><figcaption><strong>06 · Combobox + Concentric Radius</strong>R_in = max(0, R_out - Pad).</figcaption></figure>
+        <figure><img src="media/05-home-desktop-1440.png" alt="Home Desktop" /><figcaption><strong>Home Desktop 1440×900</strong>LCP 172ms · CLS 0.0008.</figcaption></figure>
+        <figure><img src="media/06-home-mobile-390.png" alt="Home Mobile" /><figcaption><strong>Home Mobile 390×844</strong>Nobre Floating Dock ativo · 0px overflow.</figcaption></figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
