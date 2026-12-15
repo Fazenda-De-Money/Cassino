@@ -121,9 +121,28 @@
   position: relative;
   flex: 1;
   overflow-y: auto;
-  overflow-x: visible;
+  overflow-x: hidden;
   padding: 10px 0 12px 10px;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+.nb-ms-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.nb-ms-root[data-collapsed="true"] .nb-ms-nav-scroll {
+  overflow: visible;
+}
+
+.nb-ms-root[data-embedded="true"] {
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0 20px 20px 0;
+  border-left: 0;
+  border-top: 0;
+  border-bottom: 0;
+  position: sticky;
+  top: 0;
 }
 
 .nb-ms-list {

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NobreFloatingDock } from "@/components/floating-dock/NobreFloatingDock";
+import { MorphingSidebar } from "@/components/interaction-lab/MorphingSidebar";
 import { SYNTHETIC_NOTIFICATIONS, SYNTHETIC_PROFILE, filterGames } from "../data";
 import { NAV_ACCOUNT, NAV_CATEGORIES, NAV_EXPLORE, href, isActive, type LabNavItem } from "../shared/nav";
 import { NotificationsList, SignOutButton } from "../shared/screens";
@@ -337,7 +338,7 @@ function BottomNav() {
   return (
     <div className="pa-bottom-dock" data-testid="nobre-official-floating-dock">
       <NobreFloatingDock
-        variant="floating-glass"
+        variant="nobre-hybrid"
         theme="dark"
         activeId={activeId}
         onSelect={handleSelect}
@@ -350,8 +351,35 @@ function BottomNav() {
 }
 
 export function ShellA({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const { collapsed, setCollapsed, overlay, setOverlay, base, screen, toggleOverlay, canonical } = useLab();
   const bare = screen === "acesso";
+
+  const sidebarActiveId =
+    screen === ""
+      ? "home"
+      : screen === "catalogo"
+        ? "catalog"
+        : screen === "favoritos"
+          ? "favorites"
+          : screen === "recentes"
+            ? "recent"
+            : screen === "suporte"
+              ? "support"
+              : screen === "conta"
+                ? "account"
+                : "home";
+
+  const handleSidebarSelect = (id: string) => {
+    if (id === "home") router.push(href(base, ""));
+    else if (id === "catalog") router.push(href(base, "catalogo"));
+    else if (id === "favorites") router.push(href(base, "favoritos"));
+    else if (id === "recent") router.push(href(base, "recentes"));
+    else if (id === "account") router.push(href(base, "conta"));
+    else if (id === "security") router.push("/account/security");
+    else if (id === "settings") router.push("/account/preferences");
+    else if (id === "support") router.push(href(base, "suporte"));
+  };
   useEffect(() => {
     if (overlay !== "search") return;
     const prevFocus = document.activeElement as HTMLElement | null;
@@ -368,19 +396,20 @@ export function ShellA({ children }: { children: ReactNode }) {
       <LabStrip />
       {bare ? children : (
         <div className="pa-frame">
-          <aside className="pa-side" aria-label="Menu lateral">
-            <div className="pa-side-top">
-              <Link href={href(base, "")} className="pa-logo" aria-label={`${BRAND.name} — início`}>
-                <img src={BRAND.assets.symbolNav} alt="" width={36} height={36} />
-                <img src={BRAND.assets.logoNav} alt="" width={160} height={34} className="pa-logo-word" />
-              </Link>
-            </div>
-            <NavTree compact={collapsed} />
-            <button type="button" className="pa-collapse" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expandir menu" : "Recolher menu"} aria-expanded={!collapsed}>
-              {collapsed ? <PanelLeftOpen aria-hidden size={20} strokeWidth={1.75} /> : <PanelLeftClose aria-hidden size={20} strokeWidth={1.75} />}
-              <span className="pa-nav-label">Recolher menu</span>
-            </button>
-          </aside>
+          <div className="pa-side pa-side-morph">
+            <MorphingSidebar
+              variant="glow"
+              theme="dark"
+              embedded
+              collapsed={collapsed}
+              onCollapsedChange={setCollapsed}
+              activeId={sidebarActiveId}
+              onSelect={handleSidebarSelect}
+              onSelectSubcategory={(subHref) => router.push(subHref)}
+              persistKey="nb-official-sidebar"
+              label="Menu lateral NobreBet"
+            />
+          </div>
           <div className="pa-main-col">
             <header className="pa-header">
               <button type="button" className="lab-icon-btn pa-mobile-only" aria-label="Abrir menu" aria-expanded={overlay === "drawer"} onClick={() => toggleOverlay("drawer")}>

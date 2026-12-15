@@ -34,6 +34,8 @@ export interface MorphingSidebarProps {
   reducedMotion?: boolean;
   persistKey?: string;
   label?: string;
+  embedded?: boolean;
+  onSelectSubcategory?: (subHref: string) => void;
 }
 
 interface NavEntry {
@@ -108,6 +110,8 @@ export function MorphingSidebar({
   reducedMotion = false,
   persistKey,
   label = "Navegação principal NobreBet",
+  embedded = false,
+  onSelectSubcategory,
 }: MorphingSidebarProps) {
   const uid = useId().replace(/:/g, "");
   const [internalCollapsedOverride, setInternalCollapsedOverride] = useState<boolean | null>(null);
@@ -257,6 +261,7 @@ export function MorphingSidebar({
       data-theme={theme}
       data-collapsed={collapsed ? "true" : "false"}
       data-reduced-motion={reducedMotion ? "true" : "false"}
+      data-embedded={embedded ? "true" : "false"}
       className="nb-ms-root"
       style={{ width: `${widthPx}px` }}
     >
@@ -367,7 +372,10 @@ export function MorphingSidebar({
                               key={sub.id}
                               type="button"
                               data-active={activeSubId === sub.id ? "true" : "false"}
-                              onClick={() => setActiveSubId(sub.id)}
+                              onClick={() => {
+                                setActiveSubId(sub.id);
+                                onSelectSubcategory?.(sub.href);
+                              }}
                               className="nb-ms-sub-btn"
                             >
                               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current opacity-65" />
