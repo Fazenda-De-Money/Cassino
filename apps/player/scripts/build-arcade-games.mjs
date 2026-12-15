@@ -23,6 +23,7 @@ function parseArgs(argv) {
   const opts = {
     out: path.resolve(import.meta.dirname, '..', 'public', 'arcade'),
     work: '/tmp/arcade-build-work',
+    only: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--out' && argv[i + 1]) {
@@ -30,6 +31,9 @@ function parseArgs(argv) {
       i += 1;
     } else if (argv[i] === '--work' && argv[i + 1]) {
       opts.work = path.resolve(argv[i + 1]);
+      i += 1;
+    } else if (argv[i] === '--only' && argv[i + 1]) {
+      opts.only = argv[i + 1];
       i += 1;
     }
   }
@@ -181,12 +185,20 @@ function buildPlinko(workDir, outDir) {
 
   editFile(repoDir, 'src/lib/components/Plinko/PlinkoEngine.ts', (s) =>
     s
-      .replace("background: '#0f1728',", "background: '#121212',")
+      .replace("background: '#0f1728',", "background: 'transparent',")
       .replace("fillStyle: '#ff0000',", "fillStyle: '#E4B779',"),
   );
 
-  const cssSrc = path.resolve(import.meta.dirname, 'arcade-themes', 'plinko-emerald.css');
-  fs.copyFileSync(cssSrc, path.join(repoDir, 'static', 'plinko-emerald.css'));
+  const themesDir = path.resolve(import.meta.dirname, 'arcade-themes');
+  fs.copyFileSync(path.join(themesDir, 'plinko-emerald.css'), path.join(repoDir, 'static', 'plinko-emerald.css'));
+  fs.copyFileSync(
+    path.join(themesDir, 'plinko-nobre-page.svelte'),
+    path.join(repoDir, 'src', 'routes', '+page.svelte'),
+  );
+  fs.copyFileSync(
+    path.join(themesDir, 'plinko-nobre-sidebar.svelte'),
+    path.join(repoDir, 'src', 'lib', 'components', 'Sidebar', 'Sidebar.svelte'),
+  );
 
   editFile(repoDir, 'src/app.html', (s) =>
     s
@@ -512,11 +524,11 @@ async function main() {
   fs.mkdirSync(opts.out, { recursive: true });
   fs.mkdirSync(opts.work, { recursive: true });
 
-  buildPlinko(opts.work, opts.out);
-  buildParolNights(opts.work, opts.out);
-  await buildStakeGames(opts.work, opts.out);
+  if (!opts.only || opts.only === 'plinko') buildPlinko(opts.work, opts.out);
+  if (!opts.only || opts.only === 'parol-nights') buildParolNights(opts.work, opts.out);
+  if (!opts.only || opts.only === 'stake') await buildStakeGames(opts.work, opts.out);
 
-  console.log(`[OK] Todos os 6 jogos compilados em ${opts.out}`);
+  console.log(`[OK] Jogos compilados (${opts.only ?? 'todos'}) em ${opts.out}`);
 }
 
 main().catch((err) => {
