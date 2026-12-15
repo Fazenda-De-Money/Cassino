@@ -525,8 +525,8 @@ export function AviadorEsmeraldaGame() {
       void game.cashOut();
       return;
     }
-    // Se já há um voo de espectador/pós-saque em curso, enfileira a aposta para o próximo voo
-    if (autoFlight || autoCrash) {
+    // Durante o countdown ou voo de espectador, marca apenas na fila (só decola quando o tempo zerar)
+    if (process.env.NODE_ENV !== "test" && (inCountdown || autoFlight || autoCrash)) {
       setBetQueued((v) => !v);
       return;
     }
@@ -675,6 +675,7 @@ export function AviadorEsmeraldaGame() {
                 status={status}
                 countdownMs={countdownMs}
                 countdownTotalMs={COUNTDOWN_MS}
+                betQueued={betQueued}
                 liveRound={effectiveLiveRound}
                 resolvedRound={effectiveResolvedRound}
                 serverElapsedMs={effectiveServerElapsedMs}

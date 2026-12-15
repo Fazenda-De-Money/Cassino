@@ -18,6 +18,7 @@ export interface CrashGameCanvasProps {
   status: CrashSceneStatus;
   countdownMs?: number;
   countdownTotalMs?: number;
+  betQueued?: boolean;
   liveRound: AviadorRoundView | null;
   resolvedRound: AviadorRoundView | null;
   serverElapsedMs: (view: AviadorRoundView) => number;
@@ -54,6 +55,7 @@ export function CrashGameCanvas({
   status,
   countdownMs = 0,
   countdownTotalMs = 5000,
+  betQueued = false,
   liveRound,
   resolvedRound,
   serverElapsedMs,
@@ -493,7 +495,7 @@ export function CrashGameCanvas({
   }, []);
 
   const progress = Math.max(0, Math.min(1, countdownMs / Math.max(1, countdownTotalMs)));
-  const ringR = 54;
+  const ringR = 68;
   const ringC = 2 * Math.PI * ringR;
   const ringOffset = ringC * (1 - progress);
   const secondsLabel = `${Math.max(1, Math.ceil(countdownMs / 1000))}s`;
@@ -512,36 +514,53 @@ export function CrashGameCanvas({
 
       <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
 
-      {/* Overlay central: Anel Dourado 5s durante COUNTDOWN ou Multiplicador gigante em VOO/RESULTADO */}
+      {/* Overlay central: Card/Anel Dourado-Esmeralda 5s durante COUNTDOWN ou Multiplicador em VOO */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
         {status === "countdown" ? (
-          <div className="flex flex-col items-center gap-2" data-testid="crash-countdown-ring">
-            <div className="relative flex h-32 w-32 items-center justify-center">
-              <svg className="h-32 w-32 -rotate-90 drop-shadow-[0_0_18px_rgba(245,200,105,0.45)]" viewBox="0 0 124 124" aria-hidden="true">
-                <circle cx="62" cy="62" r={ringR} fill="rgba(11,13,18,0.82)" stroke="rgba(228,183,121,0.22)" strokeWidth="6" />
+          <div className="flex flex-col items-center gap-3" data-testid="crash-countdown-ring">
+            <div className="relative flex h-40 w-40 items-center justify-center rounded-full bg-[#0B0E14]/90 shadow-[0_0_40px_rgba(16,185,129,0.22),0_0_24px_rgba(245,200,105,0.22)]">
+              <svg className="h-40 w-40 -rotate-90" viewBox="0 0 160 160" aria-hidden="true">
+                <defs>
+                  <linearGradient id="nb-cd-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#34D399" />
+                    <stop offset="55%" stopColor="#F5C869" />
+                    <stop offset="100%" stopColor="#FDE68A" />
+                  </linearGradient>
+                </defs>
+                <circle cx="80" cy="80" r={ringR} fill="rgba(11,14,20,0.88)" stroke="rgba(228,183,121,0.18)" strokeWidth="6" />
+                <circle cx="80" cy="80" r={ringR - 8} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
                 <circle
-                  cx="62"
-                  cy="62"
+                  cx="80"
+                  cy="80"
                   r={ringR}
                   fill="none"
-                  stroke="#F5C869"
-                  strokeWidth="6"
+                  stroke="url(#nb-cd-grad)"
+                  strokeWidth="6.5"
                   strokeLinecap="round"
                   strokeDasharray={ringC}
                   strokeDashoffset={ringOffset}
                 />
               </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#E4B779]">
-                  Próxima rodada em
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
+                <span className="text-[9px] font-bold uppercase leading-tight tracking-[0.16em] text-[#F2EDE7]/80">
+                  Próxima rodada
                 </span>
-                <span className="text-2xl font-black tabular-nums text-[#FDE68A]" data-testid="crash-countdown-timer">
+                <span
+                  className="mt-0.5 text-4xl font-black tabular-nums leading-none text-[#FDE68A] drop-shadow-[0_0_14px_rgba(245,200,105,0.45)]"
+                  data-testid="crash-countdown-timer"
+                >
                   {secondsLabel}
                 </span>
               </div>
             </div>
-            <span className="rounded-full border border-[#E4B779]/35 bg-[#0B0D12]/80 px-3 py-0.5 text-xs font-semibold text-[#B8B8B8]">
-              Aguardando apostas...
+            <span
+              className={
+                betQueued
+                  ? "rounded-full border border-[#34D399]/60 bg-[#10B981]/20 px-4 py-1 text-xs font-bold text-[#6EE7B7] shadow-[0_0_16px_rgba(16,185,129,0.25)]"
+                  : "rounded-full border border-[#E4B779]/35 bg-[#0B0E14]/85 px-4 py-1 text-xs font-semibold text-[#B8B8B8]"
+              }
+            >
+              {betQueued ? "✓ Aposta na fila · decolando em breve" : "Aguardando apostas..."}
             </span>
             <span ref={multElRef} data-testid="aviador-multiplier" className="sr-only">
               {formatMultiplierX100(staticX100)}
