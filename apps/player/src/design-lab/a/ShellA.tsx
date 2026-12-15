@@ -5,7 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Bell, ChevronDown, ChevronRight, Gamepad2, Heart, House, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, Search, User, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NobreFloatingDock } from "@/components/floating-dock/NobreFloatingDock";
 import { MorphingSidebar } from "@/components/interaction-lab/MorphingSidebar";
@@ -352,23 +352,30 @@ function BottomNav() {
 
 export function ShellA({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname() ?? "";
   const { collapsed, setCollapsed, overlay, setOverlay, base, screen, toggleOverlay, canonical } = useLab();
   const bare = screen === "acesso";
 
   const sidebarActiveId =
-    screen === ""
-      ? "home"
-      : screen === "catalogo"
-        ? "catalog"
-        : screen === "favoritos"
-          ? "favorites"
-          : screen === "recentes"
-            ? "recent"
-            : screen === "suporte"
-              ? "support"
-              : screen === "conta"
-                ? "account"
-                : "home";
+    pathname.startsWith("/account/security")
+      ? "security"
+      : pathname.startsWith("/account/preferences")
+        ? "settings"
+        : pathname.startsWith("/account/support")
+          ? "support"
+          : screen === ""
+            ? "home"
+            : screen === "catalogo"
+              ? "catalog"
+              : screen === "favoritos"
+                ? "favorites"
+                : screen === "recentes"
+                  ? "recent"
+                  : screen === "suporte"
+                    ? "support"
+                    : screen === "conta" || pathname.startsWith("/account")
+                      ? "account"
+                      : "home";
 
   const handleSidebarSelect = (id: string) => {
     if (id === "home") router.push(href(base, ""));

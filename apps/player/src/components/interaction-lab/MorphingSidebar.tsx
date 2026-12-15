@@ -73,6 +73,9 @@ const COLLAPSED_W = 72;
 const ITEM_H = 46;
 const CURVE_R = 14;
 
+/** Preserva a última posição vertical do indicador entre trocas de rota no shell oficial. */
+let lastEmbeddedIndicatorY: number | null = null;
+
 /**
  * Gera o path SVG único do indicador ativo conectado à borda direita da sidebar,
  * com curvas côncavas superior e inferior contínuas.
@@ -146,6 +149,7 @@ export function MorphingSidebar({
 
   const listRef = useRef<HTMLUListElement | null>(null);
   const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const hasMeasuredRef = useRef(false);
 
   const setCollapsed = useCallback(
     (next: boolean) => {
@@ -170,7 +174,8 @@ export function MorphingSidebar({
     [controlledSubmenuOpen, onSubmenuOpenChange],
   );
 
-  const targetY = useMotionValue(0);
+  const initialY = embedded && lastEmbeddedIndicatorY !== null ? lastEmbeddedIndicatorY : 0;
+  const targetY = useMotionValue(initialY);
   const springY = useSpring(targetY, reducedMotion ? { stiffness: 2000, damping: 200 } : MOTION_SPRING.indicator);
 
   const measureActive = useCallback(() => {
@@ -181,13 +186,24 @@ export function MorphingSidebar({
     const btnRect = btnEl.getBoundingClientRect();
     const nextY = btnRect.top - listRect.top;
     setListWidth(Math.max(54, Math.round(listRect.width)));
-    if (reducedMotion) {
+    if (!hasMeasuredRef.current) {
+      hasMeasuredRef.current = true;
+      if (embedded && lastEmbeddedIndicatorY !== null && Math.abs(lastEmbeddedIndicatorY - nextY) > 1 && !reducedMotion) {
+        targetY.jump(lastEmbeddedIndicatorY);
+        springY.jump(lastEmbeddedIndicatorY);
+        targetY.set(nextY);
+      } else {
+        targetY.jump(nextY);
+        springY.jump(nextY);
+      }
+    } else if (reducedMotion) {
       targetY.jump(nextY);
       springY.jump(nextY);
     } else {
       targetY.set(nextY);
     }
-  }, [activeId, reducedMotion, springY, targetY]);
+    if (embedded) lastEmbeddedIndicatorY = nextY;
+  }, [activeId, embedded, reducedMotion, springY, targetY]);
 
   useLayoutEffect(() => {
     measureActive();
