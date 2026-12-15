@@ -6,6 +6,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CrashBetPanel } from "@/components/crash/CrashBetPanel";
 import { CrashGameCanvas, type CrashSceneStatus } from "@/components/crash/CrashGameCanvas";
 import { CrashHistoryBar } from "@/components/crash/CrashHistoryBar";
+import {
+  CrashRoundBetsPanel,
+  createNpcBet,
+  type SimulatedNpcBet,
+} from "@/components/crash/CrashRoundBetsPanel";
 import { CrashSoundController } from "@/components/crash/CrashSoundController";
 import { CrashWinPopups } from "@/components/crash/CrashWinPopups";
 import { ProvablyFairModal } from "@/components/crash/ProvablyFairModal";
@@ -16,6 +21,8 @@ import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import { useDemoPreferences } from "@/lib/portfolio-10d1/use-demo-preferences";
 
 const GAME_PATH = "/jogos/aviador-esmeralda";
+const COUNTDOWN_MS = 5_000;
+const CRASH_HOLD_MS = 1_500;
 
 function Splash({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
@@ -48,6 +55,21 @@ export function AviadorEsmeraldaGame() {
   const [dismissedRoundId, setDismissedRoundId] = useState<string | null>(null);
   const [liveX100, setLiveX100] = useState(100);
 
+  // Ciclo de 5s entre rodadas + NPCs progressivos
+  const [inCountdown, setInCountdown] = useState(true);
+  const [countdownMs, setCountdownMs] = useState(COUNTDOWN_MS);
+  const [betQueued, setBetQueued] = useState(false);
+  const [npcBets, setNpcBets] = useState<SimulatedNpcBet[]>(() => [
+    createNpcBet(0, 1),
+    createNpcBet(1, 1),
+    createNpcBet(2, 1),
+  ]);
+  const cycleSeedRef = useRef(2);
+  const betQueuedRef = useRef(false);
+  useEffect(() => {
+    betQueuedRef.current = betQueued;
+  }, [betQueued]);
+
   const soundRef = useRef<CrashSoundController | null>(null);
   const getSound = useCallback(() => {
     if (!soundRef.current) soundRef.current = new CrashSoundController();
@@ -78,19 +100,116 @@ export function AviadorEsmeraldaGame() {
 
   const { round, phase } = game;
   const liveRound = round && round.state === "IN_FLIGHT" ? round : null;
-
-  let status: CrashSceneStatus = "idle";
-  if (liveRound) {
-    status = "flying";
-  } else if (round) {
-    status = round.cashoutX100 !== null ? "cashed" : "crashed";
-  }
-
   const ready = game.connection.status === "ready";
   const walletOk = game.wallet.status === "ok";
   const busy = phase === "placing" || phase === "cashing";
   const inFlight = phase === "flying" || phase === "cashing";
+
+  // Após encerrar uma rodada (SETTLED), segura ~1.5s e entra no ciclo COUNTDOWN de 5.0s
+  const lastSettledIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ready || liveRound) return;
+    if (round && round.state === "SETTLED" && round.roundId !== lastSettledIdRef.current) {
+      lastSettledIdRef.current = round.roundId;
+      const timer = setTimeout(() => {
+        cycleSeedRef.current += 1;
+        setNpcBets([createNpcBet(0, cycleSeedRef.current), createNpcBet(1, cycleSeedRef.current)]);
+        setCountdownMs(COUNTDOWN_MS);
+        setInCountdown(true);
+      }, CRASH_HOLD_MS);
+      return () => clearTimeout(timer);
+    }
+  }, [ready, liveRound, round]);
+
+  // Cronômetro decrescente de 5.0s + entrada progressiva de NPCs (350ms–800ms)
+  const placeBetRef = useRef(game.placeBet);
+  useEffect(() => {
+    placeBetRef.current = game.placeBet;
+  }, [game.placeBet]);
+
+  useEffect(() => {
+    if (!ready || !inCountdown || liveRound) return;
+    let remaining = COUNTDOWN_MS;
+    const tickId = setInterval(() => {
+      remaining = Math.max(0, remaining - 100);
+      setCountdownMs(remaining);
+      if (remaining === 0) {
+        if (betQueuedRef.current) {
+          setBetQueued(false);
+          setInCountdown(false);
+          setLiveX100(100);
+          setDismissedRoundId(null);
+          void placeBetRef.current();
+        } else {
+          // Reinicia novo ciclo de 5s com nova leva de NPCs
+          remaining = COUNTDOWN_MS;
+          cycleSeedRef.current += 1;
+          setNpcBets([createNpcBet(0, cycleSeedRef.current), createNpcBet(1, cycleSeedRef.current)]);
+          setCountdownMs(COUNTDOWN_MS);
+        }
+      }
+    }, 100);
+
+    let npcTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleNextNpc = () => {
+      const delay = 350 + Math.floor(Math.random() * 450);
+      npcTimer = setTimeout(() => {
+        setNpcBets((prev) => {
+          if (prev.length >= 12) return prev;
+          return [...prev, createNpcBet(prev.length, cycleSeedRef.current)];
+        });
+        scheduleNextNpc();
+      }, delay);
+    };
+    scheduleNextNpc();
+
+    return () => {
+      clearInterval(tickId);
+      if (npcTimer) clearTimeout(npcTimer);
+    };
+  }, [ready, inCountdown, liveRound]);
+
+  // Atualiza retiradas dos NPCs em tempo real quando o multiplicador atinge o alvo de cada um
+  const handleLiveMultiplier = useCallback((x100: number) => {
+    setLiveX100(x100);
+    setNpcBets((prev) => {
+      let changed = false;
+      const next = prev.map((b) => {
+        if (b.cashedOutX100 === null && x100 >= b.targetCashoutX100) {
+          changed = true;
+          return { ...b, cashedOutX100: b.targetCashoutX100 };
+        }
+        return b;
+      });
+      return changed ? next : prev;
+    });
+  }, []);
+
+  let status: CrashSceneStatus = "idle";
+  if (liveRound) {
+    status = "flying";
+  } else if (round && !inCountdown) {
+    status = round.cashoutX100 !== null ? "cashed" : "crashed";
+  } else if (inCountdown) {
+    status = "countdown";
+  }
+
   const activeStakeMinor = liveRound ? liveRound.stakeMinor : game.stakeMinor;
+
+  // Lista combinada: jogador real sempre no topo quando apostou/enfileirou + NPCs
+  const roundBetsList = useMemo<SimulatedNpcBet[]>(() => {
+    const hasPlayerBet = Boolean(liveRound || (round && !inCountdown) || betQueued);
+    if (!hasPlayerBet) return npcBets;
+    const playerEntry: SimulatedNpcBet = {
+      id: "real-player",
+      name: "Jogador",
+      stakeMinor: liveRound ? liveRound.stakeMinor : round && !inCountdown ? round.stakeMinor : game.stakeMinor,
+      targetCashoutX100: 999_999,
+      cashedOutX100: round && !inCountdown ? round.cashoutX100 : null,
+      isRealPlayer: true,
+    };
+    return [playerEntry, ...npcBets];
+  }, [betQueued, game.stakeMinor, inCountdown, liveRound, npcBets, round]);
 
   let plaqueLabel = "Pronto para decolar";
   if (status === "flying") {
@@ -110,11 +229,17 @@ export function AviadorEsmeraldaGame() {
   const onMain = () => {
     if (phase === "flying") {
       void game.cashOut();
-    } else {
-      setLiveX100(100);
-      setDismissedRoundId(null);
-      void game.placeBet();
+      return;
     }
+    if (betQueued) {
+      setBetQueued(false);
+      return;
+    }
+    // Lança o voo imediatamente ao clicar em Apostar (preserva fluidez e contrato BFF)
+    setInCountdown(false);
+    setLiveX100(100);
+    setDismissedRoundId(null);
+    void game.placeBet();
   };
 
   const balanceText =
@@ -135,42 +260,46 @@ export function AviadorEsmeraldaGame() {
         };
 
   const showPopupRound =
-    round && round.state === "SETTLED" && dismissedRoundId !== round.roundId ? round : null;
+    round && round.state === "SETTLED" && !inCountdown && dismissedRoundId !== round.roundId ? round : null;
 
   return (
     <main
       id="aviador-esmeralda"
       data-testid="aviador-game"
-      className="flex min-h-dvh w-full flex-col overflow-x-hidden bg-[#121212] text-[#F2EDE7]"
+      className="flex min-h-dvh w-full flex-col overflow-x-hidden bg-[#090B0E] text-[#F2EDE7]"
     >
-      {/* Header compacto (Desktop + Mobile) */}
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-[#34383E] bg-[#1C1E21]/95 px-3 sm:px-5">
+      {/* Header Obsídio + Placar Trapezoidal NobreBet | AVIADOR */}
+      <header className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b border-[#E4B779]/25 bg-gradient-to-b from-[#161B22] to-[#0B0E13] px-3 sm:px-5">
         <Link
           href={returnHref}
           aria-label="Voltar"
           data-testid="aviador-back"
-          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#34383E] bg-[#25282C] px-3 text-xs font-bold text-[#F2EDE7] transition hover:border-[#B88245]"
+          className="inline-flex h-8 w-fit items-center gap-1.5 rounded-full border border-[#E4B779]/60 bg-[#12161D] px-3 text-xs font-bold text-[#F2EDE7] shadow-[0_0_12px_rgba(228,183,121,0.18)] transition hover:border-[#FDE68A]"
         >
-          <ArrowLeft aria-hidden="true" className="h-4 w-4 text-[#E4B779]" />
-          <span className="hidden sm:inline">Voltar ao catálogo</span>
+          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5 text-[#E4B779]" />
+          <span className="hidden sm:inline">Voltar ao Menu</span>
+          <span className="sm:hidden">Menu</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div
+          className="flex h-10 items-center gap-2 border-b-2 border-[#FDE68A] bg-gradient-to-b from-[#1F2530] to-[#11151B] px-6 sm:px-9"
+          style={{ clipPath: "polygon(0 0, 100% 0, 92% 100%, 8% 100%)" }}
+        >
           <span className="text-sm font-black italic tracking-tight text-[#F2EDE7]">
-            Nobre<span className="text-[#E4B779]">Bet</span>
+            Nobre<span className="text-[#F5C869]">Bet</span>
           </span>
-          <span className="h-3.5 w-px bg-[#34383E]" aria-hidden="true" />
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#B8B8B8]">
+          <span className="h-3.5 w-px bg-[#E4B779]/40" aria-hidden="true" />
+          <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#B8B8B8]">
             Aviador
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-end gap-1.5">
           <button
             type="button"
             aria-label={soundEnabled ? "Silenciar som" : "Ativar som"}
             onClick={() => setSoundEnabled((v) => !v)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#34383E] bg-[#25282C] text-[#B8B8B8] transition hover:border-[#B88245] hover:text-[#F2EDE7]"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4B779]/45 bg-[#12161D] text-[#B8B8B8] transition hover:border-[#FDE68A] hover:text-[#F2EDE7]"
           >
             {soundEnabled ? (
               <Volume2 aria-hidden="true" className="h-4 w-4 text-[#E4B779]" />
@@ -184,7 +313,7 @@ export function AviadorEsmeraldaGame() {
             aria-haspopup="dialog"
             onClick={() => setSettingsOpen(true)}
             data-testid="aviador-settings-btn"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#34383E] bg-[#25282C] text-[#B8B8B8] transition hover:border-[#B88245] hover:text-[#F2EDE7]"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4B779]/45 bg-[#12161D] text-[#B8B8B8] transition hover:border-[#FDE68A] hover:text-[#F2EDE7]"
           >
             <Settings aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -193,7 +322,6 @@ export function AviadorEsmeraldaGame() {
 
       <h1 className="sr-only">Aviador Nobre</h1>
 
-      {/* Anúncio acessível de estado */}
       <div className="sr-only" aria-live="polite" data-testid="aviador-announcement">
         {game.announcement}
       </div>
@@ -235,21 +363,23 @@ export function AviadorEsmeraldaGame() {
       ) : null}
 
       {ready ? (
-        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-2.5 p-2.5 sm:p-4 lg:grid lg:grid-cols-[340px_1fr] lg:items-stretch lg:gap-4">
-          {/* Coluna do gráfico (no mobile aparece primeiro; no desktop fica à direita) */}
+        <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-2.5 p-2.5 sm:p-4 lg:grid lg:grid-cols-[310px_1fr_290px] lg:items-stretch lg:gap-3.5">
+          {/* Coluna Central — Arena de Voo + Histórico (1º no mobile, centro no desktop) */}
           <div className="flex min-h-0 flex-1 flex-col gap-2 lg:order-2">
             <CrashHistoryBar history={game.history} />
 
-            <div className="relative flex flex-1 min-h-[270px] sm:min-h-[360px]">
+            <div className="relative flex flex-1 min-h-[280px] sm:min-h-[380px]">
               <CrashGameCanvas
                 status={status}
+                countdownMs={countdownMs}
+                countdownTotalMs={COUNTDOWN_MS}
                 liveRound={liveRound}
                 resolvedRound={round}
                 serverElapsedMs={game.serverElapsedMs}
                 plaqueLabel={plaqueLabel}
                 reducedMotion={prefs.reducedMotion}
                 onPitch={onPitch}
-                onLiveMultiplier={setLiveX100}
+                onLiveMultiplier={handleLiveMultiplier}
               />
               <CrashWinPopups
                 round={showPopupRound}
@@ -258,12 +388,11 @@ export function AviadorEsmeraldaGame() {
             </div>
           </div>
 
-          {/* Coluna de controles (no mobile fica embaixo; no desktop fica à esquerda) */}
+          {/* Coluna Esquerda — Console de Apostas Dourado (2º no mobile, esquerda no desktop) */}
           <div className="flex shrink-0 flex-col justify-start gap-2.5 lg:order-1">
-            {/* HUD Saldo & Aposta Atual */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="flex items-center gap-2 rounded-xl border border-[#34383E] bg-[#1C1E21] px-3 py-2">
-                <Wallet aria-hidden="true" className="h-4 w-4 shrink-0 text-[#E4B779]" />
+              <div className="flex items-center gap-2 rounded-xl border border-[#E4B779]/35 bg-[#151921] px-3 py-2 shadow-inner">
+                <Wallet aria-hidden="true" className="h-4 w-4 shrink-0 text-[#F5C869]" />
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[#B8B8B8]">Saldo</div>
                   <div
@@ -275,8 +404,8 @@ export function AviadorEsmeraldaGame() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 rounded-xl border border-[#34383E] bg-[#1C1E21] px-3 py-2">
-                <TrendingUp aria-hidden="true" className="h-4 w-4 shrink-0 text-[#E4B779]" />
+              <div className="flex items-center gap-2 rounded-xl border border-[#E4B779]/35 bg-[#151921] px-3 py-2 shadow-inner">
+                <TrendingUp aria-hidden="true" className="h-4 w-4 shrink-0 text-[#F5C869]" />
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[#B8B8B8]">
                     Aposta Atual
@@ -313,6 +442,7 @@ export function AviadorEsmeraldaGame() {
               minCashoutX100={limits.minCashoutX100}
               maxCashoutX100={limits.maxCashoutX100}
               canBet={canBet}
+              betQueued={betQueued}
               onModeChange={game.setMode}
               onStakeChange={game.setStakeMinor}
               onAutoTargetChange={game.setAutoTargetX100}
@@ -322,11 +452,16 @@ export function AviadorEsmeraldaGame() {
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className="hidden items-center justify-center gap-2 rounded-xl border border-[#34383E] bg-[#1C1E21] py-2 text-xs font-semibold text-[#B8B8B8] transition hover:border-[#B88245] hover:text-[#E4B779] lg:flex"
+              className="hidden items-center justify-center gap-2 rounded-xl border border-[#E4B779]/30 bg-[#151921] py-2 text-xs font-semibold text-[#B8B8B8] transition hover:border-[#E4B779] hover:text-[#FDE68A] lg:flex"
             >
               <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[#E4B779]" />
               <span>Justiça comprovável (SHA-256)</span>
             </button>
+          </div>
+
+          {/* Coluna Direita — Painel APOSTAS DA RODADA (NPCs + Jogador Real) */}
+          <div className="flex max-h-[320px] flex-col lg:order-3 lg:max-h-none">
+            <CrashRoundBetsPanel bets={roundBetsList} crashed={status === "crashed"} />
           </div>
         </div>
       ) : null}

@@ -12,10 +12,12 @@ import {
   type ChartBox,
 } from "@/lib/aviador/flight-math";
 
-export type CrashSceneStatus = "idle" | "flying" | "cashed" | "crashed";
+export type CrashSceneStatus = "countdown" | "idle" | "flying" | "cashed" | "crashed";
 
 export interface CrashGameCanvasProps {
   status: CrashSceneStatus;
+  countdownMs?: number;
+  countdownTotalMs?: number;
   liveRound: AviadorRoundView | null;
   resolvedRound: AviadorRoundView | null;
   serverElapsedMs: (view: AviadorRoundView) => number;
@@ -44,11 +46,14 @@ const STARS: ReadonlyArray<readonly [number, number, number]> = [
 ];
 
 /**
- * Motor gráfico Canvas 2D 60fps desacoplado do React.
- * Atualiza o canvas e o multiplicador via refs sem disparar setState a cada frame.
+ * Motor gráfico Canvas 2D 60fps desacoplado do React (Obsidian + Dourado + Esmeralda).
+ * Desenha malha de radar sutil, foguete dourado/esmeralda, curva parabólica esmeralda-dourada,
+ * chama propulsora, partículas aditivas e explosão no crash sem re-render React por frame.
  */
 export function CrashGameCanvas({
   status,
+  countdownMs = 0,
+  countdownTotalMs = 5000,
   liveRound,
   resolvedRound,
   serverElapsedMs,
@@ -82,7 +87,6 @@ export function CrashGameCanvas({
     };
   });
 
-  // Valor estático/inicial para SSR e testes jsdom
   const staticX100 =
     status === "cashed"
       ? (resolvedRound?.cashoutX100 ?? resolvedRound?.currentX100 ?? 100)
@@ -105,12 +109,12 @@ export function CrashGameCanvas({
     let rafId = 0;
     let dpr = Math.min(2, window.devicePixelRatio || 1);
     let width = Math.max(300, wrap.clientWidth || 640);
-    let height = Math.max(220, wrap.clientHeight || 360);
+    let height = Math.max(240, wrap.clientHeight || 380);
 
     const resize = () => {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       width = Math.max(300, wrap.clientWidth || 640);
-      height = Math.max(220, wrap.clientHeight || 360);
+      height = Math.max(240, wrap.clientHeight || 380);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
     };
@@ -137,7 +141,7 @@ export function CrashGameCanvas({
       burstY = y;
       for (let i = 0; i < count; i += 1) {
         const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
-        const speed = 1.6 + Math.random() * 4.2;
+        const speed = 1.6 + Math.random() * 4.4;
         particles.push({
           x,
           y,
@@ -145,60 +149,93 @@ export function CrashGameCanvas({
           vy: Math.sin(angle) * speed,
           life: 0,
           maxLife: 28 + Math.random() * 24,
-          r: 1.8 + Math.random() * 2.8,
+          r: 1.8 + Math.random() * 3.0,
           color: i % 3 === 0 ? "#FFFBEB" : color,
         });
       }
     };
 
-    const drawJet = (x: number, y: number, angleRad: number, isCashed: boolean) => {
+    /** Foguete NobreBet dourado e esmeralda com chama propulsora */
+    const drawRocket = (x: number, y: number, angleRad: number, now: number, activeFlame: boolean) => {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angleRad);
 
-      // Halo do propulsor
-      const thruster = ctx.createRadialGradient(-18, 0, 1, -18, 0, 18);
-      thruster.addColorStop(0, isCashed ? "rgba(74, 222, 128, 0.9)" : "rgba(253, 230, 138, 0.92)");
-      thruster.addColorStop(0.5, isCashed ? "rgba(34, 197, 94, 0.4)" : "rgba(212, 155, 56, 0.45)");
-      thruster.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = thruster;
+      // Chama propulsora pulsante
+      const flameLen = activeFlame ? 22 + Math.sin(now * 0.045) * 6 : 12 + Math.sin(now * 0.025) * 3;
+      const flameGrad = ctx.createLinearGradient(-16, 0, -16 - flameLen, 0);
+      flameGrad.addColorStop(0, "#FFFBEB");
+      flameGrad.addColorStop(0.35, "#F5C869");
+      flameGrad.addColorStop(0.75, "#F97316");
+      flameGrad.addColorStop(1, "rgba(249,115,22,0)");
+      ctx.fillStyle = flameGrad;
       ctx.beginPath();
-      ctx.arc(-18, 0, 18, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Asa inferior
-      ctx.fillStyle = "#7A4A1E";
-      ctx.beginPath();
-      ctx.moveTo(-8, 2);
-      ctx.lineTo(-18, 12);
-      ctx.lineTo(2, 5);
+      ctx.moveTo(-14, -5.5);
+      ctx.quadraticCurveTo(-18 - flameLen * 0.6, 0, -16 - flameLen, 0);
+      ctx.quadraticCurveTo(-18 - flameLen * 0.6, 0, -14, 5.5);
       ctx.closePath();
       ctx.fill();
 
-      // Fuselagem grafite e bronze NobreBet
-      const bodyGrad = ctx.createLinearGradient(-16, -8, 18, 8);
-      bodyGrad.addColorStop(0, "#25282C");
-      bodyGrad.addColorStop(0.55, "#B88245");
-      bodyGrad.addColorStop(1, "#FDE68A");
-      ctx.fillStyle = bodyGrad;
-      ctx.strokeStyle = "#FFFBEB";
+      // Aletas laterais esmeralda com contorno dourado
+      ctx.fillStyle = "#10B981";
+      ctx.strokeStyle = "#F5C869";
       ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.moveTo(20, 0);
-      ctx.quadraticCurveTo(8, -7, -14, -5);
-      ctx.lineTo(-18, -10);
-      ctx.lineTo(-13, 0);
-      ctx.lineTo(-18, 7);
-      ctx.lineTo(-12, 5);
-      ctx.quadraticCurveTo(8, 6, 20, 0);
+      ctx.moveTo(-6, -6);
+      ctx.lineTo(-17, -14);
+      ctx.lineTo(-13, -5);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Cockpit luminoso
-      ctx.fillStyle = isCashed ? "#86EFAC" : "#FEF3C7";
       ctx.beginPath();
-      ctx.ellipse(6, -1.5, 4.5, 2, -0.1, 0, Math.PI * 2);
+      ctx.moveTo(-6, 6);
+      ctx.lineTo(-17, 14);
+      ctx.lineTo(-13, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Corpo dourado metálico do foguete
+      const bodyGrad = ctx.createLinearGradient(-14, -9, 16, 9);
+      bodyGrad.addColorStop(0, "#7A4A1E");
+      bodyGrad.addColorStop(0.35, "#E4B779");
+      bodyGrad.addColorStop(0.65, "#FFFBEB");
+      bodyGrad.addColorStop(1, "#B88245");
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = "#FDE68A";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(22, 0);
+      ctx.quadraticCurveTo(12, -9.5, -13, -7);
+      ctx.lineTo(-15, 0);
+      ctx.lineTo(-13, 7);
+      ctx.quadraticCurveTo(12, 9.5, 22, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Ponta esmeralda luminosa
+      ctx.fillStyle = "#34D399";
+      ctx.beginPath();
+      ctx.moveTo(22, 0);
+      ctx.quadraticCurveTo(16, -5.5, 10, -6.2);
+      ctx.lineTo(10, 6.2);
+      ctx.quadraticCurveTo(16, 5.5, 22, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Escotilha circular esmeralda-vidro
+      ctx.fillStyle = "#064E3B";
+      ctx.strokeStyle = "#FDE68A";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(1, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#6EE7B7";
+      ctx.beginPath();
+      ctx.arc(2.2, -1, 1.4, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
@@ -236,7 +273,6 @@ export function CrashGameCanvas({
         displayX100 = p.resolvedRound.crashX100 ?? p.resolvedRound.currentX100;
       }
 
-      // Atualiza texto do multiplicador direto no DOM (zero re-render React)
       if (multElRef.current) {
         const formatted = formatMultiplierX100(displayX100);
         if (multElRef.current.textContent !== formatted) {
@@ -244,12 +280,11 @@ export function CrashGameCanvas({
         }
       }
 
-      // Detecta transições de estado para disparar explosão/flash
       if (prevStatus !== p.status) {
         if (p.status === "crashed" && !p.reducedMotion) {
-          spawnBurst(lastDrawnX || width * 0.6, lastDrawnY || height * 0.4, "#F43F5E", 28);
+          spawnBurst(lastDrawnX || width * 0.6, lastDrawnY || height * 0.4, "#F43F5E", 30);
         } else if (p.status === "cashed" && !p.reducedMotion) {
-          spawnBurst(lastDrawnX || width * 0.6, lastDrawnY || height * 0.4, "#4ADE80", 20);
+          spawnBurst(lastDrawnX || width * 0.6, lastDrawnY || height * 0.4, "#34D399", 22);
         }
         prevStatus = p.status;
       }
@@ -257,16 +292,38 @@ export function CrashGameCanvas({
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      // 1. Fundo Obsidian Grafite + Ambient Gold Haze
-      const bg = ctx.createRadialGradient(width * 0.52, height * 0.45, 16, width * 0.52, height * 0.45, width * 0.72);
-      bg.addColorStop(0, p.status === "crashed" ? "#241318" : "#181B22");
-      bg.addColorStop(1, "#0B0D12");
+      // 1. Fundo Obsídio com névoa esmeralda-dourada
+      const bg = ctx.createRadialGradient(width * 0.54, height * 0.48, 16, width * 0.54, height * 0.48, width * 0.78);
+      bg.addColorStop(0, p.status === "crashed" ? "#261217" : "#10211D");
+      bg.addColorStop(0.55, "#0D1317");
+      bg.addColorStop(1, "#090B0E");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, width, height);
 
-      // Estrelas em parallax sutil durante o voo
+      // Malha de radar concêntrica sutil (esmeralda/dourado)
+      const radarX = (box.left + box.right) * 0.52;
+      const radarY = (box.top + box.bottom) * 0.52;
+      const maxRadarR = Math.min(width, height) * 0.46;
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.09)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 4; i += 1) {
+        ctx.beginPath();
+        ctx.arc(radarX, radarY, (maxRadarR * i) / 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Linhas radiais do radar
+      ctx.strokeStyle = "rgba(228, 183, 121, 0.05)";
+      for (let a = 0; a < 8; a += 1) {
+        const ang = (Math.PI * a) / 4;
+        ctx.beginPath();
+        ctx.moveTo(radarX, radarY);
+        ctx.lineTo(radarX + Math.cos(ang) * maxRadarR, radarY + Math.sin(ang) * maxRadarR);
+        ctx.stroke();
+      }
+
+      // Estrelas em parallax sutil
       const starShift = p.reducedMotion || p.status !== "flying" ? 0 : (elapsedMs * 0.018) % width;
-      ctx.fillStyle = "rgba(253, 230, 138, 0.45)";
+      ctx.fillStyle = "rgba(253, 230, 138, 0.5)";
       for (const [sx, sy, sr] of STARS) {
         const x = ((sx * width - starShift) % width + width) % width;
         const y = sy * height;
@@ -283,19 +340,18 @@ export function CrashGameCanvas({
       ctx.textBaseline = "middle";
       for (const tick of ticks) {
         const pt = chartPoint(box, scale, 0, tick);
-        ctx.strokeStyle = "rgba(184, 184, 184, 0.08)";
+        ctx.strokeStyle = "rgba(184, 184, 184, 0.07)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(box.left, pt.y);
         ctx.lineTo(box.right, pt.y);
         ctx.stroke();
 
-        ctx.fillStyle = "rgba(184, 184, 184, 0.58)";
+        ctx.fillStyle = "rgba(184, 184, 184, 0.62)";
         ctx.fillText(formatMultiplierX100(tick), box.left - 8, pt.y);
       }
 
-      // Eixos principais
-      ctx.strokeStyle = "rgba(228, 183, 121, 0.24)";
+      ctx.strokeStyle = "rgba(228, 183, 121, 0.28)";
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(box.left, box.top);
@@ -303,9 +359,9 @@ export function CrashGameCanvas({
       ctx.lineTo(box.right, box.bottom);
       ctx.stroke();
 
-      // 3. Curva de trajetória + área preenchida
-      if (elapsedMs > 0 || p.status !== "idle") {
-        const steps = 42;
+      // 3. Curva parabólica esmeralda-dourada + foguete
+      if ((p.status === "flying" || p.status === "cashed" || p.status === "crashed") && elapsedMs > 0) {
+        const steps = 48;
         const pts: { x: number; y: number }[] = [];
         for (let i = 0; i <= steps; i += 1) {
           const t = (elapsedMs * i) / steps;
@@ -320,19 +376,16 @@ export function CrashGameCanvas({
         lastDrawnY = tip.y;
 
         const isCrashed = p.status === "crashed";
-        const isCashed = p.status === "cashed";
 
-        // Área preenchida sob a curva
-        const areaGrad = ctx.createLinearGradient(0, tip.y, 0, box.bottom);
+        // Preenchimento translúcido esmeralda-dourado sob a curva
+        const areaGrad = ctx.createLinearGradient(box.left, box.bottom, tip.x, tip.y);
         if (isCrashed) {
-          areaGrad.addColorStop(0, "rgba(244, 63, 94, 0.34)");
-          areaGrad.addColorStop(1, "rgba(244, 63, 94, 0.02)");
-        } else if (isCashed) {
-          areaGrad.addColorStop(0, "rgba(74, 222, 128, 0.3)");
-          areaGrad.addColorStop(1, "rgba(74, 222, 128, 0.02)");
+          areaGrad.addColorStop(0, "rgba(244, 63, 94, 0.04)");
+          areaGrad.addColorStop(1, "rgba(244, 63, 94, 0.32)");
         } else {
-          areaGrad.addColorStop(0, "rgba(228, 183, 121, 0.34)");
-          areaGrad.addColorStop(1, "rgba(184, 130, 69, 0.02)");
+          areaGrad.addColorStop(0, "rgba(16, 185, 129, 0.08)");
+          areaGrad.addColorStop(0.6, "rgba(52, 211, 153, 0.24)");
+          areaGrad.addColorStop(1, "rgba(245, 200, 105, 0.34)");
         }
         ctx.fillStyle = areaGrad;
         ctx.beginPath();
@@ -342,12 +395,21 @@ export function CrashGameCanvas({
         ctx.closePath();
         ctx.fill();
 
-        // Linha brilhante da curva
+        // Linha brilhante esmeralda -> dourado -> marfim
+        const lineGrad = ctx.createLinearGradient(box.left, box.bottom, tip.x, tip.y);
+        if (isCrashed) {
+          lineGrad.addColorStop(0, "#FB7185");
+          lineGrad.addColorStop(1, "#F43F5E");
+        } else {
+          lineGrad.addColorStop(0, "#34D399");
+          lineGrad.addColorStop(0.55, "#A7F3D0");
+          lineGrad.addColorStop(1, "#FDE68A");
+        }
         ctx.save();
-        ctx.strokeStyle = isCrashed ? "#F43F5E" : isCashed ? "#4ADE80" : "#F5C869";
-        ctx.shadowColor = isCrashed ? "#F43F5E" : isCashed ? "#4ADE80" : "#E4B779";
-        ctx.shadowBlur = 14;
-        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = lineGrad;
+        ctx.shadowColor = isCrashed ? "#F43F5E" : "#34D399";
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 3.4;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.beginPath();
@@ -357,46 +419,46 @@ export function CrashGameCanvas({
         ctx.restore();
 
         // Partículas de propulsão em voo
-        if (p.status === "flying" && !p.reducedMotion && particles.length < 90) {
+        if (p.status === "flying" && !p.reducedMotion && particles.length < 95) {
           particles.push({
-            x: tip.x - Math.cos(angle) * 14,
-            y: tip.y - Math.sin(angle) * 14,
-            vx: -Math.cos(angle) * (1.2 + Math.random() * 1.4) + (Math.random() - 0.5) * 0.6,
-            vy: -Math.sin(angle) * (1.2 + Math.random() * 1.4) + (Math.random() - 0.5) * 0.6,
+            x: tip.x - Math.cos(angle) * 16,
+            y: tip.y - Math.sin(angle) * 16,
+            vx: -Math.cos(angle) * (1.3 + Math.random() * 1.6) + (Math.random() - 0.5) * 0.7,
+            vy: -Math.sin(angle) * (1.3 + Math.random() * 1.6) + (Math.random() - 0.5) * 0.7,
             life: 0,
-            maxLife: 18 + Math.random() * 14,
-            r: 1.5 + Math.random() * 2.2,
-            color: Math.random() < 0.4 ? "#FFFBEB" : "#E4B779",
+            maxLife: 18 + Math.random() * 16,
+            r: 1.6 + Math.random() * 2.4,
+            color: Math.random() < 0.45 ? "#FDE68A" : "#34D399",
           });
         }
 
         if (!isCrashed) {
-          drawJet(tip.x, tip.y, angle, isCashed);
+          drawRocket(tip.x, tip.y, angle, now, p.status === "flying");
         }
       } else {
-        // Estado idle: avião posicionado na pista pronto para decolar
-        const idleX = box.left + 26;
-        const idleY = box.bottom - 18 + (p.reducedMotion ? 0 : Math.sin(now * 0.004) * 3);
-        lastDrawnX = idleX;
-        lastDrawnY = idleY;
-        drawJet(idleX, idleY, -0.14, false);
+        // Foguete na base de lançamento durante COUNTDOWN / IDLE
+        const padX = box.left + 44;
+        const padY = box.bottom - 26 + (p.reducedMotion ? 0 : Math.sin(now * 0.005) * 2.5);
+        lastDrawnX = padX;
+        lastDrawnY = padY;
+        drawRocket(padX, padY, -Math.PI / 2, now, p.status === "countdown");
       }
 
-      // 4. Onda de choque (crash ou cashout)
+      // 4. Onda de choque (crash / cashout)
       const ringElapsed = now - burstRingAt;
       if (burstRingAt > 0 && ringElapsed < 360) {
         const t = ringElapsed / 360;
         ctx.save();
         ctx.strokeStyle = burstRingColor;
         ctx.globalAlpha = 1 - t;
-        ctx.lineWidth = 2.5 * (1 - t);
+        ctx.lineWidth = 2.6 * (1 - t);
         ctx.beginPath();
-        ctx.arc(burstX, burstY, 10 + t * 58, 0, Math.PI * 2);
+        ctx.arc(burstX, burstY, 10 + t * 62, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
 
-      // 5. Partículas (blend aditivo)
+      // 5. Partículas aditivas
       if (particles.length > 0) {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
@@ -430,35 +492,84 @@ export function CrashGameCanvas({
     };
   }, []);
 
+  const progress = Math.max(0, Math.min(1, countdownMs / Math.max(1, countdownTotalMs)));
+  const ringR = 54;
+  const ringC = 2 * Math.PI * ringR;
+  const ringOffset = ringC * (1 - progress);
+  const secondsLabel = `${(countdownMs / 1000).toFixed(1).padStart(4, "0").replace(".", ",")}s`;
+
   return (
     <div
       ref={wrapRef}
-      className="relative flex-1 min-h-[240px] w-full overflow-hidden rounded-2xl border border-[#34383E] bg-[#0B0D12]"
+      className="relative flex-1 min-h-[260px] w-full overflow-hidden rounded-2xl border border-[#E4B779]/40 bg-[#090B0E] shadow-[inset_0_0_40px_rgba(16,185,129,0.08)]"
       data-testid="crash-canvas-stage"
     >
+      {/* Cantoneiras douradas */}
+      <span aria-hidden="true" className="pointer-events-none absolute top-0 left-0 z-10 h-4 w-4 rounded-tl-2xl border-t-2 border-l-2 border-[#E4B779]" />
+      <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 z-10 h-4 w-4 rounded-tr-2xl border-t-2 border-r-2 border-[#E4B779]" />
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 z-10 h-4 w-4 rounded-bl-2xl border-b-2 border-l-2 border-[#E4B779]" />
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 z-10 h-4 w-4 rounded-br-2xl border-b-2 border-r-2 border-[#E4B779]" />
+
       <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
 
-      {/* Overlay central do multiplicador em destaque (tabular-nums) */}
+      {/* Overlay central: Anel Dourado 5s durante COUNTDOWN ou Multiplicador gigante em VOO/RESULTADO */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
-        <span
-          className="mb-1 rounded-full border border-[rgba(228,183,121,0.38)] bg-[rgba(18,20,24,0.78)] px-3 py-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#E4B779]"
-          data-testid="crash-status-badge"
-        >
-          {plaqueLabel}
-        </span>
-        <span
-          ref={multElRef}
-          data-testid="aviador-multiplier"
-          className={
-            status === "crashed"
-              ? "font-extrabold tabular-nums tracking-tight text-[#F43F5E] drop-shadow-[0_0_24px_rgba(244,63,94,0.45)] text-5xl sm:text-6xl"
-              : status === "cashed"
-                ? "font-extrabold tabular-nums tracking-tight text-[#4ADE80] drop-shadow-[0_0_24px_rgba(74,222,128,0.45)] text-5xl sm:text-6xl"
-                : "font-extrabold tabular-nums tracking-tight text-[#F2EDE7] drop-shadow-[0_0_24px_rgba(228,183,121,0.35)] text-5xl sm:text-6xl"
-          }
-        >
-          {formatMultiplierX100(staticX100)}
-        </span>
+        {status === "countdown" ? (
+          <div className="flex flex-col items-center gap-2" data-testid="crash-countdown-ring">
+            <div className="relative flex h-32 w-32 items-center justify-center">
+              <svg className="h-32 w-32 -rotate-90 drop-shadow-[0_0_18px_rgba(245,200,105,0.45)]" viewBox="0 0 124 124" aria-hidden="true">
+                <circle cx="62" cy="62" r={ringR} fill="rgba(11,13,18,0.82)" stroke="rgba(228,183,121,0.22)" strokeWidth="6" />
+                <circle
+                  cx="62"
+                  cy="62"
+                  r={ringR}
+                  fill="none"
+                  stroke="#F5C869"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={ringC}
+                  strokeDashoffset={ringOffset}
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#E4B779]">
+                  Próxima rodada em
+                </span>
+                <span className="text-2xl font-black tabular-nums text-[#FDE68A]" data-testid="crash-countdown-timer">
+                  {secondsLabel}
+                </span>
+              </div>
+            </div>
+            <span className="rounded-full border border-[#E4B779]/35 bg-[#0B0D12]/80 px-3 py-0.5 text-xs font-semibold text-[#B8B8B8]">
+              Aguardando apostas...
+            </span>
+            <span ref={multElRef} data-testid="aviador-multiplier" className="sr-only">
+              {formatMultiplierX100(staticX100)}
+            </span>
+          </div>
+        ) : (
+          <>
+            <span
+              className="mb-1 rounded-full border border-[#E4B779]/50 bg-[#0B0D12]/82 px-3.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#FDE68A]"
+              data-testid="crash-status-badge"
+            >
+              {plaqueLabel}
+            </span>
+            <span
+              ref={multElRef}
+              data-testid="aviador-multiplier"
+              className={
+                status === "crashed"
+                  ? "text-5xl font-black tabular-nums tracking-tight text-[#F43F5E] drop-shadow-[0_0_24px_rgba(244,63,94,0.5)] sm:text-6xl"
+                  : status === "cashed"
+                    ? "text-5xl font-black tabular-nums tracking-tight text-[#34D399] drop-shadow-[0_0_26px_rgba(52,211,153,0.55)] sm:text-6xl"
+                    : "text-5xl font-black tabular-nums tracking-tight text-[#F2EDE7] drop-shadow-[0_0_24px_rgba(228,183,121,0.4)] sm:text-6xl"
+              }
+            >
+              {formatMultiplierX100(staticX100)}
+            </span>
+          </>
+        )}
       </div>
     </div>
   );

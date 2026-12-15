@@ -25,6 +25,7 @@ export interface CrashBetPanelProps {
   minCashoutX100: number;
   maxCashoutX100: number;
   canBet: boolean;
+  betQueued?: boolean;
   onModeChange: (next: CashoutMode) => void;
   onStakeChange: (next: number) => void;
   onAutoTargetChange: (next: number) => void;
@@ -43,6 +44,7 @@ export function CrashBetPanel({
   minCashoutX100,
   maxCashoutX100,
   canBet,
+  betQueued = false,
   onModeChange,
   onStakeChange,
   onAutoTargetChange,
@@ -51,8 +53,8 @@ export function CrashBetPanel({
   const locked = phase === "placing" || phase === "flying" || phase === "cashing";
   const canCashOut = phase === "flying" && liveX100 >= AVIADOR_MIN_CASHOUT_X100;
 
-  let mainLabel = "Apostar";
-  let mainSub = formatFcredMinor(stakeMinor);
+  let mainLabel = betQueued ? "Cancelar" : "Apostar";
+  let mainSub = betQueued ? `Na fila (${formatFcredMinor(stakeMinor)})` : formatFcredMinor(stakeMinor);
   if (phase === "placing") {
     mainLabel = "Decolando";
     mainSub = "aguarde";
@@ -70,7 +72,7 @@ export function CrashBetPanel({
   return (
     <section
       aria-label="Painel de apostas do Aviador"
-      className="flex flex-col gap-2.5 rounded-2xl border border-[#34383E] bg-[#1C1E21] p-3"
+      className="flex flex-col gap-2.5 rounded-2xl border border-[#E4B779]/40 bg-gradient-to-b from-[#1A1E25] to-[#111419] p-3 shadow-[0_0_28px_rgba(228,183,121,0.1)]"
       data-testid="crash-bet-panel"
     >
       {/* Toggle Manual / Auto Cashout */}
@@ -205,8 +207,10 @@ export function CrashBetPanel({
         data-testid="aviador-main-btn"
         className={
           phase === "flying"
-            ? "flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-xl border border-[#86EFAC] bg-gradient-to-b from-[#22C55E] to-[#15803D] px-4 py-2.5 text-[#06130B] shadow-[0_0_24px_rgba(34,197,94,0.38)] transition active:scale-[0.98] disabled:opacity-50"
-            : "flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-xl border border-[#FDE68A]/70 bg-gradient-to-b from-[#E4B779] via-[#B88245] to-[#7A4A1E] px-4 py-2.5 text-[#121212] shadow-[0_0_20px_rgba(184,130,69,0.32)] transition hover:brightness-105 active:scale-[0.98] disabled:opacity-45"
+            ? "flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-full border-2 border-[#6EE7B7] bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#047857] px-4 py-2.5 text-[#04140D] shadow-[0_0_26px_rgba(16,185,129,0.45)] transition active:scale-[0.98] disabled:opacity-50"
+            : betQueued
+              ? "flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-full border-2 border-[#FDA4AF] bg-gradient-to-b from-[#F43F5E] to-[#9F1239] px-4 py-2.5 text-[#FFF1F2] shadow-[0_0_22px_rgba(244,63,94,0.4)] transition active:scale-[0.98]"
+              : "flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-full border-2 border-[#FDE68A] bg-gradient-to-b from-[#F5C869] via-[#D49B38] to-[#8A5A18] px-4 py-2.5 text-[#12100C] shadow-[0_0_26px_rgba(245,200,105,0.4)] transition hover:brightness-105 active:scale-[0.98] disabled:opacity-45"
         }
       >
         {phase === "flying" ? (
