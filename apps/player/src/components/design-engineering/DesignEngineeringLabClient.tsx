@@ -67,6 +67,7 @@ export function DesignEngineeringLabClient() {
   const [comboQuery, setComboQuery] = useState("");
   const [comboSelected, setComboSelected] = useState<string>(COMBOBOX_OPTIONS[0]);
   const [tabularOn, setTabularOn] = useState(true);
+  const [typoPreset, setTypoPreset] = useState<"nobre-sans" | "sport-bold" | "compact-ui">("nobre-sans");
   const [outerRadius, setOuterRadius] = useState(20);
   const [padSize, setPadSize] = useState(6);
 
@@ -140,7 +141,7 @@ export function DesignEngineeringLabClient() {
                     active ? "border-[#b88245] bg-[#b88245] text-[#121212]" : cardBg
                   }`}
                 >
-                  <span className="mr-1 font-mono opacity-75">{m.num}</span>
+                  <span className="mr-1 font-mono">{m.num}</span>
                   {m.label}
                 </button>
               );
@@ -153,23 +154,50 @@ export function DesignEngineeringLabClient() {
         {activeMod === "m1" && (
           <section className={`space-y-4 rounded-2xl border p-5 ${cardBg}`} data-testid="de-mod-typography">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-extrabold">Módulo 01 · Typography Engineering</h2>
-              <button
-                type="button"
-                onClick={() => setTabularOn((v) => !v)}
-                className="min-h-11 rounded-xl border border-[#b88245] px-3 text-xs font-bold"
-              >
-                tabular-nums: {tabularOn ? "ATIVO" : "DESLIGADO"}
-              </button>
+              <h2 className="text-lg font-extrabold tracking-tight">Módulo 01 · Typography Engineering (Casa de Apostas Moderna)</h2>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {([
+                  ["nobre-sans", "Noto Sans Display"],
+                  ["sport-bold", "Esportivo Uppercase"],
+                  ["compact-ui", "Ubuntu UI Bold"],
+                ] as const).map(([id, lbl]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTypoPreset(id)}
+                    className={`min-h-11 rounded-xl border px-3 text-xs font-bold ${
+                      typoPreset === id ? "border-[#b88245] bg-[#b88245] text-[#121212]" : cardBg
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setTabularOn((v) => !v)}
+                  className="min-h-11 rounded-xl border border-[#b88245] px-3 text-xs font-bold"
+                >
+                  tabular-nums: {tabularOn ? "ATIVO" : "DESLIGADO"}
+                </button>
+              </div>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <div className={`rounded-xl border p-4 ${surfBg}`}>
-                <p className={`text-[11px] font-bold uppercase tracking-wider ${accent}`}>Display &amp; Balance (anti-widow)</p>
-                <h3 className="mt-1 text-2xl font-extrabold tracking-[-0.025em] nb-heading-balance">
-                  Experiência NobreBet com hierarquia precisa e leitura confortável
+                <p className={`text-[11px] font-bold uppercase tracking-wider ${accent}`}>Display Sans-Serif · Sem Serifa de Jornal</p>
+                <h3
+                  className={`mt-1 nb-heading-balance ${
+                    typoPreset === "sport-bold"
+                      ? "text-2xl font-black uppercase tracking-[0.03em]"
+                      : typoPreset === "compact-ui"
+                        ? "font-sans text-xl font-extrabold tracking-[-0.02em]"
+                        : "text-2xl font-extrabold tracking-[-0.025em]"
+                  }`}
+                >
+                  Experiência NobreBet com hierarquia direta e leitura instantânea
                 </h3>
                 <p className={`mt-2 text-sm nb-prose-readable ${muted}`}>
-                  Largura controlada em 65ch, leading 1.55 e kerning óptico para documentação, suporte e privacidade.
+                  Tipografia geométrica sans-serif (Noto Sans Display + Ubuntu Sans) com peso sólido, alta legibilidade em
+                  telas pequenas e números tabulares alinhados.
                 </p>
               </div>
               <div className={`rounded-xl border p-4 ${surfBg}`}>

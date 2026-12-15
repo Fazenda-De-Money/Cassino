@@ -20,12 +20,12 @@ const emeraldSans = localFont({
 });
 
 const emeraldDisplay = localFont({
-  src: [{ path: "./design-lab/fonts/NotoSerifDisplay-Bold.woff2", weight: "700", style: "normal" }],
+  src: [{ path: "./design-lab/fonts/NotoSansDisplay-Bold.woff2", weight: "700", style: "normal" }],
   variable: "--font-emerald-display",
   display: "swap",
   preload: false,
-  fallback: ["Georgia", "serif"],
-  adjustFontFallback: "Times New Roman",
+  fallback: ["Ubuntu Sans", "system-ui", "sans-serif"],
+  adjustFontFallback: "Arial",
 });
 
 export const metadata: Metadata = {
