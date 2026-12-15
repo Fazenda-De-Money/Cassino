@@ -229,9 +229,11 @@ export function AviadorEsmeraldaGame() {
     return false;
   }, []);
 
-  // Dispara voo autônomo de espectador (quando o jogador não apostou na rodada atual)
+  // Dispara voo autônomo de espectador (quando o jogador está assistindo sem apostar)
+  // Em modo demonstração local: 40% de chance de multiplicador alto (5x–35x) enquanto observa.
   const launchSpectatorFlight = useCallback(() => {
-    const tease = consumeTeaseRoll();
+    const highWatchingRoll = Math.random() < 0.4;
+    const tease = highWatchingRoll || consumeTeaseRoll();
     const crashX100 = drawRoomCrashX100(tease);
     const crashAtMs = Math.max(
       900,
@@ -330,21 +332,35 @@ export function AviadorEsmeraldaGame() {
       cashoutX100: round.cashoutX100,
     });
 
+    // Em modo demonstração local, quando o jogador saca, 30% das vezes o voo continua até um multiplicador alto (6x–35x)
+    const demoPostCashoutBoost =
+      game.demoMode && round.cashoutX100 !== null && Math.random() < 0.3;
+
+    const effectiveCrashX100 = demoPostCashoutBoost
+      ? Math.max(round.crashX100 ?? 200, drawRoomCrashX100(true))
+      : (round.crashX100 ?? round.currentX100);
+    const effectiveCrashAtMs = demoPostCashoutBoost
+      ? Math.max(
+          (round.resolvedAtMs ?? 0) + 1200,
+          Math.round(Math.log(effectiveCrashX100 / 100) / (round.growthPerMs || AVIADOR_DEFAULT_GROWTH_PER_MS)),
+        )
+      : round.crashAtMs;
+
     const cashedBeforeCrash =
       round.cashoutX100 !== null &&
-      round.crashAtMs !== null &&
+      effectiveCrashAtMs !== null &&
       round.resolvedAtMs !== null &&
-      round.crashAtMs > round.resolvedAtMs + 250;
+      effectiveCrashAtMs > round.resolvedAtMs + 250;
 
-    if (cashedBeforeCrash && round.crashAtMs && round.resolvedAtMs && round.crashX100) {
+    if (cashedBeforeCrash && effectiveCrashAtMs && round.resolvedAtMs) {
       const tail: AutonomousFlight = {
         roundId: round.roundId,
         baseElapsedMs: round.resolvedAtMs,
         startedAtPerfMs: typeof performance !== "undefined" ? performance.now() : Date.now(),
-        crashAtMs: Math.min(round.resolvedAtMs + 25_000, round.crashAtMs),
-        crashX100: round.crashX100,
+        crashAtMs: Math.min(round.resolvedAtMs + 25_000, effectiveCrashAtMs),
+        crashX100: effectiveCrashX100,
         isPostCashoutTail: true,
-        roundSnapshot: round,
+        roundSnapshot: { ...round, crashX100: effectiveCrashX100, crashAtMs: effectiveCrashAtMs },
       };
       const t = setTimeout(() => setAutoFlight(tail), 0);
       return () => clearTimeout(t);
@@ -355,7 +371,7 @@ export function AviadorEsmeraldaGame() {
       startFreshCountdown();
     }, CRASH_HOLD_MS);
     return () => clearTimeout(timer);
-  }, [liveRound, pushRoomHistory, ready, round, startFreshCountdown]);
+  }, [game.demoMode, liveRound, pushRoomHistory, ready, round, startFreshCountdown]);
 
   // Cronômetro decrescente de 5.0s + entrada em lotes de 50-120 NPCs; ao chegar em 0.0s decola automaticamente
   const placeBetRef = useRef(game.placeBet);
