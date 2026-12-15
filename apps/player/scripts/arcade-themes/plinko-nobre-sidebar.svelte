@@ -188,8 +188,8 @@
         onclick={() => stepBet(-1)}
       >−</button>
       <div class="nb-pill-center">
-        <span class="nb-pill-num">{fmt($betAmount)} F</span>
-        <span class="nb-pill-sub">/BOLA</span>
+        <span class="nb-pill-num nb-pill-bet">{fmt($betAmount)} FCRED</span>
+        <span class="nb-pill-sub">/ BOLA</span>
       </div>
       <button
         type="button"
@@ -255,12 +255,22 @@
     <div class="nb-right-tools">
       <button
         type="button"
-        class="nb-auto-chip"
-        class:nb-side-active={isAutoRunning}
-        aria-label={isAutoRunning ? 'Parar automático' : 'Ativar modo automático'}
+        class="nb-auto-icon-btn"
+        class:nb-auto-on={isAutoRunning}
+        aria-label={isAutoRunning ? 'Desativar modo automático' : 'Ativar modo automático'}
+        title={isAutoRunning ? 'Modo automático ativo' : 'Auto-Jogar'}
         onclick={toggleAuto}
       >
-        {isAutoRunning ? 'PARAR' : 'AUTO'}
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path
+            d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z"
+            fill={isAutoRunning ? 'currentColor' : 'none'}
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </button>
       <button
         type="button"

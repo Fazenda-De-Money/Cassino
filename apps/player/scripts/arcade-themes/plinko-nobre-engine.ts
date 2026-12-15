@@ -21,22 +21,22 @@ type BallFrictionsByRowCount = {
 
 type TrailPoint = { x: number; y: number };
 type Shockwave = { x: number; y: number; bornAt: number };
-type Spark = { x: number; y: number; vx: number; vy: number; bornAt: number };
+type Spark = { x: number; y: number; vx: number; vy: number; color: string; bornAt: number; life: number };
 type BinFlash = { binIndex: number; bornAt: number };
 
-const TRAIL_MAX = 14;
+const TRAIL_MAX = 16;
+const PIN_PULSE_MS = 180;
 const SHOCKWAVE_MS = 220;
-const SPARK_MS = 260;
 const SPAWN_FLASH_MS = 150;
-const BIN_FLASH_MS = 320;
+const BIN_FLASH_MS = 350;
 
 /**
- * Engine for rendering the Plinko game using matter-js with NobreBet Studio VFX:
- * 1. Golden 3D Radial Metallic Sphere + Specular Rim
- * 2. Tapered Ribbon Trail (Ring Buffer + Additive Blend)
- * 3. Constellation Mesh + Ice-White Pegs + Expanding Shockwave Ring & 3 Sparks
- * 4. Metallic Funnel Emitter Gate ("BOLA") + Spawn Flash
- * 5. Volumetric Light Pillars above Multiplier Buckets
+ * NobreBet Studio Plinko Engine (Matter.js + Canvas 2D VFX):
+ * - Tapered Ribbon Trail (16-point continuous polygon + additive blend)
+ * - Pin Hit Pulse (scale 1.0 -> 1.35 -> 1.0 in 180ms + ice-blue flash + shockwave + 3 sparks)
+ * - Constellation Mesh (0.08 opacity) + Animated Neon Pyramid Frame
+ * - Multiplier Bucket Volumetric Light Pillar (350ms) + 10 upward sparks on impact
+ * - Metallic Funnel Gate ("BOLA") + 150ms Spawn Flash
  */
 class PlinkoEngine {
   private canvas: HTMLCanvasElement;
@@ -54,19 +54,20 @@ class PlinkoEngine {
   private sensor: Matter.Body;
   private pinsLastRowXCoords: number[] = [];
 
-  // VFX state (purely visual — never alters physics or RNG)
+  // VFX state (purely visual — physics & RNG untouched)
   private trails = new Map<number, TrailPoint[]>();
+  private pinHits = new Map<number, number>();
   private shockwaves: Shockwave[] = [];
   private sparks: Spark[] = [];
   private binFlashes: BinFlash[] = [];
   private lastSpawnAt = 0;
 
   static WIDTH = 760;
-  static HEIGHT = 570;
+  static HEIGHT = 640;
 
-  private static PADDING_X = 52;
-  private static PADDING_TOP = 54;
-  private static PADDING_BOTTOM = 28;
+  private static PADDING_X = 28;
+  private static PADDING_TOP = 44;
+  private static PADDING_BOTTOM = 22;
 
   private static PIN_CATEGORY = 0x0001;
   private static BALL_CATEGORY = 0x0002;
@@ -137,12 +138,12 @@ class PlinkoEngine {
           bodyA.collisionFilter.category === PlinkoEngine.PIN_CATEGORY &&
           bodyB.collisionFilter.category === PlinkoEngine.BALL_CATEGORY
         ) {
-          this.triggerPinHit(bodyA.position.x, bodyA.position.y, now);
+          this.triggerPinHit(bodyA.id, bodyA.position.x, bodyA.position.y, now);
         } else if (
           bodyB.collisionFilter.category === PlinkoEngine.PIN_CATEGORY &&
           bodyA.collisionFilter.category === PlinkoEngine.BALL_CATEGORY
         ) {
-          this.triggerPinHit(bodyB.position.x, bodyB.position.y, now);
+          this.triggerPinHit(bodyB.id, bodyB.position.x, bodyB.position.y, now);
         }
       });
     });
@@ -172,7 +173,7 @@ class PlinkoEngine {
         this.canvas.width / 2 - ballOffsetRangeX,
         this.canvas.width / 2 + ballOffsetRangeX,
       ),
-      18,
+      16,
       ballRadius,
       {
         restitution: 0.8,
@@ -182,9 +183,7 @@ class PlinkoEngine {
           category: PlinkoEngine.BALL_CATEGORY,
           mask: PlinkoEngine.PIN_CATEGORY,
         },
-        render: {
-          visible: false, // Desenhado em alta definição pelo renderVfx()
-        },
+        render: { visible: false },
       },
     );
     Matter.Composite.add(this.engine.world, ball);
@@ -209,21 +208,45 @@ class PlinkoEngine {
     return (24 - this.rowCount) / 2;
   }
 
-  private triggerPinHit(x: number, y: number, now: number) {
+  private triggerPinHit(pinId: number, x: number, y: number, now: number) {
+    this.pinHits.set(pinId, now);
     this.shockwaves.push({ x, y, bornAt: now });
     for (let i = 0; i < 3; i += 1) {
       const angle = (Math.PI * 2 * i) / 3 + Math.random() * 1.1;
-      const speed = 1.2 + Math.random() * 1.8;
+      const speed = 1.3 + Math.random() * 1.9;
       this.sparks.push({
         x,
         y,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 0.5,
+        vy: Math.sin(angle) * speed - 0.6,
+        color: '#FCD34D',
         bornAt: now,
+        life: 260,
       });
     }
     if (this.shockwaves.length > 60) this.shockwaves.splice(0, this.shockwaves.length - 60);
-    if (this.sparks.length > 120) this.sparks.splice(0, this.sparks.length - 120);
+    if (this.sparks.length > 180) this.sparks.splice(0, this.sparks.length - 180);
+  }
+
+  private emitBucketSparks(binIndex: number, now: number) {
+    if (binIndex < 0 || binIndex >= this.pinsLastRowXCoords.length - 1) return;
+    const xMid = (this.pinsLastRowXCoords[binIndex] + this.pinsLastRowXCoords[binIndex + 1]) / 2;
+    const yBase = this.canvas.height - 6;
+    const color = binColorsByRowCount[this.rowCount]?.background[binIndex] ?? '#FDE68A';
+    const count = 10;
+    for (let i = 0; i < count; i += 1) {
+      const angle = -Math.PI * 0.2 - Math.random() * Math.PI * 0.6;
+      const speed = 2.4 + Math.random() * 3.4;
+      this.sparks.push({
+        x: xMid + (Math.random() - 0.5) * 14,
+        y: yBase,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.2,
+        color: i % 2 === 0 ? '#FFFBEB' : color,
+        bornAt: now,
+        life: 380,
+      });
+    }
   }
 
   private renderVfx() {
@@ -235,20 +258,20 @@ class PlinkoEngine {
     ctx.save();
 
     // 1. Ambient Gold Haze no ápice da pirâmide
-    const apexGlow = ctx.createRadialGradient(w / 2, 48, 4, w / 2, 48, 175);
+    const apexGlow = ctx.createRadialGradient(w / 2, 42, 4, w / 2, 42, 180);
     apexGlow.addColorStop(0, 'rgba(212, 155, 56, 0.16)');
     apexGlow.addColorStop(0.6, 'rgba(212, 155, 56, 0.05)');
     apexGlow.addColorStop(1, 'rgba(212, 155, 56, 0)');
     ctx.fillStyle = apexGlow;
     ctx.fillRect(0, 0, w, 240);
 
-    // 1B. Moldura triangular translúcida da pirâmide + linhas neon percorrendo as bordas
+    // 1B. Moldura triangular translúcida + linhas neon percorrendo as bordas
     if (this.pins.length > 0 && this.pinsLastRowXCoords.length > 1) {
       const topY = PlinkoEngine.PADDING_TOP - 22;
-      const botY = h - 6;
+      const botY = h - 4;
       const topHalfW = Math.max(38, this.pinDistanceX * 1.18);
-      const botLeftX = Math.max(14, this.pinsLastRowXCoords[0] - this.pinDistanceX * 0.62);
-      const botRightX = Math.min(w - 14, this.pinsLastRowXCoords[this.pinsLastRowXCoords.length - 1] + this.pinDistanceX * 0.62);
+      const botLeftX = Math.max(8, this.pinsLastRowXCoords[0] - this.pinDistanceX * 0.58);
+      const botRightX = Math.min(w - 8, this.pinsLastRowXCoords[this.pinsLastRowXCoords.length - 1] + this.pinDistanceX * 0.58);
 
       const drawPyramidOutline = () => {
         ctx.beginPath();
@@ -264,28 +287,25 @@ class PlinkoEngine {
         ctx.closePath();
       };
 
-      // Fundo vidro escuro da pirâmide
       drawPyramidOutline();
       ctx.fillStyle = 'rgba(20, 24, 34, 0.42)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(245, 200, 105, 0.24)';
+      ctx.strokeStyle = 'rgba(245, 200, 105, 0.26)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // Linhas de luz neon percorrendo continuamente a borda da pirâmide
-      const dashCycle = 920;
-      const offset = -((now * 0.16) % dashCycle);
+      const dashCycle = 980;
+      const offset = -((now * 0.17) % dashCycle);
       ctx.save();
       drawPyramidOutline();
-      ctx.setLineDash([120, dashCycle - 120]);
+      ctx.setLineDash([135, dashCycle - 135]);
       ctx.lineDashOffset = offset;
       ctx.strokeStyle = '#FDE68A';
       ctx.shadowColor = '#F5C869';
       ctx.shadowBlur = 14;
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // Segundo feixe oposto para simetria contínua
       ctx.lineDashOffset = offset - dashCycle / 2;
       ctx.strokeStyle = '#D49B38';
       ctx.shadowColor = '#D49B38';
@@ -295,7 +315,7 @@ class PlinkoEngine {
       ctx.restore();
     }
 
-    // 2. Volumetric Light Pillars acima das caçapas
+    // 2. Volumetric Light Pillars acima das caçapas (350ms flash)
     if (this.pinsLastRowXCoords.length > 1) {
       const colors = binColorsByRowCount[this.rowCount]?.background ?? [];
       this.binFlashes = this.binFlashes.filter((f) => now - f.bornAt < BIN_FLASH_MS);
@@ -306,8 +326,8 @@ class PlinkoEngine {
         const bw = x1 - x0 - 2;
         const flash = this.binFlashes.find((f) => f.binIndex === i);
         const flashT = flash ? 1 - (now - flash.bornAt) / BIN_FLASH_MS : 0;
-        const baseAlpha = 0.22 + flashT * 0.65;
-        const pillarH = 44 + flashT * 36;
+        const baseAlpha = 0.22 + flashT * 0.72;
+        const pillarH = 44 + flashT * 64;
         const col = colors[i] ?? 'rgb(250, 204, 21)';
         const grad = ctx.createLinearGradient(0, h, 0, h - pillarH);
         grad.addColorStop(0, col.replace('rgb(', 'rgba(').replace(')', `, ${baseAlpha.toFixed(2)})`));
@@ -317,7 +337,7 @@ class PlinkoEngine {
       }
     }
 
-    // 3. Constellation Mesh ligando pinos vizinhos
+    // 3. Constellation Mesh (0.08 opacity)
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -347,83 +367,97 @@ class PlinkoEngine {
     }
     ctx.stroke();
 
-    // 4. Dispensador Superior — Portal "BOLA" (Metallic Funnel Guides + Spawn Flash)
+    // 4. Dispensador Superior — Portal "BOLA"
     const cx = w / 2;
     const spawnElapsed = now - this.lastSpawnAt;
     if (spawnElapsed < SPAWN_FLASH_MS) {
       const t = 1 - spawnElapsed / SPAWN_FLASH_MS;
-      const flashGrad = ctx.createRadialGradient(cx, 26, 2, cx, 26, 36);
-      flashGrad.addColorStop(0, `rgba(253, 230, 138, ${(0.8 * t).toFixed(2)})`);
+      const flashGrad = ctx.createRadialGradient(cx, 24, 2, cx, 24, 38);
+      flashGrad.addColorStop(0, `rgba(253, 230, 138, ${(0.85 * t).toFixed(2)})`);
       flashGrad.addColorStop(1, 'rgba(212, 155, 56, 0)');
       ctx.fillStyle = flashGrad;
       ctx.beginPath();
-      ctx.arc(cx, 26, 36, 0, Math.PI * 2);
+      ctx.arc(cx, 24, 38, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.fillStyle = '#E4B779';
     ctx.font = '700 11px "Ubuntu Sans", "Noto Sans", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('BOLA', cx, 13);
+    ctx.fillText('BOLA', cx, 12);
 
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#D49B38';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(cx - 32, 14);
-    ctx.lineTo(cx - 19, 36);
-    ctx.moveTo(cx + 32, 14);
-    ctx.lineTo(cx + 19, 36);
+    ctx.moveTo(cx - 30, 13);
+    ctx.lineTo(cx - 18, 33);
+    ctx.moveTo(cx + 30, 13);
+    ctx.lineTo(cx + 18, 33);
     ctx.stroke();
     ctx.strokeStyle = '#FDE68A';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(cx - 30, 15);
-    ctx.lineTo(cx - 18, 35);
-    ctx.moveTo(cx + 30, 15);
-    ctx.lineTo(cx + 18, 35);
+    ctx.moveTo(cx - 28, 14);
+    ctx.lineTo(cx - 17, 32);
+    ctx.moveTo(cx + 28, 14);
+    ctx.lineTo(cx + 17, 32);
     ctx.stroke();
 
-    // 5. Ice-White Pegs (núcleo #FFFFFF + halo azul-gelo #7DD3FC)
-    const visualPinR = Math.max(3, Math.min(4.5, this.pinRadius * 0.85));
-    ctx.shadowColor = '#7DD3FC';
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = '#FFFFFF';
+    // 5. Ice-White Pegs + Hit Pulse (scale 1.0 -> 1.35 -> 1.0 em 180ms + flash branco-azulado)
+    const basePinR = Math.max(3.2, Math.min(4.6, this.pinRadius * 0.88));
     for (let i = 0; i < this.pins.length; i += 1) {
-      const p = this.pins[i].position;
+      const pin = this.pins[i];
+      const hitAt = this.pinHits.get(pin.id);
+      let scale = 1;
+      let hitIntensity = 0;
+      if (hitAt !== undefined) {
+        const elapsed = now - hitAt;
+        if (elapsed < PIN_PULSE_MS) {
+          const t = elapsed / PIN_PULSE_MS;
+          const pulse = Math.sin(t * Math.PI);
+          scale = 1 + 0.35 * pulse;
+          hitIntensity = pulse;
+        } else {
+          this.pinHits.delete(pin.id);
+        }
+      }
+      ctx.shadowColor = hitIntensity > 0 ? '#BAE6FD' : '#7DD3FC';
+      ctx.shadowBlur = hitIntensity > 0 ? 18 : 10;
+      ctx.fillStyle = hitIntensity > 0 ? '#F0F9FF' : '#FFFFFF';
       ctx.beginPath();
-      ctx.arc(p.x, p.y, visualPinR, 0, Math.PI * 2);
+      ctx.arc(pin.position.x, pin.position.y, basePinR * scale, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.shadowBlur = 0;
 
-    // 6. Shockwave Rings + 3 faíscas douradas
+    // 6. Shockwave Rings + Faíscas (pinos + caçapas)
     this.shockwaves = this.shockwaves.filter((s) => now - s.bornAt < SHOCKWAVE_MS);
     for (const sw of this.shockwaves) {
       const t = (now - sw.bornAt) / SHOCKWAVE_MS;
-      const r = 4 + t * 12;
-      const alpha = 0.85 * (1 - t);
+      const r = 4 + t * 14;
+      const alpha = 0.88 * (1 - t);
       ctx.strokeStyle = `rgba(125, 211, 252, ${alpha.toFixed(2)})`;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(sw.x, sw.y, r, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    this.sparks = this.sparks.filter((sp) => now - sp.bornAt < SPARK_MS);
-    ctx.fillStyle = '#FCD34D';
+    this.sparks = this.sparks.filter((sp) => now - sp.bornAt < sp.life);
     for (const sp of this.sparks) {
-      const t = (now - sp.bornAt) / SPARK_MS;
+      const t = (now - sp.bornAt) / sp.life;
       sp.x += sp.vx;
       sp.y += sp.vy;
-      sp.vy += 0.08;
+      sp.vy += 0.1;
+      ctx.fillStyle = sp.color;
       ctx.globalAlpha = Math.max(0, 1 - t);
       ctx.beginPath();
-      ctx.arc(sp.x, sp.y, 1.7 * (1 - t * 0.5), 0, Math.PI * 2);
+      ctx.arc(sp.x, sp.y, 2 * (1 - t * 0.45), 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
 
-    // 7. Tapered Ribbon Trail (Additive Blend) + 8. Esfera Dourada 3D
+    // 7. Tapered Ribbon Trail (malha contínua de 16 pontos com blend aditivo) + Esfera Dourada 3D
     const activeBalls = Matter.Composite.allBodies(this.engine.world).filter(
       (b) => b.collisionFilter.category === PlinkoEngine.BALL_CATEGORY,
     );
@@ -432,32 +466,50 @@ class PlinkoEngine {
       if (!activeIds.has(id)) this.trails.delete(id);
     }
 
-    const ballR = Math.max(7, this.pinRadius * 2);
+    const ballR = Math.max(7.5, this.pinRadius * 2);
     for (const ball of activeBalls) {
       const trail = this.trails.get(ball.id) ?? [];
       trail.unshift({ x: ball.position.x, y: ball.position.y });
       if (trail.length > TRAIL_MAX) trail.length = TRAIL_MAX;
       this.trails.set(ball.id, trail);
 
-      if (trail.length > 1) {
+      if (trail.length > 2) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < trail.length - 1; i += 1) {
-          const p0 = trail[i];
-          const p1 = trail[i + 1];
-          const ratio = 1 - i / (TRAIL_MAX - 1);
-          ctx.strokeStyle = `rgba(251, 191, 36, ${(0.58 * ratio * ratio).toFixed(2)})`;
-          ctx.lineWidth = Math.max(1, ballR * 1.55 * ratio);
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
-          ctx.stroke();
+        const leftPts: TrailPoint[] = [];
+        const rightPts: TrailPoint[] = [];
+        for (let i = 0; i < trail.length; i += 1) {
+          const curr = trail[i];
+          const prev = trail[Math.max(0, i - 1)];
+          const next = trail[Math.min(trail.length - 1, i + 1)];
+          let dx = next.x - prev.x;
+          let dy = next.y - prev.y;
+          const len = Math.hypot(dx, dy) || 1;
+          dx /= len;
+          dy /= len;
+          const nx = -dy;
+          const ny = dx;
+          const halfW = ballR * 0.92 * (1 - i / (trail.length - 1));
+          leftPts.push({ x: curr.x + nx * halfW, y: curr.y + ny * halfW });
+          rightPts.push({ x: curr.x - nx * halfW, y: curr.y - ny * halfW });
         }
+        const head = trail[0];
+        const tail = trail[trail.length - 1];
+        const ribbonGrad = ctx.createLinearGradient(head.x, head.y, tail.x, tail.y);
+        ribbonGrad.addColorStop(0, 'rgba(253, 230, 138, 0.68)');
+        ribbonGrad.addColorStop(0.45, 'rgba(245, 200, 105, 0.32)');
+        ribbonGrad.addColorStop(1, 'rgba(212, 155, 56, 0)');
+        ctx.fillStyle = ribbonGrad;
+        ctx.beginPath();
+        ctx.moveTo(leftPts[0].x, leftPts[0].y);
+        for (let i = 1; i < leftPts.length; i += 1) ctx.lineTo(leftPts[i].x, leftPts[i].y);
+        for (let i = rightPts.length - 1; i >= 0; i -= 1) ctx.lineTo(rightPts[i].x, rightPts[i].y);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
       }
 
-      // Esfera dourada 3D (Radial Metallic Shader + Specular Rim)
+      // Esfera dourada 3D
       const { x, y } = ball.position;
       const grad = ctx.createRadialGradient(
         x - ballR * 0.34,
@@ -500,8 +552,10 @@ class PlinkoEngine {
       const multiplier = binPayouts[this.rowCount][this.riskLevel][binIndex];
       const payoutValue = currentBet * multiplier;
       const profit = payoutValue - currentBet;
+      const now = performance.now();
 
-      this.binFlashes.push({ binIndex, bornAt: performance.now() });
+      this.binFlashes.push({ binIndex, bornAt: now });
+      this.emitBucketSparks(binIndex, now);
 
       winRecords.update((records) => [
         ...records,
@@ -538,6 +592,7 @@ class PlinkoEngine {
       this.pins = [];
     }
     this.pinRows = [];
+    this.pinHits.clear();
     if (this.pinsLastRowXCoords.length > 0) {
       this.pinsLastRowXCoords = [];
     }

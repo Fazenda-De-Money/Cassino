@@ -155,11 +155,15 @@
       return;
     }
 
-    // Nível 1: GANHO BAIXO (< 2.5x)
+    // Nível 1: GANHO BAIXO (< 2.5x) — nunca sobrepõe Banner Médio ou Modal Grande
+    if (mediumBanner || bigModal) {
+      playSoftChime();
+      return;
+    }
     const totalBins = Math.max(2, record.rowCount + 1);
     const rawPct = ((record.binIndex + 0.5) / totalBins) * 100;
-    const leftPct = Math.max(16, Math.min(84, rawPct));
-    const stackOffset = (lowToasts.length % 4) * 34;
+    const leftPct = Math.max(18, Math.min(82, rawPct));
+    const stackOffset = (lowToasts.length % 3) * 32;
     const toast: LowToast = {
       id: record.id,
       multiplier: mult,
@@ -167,7 +171,7 @@
       leftPct,
       stackOffset,
     };
-    lowToasts = [...lowToasts.slice(-4), toast];
+    lowToasts = [...lowToasts.slice(-2), toast];
     playSoftChime();
 
     setTimeout(() => {
@@ -179,20 +183,25 @@
     if (mediumRaf !== null) cancelAnimationFrame(mediumRaf);
     if (mediumCloseTimer !== null) clearTimeout(mediumCloseTimer);
 
-    mediumBanner = { id, multiplier, targetValue, displayValue: 0 };
+    lowToasts = [];
+    const startVal = targetValue * 0.25;
+    mediumBanner = { id, multiplier, targetValue, displayValue: startVal };
     playMediumWin();
 
     const start = performance.now();
-    const duration = 400;
+    const duration = 250;
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - t, 3);
       if (mediumBanner && mediumBanner.id === id) {
-        mediumBanner = { ...mediumBanner, displayValue: targetValue * eased };
+        mediumBanner = { ...mediumBanner, displayValue: startVal + (targetValue - startVal) * eased };
       }
       if (t < 1) {
         mediumRaf = requestAnimationFrame(step);
       } else {
+        if (mediumBanner && mediumBanner.id === id) {
+          mediumBanner = { ...mediumBanner, displayValue: targetValue };
+        }
         mediumRaf = null;
       }
     };
@@ -213,13 +222,15 @@
     if (bigRaf !== null) cancelAnimationFrame(bigRaf);
     if (bigAutoCloseTimer !== null) clearTimeout(bigAutoCloseTimer);
 
-    onScreenShake?.();
+    lowToasts = [];
+    mediumBanner = null;
+    if (multiplier >= 10) onScreenShake?.();
     playBigWinCelebration();
     bigModal = {
       id,
       multiplier,
       targetValue,
-      displayValue: 0,
+      displayValue: targetValue * 0.08,
       countingDone: false,
     };
 
@@ -409,21 +420,23 @@
   });
 </script>
 
-<!-- NÍVEL 1: FLOATING PILL (< 2.5x) — NÃO BLOQUEANTE -->
-<div class="nb-win-layer-low" aria-live="polite">
-  {#each lowToasts as toast (toast.id)}
-    <div
-      class="nb-low-pill"
-      style:left={`${toast.leftPct}%`}
-      style:bottom={`${18 + toast.stackOffset}px`}
-    >
-      <span class="nb-low-mult">{fmtMult(toast.multiplier)}</span>
-      <span class="nb-low-val">+{fmt(toast.value)} FCRED</span>
-      <span class="nb-low-spark nb-ls1" aria-hidden="true"></span>
-      <span class="nb-low-spark nb-ls2" aria-hidden="true"></span>
-    </div>
-  {/each}
-</div>
+<!-- NÍVEL 1: FLOATING PILL (< 2.5x) — NÃO BLOQUEANTE, DENTRO DA BASE DA PIRÂMIDE -->
+{#if !mediumBanner && !bigModal}
+  <div class="nb-win-layer-low" aria-live="polite">
+    {#each lowToasts as toast (toast.id)}
+      <div
+        class="nb-low-pill"
+        style:left={`${toast.leftPct}%`}
+        style:bottom={`${48 + toast.stackOffset}px`}
+      >
+        <span class="nb-low-mult">{fmtMult(toast.multiplier)}</span>
+        <span class="nb-low-val">+{fmt(toast.value)} FCRED</span>
+        <span class="nb-low-spark nb-ls1" aria-hidden="true"></span>
+        <span class="nb-low-spark nb-ls2" aria-hidden="true"></span>
+      </div>
+    {/each}
+  </div>
+{/if}
 
 <!-- NÍVEL 2: BANNER CELEBRAÇÃO (2.5x a 5x) — NÃO BLOQUEANTE -->
 {#if mediumBanner}

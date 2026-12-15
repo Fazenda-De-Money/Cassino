@@ -73,7 +73,8 @@
   <header class="nb-plinko-topbar">
     <button type="button" class="nb-back-btn" onclick={handleBackToMenu}>
       <span class="nb-back-arrow" aria-hidden="true">←</span>
-      <span>Voltar ao Menu</span>
+      <span class="nb-back-label-desktop">Voltar ao Menu</span>
+      <span class="nb-back-label-mobile">Menu</span>
     </button>
 
     <div class="nb-brand-trapezoid">
