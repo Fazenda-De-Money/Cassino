@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CrashHistoryBar } from "@/components/crash/CrashHistoryBar";
 import { CrashWinPopups } from "@/components/crash/CrashWinPopups";
+import { generateRoundNpcPool, UNIQUE_NAME_CAPACITY } from "@/components/crash/npc-generator";
 import type { AviadorRoundView } from "@/lib/aviador/contracts";
 
 function makeRound(overrides: Partial<AviadorRoundView> = {}): AviadorRoundView {
@@ -82,5 +83,19 @@ describe("NobreBet Crash — WinPopups e HistoryBar", () => {
     const bar = screen.getByTestId("crash-history-bar");
     expect(bar.textContent).toContain("1,45×");
     expect(bar.textContent).toContain("12,00×");
+  });
+
+  it("gera entre 50 e 120 NPCs únicos por rodada com capacidade > 10.000 nomes e apostas variadas", () => {
+    expect(UNIQUE_NAME_CAPACITY).toBeGreaterThanOrEqual(10_000);
+    const pool = generateRoundNpcPool(42);
+    expect(pool.length).toBeGreaterThanOrEqual(50);
+    expect(pool.length).toBeLessThanOrEqual(120);
+    const uniqueNames = new Set(pool.map((p) => p.name));
+    expect(uniqueNames.size).toBe(pool.length);
+    for (const npc of pool) {
+      expect(npc.stakeMinor).toBeGreaterThanOrEqual(50);
+      expect(npc.stakeMinor).toBeLessThanOrEqual(25_000);
+      expect(npc.targetCashoutX100).toBeGreaterThanOrEqual(112);
+    }
   });
 });
