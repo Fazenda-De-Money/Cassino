@@ -267,15 +267,19 @@ export function AviadorEsmeraldaGame() {
       getSound().playCrash();
     }, remainingMs);
 
-    const nextTimer = setTimeout(() => {
-      startFreshCountdown();
-    }, remainingMs + CRASH_HOLD_MS);
-
     return () => {
       clearTimeout(crashTimer);
-      clearTimeout(nextTimer);
     };
-  }, [autoFlight, getSound, pushRoomHistory, startFreshCountdown]);
+  }, [autoFlight, getSound, pushRoomHistory]);
+
+  // Após exibir o estado CRASHED (~1.8s), reinicia automaticamente o countdown de 5s
+  useEffect(() => {
+    if (!autoCrash) return;
+    const nextTimer = setTimeout(() => {
+      startFreshCountdown();
+    }, CRASH_HOLD_MS);
+    return () => clearTimeout(nextTimer);
+  }, [autoCrash, startFreshCountdown]);
 
   // Reage ao desfecho de rodadas reais do jogador (saque precoce, continuação pós-saque ou crash direto)
   const lastHandledRoundRef = useRef<string | null>(null);

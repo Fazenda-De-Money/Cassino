@@ -496,7 +496,7 @@ export function CrashGameCanvas({
   const ringR = 54;
   const ringC = 2 * Math.PI * ringR;
   const ringOffset = ringC * (1 - progress);
-  const secondsLabel = `${(countdownMs / 1000).toFixed(1).padStart(4, "0").replace(".", ",")}s`;
+  const secondsLabel = `${Math.max(1, Math.ceil(countdownMs / 1000))}s`;
 
   return (
     <div
