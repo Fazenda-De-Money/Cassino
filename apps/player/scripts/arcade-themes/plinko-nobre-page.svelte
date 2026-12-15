@@ -1,13 +1,42 @@
 <script lang="ts">
   import LiveStatsWindow from '$lib/components/LiveStatsWindow/LiveStatsWindow.svelte';
   import Plinko from '$lib/components/Plinko';
+  import WinPopups from '$lib/components/Plinko/WinPopups.svelte';
   import SettingsWindow from '$lib/components/SettingsWindow';
   import Sidebar from '$lib/components/Sidebar';
   import { setBalanceFromLocalStorage, writeBalanceToLocalStorage } from '$lib/utils/game';
 
+  let layoutMode = $state<'desktop' | 'mobile'>('mobile');
+  let shaking = $state(false);
+  let shakeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function computeLayout() {
+    if (typeof window === 'undefined') return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    // Detecta automaticamente desktop (widescreen >= 960px e paisagem) vs celular/retrato
+    layoutMode = w >= 960 && w >= h * 1.15 ? 'desktop' : 'mobile';
+  }
+
   $effect(() => {
     setBalanceFromLocalStorage();
+    computeLayout();
+    window.addEventListener('resize', computeLayout);
+    window.addEventListener('orientationchange', computeLayout);
+    return () => {
+      window.removeEventListener('resize', computeLayout);
+      window.removeEventListener('orientationchange', computeLayout);
+    };
   });
+
+  function triggerShake() {
+    if (shakeTimer !== null) clearTimeout(shakeTimer);
+    shaking = true;
+    shakeTimer = setTimeout(() => {
+      shaking = false;
+      shakeTimer = null;
+    }, 190);
+  }
 
   function handleBackToMenu() {
     try {
@@ -24,7 +53,11 @@
 
 <svelte:window onbeforeunload={writeBalanceToLocalStorage} />
 
-<div class="nb-plinko-shell relative flex min-h-dvh w-full flex-col text-[#F2EDE7]">
+<div
+  class="nb-plinko-shell relative flex min-h-dvh w-full flex-col text-[#F2EDE7]"
+  class:nb-shake={shaking}
+  data-layout={layoutMode}
+>
   <header class="nb-plinko-topbar">
     <button type="button" class="nb-back-btn" onclick={handleBackToMenu}>
       <span class="nb-back-arrow" aria-hidden="true">←</span>
@@ -49,8 +82,9 @@
   </header>
 
   <main class="nb-plinko-layout">
-    <div class="nb-plinko-stage">
+    <div class="nb-plinko-stage relative">
       <Plinko />
+      <WinPopups onScreenShake={triggerShake} />
     </div>
     <Sidebar />
   </main>

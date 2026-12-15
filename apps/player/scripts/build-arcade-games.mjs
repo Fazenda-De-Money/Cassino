@@ -190,6 +190,10 @@ function buildPlinko(workDir, outDir) {
     path.join(repoDir, 'src', 'lib', 'components', 'Plinko', 'PlinkoEngine.ts'),
   );
   fs.copyFileSync(
+    path.join(themesDir, 'plinko-nobre-win-popups.svelte'),
+    path.join(repoDir, 'src', 'lib', 'components', 'Plinko', 'WinPopups.svelte'),
+  );
+  fs.copyFileSync(
     path.join(themesDir, 'plinko-nobre-page.svelte'),
     path.join(repoDir, 'src', 'routes', '+page.svelte'),
   );
