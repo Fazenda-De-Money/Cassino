@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useGameReturnHref } from "@/lib/navigation/use-game-return";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import type { ArcadeGameSpec } from "@/config/arcade-games";
+import {
+  GameLiveFeedOverlay,
+  GamePlayersBadge,
+} from "@/components/game-social/GameLiveFeedOverlay";
 
 function createSessionId(slug: string): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -60,6 +64,7 @@ export function ArcadeGameFrame({ game }: { game: ArcadeGameSpec }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          <GamePlayersBadge gameKey={game.slug} />
           <button
             type="button"
             onClick={() => setExpandedDesktop((prev) => !prev)}
@@ -109,6 +114,7 @@ export function ArcadeGameFrame({ game }: { game: ArcadeGameSpec }) {
               Carregando {game.title}...
             </div>
           )}
+          <GameLiveFeedOverlay gameKey={game.slug} />
         </div>
       </main>
     </div>

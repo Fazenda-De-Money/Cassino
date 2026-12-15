@@ -41,7 +41,7 @@ const SUFFIX_TAGS = ["", "1", "2", "3", "7", "9", "_", "Br", "Sp", "Rj"] as cons
 export const UNIQUE_NAME_CAPACITY =
   FIRST_NAMES.length * SURNAME_PREFIXES.length * SUFFIX_TAGS.length;
 
-function randomBrokenStakeMinor(): number {
+export function randomBrokenStakeMinor(): number {
   const tier = Math.random();
   if (tier < 0.42) {
     // Apostas baixas quebradas: 0,50 a 9,90 FCRED
@@ -96,7 +96,7 @@ export function drawMaxNpcWinners(totalNpcs: number): number {
   return Math.min(hardCap, Math.max(1, Math.floor(totalNpcs * pct)));
 }
 
-function toBrokenInt(value: number, min: number, max: number): number {
+export function toBrokenInt(value: number, min: number, max: number): number {
   let n = Math.max(min, Math.min(max, Math.round(value)));
   if (n % 10 === 0) n = n + 3 <= max ? n + 3 : n - 3;
   if (n % 5 === 0) n = n + 2 <= max ? n + 2 : n - 2;
@@ -113,6 +113,13 @@ export function driftLobbyOnline(current: number): number {
   const delta = Math.floor((Math.random() - 0.5) * 34); // -17..+16
   const extra = Math.random() < 0.2 ? (Math.random() < 0.5 ? -13 : 11) : 0;
   return toBrokenInt(current + delta + extra, 151, 269);
+}
+
+export function generateRandomMaskedName(): string {
+  const f = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)]!;
+  const s = SURNAME_PREFIXES[Math.floor(Math.random() * SURNAME_PREFIXES.length)]!;
+  const t = SUFFIX_TAGS[Math.floor(Math.random() * SUFFIX_TAGS.length)]!;
+  return `${f}${s}${t}***`;
 }
 
 /** Gera um lote completo (50 a 120 NPCs) com nomes garantidamente únicos na rodada. */

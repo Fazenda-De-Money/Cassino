@@ -7,6 +7,10 @@ import { useRef, useState, type ReactNode } from "react";
 import { WinCelebrationOverlay } from "@/components/vfx/WinCelebrationOverlay";
 import { useModalAccessibility } from "@/components/layout/mobile/useModalAccessibility";
 import { useUiStore } from "@/stores/ui-store";
+import {
+  GameLiveFeedOverlay,
+  GamePlayersBadge,
+} from "@/components/game-social/GameLiveFeedOverlay";
 
 export interface PortfolioGameShellProps {
   title: string;
@@ -107,6 +111,7 @@ export function PortfolioGameShell({
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
+              <GamePlayersBadge gameKey={title} />
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -163,6 +168,7 @@ export function PortfolioGameShell({
                 reducedMotion={reducedMotion}
               />
             )}
+            <GameLiveFeedOverlay gameKey={title} />
             {fallbackActive ? fallbackSlot : stageSlot}
           </section>
 
